@@ -1220,7 +1220,20 @@ a ✓ marks the ones done):
 1. **Paper** — exam (or *No exam* for a class test), class, section, subject, time, title and
    instructions. When the paper was opened by clicking a subject, these are filled in and the
    paper opens at step 2.
-2. **Pattern** — four patterns, each adding up to the subject's marks: *Objective and subjective
+2. **Pattern** — first, **From photos of the paper**: when the teacher wrote the paper on paper
+   (by hand, or typed elsewhere), take a photo of every page (or choose a scan or PDF; up to 6
+   pages, in order) and **Read the paper**. Its parts and questions are read (English or Urdu),
+   shown **arranged in the board pattern** — MCQs first, then true or false, fill in the blanks,
+   short and long questions; a part with "attempt any" stays a part of its own — or, unticked, as
+   the teacher had them. The options lose their written letters, the options the teacher ticked
+   fill the answer key, missing marks get the usual ones (MCQ 1, short 2, long 5), and questions
+   hard to read are marked. **Use this paper** opens it at step 3, where the marked questions are
+   shaded until changed and step 4's checklist lists them. **From a photo** in a part adds a photo's
+   questions to that part (into its empty questions first). Reading needs the server's AI key
+   (ANTHROPIC_API_KEY or GEMINI_API_KEY); without it, copy the text with Google Lens and use
+   **Paste questions**.
+
+   Or one of four patterns, each adding up to the subject's marks: *Objective and subjective
    (board style)*, *Junior classes* (fill in the blanks, true or false, MCQs, short questions),
    *Short and long questions*, and *MCQs only (OMR answer sheet)*. Change any count, "attempt
    any" or marks, and click **Lay out the paper**: the parts are made with empty questions

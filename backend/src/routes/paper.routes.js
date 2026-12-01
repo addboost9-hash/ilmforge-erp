@@ -11,6 +11,8 @@
  *   POST   /papers/suggest                       AI-suggested questions to add
  *   GET    /papers/bank?subjectId=&exclude=       earlier papers of the subject, with
  *                                                 their questions, to reuse questions
+ *   POST   /papers/read                          a paper the teacher wrote, read from
+ *                                                 photos into parts and questions
  *   GET/POST/DELETE /papers/:id/omr               MCQ answer sheets read from photos
  *                                                 (see the end of this file)
  *
@@ -27,6 +29,7 @@ const prisma = require('../config/prisma');
 const { teacherCanAccessClass } = require('../utils/teacherScope');
 const { askJSON } = require('../services/ai.service');
 const omr = require('../services/omrScore');
+const paperReader = require('../services/paperReader.service');
 
 const wrap = (fn) => (req, res, next) => fn(req, res, next).catch(next);
 const bad = (res, message, status = 400) => res.status(status).json({ success: false, message });
@@ -69,6 +72,8 @@ function cleanSections(raw, { allowBlank = false } = {}) {
       const marks = Number(q.marks);
       if (!Number.isInteger(marks) || marks < 0 || marks > 100) return { error: `${where}: marks must be a whole number from 0 to 100.` };
       const out = { type, text: qText, marks };
+      // Read from a photo and hard to read: kept until the question is changed.
+      if (q.unclear === true) out.unclear = true;
       if (type === 'mcq') {
         const options = (Array.isArray(q.options) ? q.options : []).map((o) => text(o, 500));
         if (options.length < 2 || options.length > 6) return { error: `${where}: a multiple-choice question needs 2 to 6 options.` };
@@ -228,6 +233,32 @@ router.post('/suggest', wrap(async (req, res) => {
     }).filter((q) => q.text && (type !== 'mcq' || q.options.length >= 2));
     if (!questions.length) return bad(res, 'No usable questions came back. Try again, or describe the topic differently.', 502);
     res.json({ success: true, data: questions });
+  } catch (e) {
+    if (e.status) return bad(res, e.message, e.status);
+    throw e;
+  }
+}));
+
+/* A paper the teacher wrote (by hand or typed), from photos, a scan or a
+   PDF of its pages, read into parts and questions for the editor to open
+   (services/paperReader.service.js). Nothing is saved here. */
+router.get('/read/status', (req, res) => {
+  res.json({ success: true, data: { enabled: !!paperReader.provider() } });
+});
+router.post('/read', wrap(async (req, res) => {
+  try {
+    const out = await paperReader.readPaper({ files: req.body?.files, subject: text(req.body?.subject, 80), className: text(req.body?.className, 80) });
+    // The same checks a saved draft gets, so the editor can save what it opens.
+    const check = cleanSections(out.sections, { allowBlank: true });
+    if (check.error) return bad(res, `The paper was read but could not be laid out (${check.error}). Try clearer photos.`, 502);
+    // Which pages were read and how much came of it; never the paper itself.
+    prisma.auditLog.create({
+      data: {
+        schoolId: req.schoolId, userId: req.user?.id, action: 'QUESTION_PAPER_READ', resource: 'question_paper',
+        details: JSON.stringify({ pages: (req.body?.files || []).length, parts: out.sections.length, questions: check.questions, unclear: out.unclear.length }),
+      },
+    }).catch(() => null);
+    res.json({ success: true, data: { ...out, totalMarks: check.totalMarks, questions: check.questions } });
   } catch (e) {
     if (e.status) return bad(res, e.message, e.status);
     throw e;

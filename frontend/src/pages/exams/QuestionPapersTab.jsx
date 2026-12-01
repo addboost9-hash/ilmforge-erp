@@ -30,7 +30,8 @@ import { printPaper, printPapers, buildPaperHTML } from './paperPrint';
 import { useExamPick, ExamPickerBar, classesOfExam } from './ExamPicker';
 import { TYPES, typeLabel, newQuestion, sectionMarks, PATTERNS, patternRows, patternTotal, rowMarks, layOut, parseQuestions } from './paperTools';
 import OmrDesk from './OmrDesk';
-import { Plus, Printer, Copy, Trash2, Pencil, X, ArrowUp, ArrowDown, Sparkles, Save, KeyRound, FileText, ClipboardPaste, Library, LayoutTemplate, BookOpen, CheckCircle2, ChevronRight, ChevronLeft, SkipForward, ScanLine, AlertTriangle } from 'lucide-react';
+import PaperFromPhoto from './PaperFromPhoto';
+import { Plus, Printer, Copy, Trash2, Pencil, X, ArrowUp, ArrowDown, Sparkles, Save, KeyRound, FileText, ClipboardPaste, Library, LayoutTemplate, BookOpen, CheckCircle2, ChevronRight, ChevronLeft, SkipForward, ScanLine, AlertTriangle, FileScan } from 'lucide-react';
 
 const NAVY = '#1B2F6E';
 const PRINT_OPTS_KEY = 'ilm-paper-print-options';
@@ -113,7 +114,7 @@ export default function QuestionPapersTab({ initialExamId = '' }) {
               <div style={{ padding: '10px 14px', borderBottom: '1px solid #EEF2F7', display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'center', fontSize: 12.5, color: '#64748B' }}>
                 <strong style={{ color: NAVY, fontSize: 14 }}>{exam.title}: papers by class</strong>
                 <span><Dot c="#CBD5E1" /> no paper</span><span><Dot c="#F59E0B" /> draft</span><span><Dot c="#16A34A" /> ready</span>
-                <span>Click a subject to make or open its paper.</span>
+                <span>Click a subject to make or open its paper: type it, or from photos of a paper the teacher wrote.</span>
               </div>
               {examClasses.map((c) => {
                 const subs = subjects.filter((s) => s.classId === c.id).sort((a, b) => a.name.localeCompare(b.name));
@@ -447,7 +448,7 @@ function PaperEditor({ paperId, preset = {}, exams, classes, school, onClose, on
   const [paper, setPaper] = useState(null);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [tool, setTool] = useState(null); // { kind: 'suggest'|'paste'|'bank', si, topic }
+  const [tool, setTool] = useState(null); // { kind: 'suggest'|'paste'|'bank'|'photo', si, topic }
   const [printOpen, setPrintOpen] = useState(false);
   const [omrOpen, setOmrOpen] = useState(false);
   const [printOpts, setPrintOpts] = useState(readPrintOpts);
@@ -537,7 +538,7 @@ function PaperEditor({ paperId, preset = {}, exams, classes, school, onClose, on
 
   const change = (patch) => { setPaper((p) => ({ ...p, ...patch })); setDirty(true); };
   const setSection = (si, patch) => change({ sections: paper.sections.map((s, i) => (i === si ? { ...s, ...patch } : s)) });
-  const setQuestion = (si, qi, patch) => setSection(si, { questions: paper.sections[si].questions.map((q, i) => (i === qi ? { ...q, ...patch } : q)) });
+  const setQuestion = (si, qi, patch) => setSection(si, { questions: paper.sections[si].questions.map((q, i) => (i === qi ? { ...q, ...patch, ...(q.unclear ? { unclear: false } : {}) } : q)) });
   // Questions pasted, picked or suggested go into the part's empty questions
   // of their kind first (the ones the pattern laid out, keeping their marks),
   // then after them. Returns how many filled empty ones.
@@ -571,6 +572,7 @@ function PaperEditor({ paperId, preset = {}, exams, classes, school, onClose, on
   const unkeyed = numbered.filter((x) => (x.q.type === 'mcq' && (x.q.answer === null || x.q.answer === undefined)) || (x.q.type === 'truefalse' && typeof x.q.answer !== 'boolean'));
   const objective = numbered.filter((x) => x.q.type === 'mcq' || x.q.type === 'truefalse').length;
   const blanks = blankList.length;
+  const unclearList = numbered.filter((x) => x.q.unclear);
   const marksOff = subject && questionCount > 0 && total !== subject.totalMarks;
   const hasDetails = !!paper.classId && !!(paper.subjectId || String(paper.subjectName || '').trim());
   let number = 0;
@@ -623,6 +625,7 @@ function PaperEditor({ paperId, preset = {}, exams, classes, school, onClose, on
     { ok: questionCount > 0 && !blanks, label: !questionCount ? 'No questions yet' : blanks ? `${plural(blanks, 'question')} not written yet: ${blankList.slice(0, 8).map((x) => x.n).join(', ')}${blanks > 8 ? '…' : ''}` : `All ${questionCount} questions written`, go: () => goWrite(blankList[0]) },
     { ok: !unkeyed.length, label: unkeyed.length ? `Correct answer not chosen for ${unkeyed.slice(0, 8).map((x) => x.n).join(', ')}${unkeyed.length > 8 ? '…' : ''} (needed for the answer key and to check MCQ sheets)` : 'Every MCQ and true/false has its answer', go: () => goWrite(unkeyed[0]) },
     { ok: !marksOff, warn: true, label: marksOff ? `Adds up to ${total}, but ${subject.name} is marked out of ${subject.totalMarks}` : `Total ${total} marks${subject ? ` = ${subject.name}'s ${subject.totalMarks}` : ''}`, go: () => setStep('questions') },
+    ...(unclearList.length ? [{ ok: false, label: `Read from the photo, hard to read: ${unclearList.slice(0, 8).map((x) => x.n).join(', ')}${unclearList.length > 8 ? '…' : ''} (check them against the written paper)`, go: () => goWrite(unclearList[0]) }] : []),
   ];
 
   return (
@@ -681,6 +684,15 @@ function PaperEditor({ paperId, preset = {}, exams, classes, school, onClose, on
               This paper is laid out already, with {plural(questionCount, 'question')}. Laying it out again replaces them; to add a part instead, go to Questions.
             </div>
           )}
+          <div aria-label="From photos of a written paper" style={{ border: '1.5px solid #99F6E4', background: 'linear-gradient(90deg,#F0FDFA,#F8FAFF)', borderRadius: 12, padding: 14, display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+            <FileScan size={26} color="#0F766E" />
+            <div style={{ flex: '1 1 320px', minWidth: 0 }}>
+              <b style={{ color: '#0F766E' }}>The teacher wrote the paper on paper?</b>
+              <div style={{ fontSize: 12.5, color: '#475569' }}>Take photos of its pages (or a scan or PDF): its questions are read and laid out in the board pattern, ready to check, print and scan.</div>
+            </div>
+            <button type="button" className="btn btn-teal" onClick={() => setTool({ kind: 'photo', mode: 'paper' })}><FileScan size={15} /> From photos of the paper</button>
+          </div>
+          <div style={{ fontSize: 12, color: '#94A3B8', textAlign: 'center' }}>or start from a pattern and write the questions here</div>
           <PatternPanel total={subject?.totalMarks}
             onSkip={() => setStep('questions')}
             onUse={(sections) => {
@@ -757,9 +769,10 @@ function PaperEditor({ paperId, preset = {}, exams, classes, school, onClose, on
                     nextEl?.focus();
                   };
                   return (
-                    <div key={qi} style={{ display: 'flex', gap: 8, padding: '10px 12px', borderTop: '1px solid #F1F5F9', alignItems: 'flex-start', background: blank ? '#FFFBEB' : '#fff' }} aria-label={`Question ${n}`} data-blank={blank ? 'yes' : undefined}>
+                    <div key={qi} style={{ display: 'flex', gap: 8, padding: '10px 12px', borderTop: '1px solid #F1F5F9', alignItems: 'flex-start', background: blank ? '#FFFBEB' : '#fff', boxShadow: q.unclear ? 'inset 4px 0 0 #F59E0B' : undefined }} aria-label={`Question ${n}`} data-blank={blank ? 'yes' : undefined} data-unclear={q.unclear ? 'yes' : undefined}>
                       <div style={{ fontWeight: 800, color: NAVY, width: 26, paddingTop: 8 }}>{n}.</div>
                       <div style={{ flex: 1, minWidth: 0, display: 'grid', gap: 6 }}>
+                        {q.unclear && <div style={{ fontSize: 12, color: '#B45309', fontWeight: 600 }}>Hard to read in the photo: check it against the written paper (any change takes this mark off).</div>}
                         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                           <select className="form-select" aria-label={`Question ${n} type`} style={{ width: 170 }} value={q.type}
                             onChange={(e) => setQuestion(si, qi, { ...newQuestion(e.target.value), text: q.text, marks: q.marks })}>
@@ -817,6 +830,7 @@ function PaperEditor({ paperId, preset = {}, exams, classes, school, onClose, on
                   ))}
                   <span style={{ width: 1, alignSelf: 'stretch', background: '#E2E8F0', margin: '0 2px' }} />
                   <button type="button" className="btn btn-sm" style={toolBtn} onClick={() => setTool({ kind: 'paste', si })}><ClipboardPaste size={13} /> Paste questions</button>
+                  <button type="button" className="btn btn-sm" style={toolBtn} onClick={() => setTool({ kind: 'photo', mode: 'part', si })}><FileScan size={13} /> From a photo</button>
                   <button type="button" className="btn btn-sm" style={toolBtn} onClick={() => setTool({ kind: 'bank', si })} disabled={!paper.subjectId && !paper.subjectName}><Library size={13} /> From earlier papers</button>
                   <button type="button" className="btn btn-sm" style={{ ...toolBtn, background: '#EEF2FF', color: '#3730A3', borderColor: '#C7D2FE' }} onClick={() => setTool({ kind: 'suggest', si })}>
                     <Sparkles size={13} /> Suggest with AI
@@ -885,6 +899,28 @@ function PaperEditor({ paperId, preset = {}, exams, classes, school, onClose, on
           onClose={() => setTool(null)}
           onAdd={(qs) => { const f = addQuestions(tool.si, qs); setTool(null); toast.success(`${added(qs.length, f)} Read them through before printing.`); }}
         />
+      )}
+      {tool?.kind === 'photo' && (
+        <PaperFromPhoto mode={tool.mode} subject={subject?.name || paper.subjectName} className={cls?.name} subjectTotal={subject?.totalMarks}
+          onClose={() => setTool(null)}
+          onUse={(r) => {
+            if (tool.mode === 'part') {
+              const f = addQuestions(tool.si, r.questions);
+              setTool(null);
+              toast.success(added(r.questions.length, f, ' from the photo'));
+              return;
+            }
+            if (questionCount > 0 && !window.confirm(`Replace the ${questionCount} questions with the paper read from the photos?`)) return;
+            change({
+              sections: r.sections,
+              instructions: String(paper.instructions || '').trim() ? paper.instructions : (r.instructions || ''),
+              durationMin: r.durationMin || paper.durationMin,
+            });
+            setTool(null);
+            setStep('questions');
+            const hard = r.sections.reduce((a, s) => a + s.questions.filter((q) => q.unclear).length, 0);
+            toast.success(`The paper is in: ${plural(r.sections.reduce((a, s) => a + s.questions.length, 0), 'question')}.${hard ? ` Check the ${hard} marked hard to read.` : ' Read it through.'}`, { duration: 6000 });
+          }} />
       )}
       {tool?.kind === 'paste' && (
         <PasteQuestions onClose={() => setTool(null)}

@@ -133,6 +133,43 @@ export function layOut(rows) {
 }
 
 /**
+ * A paper's questions arranged in the board pattern: objective first (MCQs,
+ * true or false, fill in the blanks), then short and long questions, keeping
+ * their order within each kind. The questions of a kind make one part,
+ * unless a part of the teacher's had "attempt any" for them: then each of
+ * those parts stays a part of its own with its "attempt any" (joining "any 5
+ * of 8" with compulsory questions would change what students must answer).
+ * A part's own note stays when the part is kept as it was.
+ */
+const BOARD = ['mcq', 'truefalse', 'fill', 'short', 'long'];
+export function boardOrder(sections) {
+  const chunks = new Map(); // kind -> [{ sec, questions, attempt }]
+  (sections || []).forEach((sec) => {
+    const qs = sec.questions || [];
+    const kinds = new Set(qs.map((q) => q.type));
+    const att = Number(sec.attempt);
+    // "Attempt any" belongs to the part only when it holds one kind.
+    const attempt = kinds.size === 1 && att >= 1 && att < qs.length ? att : null;
+    kinds.forEach((t) => {
+      const list = chunks.get(t) || [];
+      list.push({ sec, questions: qs.filter((q) => q.type === t), attempt, whole: kinds.size === 1 });
+      chunks.set(t, list);
+    });
+  });
+  const parts = [];
+  BOARD.filter((t) => chunks.has(t)).forEach((t) => {
+    const list = chunks.get(t);
+    if (list.every((c) => c.attempt === null)) {
+      const own = list.length === 1 && list[0].whole && String(list[0].sec.note || '').trim();
+      parts.push({ kind: t, note: own ? list[0].sec.note : HEADINGS[t][1], attempt: null, questions: list.flatMap((c) => c.questions) });
+    } else {
+      list.forEach((c) => parts.push({ kind: t, note: c.whole && String(c.sec.note || '').trim() ? c.sec.note : HEADINGS[t][1], attempt: c.attempt, questions: c.questions }));
+    }
+  });
+  return parts.map((p, i) => ({ title: `Section ${String.fromCharCode(65 + i)} — ${HEADINGS[p.kind][0]}`, note: p.note, attempt: p.attempt, questions: p.questions }));
+}
+
+/**
  * Questions typed or pasted one after another, as from Word or WhatsApp:
  *
  *   1. What is the capital of Pakistan?

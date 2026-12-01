@@ -366,7 +366,7 @@ const SECTIONS = [
         steps: [
           { n:1, text:'Choose term and exam: every class and its subjects — grey no paper, yellow draft, green ready. Click a subject' },
           { n:2, text:'Four steps at the top of the paper: 1 Paper (exam, class, subject: filled in from the subject clicked) → 2 Pattern → 3 Questions → 4 Check & print' },
-          { n:3, text:'Pattern: board style, junior classes, short and long, or MCQs only (OMR answer sheet), adding up to the subject\'s marks → Lay out the paper' },
+          { n:3, text:'Pattern: "From photos of the paper" (the teacher wrote it on paper: photos of its pages are read and arranged in the board pattern, ticked options fill the answer key, hard-to-read questions marked); or a pattern (board style, junior classes, short and long, MCQs only) → Lay out the paper' },
           { n:4, text:'Questions: type (Enter moves through an MCQ\'s options), Paste from Word/WhatsApp, From earlier papers, or Suggest with AI: they fill the empty questions first. "Next to write" jumps to the next empty one' },
           { n:5, text:'Check & print: a checklist (all written, every MCQ answered, total = subject marks) with Fix it; the paper as printed; Print paper, Answer key, MCQ answer sheets; Save · ready' },
         ],
