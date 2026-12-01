@@ -365,11 +365,22 @@ const SECTIONS = [
         title: 'Step 5: Question papers with real questions',
         steps: [
           { n:1, text:'Choose term and exam: every class and its subjects — grey no paper, yellow draft, green ready. Click a subject' },
-          { n:2, text:'Start from a pattern (board style, junior classes, short and long) that adds up to the subject\'s marks → Lay out the paper' },
-          { n:3, text:'Write the questions: type, Paste questions from Word/WhatsApp, From earlier papers, or Suggest with AI on a syllabus chapter' },
-          { n:4, text:'Preview as printed; Save draft (Ctrl+S) or Save · ready (every question written)' },
-          { n:5, text:'Print with lines to answer on and larger text; Answer key; Print all papers of a class at once' },
+          { n:2, text:'Four steps at the top of the paper: 1 Paper (exam, class, subject: filled in from the subject clicked) → 2 Pattern → 3 Questions → 4 Check & print' },
+          { n:3, text:'Pattern: board style, junior classes, short and long, or MCQs only (OMR answer sheet), adding up to the subject\'s marks → Lay out the paper' },
+          { n:4, text:'Questions: type (Enter moves through an MCQ\'s options), Paste from Word/WhatsApp, From earlier papers, or Suggest with AI: they fill the empty questions first. "Next to write" jumps to the next empty one' },
+          { n:5, text:'Check & print: a checklist (all written, every MCQ answered, total = subject marks) with Fix it; the paper as printed; Print paper, Answer key, MCQ answer sheets; Save · ready' },
         ],
+      },
+      {
+        title: 'MCQ answer sheets (OMR): print, scan with the phone, marks',
+        steps: [
+          { n:1, text:'"MCQ sheets" in the papers list (or step 4 of the paper): board-pattern sheets with a circle for every option, up to 100 questions on one A4 page' },
+          { n:2, text:'Print: a sheet for each student (name, roll number and a code printed: easiest), blank sheets (students fill their roll number circles), or the answer key' },
+          { n:3, text:'After the exam: Take a picture with the phone, or choose many scans at once. Clear sheets are marked and saved by themselves; "Look at it" for a faint mark or two circles' },
+          { n:4, text:'Look and save: the picture with the circles marked (green right, red wrong, orange to look at); click a letter to correct it' },
+          { n:5, text:'Results: right, wrong, blank and marks; type the written part\'s marks if any; Send to marks entry; how each question went; Print the list' },
+        ],
+        note: 'All four black corner squares must be in the picture. Two circles on a question count wrong. A corrected answer key marks every sheet again.',
       },
       {
         title: 'Step 6: Marks entry',

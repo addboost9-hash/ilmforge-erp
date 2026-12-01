@@ -14,7 +14,7 @@ const { cleanSections } = paperRoutes;
 
 describe('paper patterns', () => {
   it('every pattern adds up exactly to the subject total, 10 to 200 marks', () => {
-    for (const kind of ['board', 'junior', 'subjective']) {
+    for (const kind of ['board', 'junior', 'subjective', 'mcq']) {
       for (let t = 10; t <= 200; t++) {
         const rows = patternRows(kind, t);
         expect(patternTotal(rows), `${kind} ${t}`).toBe(t);
@@ -28,6 +28,13 @@ describe('paper patterns', () => {
     expect(rows.map((r) => r.type)).toEqual(['mcq', 'short', 'long']);
     expect(rows[0]).toMatchObject({ count: 20, marks: 1 });
     expect(rows[1].attempt).toBeLessThan(rows[1].count);
+  });
+
+  it('MCQs only: one mark each, and never more than the 100 one answer sheet holds', () => {
+    expect(patternRows('mcq', 50).map((r) => [r.type, r.count, r.marks])).toEqual([['mcq', 50, 1]]);
+    expect(patternRows('mcq', 150).map((r) => [r.count, r.marks])).toEqual([[75, 2]]);
+    expect(patternRows('mcq', 101).map((r) => [r.count, r.marks])).toEqual([[1, 2], [99, 1]]);
+    for (let t = 10; t <= 500; t++) expect(patternRows('mcq', t).reduce((a, r) => a + r.count, 0), String(t)).toBeLessThanOrEqual(100);
   });
 
   it('junior classes: fill, true/false, MCQs and short questions in balance', () => {

@@ -4,7 +4,8 @@
  *
  *   PATTERNS / patternRows(kind, total)  a paper's parts laid out for a
  *        subject's total marks: board style (MCQs, short, long), junior
- *        classes (fill, true/false, MCQs, short), short and long only
+ *        classes (fill, true/false, MCQs, short), short and long only,
+ *        MCQs only (answered on an OMR sheet)
  *   patternTotal(rows)                   marks the rows add up to
  *   layOut(rows)                         the paper's sections, with empty
  *                                        questions to write in
@@ -46,6 +47,7 @@ export const PATTERNS = [
   { id: 'board', label: 'Objective and subjective (board style)', hint: 'MCQs, then short questions and long questions with "attempt any"' },
   { id: 'junior', label: 'Junior classes', hint: 'Fill in the blanks, true or false, MCQs and short questions' },
   { id: 'subjective', label: 'Short and long questions', hint: 'No objective part' },
+  { id: 'mcq', label: 'MCQs only (OMR answer sheet)', hint: 'Every question multiple choice, answered by filling circles, checked by scanning' },
 ];
 
 /* "Attempt a, m marks each" adding up to exactly `marks`, each question worth
@@ -77,6 +79,16 @@ const row = (type, count, marks, attempt = null) => ({ type, title: HEADINGS[typ
 /** The parts of a pattern for a subject out of `total` marks; each row: { type, title, note, count, marks, attempt }. */
 export function patternRows(kind, total = 100) {
   const T = Math.max(10, Math.min(500, Math.round(Number(total) || 100)));
+  if (kind === 'mcq') {
+    // One mark each, up to the 100 a sheet holds; above that, the fewest
+    // marks each that divide the total, or else 100 questions of two
+    // neighbouring marks (101: one of 2 marks and 99 of 1).
+    const each = [1, 2, 3, 4, 5].find((m) => T % m === 0 && T / m <= 100);
+    if (each) return [row('mcq', T / each, each)];
+    const e = Math.ceil(T / 100);
+    const more = T - 100 * (e - 1);
+    return [row('mcq', more, e), row('mcq', 100 - more, e - 1)].filter((r) => r.count > 0);
+  }
   if (kind === 'junior') {
     // About three fifths objective (fill, true/false, MCQs alike), the rest short questions of 2 marks.
     let k = Math.max(2, Math.round(T * 0.2));

@@ -1213,14 +1213,22 @@ The slips are also at `/exams/exam-slip`.
 2. Choose the **term** and **exam**. Every class of the exam is listed with its subjects:
    grey = no paper, yellow = draft (with how many questions are still to write), green = ready.
    Click a subject to make or open its paper.
-3. **Start from a pattern.** A new paper offers three patterns, each adding up to the
-   subject's marks: *Objective and subjective (board style)*, *Junior classes* (fill in the
-   blanks, true or false, MCQs, short questions) and *Short and long questions*. Change any
-   count, "attempt any" or marks, and click **Lay out the paper**: the parts are made with
-   empty questions (shaded yellow) to write in. Or **Start empty**.
-4. **Write the questions**, in any of these ways, in each part:
+
+A paper is made in **four steps**, shown at the top of the paper (click a step to go back to it;
+a ✓ marks the ones done):
+
+1. **Paper** — exam (or *No exam* for a class test), class, section, subject, time, title and
+   instructions. When the paper was opened by clicking a subject, these are filled in and the
+   paper opens at step 2.
+2. **Pattern** — four patterns, each adding up to the subject's marks: *Objective and subjective
+   (board style)*, *Junior classes* (fill in the blanks, true or false, MCQs, short questions),
+   *Short and long questions*, and *MCQs only (OMR answer sheet)*. Change any count, "attempt
+   any" or marks, and click **Lay out the paper**: the parts are made with empty questions
+   (shaded yellow) to write in. Or **Start empty instead**.
+3. **Questions** — write them, in any of these ways, in each part:
    - type them (Multiple choice with the correct option ticked, True / False, Fill in the blank,
-     Short, Long, each with its marks);
+     Short, Long, each with its marks). In a multiple-choice question, **Enter** in an option goes
+     to the next option, and after the last one to the next question;
    - **Paste questions** typed in Word or WhatsApp: numbered `1.` `2.`…; options `a)` `b)`… on
      their own lines or one line make a multiple-choice question (`*` after the right one);
      `______` makes a fill in the blank; `(True/False)` at the end a true or false question;
@@ -1228,16 +1236,69 @@ The slips are also at `/exams/exam-slip`.
      to tick and add;
    - **Suggest with AI** on a chapter: the exam's syllabus is shown above the questions;
      click a chapter to have questions suggested on it (needs an AI key; read every question).
-5. The total is worked out as you go (with *attempt any* counted) and checked against the
-   subject's marks. **Preview as printed** shows the page exactly as it prints.
-6. **Save draft** (Ctrl+S) keeps unwritten questions; **Save · ready to print** needs every
-   question written.
-7. **Print paper**: choose **lines to write the answers on** (for classes that answer on the
-   paper) and **larger text** (junior classes); the choice is remembered. **Answer key**
-   prints the answers for the teacher. **Print all** on a class prints all its papers (ready
-   ones, when there are) each from a new page; **Keys** their answer keys.
-8. In the list, **Copy** makes the same paper for another section, class or exam (then
-   change what differs).
+
+   Pasted, picked and suggested questions go into the part's **empty questions of their kind
+   first** (keeping the pattern's marks), then after them. The bar at the top keeps the total
+   (with *attempt any* counted) against the subject's marks, shows each part's written count
+   (*A · 12/20*: click to go to the part), and **Next to write** jumps to the next empty question.
+4. **Check & print** — a checklist: class and subject chosen; every question written; every MCQ
+   and true/false has its correct answer; the total equals the subject's marks. **Fix it** goes to
+   what is missing. Below it, the paper exactly as it prints (with or without **answer lines**
+   and **larger text**), and the buttons **Print paper**, **Answer key** and **MCQ answer
+   sheets** (see below).
+
+**Save draft** (Ctrl+S) keeps unwritten questions; **Save · ready to print** needs every
+question written. **Print all** on a class prints all its papers (ready ones, when there are)
+each from a new page; **Keys** their answer keys. In the list, **Copy** makes the same paper for
+another section, class or exam (then change what differs).
+
+#### MCQ answer sheets (OMR): print, scan with the phone, marks
+
+For a paper with multiple-choice or true/false questions: **MCQ sheets** in the papers list, or
+**MCQ answer sheets** in step 4 of the paper. Board-pattern answer sheets: a circle for every
+option (A B C D; T F for true or false), numbered as on the paper, up to 100 questions on one
+A4 sheet.
+
+1. **Print sheets**
+   - **A sheet for each student** (easiest): the name, father's name, class and roll number are
+     printed, with a code; a scanned sheet finds its student by itself. Choose a section, or all.
+   - **Blank sheets** (for photocopies): the student writes the name and fills the circles of
+     the roll number — the exam roll number on the slip when the exam's slips were printed,
+     otherwise the class roll number.
+   - **Answer key**: the sheet with the right circles filled, to check by hand or show the class.
+
+   Print on A4. The four black squares at the corners must print fully: they are how the sheet
+   is read. Students fill the circle fully with a black or blue pen, one circle a question; two
+   circles are counted wrong. Print the sheets after the paper is final.
+2. **Scan / take pictures** after the exam: **Take a picture** opens the phone's camera; **Choose
+   pictures or scans** takes many at once (a scanner can save the sheets as JPG; on a computer
+   they can also be dropped on the page). Lay the sheet flat in good light with all four corner
+   squares in the picture; a slant, a shadow or the sheet upside down does not matter. Each
+   picture is read on the phone or computer itself (the picture is not uploaded):
+   - **Saved**: the student was known and every circle was clear — the marks are saved at once;
+   - **Look at it**: a faint mark or two circles on a question;
+   - **Whose sheet?**: no code, and the roll number circles empty or not matching one student;
+   - **Read before**: the student's sheet was already saved (saving replaces it);
+   - **Not read**: the corner squares were not found — take the picture again.
+
+   **Look and save** shows the picture with the circles marked (green right, red wrong, dashed
+   green the right answer, orange to look at) and every answer as letters: click a letter to
+   change it, click it again to make it blank; choose the student when needed; **Save this
+   sheet**.
+3. **Results**: right, wrong, blank and MCQ marks of every student (*not checked yet* for the
+   rest); checked, average, highest and lowest; **How each question went** (the % right of each
+   question, and the hardest ones with the wrong option most chosen). **Print the list**.
+   - When the paper also has written questions, type each student's **written** marks beside
+     the MCQ marks: the total is the subject's mark.
+   - **Send to marks entry** puts the totals into Marks Entry for the paper's exam and subject
+     (only the students whose marks there differ; asks before replacing marks already there).
+     It needs the paper linked to an exam and subject, adding up to the subject's marks, with
+     every MCQ's answer ticked.
+   - **✎** opens a student's answers to correct them; **By hand** types the answers of a student
+     whose sheet cannot be scanned.
+
+A corrected answer key marks every saved sheet again by itself. If MCQs are added or removed
+after sheets were read, those sheets say *read it again*.
 
 ### Step 6 — Marks Entry
 

@@ -3,17 +3,20 @@
  *
  * Choose the term and exam: every class of the exam is shown with its
  * subjects and where each paper stands (none, draft with questions still
- * to write, ready). A paper is made in a few steps:
+ * to write, ready). A paper is made in four steps, shown at its top:
  *
- *   1. start from a pattern that adds up to the subject's marks (board
- *      style, junior classes, short and long), which lays out the parts
+ *   1. Paper: exam, class, subject (filled in when a subject is clicked);
+ *   2. Pattern: one that adds up to the subject's marks (board style,
+ *      junior classes, short and long, MCQs only), which lays out the parts
  *      with empty questions to write in;
- *   2. write the questions: type them, paste a list from Word or WhatsApp,
- *      take questions from earlier papers of the subject, or have AI suggest
- *      some for a chapter of this exam's syllabus;
- *   3. see it as printed (Preview), save as a draft or as ready, and print
- *      it (lines to answer on, larger text) with its answer key; or print
- *      all of a class's papers at once.
+ *   3. Questions: type them (Enter moves through an MCQ's options), paste a
+ *      list from Word or WhatsApp, take questions from earlier papers of the
+ *      subject, or have AI suggest some for a chapter of this exam's
+ *      syllabus; "Next to write" jumps to the next empty one;
+ *   4. Check & print: what is still missing, the paper as printed, print it
+ *      (lines to answer on, larger text), its answer key, and its MCQ answer
+ *      sheets (OmrDesk: print, scan with the phone, marks); or print all of
+ *      a class's papers at once.
  *
  * Papers are saved on the server (/papers), which checks every question.
  */
@@ -26,12 +29,14 @@ import useAuthStore from '../../store/auth.store';
 import { printPaper, printPapers, buildPaperHTML } from './paperPrint';
 import { useExamPick, ExamPickerBar, classesOfExam } from './ExamPicker';
 import { TYPES, typeLabel, newQuestion, sectionMarks, PATTERNS, patternRows, patternTotal, rowMarks, layOut, parseQuestions } from './paperTools';
-import { Plus, Printer, Copy, Trash2, Pencil, X, ArrowUp, ArrowDown, Sparkles, Save, KeyRound, FileText, ClipboardPaste, Library, Eye, LayoutTemplate, BookOpen, CheckCircle2 } from 'lucide-react';
+import OmrDesk from './OmrDesk';
+import { Plus, Printer, Copy, Trash2, Pencil, X, ArrowUp, ArrowDown, Sparkles, Save, KeyRound, FileText, ClipboardPaste, Library, LayoutTemplate, BookOpen, CheckCircle2, ChevronRight, ChevronLeft, SkipForward, ScanLine, AlertTriangle } from 'lucide-react';
 
 const NAVY = '#1B2F6E';
 const PRINT_OPTS_KEY = 'ilm-paper-print-options';
 const readPrintOpts = () => { try { return { answerLines: false, large: false, ...JSON.parse(localStorage.getItem(PRINT_OPTS_KEY) || '{}') }; } catch { return { answerLines: false, large: false }; } };
 const isBlank = (q) => !String(q.text || '').trim() || (q.type === 'mcq' && (q.options || []).some((o) => !String(o || '').trim()));
+const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 /* The school's name and logo for the printed paper: what the sign-in gave,
    and the settings page for the admin (teachers may not read settings). */
@@ -56,6 +61,7 @@ export default function QuestionPapersTab({ initialExamId = '' }) {
   const [copying, setCopying] = useState(null);
   const [printing, setPrinting] = useState(null); // { papers, title }
   const [loose, setLoose] = useState(false); // papers with no exam
+  const [omrFor, setOmrFor] = useState(null); // paper id: its MCQ answer sheets
 
   const { data: classes = [] } = useQuery({ queryKey: ['classes'], queryFn: () => api.get('/classes').then((r) => r.data.data || []) });
   const { data: subjects = [] } = useQuery({ queryKey: ['subjects-all'], queryFn: () => api.get('/classes/subjects').then((r) => r.data.data || []).catch(() => []) });
@@ -173,6 +179,7 @@ export default function QuestionPapersTab({ initialExamId = '' }) {
                         <button type="button" className="btn btn-outline btn-sm" title="Edit" aria-label={`Edit ${p.title}`} onClick={() => setEditing({ id: p.id })}><Pencil size={13} /></button>{' '}
                         <button type="button" className="btn btn-outline btn-sm" title="Print paper" aria-label={`Print ${p.title}`} onClick={() => printList([p], false, p.title)}><Printer size={13} /></button>{' '}
                         <button type="button" className="btn btn-outline btn-sm" title="Print answer key" aria-label={`Answer key for ${p.title}`} onClick={() => printList([p], true)}><KeyRound size={13} /></button>{' '}
+                        {p.objective > 0 && <><button type="button" className="btn btn-outline btn-sm" style={{ color: '#3730A3', borderColor: '#A5B4FC' }} title="MCQ answer sheets: print, scan with the phone, marks" aria-label={`MCQ answer sheets of ${p.title}`} onClick={() => setOmrFor(p.id)}><ScanLine size={13} /> MCQ sheets</button>{' '}</>}
                         <button type="button" className="btn btn-outline btn-sm" title="Copy to another class or exam" aria-label={`Copy ${p.title}`} onClick={() => setCopying(p)}><Copy size={13} /></button>{' '}
                         <button type="button" className="btn btn-outline btn-sm" style={{ color: '#B91C1C' }} title="Delete" aria-label={`Delete ${p.title}`}
                           onClick={() => { if (window.confirm(`Delete "${p.title}"?`)) del.mutate(p.id); }}><Trash2 size={13} /></button>
@@ -197,6 +204,7 @@ export default function QuestionPapersTab({ initialExamId = '' }) {
           onSaved={(p) => { qc.invalidateQueries({ queryKey: ['papers'] }); setEditing({ id: p.id }); }}
         />
       )}
+      {omrFor && <OmrDesk paperId={omrFor} school={school} onClose={() => setOmrFor(null)} />}
       {copying && <CopyDialog paper={copying} exams={exams} classes={classes} onClose={() => setCopying(null)} onDone={() => { setCopying(null); qc.invalidateQueries({ queryKey: ['papers'] }); }} />}
       {printing && <PrintDialog title={printing.title} count={printing.papers.length} onClose={() => setPrinting(null)} onPrint={(opts) => { printPapers(printing.papers, school, opts); setPrinting(null); }} />}
     </div>
@@ -399,15 +407,51 @@ function PatternPanel({ total, onUse, onSkip }) {
 const pth = { padding: '6px 8px', fontSize: 12, fontWeight: 700 };
 const ptd = { padding: '6px 8px', verticalAlign: 'middle' };
 
-/* ═══ The paper editor ═══════════════════════════════════════════════ */
+/* ═══ The paper editor, in four steps ═══════════════════════════════
+ *   1. Paper     exam, class, section, subject, time, instructions
+ *   2. Pattern   the parts laid out to add up to the subject's marks
+ *   3. Questions write them (or paste, earlier papers, AI), part by part
+ *   4. Check & print   what is missing, the paper as printed, print it,
+ *                its answer key and its MCQ answer sheets
+ */
+const STEPS = [
+  { id: 'details', label: 'Paper' },
+  { id: 'pattern', label: 'Pattern' },
+  { id: 'questions', label: 'Questions' },
+  { id: 'check', label: 'Check & print' },
+];
+
+function Stepper({ step, onGo, done }) {
+  const at = STEPS.findIndex((s) => s.id === step);
+  return (
+    <nav aria-label="Steps" style={{ display: 'flex', gap: 6, padding: '10px 18px', borderBottom: '1px solid #F1F5F9', flexWrap: 'wrap', alignItems: 'center' }}>
+      {STEPS.map((s, i) => {
+        const here = s.id === step;
+        const ok = done[s.id];
+        return (
+          <div key={s.id} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            {i > 0 && <ChevronRight size={14} color="#CBD5E1" aria-hidden="true" />}
+            <button type="button" aria-current={here ? 'step' : undefined} onClick={() => onGo(s.id)}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 7, padding: '6px 12px 6px 6px', borderRadius: 99, cursor: 'pointer', border: `1.5px solid ${here ? NAVY : ok ? '#86EFAC' : '#E2E8F0'}`, background: here ? NAVY : ok ? '#F0FDF4' : '#fff', color: here ? '#fff' : ok ? '#166534' : i < at ? '#334155' : '#64748B', fontWeight: here ? 800 : 600, fontSize: 13 }}>
+              <span style={{ width: 22, height: 22, borderRadius: 99, display: 'inline-grid', placeItems: 'center', fontSize: 12, background: here ? '#fff' : ok ? '#16A34A' : '#E2E8F0', color: here ? NAVY : ok ? '#fff' : '#475569' }}>{ok && !here ? '✓' : i + 1}</span>
+              {s.label}
+            </button>
+          </div>
+        );
+      })}
+    </nav>
+  );
+}
+
 function PaperEditor({ paperId, preset = {}, exams, classes, school, onClose, onSaved }) {
   const [paper, setPaper] = useState(null);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [tool, setTool] = useState(null); // { kind: 'suggest'|'paste'|'bank', si, topic }
-  const [preview, setPreview] = useState(false);
   const [printOpen, setPrintOpen] = useState(false);
-  const [patternDone, setPatternDone] = useState(!!paperId);
+  const [omrOpen, setOmrOpen] = useState(false);
+  const [printOpts, setPrintOpts] = useState(readPrintOpts);
+  const [step, setStep] = useState(paperId ? 'questions' : preset.classId && preset.subjectId ? 'pattern' : 'details');
 
   // Load the paper, or start a new one from the class defaults.
   useEffect(() => {
@@ -494,7 +538,21 @@ function PaperEditor({ paperId, preset = {}, exams, classes, school, onClose, on
   const change = (patch) => { setPaper((p) => ({ ...p, ...patch })); setDirty(true); };
   const setSection = (si, patch) => change({ sections: paper.sections.map((s, i) => (i === si ? { ...s, ...patch } : s)) });
   const setQuestion = (si, qi, patch) => setSection(si, { questions: paper.sections[si].questions.map((q, i) => (i === qi ? { ...q, ...patch } : q)) });
-  const addQuestions = (si, qs) => setSection(si, { questions: [...paper.sections[si].questions, ...qs] });
+  // Questions pasted, picked or suggested go into the part's empty questions
+  // of their kind first (the ones the pattern laid out, keeping their marks),
+  // then after them. Returns how many filled empty ones.
+  const addQuestions = (si, qs) => {
+    const list = [...paper.sections[si].questions];
+    const rest = [];
+    let filled = 0;
+    for (const q of qs) {
+      const slot = list.findIndex((x) => x.type === q.type && !String(x.text || '').trim() && !(x.options || []).some((o) => String(o || '').trim()));
+      if (slot >= 0) { list[slot] = { ...q, marks: list[slot].marks }; filled += 1; } else rest.push(q);
+    }
+    setSection(si, { questions: [...list, ...rest] });
+    return filled;
+  };
+  const added = (n, filled, from = '') => `${plural(n, 'question')} added${from}${filled ? ` (${filled} into the empty ones)` : ''}.`;
   const moveQuestion = (si, qi, d) => {
     const qs = [...paper.sections[si].questions];
     const j = qi + d;
@@ -504,10 +562,17 @@ function PaperEditor({ paperId, preset = {}, exams, classes, school, onClose, on
   };
   const total = paper.sections.reduce((a, s) => a + sectionMarks(s), 0);
   const questionCount = paper.sections.reduce((a, s) => a + s.questions.length, 0);
-  const blanks = paper.sections.reduce((a, s) => a + s.questions.filter(isBlank).length, 0);
   const exam = exams.find((e) => e.id === paper.examId);
   const chapters = (syllabus?.units || []).filter((u) => u.title || u.content);
-  const showPattern = !patternDone && questionCount === 0;
+  // Every question numbered straight through, as printed.
+  const numbered = [];
+  paper.sections.forEach((s, si) => s.questions.forEach((q, qi) => numbered.push({ si, qi, q, n: numbered.length + 1 })));
+  const blankList = numbered.filter((x) => isBlank(x.q));
+  const unkeyed = numbered.filter((x) => (x.q.type === 'mcq' && (x.q.answer === null || x.q.answer === undefined)) || (x.q.type === 'truefalse' && typeof x.q.answer !== 'boolean'));
+  const objective = numbered.filter((x) => x.q.type === 'mcq' || x.q.type === 'truefalse').length;
+  const blanks = blankList.length;
+  const marksOff = subject && questionCount > 0 && total !== subject.totalMarks;
+  const hasDetails = !!paper.classId && !!(paper.subjectId || String(paper.subjectName || '').trim());
   let number = 0;
 
   // The paper as it prints, with the names and totals worked out here.
@@ -523,198 +588,292 @@ function PaperEditor({ paperId, preset = {}, exams, classes, school, onClose, on
     const saved = dirty || !paper.id ? await save() : paper;
     if (saved) printPaper(saved, school || {}, { ...opts, answerKey });
   };
+  const openOmr = async () => {
+    const saved = dirty || !paper.id ? await save() : paper;
+    if (saved) setOmrOpen(true);
+  };
   const close = () => { if (!dirty || window.confirm('Close without saving the changes?')) onClose(); };
+  const goWrite = (target) => {
+    setStep('questions');
+    if (!target) return;
+    setTimeout(() => {
+      const el = document.querySelector(`[aria-label="Question ${target.n} text"]`);
+      el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el?.focus();
+    }, 60);
+  };
+  const go = (id) => {
+    if (id === 'pattern' && !hasDetails && step === 'details') { toast.error('Choose the class and the subject first.'); return; }
+    setStep(id);
+  };
+  const at = STEPS.findIndex((s) => s.id === step);
+  const next = () => {
+    if (step === 'details' && !hasDetails) { toast.error('Choose the class and the subject of the paper.'); return; }
+    // A paper already laid out goes on to its questions.
+    if (step === 'details' && questionCount > 0) { setStep('questions'); return; }
+    setStep(STEPS[Math.min(STEPS.length - 1, at + 1)].id);
+  };
   const field = { display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, fontWeight: 600, color: '#374151' };
+  const saveReady = () => {
+    if (blanks) { toast.error(`${blanks} question${blanks === 1 ? ' is' : 's are'} not written yet (shaded yellow). Write ${blanks === 1 ? 'it' : 'them'} or delete ${blanks === 1 ? 'it' : 'them'} first.`, { duration: 6000 }); return; }
+    save('ready');
+  };
+  const checks = [
+    { ok: hasDetails, label: hasDetails ? `${cls?.name || 'Class'} — ${subject?.name || paper.subjectName}${exam ? ` · ${exam.title}` : ' · no exam linked'}` : 'Choose the class and the subject', go: () => setStep('details') },
+    { ok: questionCount > 0 && !blanks, label: !questionCount ? 'No questions yet' : blanks ? `${plural(blanks, 'question')} not written yet: ${blankList.slice(0, 8).map((x) => x.n).join(', ')}${blanks > 8 ? '…' : ''}` : `All ${questionCount} questions written`, go: () => goWrite(blankList[0]) },
+    { ok: !unkeyed.length, label: unkeyed.length ? `Correct answer not chosen for ${unkeyed.slice(0, 8).map((x) => x.n).join(', ')}${unkeyed.length > 8 ? '…' : ''} (needed for the answer key and to check MCQ sheets)` : 'Every MCQ and true/false has its answer', go: () => goWrite(unkeyed[0]) },
+    { ok: !marksOff, warn: true, label: marksOff ? `Adds up to ${total}, but ${subject.name} is marked out of ${subject.totalMarks}` : `Total ${total} marks${subject ? ` = ${subject.name}'s ${subject.totalMarks}` : ''}`, go: () => setStep('questions') },
+  ];
 
   return (
     <Modal title={paper.title || (subject ? `${exam?.title || 'Question paper'} — ${subject.name}${cls ? ` — ${cls.name}` : ''}` : 'New question paper')} onClose={close}>
-      {/* Details */}
-      <div style={{ padding: '14px 18px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(170px,1fr))', gap: 10, borderBottom: '1px solid #F1F5F9' }}>
-        <label style={field}>Exam
-          <select className="form-select" aria-label="Paper exam" value={paper.examId || ''} onChange={(e) => change({ examId: e.target.value ? Number(e.target.value) : null })}>
-            <option value="">No exam</option>
-            {exams.map((e) => <option key={e.id} value={e.id}>{e.title}</option>)}
-          </select>
-        </label>
-        <label style={field}>Class
-          <select className="form-select" aria-label="Paper class" value={paper.classId || ''} onChange={(e) => change({ classId: e.target.value ? Number(e.target.value) : null, sectionId: null, subjectId: null })}>
-            <option value="">Choose class</option>
-            {classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
-        </label>
-        <label style={field}>Section
-          <select className="form-select" aria-label="Paper section" value={paper.sectionId || ''} onChange={(e) => change({ sectionId: e.target.value ? Number(e.target.value) : null })}>
-            <option value="">All sections</option>
-            {(cls?.sections || []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-          </select>
-        </label>
-        <label style={field}>Subject
-          {subjects.length ? (
-            <select className="form-select" aria-label="Paper subject" value={paper.subjectId || ''} onChange={(e) => change({ subjectId: e.target.value ? Number(e.target.value) : null })}>
-              <option value="">Choose subject</option>
-              {subjects.map((s) => <option key={s.id} value={s.id}>{s.name} (out of {s.totalMarks})</option>)}
-            </select>
-          ) : (
-            <input className="form-input" aria-label="Paper subject" dir="auto" placeholder="Subject" value={paper.subjectName || ''} onChange={(e) => change({ subjectName: e.target.value })} />
-          )}
-        </label>
-        <label style={field}>Time (minutes)
-          <input className="form-input" type="number" min="1" max="600" aria-label="Time in minutes" value={paper.durationMin ?? ''} onChange={(e) => change({ durationMin: e.target.value === '' ? null : Number(e.target.value) })} />
-        </label>
-        <label style={{ ...field, gridColumn: '1 / -1' }}>Paper title (printed at the top; left empty it is made from the exam, subject and class)
-          <input className="form-input" dir="auto" aria-label="Paper title" value={paper.title || ''} onChange={(e) => change({ title: e.target.value })} placeholder={[exam?.title, subject?.name || paper.subjectName, cls?.name].filter(Boolean).join(' — ')} />
-        </label>
-        <label style={{ ...field, gridColumn: '1 / -1' }}>Instructions
-          <textarea className="form-input" rows={2} dir="auto" aria-label="Instructions" value={paper.instructions || ''} onChange={(e) => change({ instructions: e.target.value })} placeholder="e.g. Attempt all questions." />
-        </label>
-      </div>
+      <Stepper step={step} onGo={go} done={{ details: hasDetails, pattern: questionCount > 0, questions: questionCount > 0 && !blanks, check: paper.status === 'ready' && !dirty }} />
 
-      {/* The syllabus this paper is set from */}
-      {paper.examId && paper.subjectId && (
-        <div aria-label="Syllabus of this exam" style={{ padding: '9px 18px', borderBottom: '1px solid #F1F5F9', background: '#FBFDFF', display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', fontSize: 12.5 }}>
-          <BookOpen size={14} color={NAVY} /><b style={{ color: NAVY }}>Syllabus:</b>
-          {chapters.length ? chapters.map((u, i) => (
-            <button key={i} type="button" title={u.content ? `${u.title} — ${u.content}. Click for AI questions on it.` : 'Click for AI questions on this chapter.'}
-              onClick={() => setTool({ kind: 'suggest', si: Math.max(0, paper.sections.length - 1), topic: [u.title, u.content].filter(Boolean).join(': ') })}
-              style={{ border: '1px solid #C7D2FE', background: '#EEF2FF', color: '#3730A3', borderRadius: 99, padding: '2px 9px', fontSize: 12, cursor: 'pointer' }} dir="auto">
-              {u.title || u.content}
-            </button>
-          )) : <span style={{ color: '#94A3B8' }}>Not written for this subject yet — <a href={`/examination?tab=syllabus&exam=${paper.examId}`} target="_blank" rel="noreferrer" style={{ color: NAVY, fontWeight: 600 }}>write it in the Syllabus step</a>.</span>}
+      {/* 1. Details */}
+      {step === 'details' && (
+        <div style={{ padding: '14px 18px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(170px,1fr))', gap: 10 }} aria-label="Paper details">
+          <div style={{ gridColumn: '1 / -1', fontSize: 13, color: '#475569' }}>Which paper is this? Choose the class and the subject; the rest can stay as it is.</div>
+          <label style={field}>Exam
+            <select className="form-select" aria-label="Paper exam" value={paper.examId || ''} onChange={(e) => change({ examId: e.target.value ? Number(e.target.value) : null })}>
+              <option value="">No exam (a class test)</option>
+              {exams.map((e) => <option key={e.id} value={e.id}>{e.title}</option>)}
+            </select>
+          </label>
+          <label style={field}>Class
+            <select className="form-select" aria-label="Paper class" value={paper.classId || ''} onChange={(e) => change({ classId: e.target.value ? Number(e.target.value) : null, sectionId: null, subjectId: null })}>
+              <option value="">Choose class</option>
+              {classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+          </label>
+          <label style={field}>Section
+            <select className="form-select" aria-label="Paper section" value={paper.sectionId || ''} onChange={(e) => change({ sectionId: e.target.value ? Number(e.target.value) : null })}>
+              <option value="">All sections</option>
+              {(cls?.sections || []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+            </select>
+          </label>
+          <label style={field}>Subject
+            {subjects.length ? (
+              <select className="form-select" aria-label="Paper subject" value={paper.subjectId || ''} onChange={(e) => change({ subjectId: e.target.value ? Number(e.target.value) : null })}>
+                <option value="">Choose subject</option>
+                {subjects.map((s) => <option key={s.id} value={s.id}>{s.name} (out of {s.totalMarks})</option>)}
+              </select>
+            ) : (
+              <input className="form-input" aria-label="Paper subject" dir="auto" placeholder="Subject" value={paper.subjectName || ''} onChange={(e) => change({ subjectName: e.target.value })} />
+            )}
+          </label>
+          <label style={field}>Time (minutes)
+            <input className="form-input" type="number" min="1" max="600" aria-label="Time in minutes" value={paper.durationMin ?? ''} onChange={(e) => change({ durationMin: e.target.value === '' ? null : Number(e.target.value) })} />
+          </label>
+          <label style={{ ...field, gridColumn: '1 / -1' }}>Paper title (printed at the top; left empty it is made from the exam, subject and class)
+            <input className="form-input" dir="auto" aria-label="Paper title" value={paper.title || ''} onChange={(e) => change({ title: e.target.value })} placeholder={[exam?.title, subject?.name || paper.subjectName, cls?.name].filter(Boolean).join(' — ')} />
+          </label>
+          <label style={{ ...field, gridColumn: '1 / -1' }}>Instructions
+            <textarea className="form-input" rows={2} dir="auto" aria-label="Instructions" value={paper.instructions || ''} onChange={(e) => change({ instructions: e.target.value })} placeholder="e.g. Attempt all questions." />
+          </label>
         </div>
       )}
 
-      {/* Marks check */}
-      <div style={{ padding: '8px 18px', display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'center', background: '#F8FAFC', fontSize: 13 }} aria-label="Paper total">
-        <strong style={{ color: NAVY }}>Total: {total} marks</strong>
-        <span style={{ color: '#64748B' }}>{questionCount} questions</span>
-        {blanks > 0 && <span style={{ color: '#B45309', fontWeight: 600 }}>{blanks} still to write</span>}
-        {subject && total !== subject.totalMarks && questionCount > 0 && (
-          <span style={{ color: '#B45309', fontWeight: 600 }}>{subject.name} is marked out of {subject.totalMarks}; this paper adds up to {total}.</span>
-        )}
-        <span style={{ flex: 1 }} />
-        <button type="button" className={preview ? 'btn btn-teal btn-sm' : 'btn btn-outline btn-sm'} aria-pressed={preview} onClick={() => setPreview((v) => !v)}>
-          {preview ? <><Pencil size={13} /> Back to writing</> : <><Eye size={13} /> Preview as printed</>}
-        </button>
-      </div>
-
-      {preview ? (
-        <div style={{ padding: 18, background: '#E5E7EB' }}>
-          <iframe title="Paper preview" srcDoc={buildPaperHTML(asPrinted(), school || {}, readPrintOpts())} style={{ width: '100%', maxWidth: 820, height: '70vh', border: 0, background: '#fff', display: 'block', margin: '0 auto', boxShadow: '0 2px 10px rgba(0,0,0,.15)' }} />
+      {/* 2. Pattern */}
+      {step === 'pattern' && (
+        <div style={{ padding: 18, display: 'grid', gap: 12 }}>
+          {questionCount > 0 && (
+            <div role="note" style={{ fontSize: 13, color: '#92400E', background: '#FFFBEB', border: '1px solid #FDE68A', borderRadius: 8, padding: '8px 12px' }}>
+              This paper is laid out already, with {plural(questionCount, 'question')}. Laying it out again replaces them; to add a part instead, go to Questions.
+            </div>
+          )}
+          <PatternPanel total={subject?.totalMarks}
+            onSkip={() => setStep('questions')}
+            onUse={(sections) => {
+              if (questionCount > 0 && !window.confirm(`Replace the ${questionCount} questions with an empty layout?`)) return;
+              change({ sections }); setStep('questions'); toast.success('The paper is laid out. Now write each question.');
+            }} />
         </div>
-      ) : (
-        <div style={{ padding: 18, display: 'grid', gap: 14 }}>
-          {showPattern && (
-            <PatternPanel total={subject?.totalMarks}
-              onSkip={() => setPatternDone(true)}
-              onUse={(sections) => { change({ sections }); setPatternDone(true); toast.success('The paper is laid out. Now write each question.'); }} />
+      )}
+
+      {/* 3. Questions */}
+      {step === 'questions' && (
+        <>
+          {paper.examId && paper.subjectId && (
+            <div aria-label="Syllabus of this exam" style={{ padding: '9px 18px', borderBottom: '1px solid #F1F5F9', background: '#FBFDFF', display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', fontSize: 12.5 }}>
+              <BookOpen size={14} color={NAVY} /><b style={{ color: NAVY }}>Syllabus:</b>
+              {chapters.length ? chapters.map((u, i) => (
+                <button key={i} type="button" title={u.content ? `${u.title} — ${u.content}. Click for AI questions on it.` : 'Click for AI questions on this chapter.'}
+                  onClick={() => setTool({ kind: 'suggest', si: Math.max(0, paper.sections.length - 1), topic: [u.title, u.content].filter(Boolean).join(': ') })}
+                  style={{ border: '1px solid #C7D2FE', background: '#EEF2FF', color: '#3730A3', borderRadius: 99, padding: '2px 9px', fontSize: 12, cursor: 'pointer' }} dir="auto">
+                  {u.title || u.content}
+                </button>
+              )) : <span style={{ color: '#94A3B8' }}>Not written for this subject yet — <a href={`/examination?tab=syllabus&exam=${paper.examId}`} target="_blank" rel="noreferrer" style={{ color: NAVY, fontWeight: 600 }}>write it in the Syllabus step</a>.</span>}
+            </div>
           )}
 
-          {paper.sections.map((sec, si) => (
-            <div key={si} style={{ border: '1px solid #E2E8F0', borderRadius: 12 }} aria-label={`Part ${si + 1}`}>
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', padding: '10px 12px', background: '#F1F5F9', borderRadius: '12px 12px 0 0' }}>
-                <input className="form-input" dir="auto" aria-label={`Part ${si + 1} heading`} style={{ flex: '2 1 240px', fontWeight: 700 }} value={sec.title} onChange={(e) => setSection(si, { title: e.target.value })} />
-                <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12.5 }}>
-                  Attempt any
-                  <input className="form-input" type="number" min="1" aria-label={`Part ${si + 1} attempt any`} style={{ width: 70 }} value={sec.attempt ?? ''} placeholder="all"
-                    onChange={(e) => setSection(si, { attempt: e.target.value === '' ? null : Number(e.target.value) })} />
-                  of {sec.questions.length}
-                </label>
-                <strong style={{ fontSize: 13, color: NAVY }}>{sectionMarks(sec)} marks</strong>
-                <button type="button" className="btn btn-outline btn-sm" style={{ color: '#B91C1C' }} aria-label={`Remove part ${si + 1}`}
-                  onClick={() => { if (!sec.questions.length || window.confirm(`Remove "${sec.title}" and its ${sec.questions.length} questions?`)) change({ sections: paper.sections.filter((_, i) => i !== si) }); }}><Trash2 size={13} /></button>
-              </div>
-              <div style={{ padding: '8px 12px' }}>
-                <input className="form-input" dir="auto" aria-label={`Part ${si + 1} note`} placeholder="Note for this part, e.g. Choose the correct answer." value={sec.note || ''} onChange={(e) => setSection(si, { note: e.target.value })} />
-              </div>
-
-              {sec.questions.map((q, qi) => {
-                number += 1;
-                const blank = isBlank(q);
-                return (
-                  <div key={qi} style={{ display: 'flex', gap: 8, padding: '10px 12px', borderTop: '1px solid #F1F5F9', alignItems: 'flex-start', background: blank ? '#FFFBEB' : '#fff' }} aria-label={`Question ${number}`} data-blank={blank ? 'yes' : undefined}>
-                    <div style={{ fontWeight: 800, color: NAVY, width: 26, paddingTop: 8 }}>{number}.</div>
-                    <div style={{ flex: 1, minWidth: 0, display: 'grid', gap: 6 }}>
-                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                        <select className="form-select" aria-label={`Question ${number} type`} style={{ width: 170 }} value={q.type}
-                          onChange={(e) => setQuestion(si, qi, { ...newQuestion(e.target.value), text: q.text, marks: q.marks })}>
-                          {TYPES.map((t) => <option key={t.v} value={t.v}>{t.l}</option>)}
-                        </select>
-                        <label style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12.5 }}>Marks
-                          <input className="form-input" type="number" min="0" max="100" aria-label={`Question ${number} marks`} style={{ width: 70 }} value={q.marks}
-                            onChange={(e) => setQuestion(si, qi, { marks: e.target.value === '' ? '' : Number(e.target.value) })} />
-                        </label>
-                      </div>
-                      <textarea className="form-input" dir="auto" rows={q.type === 'long' ? 3 : 2} aria-label={`Question ${number} text`} value={q.text}
-                        placeholder={q.type === 'fill' ? 'e.g. The capital of Pakistan is ________.' : q.type === 'truefalse' ? 'e.g. The sun rises in the west.' : 'Write the question'} onChange={(e) => setQuestion(si, qi, { text: e.target.value })} />
-                      {q.type === 'mcq' && (
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: 6 }}>
-                          {q.options.map((o, oi) => (
-                            <label key={oi} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                              <input type="radio" name={`ans-${si}-${qi}`} aria-label={`Question ${number} option ${oi + 1} is correct`} checked={q.answer === oi} onChange={() => setQuestion(si, qi, { answer: oi })} />
-                              <span style={{ fontSize: 12, fontWeight: 700, width: 16 }}>{'abcdef'[oi]})</span>
-                              <input className="form-input" dir="auto" aria-label={`Question ${number} option ${oi + 1}`} value={o}
-                                onChange={(e) => setQuestion(si, qi, { options: q.options.map((x, k) => (k === oi ? e.target.value : x)) })} />
-                            </label>
-                          ))}
-                          <div style={{ fontSize: 11.5, color: q.answer === null ? '#B45309' : '#64748B' }}>{q.answer === null ? 'Tick the correct option for the answer key.' : `Correct: (${'abcdef'[q.answer]})`}</div>
-                        </div>
-                      )}
-                      {q.type === 'truefalse' && (
-                        <div style={{ display: 'flex', gap: 14, fontSize: 13 }}>
-                          Answer:
-                          {[true, false].map((v) => (
-                            <label key={String(v)} style={{ display: 'flex', gap: 4 }}><input type="radio" name={`tf-${si}-${qi}`} checked={q.answer === v} onChange={() => setQuestion(si, qi, { answer: v })} /> {v ? 'True' : 'False'}</label>
-                          ))}
-                        </div>
-                      )}
-                      {['fill', 'short', 'long'].includes(q.type) && (
-                        <input className="form-input" dir="auto" aria-label={`Question ${number} answer`} value={q.answer || ''} placeholder="Answer for the answer key (optional)"
-                          onChange={(e) => setQuestion(si, qi, { answer: e.target.value })} />
-                      )}
-                    </div>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                      <button type="button" className="btn btn-outline btn-sm" aria-label={`Move question ${number} up`} onClick={() => moveQuestion(si, qi, -1)} disabled={qi === 0}><ArrowUp size={12} /></button>
-                      <button type="button" className="btn btn-outline btn-sm" aria-label={`Move question ${number} down`} onClick={() => moveQuestion(si, qi, 1)} disabled={qi === sec.questions.length - 1}><ArrowDown size={12} /></button>
-                      <button type="button" className="btn btn-outline btn-sm" aria-label={`Copy question ${number}`} onClick={() => setSection(si, { questions: [...sec.questions.slice(0, qi + 1), { ...q, options: q.options ? [...q.options] : undefined }, ...sec.questions.slice(qi + 1)] })}><Copy size={12} /></button>
-                      <button type="button" className="btn btn-outline btn-sm" style={{ color: '#B91C1C' }} aria-label={`Delete question ${number}`} onClick={() => setSection(si, { questions: sec.questions.filter((_, i) => i !== qi) })}><Trash2 size={12} /></button>
-                    </div>
-                  </div>
-                );
-              })}
-
-              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', padding: '10px 12px', borderTop: '1px solid #F1F5F9', alignItems: 'center' }}>
-                <span style={{ fontSize: 12, color: '#64748B', fontWeight: 600 }}>Add:</span>
-                {TYPES.map((t) => (
-                  <button key={t.v} type="button" className="btn btn-outline btn-sm" onClick={() => addQuestions(si, [newQuestion(t.v)])}>
-                    <Plus size={12} /> {t.l}
-                  </button>
-                ))}
-                <span style={{ width: 1, alignSelf: 'stretch', background: '#E2E8F0', margin: '0 2px' }} />
-                <button type="button" className="btn btn-sm" style={toolBtn} onClick={() => setTool({ kind: 'paste', si })}><ClipboardPaste size={13} /> Paste questions</button>
-                <button type="button" className="btn btn-sm" style={toolBtn} onClick={() => setTool({ kind: 'bank', si })} disabled={!paper.subjectId && !paper.subjectName}><Library size={13} /> From earlier papers</button>
-                <button type="button" className="btn btn-sm" style={{ ...toolBtn, background: '#EEF2FF', color: '#3730A3', borderColor: '#C7D2FE' }} onClick={() => setTool({ kind: 'suggest', si })}>
-                  <Sparkles size={13} /> Suggest with AI
+          {/* Marks check and the parts */}
+          <div style={{ padding: '8px 18px', display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', background: '#F8FAFC', fontSize: 13, position: 'sticky', top: 0, zIndex: 2, borderBottom: '1px solid #EEF2F7' }} aria-label="Paper total">
+            <strong style={{ color: NAVY }}>Total: {total} marks</strong>
+            <span style={{ color: '#64748B' }}>{questionCount} questions</span>
+            {blanks > 0 && <span style={{ color: '#B45309', fontWeight: 600 }}>{blanks} still to write</span>}
+            {marksOff && <span style={{ color: '#B45309', fontWeight: 600 }}>{subject.name} is marked out of {subject.totalMarks}; this paper adds up to {total}.</span>}
+            <span style={{ flex: 1 }} />
+            {paper.sections.length > 1 && paper.sections.map((s, si) => {
+              const left = s.questions.filter(isBlank).length;
+              return (
+                <button key={si} type="button" className="btn btn-outline btn-sm" title={s.title}
+                  onClick={() => document.getElementById(`paper-part-${si}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                  style={{ borderColor: left ? '#FCD34D' : '#86EFAC', color: left ? '#92400E' : '#166534' }}>
+                  {String.fromCharCode(65 + si)} · {s.questions.length - left}/{s.questions.length}
                 </button>
+              );
+            })}
+            {blanks > 0 && <button type="button" className="btn btn-teal btn-sm" onClick={() => goWrite(blankList[0])}><SkipForward size={13} /> Next to write</button>}
+          </div>
+
+          <div style={{ padding: 18, display: 'grid', gap: 14 }}>
+            {paper.sections.map((sec, si) => (
+              <div key={si} id={`paper-part-${si}`} style={{ border: '1px solid #E2E8F0', borderRadius: 12, scrollMarginTop: 60 }} aria-label={`Part ${si + 1}`}>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', padding: '10px 12px', background: '#F1F5F9', borderRadius: '12px 12px 0 0' }}>
+                  <input className="form-input" dir="auto" aria-label={`Part ${si + 1} heading`} style={{ flex: '2 1 240px', fontWeight: 700 }} value={sec.title} onChange={(e) => setSection(si, { title: e.target.value })} />
+                  <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12.5 }}>
+                    Attempt any
+                    <input className="form-input" type="number" min="1" aria-label={`Part ${si + 1} attempt any`} style={{ width: 70 }} value={sec.attempt ?? ''} placeholder="all"
+                      onChange={(e) => setSection(si, { attempt: e.target.value === '' ? null : Number(e.target.value) })} />
+                    of {sec.questions.length}
+                  </label>
+                  <strong style={{ fontSize: 13, color: NAVY }}>{sectionMarks(sec)} marks</strong>
+                  <button type="button" className="btn btn-outline btn-sm" style={{ color: '#B91C1C' }} aria-label={`Remove part ${si + 1}`}
+                    onClick={() => { if (!sec.questions.length || window.confirm(`Remove "${sec.title}" and its ${sec.questions.length} questions?`)) change({ sections: paper.sections.filter((_, i) => i !== si) }); }}><Trash2 size={13} /></button>
+                </div>
+                <div style={{ padding: '8px 12px' }}>
+                  <input className="form-input" dir="auto" aria-label={`Part ${si + 1} note`} placeholder="Note for this part, e.g. Choose the correct answer." value={sec.note || ''} onChange={(e) => setSection(si, { note: e.target.value })} />
+                </div>
+
+                {sec.questions.map((q, qi) => {
+                  number += 1;
+                  const n = number;
+                  const blank = isBlank(q);
+                  // Enter in an option goes to the next option, then the next question.
+                  const onOptionKey = (e, oi) => {
+                    if (e.key !== 'Enter') return;
+                    e.preventDefault();
+                    const nextEl = document.querySelector(`[aria-label="Question ${n} option ${oi + 2}"]`) || document.querySelector(`[aria-label="Question ${n + 1} text"]`);
+                    nextEl?.focus();
+                  };
+                  return (
+                    <div key={qi} style={{ display: 'flex', gap: 8, padding: '10px 12px', borderTop: '1px solid #F1F5F9', alignItems: 'flex-start', background: blank ? '#FFFBEB' : '#fff' }} aria-label={`Question ${n}`} data-blank={blank ? 'yes' : undefined}>
+                      <div style={{ fontWeight: 800, color: NAVY, width: 26, paddingTop: 8 }}>{n}.</div>
+                      <div style={{ flex: 1, minWidth: 0, display: 'grid', gap: 6 }}>
+                        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                          <select className="form-select" aria-label={`Question ${n} type`} style={{ width: 170 }} value={q.type}
+                            onChange={(e) => setQuestion(si, qi, { ...newQuestion(e.target.value), text: q.text, marks: q.marks })}>
+                            {TYPES.map((t) => <option key={t.v} value={t.v}>{t.l}</option>)}
+                          </select>
+                          <label style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12.5 }}>Marks
+                            <input className="form-input" type="number" min="0" max="100" aria-label={`Question ${n} marks`} style={{ width: 70 }} value={q.marks}
+                              onChange={(e) => setQuestion(si, qi, { marks: e.target.value === '' ? '' : Number(e.target.value) })} />
+                          </label>
+                        </div>
+                        <textarea className="form-input" dir="auto" rows={q.type === 'long' ? 3 : 2} aria-label={`Question ${n} text`} value={q.text}
+                          placeholder={q.type === 'fill' ? 'e.g. The capital of Pakistan is ________.' : q.type === 'truefalse' ? 'e.g. The sun rises in the west.' : 'Write the question'} onChange={(e) => setQuestion(si, qi, { text: e.target.value })} />
+                        {q.type === 'mcq' && (
+                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: 6 }}>
+                            {q.options.map((o, oi) => (
+                              <label key={oi} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                                <input type="radio" name={`ans-${si}-${qi}`} aria-label={`Question ${n} option ${oi + 1} is correct`} checked={q.answer === oi} onChange={() => setQuestion(si, qi, { answer: oi })} />
+                                <span style={{ fontSize: 12, fontWeight: 700, width: 16 }}>{'abcdef'[oi]})</span>
+                                <input className="form-input" dir="auto" aria-label={`Question ${n} option ${oi + 1}`} value={o} onKeyDown={(e) => onOptionKey(e, oi)}
+                                  onChange={(e) => setQuestion(si, qi, { options: q.options.map((x, k) => (k === oi ? e.target.value : x)) })} />
+                              </label>
+                            ))}
+                            <div style={{ fontSize: 11.5, color: q.answer === null ? '#B45309' : '#64748B' }}>{q.answer === null ? 'Tick the correct option (for the answer key and the MCQ sheets).' : `Correct: (${'abcdef'[q.answer]})`}</div>
+                          </div>
+                        )}
+                        {q.type === 'truefalse' && (
+                          <div style={{ display: 'flex', gap: 14, fontSize: 13 }}>
+                            Answer:
+                            {[true, false].map((v) => (
+                              <label key={String(v)} style={{ display: 'flex', gap: 4 }}><input type="radio" name={`tf-${si}-${qi}`} checked={q.answer === v} onChange={() => setQuestion(si, qi, { answer: v })} /> {v ? 'True' : 'False'}</label>
+                            ))}
+                          </div>
+                        )}
+                        {['fill', 'short', 'long'].includes(q.type) && (
+                          <input className="form-input" dir="auto" aria-label={`Question ${n} answer`} value={q.answer || ''} placeholder="Answer for the answer key (optional)"
+                            onChange={(e) => setQuestion(si, qi, { answer: e.target.value })} />
+                        )}
+                      </div>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                        <button type="button" className="btn btn-outline btn-sm" aria-label={`Move question ${n} up`} onClick={() => moveQuestion(si, qi, -1)} disabled={qi === 0}><ArrowUp size={12} /></button>
+                        <button type="button" className="btn btn-outline btn-sm" aria-label={`Move question ${n} down`} onClick={() => moveQuestion(si, qi, 1)} disabled={qi === sec.questions.length - 1}><ArrowDown size={12} /></button>
+                        <button type="button" className="btn btn-outline btn-sm" aria-label={`Copy question ${n}`} onClick={() => setSection(si, { questions: [...sec.questions.slice(0, qi + 1), { ...q, options: q.options ? [...q.options] : undefined }, ...sec.questions.slice(qi + 1)] })}><Copy size={12} /></button>
+                        <button type="button" className="btn btn-outline btn-sm" style={{ color: '#B91C1C' }} aria-label={`Delete question ${n}`} onClick={() => setSection(si, { questions: sec.questions.filter((_, i) => i !== qi) })}><Trash2 size={12} /></button>
+                      </div>
+                    </div>
+                  );
+                })}
+
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', padding: '10px 12px', borderTop: '1px solid #F1F5F9', alignItems: 'center' }}>
+                  <span style={{ fontSize: 12, color: '#64748B', fontWeight: 600 }}>Add:</span>
+                  {TYPES.map((t) => (
+                    <button key={t.v} type="button" className="btn btn-outline btn-sm" onClick={() => setSection(si, { questions: [...sec.questions, newQuestion(t.v)] })}>
+                      <Plus size={12} /> {t.l}
+                    </button>
+                  ))}
+                  <span style={{ width: 1, alignSelf: 'stretch', background: '#E2E8F0', margin: '0 2px' }} />
+                  <button type="button" className="btn btn-sm" style={toolBtn} onClick={() => setTool({ kind: 'paste', si })}><ClipboardPaste size={13} /> Paste questions</button>
+                  <button type="button" className="btn btn-sm" style={toolBtn} onClick={() => setTool({ kind: 'bank', si })} disabled={!paper.subjectId && !paper.subjectName}><Library size={13} /> From earlier papers</button>
+                  <button type="button" className="btn btn-sm" style={{ ...toolBtn, background: '#EEF2FF', color: '#3730A3', borderColor: '#C7D2FE' }} onClick={() => setTool({ kind: 'suggest', si })}>
+                    <Sparkles size={13} /> Suggest with AI
+                  </button>
+                </div>
               </div>
+            ))}
+            <div>
+              <button type="button" className="btn btn-outline" onClick={() => change({ sections: [...paper.sections, { title: `Section ${String.fromCharCode(65 + paper.sections.length)}`, note: '', attempt: null, questions: [] }] })}>
+                <Plus size={14} /> Add a part
+              </button>
             </div>
-          ))}
-          <div>
-            <button type="button" className="btn btn-outline" onClick={() => change({ sections: [...paper.sections, { title: `Section ${String.fromCharCode(65 + paper.sections.length)}`, note: '', attempt: null, questions: [] }] })}>
-              <Plus size={14} /> Add a part
-            </button>
+          </div>
+        </>
+      )}
+
+      {/* 4. Check and print */}
+      {step === 'check' && (
+        <div style={{ padding: 18, display: 'grid', gap: 14 }}>
+          <div aria-label="Checklist" style={{ display: 'grid', gap: 6 }}>
+            {checks.map((c, i) => (
+              <div key={i} data-ok={c.ok ? 'yes' : 'no'} style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '8px 12px', borderRadius: 10, border: `1px solid ${c.ok ? '#BBF7D0' : '#FDE68A'}`, background: c.ok ? '#F0FDF4' : '#FFFBEB', fontSize: 13 }}>
+                {c.ok ? <CheckCircle2 size={17} color="#16A34A" /> : <AlertTriangle size={17} color="#D97706" />}
+                <span style={{ flex: 1, color: c.ok ? '#166534' : '#92400E', fontWeight: 600 }}>{c.label}</span>
+                {!c.ok && <button type="button" className="btn btn-outline btn-sm" onClick={c.go}>Fix it</button>}
+              </div>
+            ))}
+          </div>
+
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+            <button type="button" className="btn btn-teal" onClick={() => setPrintOpen(true)} disabled={saving}><Printer size={14} /> Print paper</button>
+            <button type="button" className="btn btn-outline" onClick={() => printNow(true)} disabled={saving}><KeyRound size={14} /> Answer key</button>
+            {objective > 0 && (
+              <button type="button" className="btn btn-outline" style={{ borderColor: '#A5B4FC', color: '#3730A3' }} onClick={openOmr} disabled={saving} title="Board-style answer sheets with circles; scan them with the phone to mark them">
+                <ScanLine size={14} /> MCQ answer sheets ({objective})
+              </button>
+            )}
+            <span style={{ flex: 1 }} />
+            <label style={{ display: 'flex', gap: 5, alignItems: 'center', fontSize: 12.5 }}><input type="checkbox" checked={printOpts.answerLines} onChange={(e) => setPrintOpts({ ...printOpts, answerLines: e.target.checked })} /> Answer lines</label>
+            <label style={{ display: 'flex', gap: 5, alignItems: 'center', fontSize: 12.5 }}><input type="checkbox" checked={printOpts.large} onChange={(e) => setPrintOpts({ ...printOpts, large: e.target.checked })} /> Larger text</label>
+          </div>
+          <div style={{ padding: 14, background: '#E5E7EB', borderRadius: 10 }}>
+            <iframe title="Paper preview" srcDoc={buildPaperHTML(asPrinted(), school || {}, printOpts)} style={{ width: '100%', maxWidth: 820, height: '62vh', border: 0, background: '#fff', display: 'block', margin: '0 auto', boxShadow: '0 2px 10px rgba(0,0,0,.15)' }} />
           </div>
         </div>
       )}
 
-      {/* Actions */}
-      <div style={{ position: 'sticky', bottom: 0, background: '#fff', borderTop: '1px solid #E5E7EB', padding: '12px 18px', display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', borderRadius: '0 0 14px 14px' }}>
+      {/* Moving between the steps, and saving */}
+      <div style={{ position: 'sticky', bottom: 0, background: '#fff', borderTop: '1px solid #E5E7EB', padding: '12px 18px', display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', borderRadius: '0 0 14px 14px', zIndex: 3 }}>
         <span style={{ fontSize: 12.5, color: dirty ? '#B45309' : '#15803D', marginRight: 'auto' }}>
           {dirty ? 'Not saved yet (Ctrl+S saves)' : paper.id ? (paper.status === 'ready' ? 'Saved · ready' : 'Saved · draft') : ''}
         </span>
-        <button type="button" className="btn btn-outline" onClick={() => printNow(true)} disabled={saving}><KeyRound size={14} /> Answer key</button>
-        <button type="button" className="btn btn-outline" onClick={() => setPrintOpen(true)} disabled={saving}><Printer size={14} /> Print paper</button>
+        {at > 0 && <button type="button" className="btn btn-outline" onClick={() => setStep(STEPS[at - 1].id)}><ChevronLeft size={14} /> Back</button>}
         <button type="button" className="btn btn-outline" onClick={() => save('draft')} disabled={saving}><Save size={14} /> {saving ? 'Saving…' : 'Save draft'}</button>
-        <button type="button" className="btn btn-teal" onClick={() => (blanks ? toast.error(`${blanks} question${blanks === 1 ? ' is' : 's are'} not written yet (shaded yellow). Write ${blanks === 1 ? 'it' : 'them'} or delete ${blanks === 1 ? 'it' : 'them'} first.`, { duration: 6000 }) : save('ready'))} disabled={saving}>Save · ready to print</button>
+        {step === 'check'
+          ? <button type="button" className="btn btn-teal" onClick={saveReady} disabled={saving}>Save · ready to print</button>
+          : (step !== 'pattern' || questionCount > 0) && <button type="button" className="btn btn-teal" onClick={next}>Next: {STEPS[at + 1].label} <ChevronRight size={14} /></button>}
       </div>
 
       {tool?.kind === 'suggest' && (
@@ -724,20 +883,21 @@ function PaperEditor({ paperId, preset = {}, exams, classes, school, onClose, on
           topic={tool.topic}
           chapters={chapters}
           onClose={() => setTool(null)}
-          onAdd={(qs) => { addQuestions(tool.si, qs); setTool(null); toast.success(`${qs.length} question(s) added. Read them through before printing.`); }}
+          onAdd={(qs) => { const f = addQuestions(tool.si, qs); setTool(null); toast.success(`${added(qs.length, f)} Read them through before printing.`); }}
         />
       )}
       {tool?.kind === 'paste' && (
         <PasteQuestions onClose={() => setTool(null)}
-          onAdd={(qs) => { addQuestions(tool.si, qs); setTool(null); toast.success(`${qs.length} question(s) added.`); }} />
+          onAdd={(qs) => { const f = addQuestions(tool.si, qs); setTool(null); toast.success(added(qs.length, f)); }} />
       )}
       {tool?.kind === 'bank' && (
         <QuestionBank subjectId={paper.subjectId} subjectName={subject?.name || paper.subjectName} exclude={paper.id}
           have={new Set(paper.sections.flatMap((s) => s.questions.map((q) => String(q.text || '').trim().toLowerCase())))}
           onClose={() => setTool(null)}
-          onAdd={(qs) => { addQuestions(tool.si, qs); setTool(null); toast.success(`${qs.length} question(s) added from earlier papers.`); }} />
+          onAdd={(qs) => { const f = addQuestions(tool.si, qs); setTool(null); toast.success(added(qs.length, f, ' from earlier papers')); }} />
       )}
-      {printOpen && <PrintDialog title={asPrinted().title} onClose={() => setPrintOpen(false)} onPrint={(opts) => { setPrintOpen(false); printNow(false, opts); }} />}
+      {printOpen && <PrintDialog title={asPrinted().title} onClose={() => setPrintOpen(false)} onPrint={(opts) => { setPrintOpen(false); setPrintOpts(opts); printNow(false, opts); }} />}
+      {omrOpen && paper.id && <OmrDesk paperId={paper.id} school={school} onClose={() => setOmrOpen(false)} />}
     </Modal>
   );
 }

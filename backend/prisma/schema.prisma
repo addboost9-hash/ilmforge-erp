@@ -570,6 +570,32 @@ model QuestionPaper {
   @@index([schoolId, classId])
 }
 
+// A student's MCQ answer sheet (OMR) for a question paper, read from a photo
+// or scan of the sheet: the circle filled for each objective question, in
+// paper order (null none, -1 two or more), and the marks worked out from the
+// paper's key. written: the marks of the paper's written part, typed in, so
+// the two make the subject's mark.
+model OmrSheet {
+  id        Int      @id @default(autoincrement())
+  schoolId  Int
+  paperId   Int
+  studentId Int
+  answers   String   @default("[]")
+  correct   Int      @default(0)
+  wrong     Int      @default(0)
+  blank     Int      @default(0)
+  score     Int      @default(0)
+  outOf     Int      @default(0)
+  written   Int?
+  checked   Boolean  @default(false) // a person looked at doubtful circles
+  scannedBy Int?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([paperId, studentId])
+  @@index([schoolId, paperId])
+}
+
 model ExamMark {
   id             Int      @id @default(autoincrement())
   examId         Int

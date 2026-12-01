@@ -11,6 +11,8 @@
  *   POST   /papers/suggest                       AI-suggested questions to add
  *   GET    /papers/bank?subjectId=&exclude=       earlier papers of the subject, with
  *                                                 their questions, to reuse questions
+ *   GET/POST/DELETE /papers/:id/omr               MCQ answer sheets read from photos
+ *                                                 (see the end of this file)
  *
  * A draft may hold questions not written yet (the paper laid out first from
  * a pattern, then filled in); a paper marked ready must have every question
@@ -24,6 +26,7 @@ const router = express.Router();
 const prisma = require('../config/prisma');
 const { teacherCanAccessClass } = require('../utils/teacherScope');
 const { askJSON } = require('../services/ai.service');
+const omr = require('../services/omrScore');
 
 const wrap = (fn) => (req, res, next) => fn(req, res, next).catch(next);
 const bad = (res, message, status = 400) => res.status(status).json({ success: false, message });
@@ -126,16 +129,18 @@ async function checkLinks(req, b) {
 const summary = (p, names) => {
   let questions = 0;
   let blanks = 0;
+  let objective = 0;
   try {
     for (const s of JSON.parse(p.sections || '[]')) {
       questions += s.questions?.length || 0;
       blanks += (s.questions || []).filter((q) => !q.text || (q.options || []).some((o) => !o)).length;
+      objective += (s.questions || []).filter((q) => q.type === 'mcq' || q.type === 'truefalse').length;
     }
   } catch { questions = 0; }
   return {
     id: p.id, title: p.title, examId: p.examId, classId: p.classId, sectionId: p.sectionId,
     subjectId: p.subjectId, subjectName: p.subjectName, totalMarks: p.totalMarks, durationMin: p.durationMin,
-    status: p.status, questions, blanks, createdAt: p.createdAt, updatedAt: p.updatedAt,
+    status: p.status, questions, blanks, objective, createdAt: p.createdAt, updatedAt: p.updatedAt,
     examTitle: names.exams.get(p.examId) || null,
     className: names.classes.get(p.classId) || null,
     sectionName: names.sections.get(p.sectionId) || null,
@@ -346,8 +351,136 @@ router.delete('/:id', wrap(async (req, res) => {
   const p = await prisma.questionPaper.findFirst({ where: { id: parseInt(req.params.id), schoolId: req.schoolId } });
   if (!p) return bad(res, 'Question paper not found.', 404);
   if (p.classId && !(await teacherCanAccessClass(req, p.classId))) return bad(res, 'You are not assigned to this class.', 403);
-  await prisma.questionPaper.delete({ where: { id: p.id } });
+  await prisma.$transaction([
+    prisma.omrSheet.deleteMany({ where: { schoolId: req.schoolId, paperId: p.id } }),
+    prisma.questionPaper.delete({ where: { id: p.id } }),
+  ]);
   res.json({ success: true, message: 'Question paper deleted.' });
+}));
+
+/* ═══ MCQ answer sheets (OMR) ═══════════════════════════════════════════
+ *   GET    /papers/:id/omr               the key, the class's students, the
+ *                                         sheets read so far (marked again from
+ *                                         the paper's key, so a corrected key
+ *                                         corrects every sheet) and the marks
+ *                                         already in marks entry
+ *   POST   /papers/:id/omr               one student's sheet: { studentId,
+ *                                         answers?, written?, checked? }
+ *   DELETE /papers/:id/omr/:studentId    a sheet read for the wrong student
+ * The sheet is read in the browser (the photo never leaves the phone); only
+ * the circles come here, and the marks are worked out here. */
+async function omrPaper(req, res) {
+  const id = parseInt(req.params.id);
+  const p = Number.isInteger(id) ? await prisma.questionPaper.findFirst({ where: { id, schoolId: req.schoolId } }) : null;
+  if (!p) { bad(res, 'Question paper not found.', 404); return null; }
+  if (p.classId && !(await teacherCanAccessClass(req, p.classId))) { bad(res, 'You are not assigned to this class.', 403); return null; }
+  let sections = [];
+  try { sections = JSON.parse(p.sections || '[]'); } catch { sections = []; }
+  const key = omr.objectiveKey(sections);
+  const outOf = omr.scoreAnswers(key, sections, []).outOf;
+  return { p, sections, key, outOf, writtenOutOf: Math.max(0, (p.totalMarks || 0) - outOf) };
+}
+const omrStudents = (p, schoolId) => (p.classId ? prisma.student.findMany({
+  where: { schoolId, classId: p.classId, ...(p.sectionId && { sectionId: p.sectionId }), status: 'active', deletedAt: null },
+  select: { id: true, name: true, rollNo: true, fatherName: true, sectionId: true, section: { select: { name: true } } },
+}) : Promise.resolve([]));
+function sheetOut(s, o) {
+  let answers = [];
+  try { answers = JSON.parse(s.answers || '[]'); } catch { answers = []; }
+  const stale = answers.length !== o.key.length;
+  const now = stale ? null : omr.scoreAnswers(o.key, o.sections, answers);
+  return {
+    studentId: s.studentId, answers, stale, written: s.written, checked: s.checked, updatedAt: s.updatedAt,
+    correct: now ? now.correct : s.correct, wrong: now ? now.wrong : s.wrong, blank: now ? now.blank : s.blank,
+    multiple: now ? now.multiple : 0, score: now ? now.score : s.score, outOf: now ? now.outOf : s.outOf,
+  };
+}
+
+router.get('/:id/omr', wrap(async (req, res) => {
+  const o = await omrPaper(req, res);
+  if (!o) return;
+  const { p, key } = o;
+  const [students, sheets, subject, names, rolls] = await Promise.all([
+    omrStudents(p, req.schoolId),
+    prisma.omrSheet.findMany({ where: { schoolId: req.schoolId, paperId: p.id } }),
+    p.subjectId ? prisma.subject.findFirst({ where: { id: p.subjectId, schoolId: req.schoolId }, select: { id: true, name: true, totalMarks: true } }) : null,
+    nameMaps(req.schoolId),
+    p.examId ? prisma.examRollNumber.findMany({ where: { schoolId: req.schoolId, examId: p.examId }, select: { studentId: true, number: true, rollNo: true } }) : [],
+  ]);
+  const rollOf = new Map(rolls.map((r) => [r.studentId, r]));
+  const marks = p.examId && p.subjectId && students.length ? await prisma.examMark.findMany({
+    where: { examId: p.examId, subjectId: p.subjectId, studentId: { in: students.map((s) => s.id) } },
+    select: { studentId: true, obtainedMarks: true, graceMarks: true, isAbsent: true },
+  }) : [];
+  const unkeyed = key.filter((q) => q.answer === null).map((q) => q.n);
+  let why = null;
+  if (!p.examId || !p.subjectId) why = 'This paper is not linked to an exam and a subject: link it (step 1 of the paper) to send the marks to marks entry.';
+  else if (subject && subject.totalMarks !== p.totalMarks) why = `The paper adds up to ${p.totalMarks}, but ${subject.name} is marked out of ${subject.totalMarks}: make them the same first.`;
+  else if (unkeyed.length) why = `Tick the correct option of question${unkeyed.length === 1 ? '' : 's'} ${unkeyed.join(', ')} in the paper first.`;
+  res.json({
+    success: true,
+    data: {
+      paper: summary(p, names),
+      instructions: p.instructions,
+      key, outOf: o.outOf, writtenOutOf: o.writtenOutOf, unkeyed,
+      sections: o.sections.map((sec) => ({ attempt: sec.attempt ?? null })),
+      subject,
+      students: students
+        .map((s) => ({ id: s.id, name: s.name, rollNo: s.rollNo, fatherName: s.fatherName, sectionName: s.section?.name || null, examRoll: rollOf.get(s.id)?.number ?? null, examRollNo: rollOf.get(s.id)?.rollNo ?? null }))
+        .sort((a, b) => String(a.rollNo || '').localeCompare(String(b.rollNo || ''), undefined, { numeric: true }) || a.name.localeCompare(b.name)),
+      sheets: sheets.map((s) => sheetOut(s, o)),
+      marks: Object.fromEntries(marks.map((m) => [m.studentId, { obtained: m.obtainedMarks - (m.graceMarks || 0), isAbsent: m.isAbsent }])),
+      saveMarks: { ok: !why, why },
+    },
+  });
+}));
+
+router.post('/:id/omr', wrap(async (req, res) => {
+  const o = await omrPaper(req, res);
+  if (!o) return;
+  const { p, key } = o;
+  if (!key.length) return bad(res, 'This paper has no multiple-choice or true/false questions to put on an answer sheet.');
+  if (!p.classId) return bad(res, 'Choose the class of the paper first (step 1 of the paper).');
+  const b = req.body || {};
+  const studentId = parseInt(b.studentId);
+  const student = Number.isInteger(studentId) ? await prisma.student.findFirst({
+    where: { id: studentId, schoolId: req.schoolId, deletedAt: null, classId: p.classId, ...(p.sectionId && { sectionId: p.sectionId }) },
+    select: { id: true, name: true },
+  }) : null;
+  if (!student) return bad(res, 'That student is not in the class of this paper.');
+  const existing = await prisma.omrSheet.findUnique({ where: { paperId_studentId: { paperId: p.id, studentId } } });
+  const data = {};
+  if (b.answers !== undefined) {
+    const c = omr.cleanAnswers(b.answers, key);
+    if (c.error) return bad(res, c.error);
+    const s = omr.scoreAnswers(key, o.sections, c.answers);
+    Object.assign(data, { answers: JSON.stringify(c.answers), correct: s.correct, wrong: s.wrong, blank: s.blank, score: s.score, outOf: s.outOf, scannedBy: req.user?.id || null });
+  } else if (!existing) {
+    return bad(res, `${student.name}'s answer sheet has not been read yet.`);
+  }
+  if (b.written !== undefined) {
+    if (b.written === null || b.written === '') data.written = null;
+    else {
+      const w = Number(b.written);
+      if (!Number.isInteger(w) || w < 0) return bad(res, `${student.name}: the written marks are a whole number.`);
+      if (w > o.writtenOutOf) return bad(res, `${student.name}: the written part is out of ${o.writtenOutOf}.`);
+      data.written = w;
+    }
+  }
+  if (b.checked !== undefined) data.checked = b.checked === true;
+  const row = existing
+    ? await prisma.omrSheet.update({ where: { id: existing.id }, data })
+    : await prisma.omrSheet.create({ data: { schoolId: req.schoolId, paperId: p.id, studentId, ...data } });
+  const out = sheetOut(row, o);
+  res.json({ success: true, data: out, replaced: !!existing && b.answers !== undefined, message: b.answers !== undefined ? `${student.name}: ${out.score} of ${out.outOf}.` : 'Saved.' });
+}));
+
+router.delete('/:id/omr/:studentId', wrap(async (req, res) => {
+  const o = await omrPaper(req, res);
+  if (!o) return;
+  const { count } = await prisma.omrSheet.deleteMany({ where: { schoolId: req.schoolId, paperId: o.p.id, studentId: parseInt(req.params.studentId) || 0 } });
+  if (!count) return bad(res, 'No sheet of this student was read for this paper.', 404);
+  res.json({ success: true, message: 'Sheet removed.' });
 }));
 
 module.exports = router;
