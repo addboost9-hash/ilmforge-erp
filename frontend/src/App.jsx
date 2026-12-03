@@ -78,6 +78,7 @@ import ClassesPage from './pages/settings/ClassesPage';
 import SessionsPage from './pages/settings/SessionsPage';
 import SMSTemplatesPage from './pages/settings/SMSTemplatesPage';
 import ChannelSettingsPage from './pages/settings/ChannelSettingsPage';
+import AiKeysPage from './pages/settings/AiKeysPage';
 import AutomationPage from './pages/settings/AutomationPage';
 import CampusesPage from './pages/settings/CampusesPage';
 import AdminsPage from './pages/settings/AdminsPage';
@@ -510,6 +511,7 @@ export default function App() {
                 both old URLs instead of rendering the broken forms. */}
             <Route path="/settings/email"             element={<Navigate to="/settings/channels" replace />} />
             <Route path="/settings/channels"          element={<ChannelSettingsPage />} />
+            <Route path="/settings/ai"                element={<AiKeysPage />} />
             <Route path="/settings/whatsapp"          element={<Navigate to="/settings/channels" replace />} />
             <Route path="/settings/automation"        element={<AutomationPage />} />
             <Route path="/settings/campuses"          element={<CampusesPage />} />

@@ -372,6 +372,16 @@ const SECTIONS = [
         ],
       },
       {
+        title: 'AI keys (Settings → AI keys)',
+        steps: [
+          { n:1, text:'Settings → AI keys (or the "AI keys" button on Question Papers): Add an AI service — Google Gemini, Groq, OpenRouter (free), Qwen (free quota), ChatGPT, Grok, Claude (paid), DeepSeek (text only), or Other (any OpenAI-style service)' },
+          { n:2, text:'Get a key opens the service\'s key page; paste the key, leave the model empty for the usual one, Test, Save' },
+          { n:3, text:'They are tried from the top: when one\'s free limit is used up or its key stops working, the next answers. The list shows what each last did' },
+          { n:4, text:'A key stopped working? Paste the new one in its Key box and Save (an empty box keeps the saved key)' },
+        ],
+        note: 'Keys are locked on the server and never shown again, only their last four characters. Photos need a service that reads images; a PDF, Gemini or Claude.',
+      },
+      {
         title: 'MCQ answer sheets (OMR): print, scan with the phone, marks',
         steps: [
           { n:1, text:'"MCQ sheets" in the papers list (or step 4 of the paper): board-pattern sheets with a circle for every option, up to 100 questions on one A4 page' },
@@ -656,7 +666,7 @@ const SECTIONS = [
           { n:3, text:'Click "Read the form", then check the list: correct any box, untick what you do not want. "check" marks a value that was hard to read' },
           { n:4, text:'Click "Fill the admission form": the wizard is filled in, class and section included. Check every step against the paper, add the photo, then Complete Admission' },
         ],
-        note: 'Nothing is saved until you admit the student. Needs an AI key on the server (ANTHROPIC_API_KEY or GEMINI_API_KEY); without it the panel says it is not switched on.',
+        note: 'Nothing is saved until you admit the student. Needs an AI key: the administrator adds a free one in Settings → AI keys.',
       },
       {
         title: 'New: correct or complete an admission in the admission form',

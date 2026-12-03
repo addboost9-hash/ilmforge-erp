@@ -104,6 +104,7 @@ const NAV = [
     items: [
       { to: '/settings',        icon: Settings,    label: 'School Settings' },
       { to: '/settings/portal-links', icon: Link2, label: 'Portal Links',  roles: ['super_admin','admin'] },
+      { to: '/settings/ai',     icon: Bot,         label: 'AI Keys',           roles: ['super_admin','admin'] },
       { to: '/settings/import-export', icon: Upload, label: 'Import & Export', roles: ['super_admin','admin'] },
       { to: '/settings/past-records', icon: History, label: 'Past Records', roles: ['super_admin','admin'] },
       { to: '/launch-setup',    icon: Rocket,      label: 'Quick Setup',       roles: ['super_admin','admin'] },
@@ -507,6 +508,7 @@ export default function AdminLayout() {
     { label: 'School Profile', desc: 'Logo & basic info', path: '/settings', icon: '🏫', group: 'Settings' },
     { label: 'Classes & Sections', desc: 'Grade management', path: '/settings/classes', icon: '🏛️', group: 'Settings' },
     { label: 'Portal Links', desc: 'Sign-in link for each role', path: '/settings/portal-links', icon: '🔗', group: 'Settings' },
+    { label: 'AI Keys', desc: 'Gemini, Groq, OpenRouter, Qwen, ChatGPT, Grok…: keys for reading papers and forms, AI questions', path: '/settings/ai', icon: '🤖', group: 'Settings' },
     { label: 'SMS Templates', desc: '15+ auto templates', path: '/settings/sms-templates', icon: '📱', group: 'Settings' },
     { label: 'Admin Accounts', desc: 'Manage admins', path: '/settings/admins', icon: '👤', group: 'Settings' },
     { label: 'Backup & Restore', desc: 'Database export', path: '/settings/backup', icon: '💾', group: 'Settings' },
@@ -720,6 +722,7 @@ export default function AdminLayout() {
     'academics':       'Curriculum Planner',
     'academics-hub':   'Curriculum Planner',
     'examination':     'Exam Vault',
+    'ai':              'AI Keys',
     'manual':          'User Manual',
     'attendance-hub':  'Attendance Tracker',
     'attendance':      'Attendance Tracker',

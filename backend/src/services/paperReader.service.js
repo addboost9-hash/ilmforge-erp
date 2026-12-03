@@ -6,18 +6,18 @@
  *   readPaper({ files: [dataUrl], subject, className }) ->
  *     { title, instructions, durationMin, sections, unclear, notes, provider }
  *
- * Reading handwriting needs a model that reads images: Claude when
- * ANTHROPIC_API_KEY is set, else Gemini (GEMINI_API_KEY), as for admission
- * forms (formReader.service.js, whose page checks are used here).
- * PAPER_READER_MODEL overrides the model. Whatever comes back goes through
+ * Reading handwriting needs a model that reads images: the school's AI keys
+ * (Settings → AI keys: Gemini, Groq, OpenRouter, Qwen, ChatGPT, Grok,
+ * Claude…), then the server's own, through services/aiProvider.service.js;
+ * the page checks are formReader.service.js's. PAPER_READER_MODEL overrides
+ * the server key's model. Whatever comes back goes through
  * cleanPaper(): unknown kinds, options with their letters still on, marks
  * as words, answers as letters are put right; a question hard to read is
  * flagged `unclear`, and missing marks get the usual ones (`marksGuessed`).
  */
-const { parseFiles, provider } = require('./formReader.service');
+const { parseFiles } = require('./formReader.service');
+const { askAI, status: aiStatus } = require('./aiProvider.service');
 
-const ANTHROPIC_URL = (process.env.ANTHROPIC_BASE_URL || 'https://api.anthropic.com').replace(/\/$/, '');
-const GEMINI_URL = (process.env.GEMINI_BASE_URL || 'https://generativelanguage.googleapis.com').replace(/\/$/, '');
 const TIMEOUT_MS = 170_000;
 const TYPES = ['mcq', 'truefalse', 'fill', 'short', 'long'];
 const USUAL_MARKS = { mcq: 1, truefalse: 1, fill: 1, short: 2, long: 5 };
@@ -153,75 +153,28 @@ function cleanPaper(raw = {}) {
   };
 }
 
-async function post(url, headers, body) {
-  const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
-  try {
-    const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body), signal: ctl.signal });
-    const json = await r.json().catch(() => ({}));
-    if (!r.ok) {
-      console.error('[paper-reader]', r.status, json?.error?.message || '');
-      if (r.status === 401 || r.status === 403) throw fail('The AI key on the server was refused. Check ANTHROPIC_API_KEY / GEMINI_API_KEY.', 502);
-      if (r.status === 429) throw fail('The paper reader is busy. Wait a minute and try again.', 503);
-      throw fail('The paper could not be read just now. Try again.', 502);
-    }
-    return json;
-  } catch (e) {
-    if (e.name === 'AbortError') throw fail('Reading the paper took too long. Send fewer pages at a time.', 504);
-    if (e.status) throw e;
-    console.error('[paper-reader]', e.message);
-    throw fail('The paper reader could not be reached. Check the internet connection and try again.', 502);
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
 const ask = (subject, className) => `Read this question paper${subject ? ` (${subject}${className ? `, ${className}` : ''})` : ''}.`;
 
-async function viaClaude(pages, subject, className) {
-  const content = pages.map((p) => (p.kind === 'pdf'
-    ? { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: p.data } }
-    : { type: 'image', source: { type: 'base64', media_type: p.mime, data: p.data } }));
-  content.push({ type: 'text', text: `${ask(subject, className)} Fill in the question_paper tool.` });
-  const json = await post(`${ANTHROPIC_URL}/v1/messages`, {
-    'x-api-key': process.env.ANTHROPIC_API_KEY,
-    'anthropic-version': '2023-06-01',
-  }, {
-    model: process.env.PAPER_READER_MODEL || process.env.FORM_READER_MODEL || 'claude-opus-5-5',
-    max_tokens: 16000,
-    system: INSTRUCTIONS,
-    tools: [{ name: 'question_paper', description: 'The parts and questions read from the paper.', input_schema: SCHEMA }],
-    tool_choice: { type: 'tool', name: 'question_paper' },
-    messages: [{ role: 'user', content }],
-  });
-  const use = (json.content || []).find((c) => c.type === 'tool_use');
-  if (!use) throw fail('The paper could not be read. Try clearer photos.', 502);
-  return use.input || {};
-}
-
-async function viaGemini(pages, subject, className) {
-  const model = process.env.PAPER_READER_MODEL || process.env.GEMINI_MODEL || 'gemini-2.5-flash';
-  const parts = pages.map((p) => ({ inline_data: { mime_type: p.mime, data: p.data } }));
-  parts.push({ text: `${INSTRUCTIONS}\n\n${ask(subject, className)} Answer with one JSON object matching this JSON schema:\n${JSON.stringify(SCHEMA)}` });
-  const json = await post(`${GEMINI_URL}/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(process.env.GEMINI_API_KEY)}`, {}, {
-    contents: [{ role: 'user', parts }],
-    generationConfig: { responseMimeType: 'application/json', temperature: 0 },
-  });
-  const out = json?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
-  try { return JSON.parse(out.replace(/^```(json)?|```$/g, '').trim()); } catch { throw fail('The paper could not be read. Try clearer photos.', 502); }
-}
-
-async function readPaper({ files, subject = '', className = '' } = {}) {
+async function readPaper({ files, subject = '', className = '', schoolId } = {}) {
   const pages = parseFiles(files);
   if (!pages.length) throw fail('Choose photos or a scan of the paper the teacher wrote.');
-  const which = provider();
-  if (!which) {
-    throw fail('Reading written papers is not switched on yet: the server needs an AI key (ANTHROPIC_API_KEY or GEMINI_API_KEY). Ask your IlmForge administrator.', 503);
+  let out;
+  try {
+    out = await askAI(schoolId, {
+      system: INSTRUCTIONS, prompt: `${ask(subject, className)} Fill in the question_paper tool.`, schema: SCHEMA, toolName: 'question_paper',
+      pages, maxTokens: 16000, temperature: 0, timeoutMs: TIMEOUT_MS, purposeEnv: 'PAPER_READER_MODEL',
+    });
+  } catch (e) {
+    if (e.status === 503 && /not switched on/.test(e.message)) {
+      throw fail('Reading written papers is not switched on yet: add a free AI key (Gemini, Groq or OpenRouter) in Settings → AI keys.', 503);
+    }
+    throw e;
   }
-  const raw = which === 'claude' ? await viaClaude(pages, subject, className) : await viaGemini(pages, subject, className);
-  const paper = cleanPaper(raw);
+  const paper = cleanPaper(out.data || {});
   if (!paper.sections.length) throw fail('No questions could be read from these pages. Take the photos straight, close and in good light.', 422);
-  return { ...paper, provider: which };
+  return { ...paper, provider: out.provider };
 }
+
+const provider = async (schoolId) => ((await aiStatus(schoolId)).vision ? 'ai' : null);
 
 module.exports = { readPaper, cleanPaper, cleanQuestion, provider, SCHEMA };

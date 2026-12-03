@@ -137,7 +137,7 @@ export default function FormReaderPanel({ onApply, startOpen = false }) {
 
       {!enabled && (
         <div role="note" className="mb-3 text-xs bg-amber-50 border border-amber-200 text-amber-800 rounded-xl px-3 py-2">
-          Reading paper forms is not switched on yet: the server needs an AI key (ANTHROPIC_API_KEY or GEMINI_API_KEY). Until then, type the details in below.
+          Reading paper forms needs an AI key: the administrator can add a free one (Gemini, Groq or OpenRouter) in <a href="/settings/ai" className="font-semibold underline">Settings → AI keys</a>. Until then, type the details in below.
         </div>
       )}
 

@@ -67,13 +67,13 @@ router.get('/stats', wrap(async (req, res) => {
    wizard (services/formReader.service.js); nothing is saved here. */
 const formReader = require('../services/formReader.service');
 
-router.get('/read-form/status', (req, res) => {
-  res.json({ success: true, data: { enabled: !!formReader.provider() } });
-});
+router.get('/read-form/status', wrap(async (req, res) => {
+  res.json({ success: true, data: { enabled: !!(await formReader.provider(req.schoolId)) } });
+}));
 
 router.post('/read-form', wrap(async (req, res) => {
   try {
-    const out = await formReader.readAdmissionForm({ files: req.body.files, text: req.body.text });
+    const out = await formReader.readAdmissionForm({ files: req.body.files, text: req.body.text, schoolId: req.schoolId });
     // Which pages were read and when; never the form's contents.
     prisma.auditLog.create({
       data: {

@@ -5,17 +5,16 @@
  *
  *   readAdmissionForm({ files: [dataUrl], text }) -> { fields, unclear, provider }
  *
- * Handwriting needs a model that can read images. Claude is used when
- * ANTHROPIC_API_KEY is set, otherwise Gemini (GEMINI_API_KEY, which the
- * lesson-plan helper already uses). FORM_READER_MODEL overrides the model.
+ * Handwriting needs a model that can read images: the school's AI keys
+ * (Settings → AI keys), then the server's own (ANTHROPIC_API_KEY,
+ * GEMINI_API_KEY), through services/aiProvider.service.js.
+ * FORM_READER_MODEL overrides the server key's model.
  * Whatever comes back is cleaned by cleanFields(): unknown keys are dropped,
  * dates, CNICs, phones and blood groups are put in the forms the rest of the
  * app stores, and anything that does not fit is left for a person to fill in.
  */
 
-const ANTHROPIC_URL = (process.env.ANTHROPIC_BASE_URL || 'https://api.anthropic.com').replace(/\/$/, '');
-const GEMINI_URL = (process.env.GEMINI_BASE_URL || 'https://generativelanguage.googleapis.com').replace(/\/$/, '');
-const TIMEOUT_MS = 90_000;
+const { askAI, status: aiStatus } = require('./aiProvider.service');
 
 /* The fields of the admission form, as the printed form labels them. */
 const FIELDS = {
@@ -183,82 +182,23 @@ function cleanFields(raw = {}) {
   return { fields, unclear: [...unclear], notes: text(raw.notes, 300) };
 }
 
-/* ── Providers ───────────────────────────────────────────────────── */
-async function post(url, headers, body) {
-  const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
-  try {
-    const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body), signal: ctl.signal });
-    const json = await r.json().catch(() => ({}));
-    if (!r.ok) {
-      const why = json?.error?.message || `status ${r.status}`;
-      console.error('[form-reader]', r.status, why);
-      if (r.status === 401 || r.status === 403) throw fail('The AI key on the server was refused. Check ANTHROPIC_API_KEY / GEMINI_API_KEY.', 502);
-      if (r.status === 429) throw fail('The form reader is busy. Wait a minute and try again.', 503);
-      throw fail('The form could not be read just now. Try again, or type it in.', 502);
-    }
-    return json;
-  } catch (e) {
-    if (e.name === 'AbortError') throw fail('Reading the form took too long. Try a clearer photo or fewer pages.', 504);
-    if (e.status) throw e;
-    console.error('[form-reader]', e.message);
-    throw fail('The form reader could not be reached. Check the internet connection and try again.', 502);
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-async function viaClaude(pages, pasted) {
-  const content = pages.map((p) => (p.kind === 'pdf'
-    ? { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: p.data } }
-    : { type: 'image', source: { type: 'base64', media_type: p.mime, data: p.data } }));
-  if (pasted) content.push({ type: 'text', text: `The details as sent by the parent:\n"""\n${pasted}\n"""` });
-  content.push({ type: 'text', text: 'Fill in the admission_form tool with what this form says.' });
-  const json = await post(`${ANTHROPIC_URL}/v1/messages`, {
-    'x-api-key': process.env.ANTHROPIC_API_KEY,
-    'anthropic-version': '2023-06-01',
-  }, {
-    model: process.env.FORM_READER_MODEL || 'claude-opus-5-5',
-    max_tokens: 4096,
-    system: INSTRUCTIONS,
-    tools: [{ name: 'admission_form', description: 'The fields read from the admission form.', input_schema: SCHEMA }],
-    tool_choice: { type: 'tool', name: 'admission_form' },
-    messages: [{ role: 'user', content }],
-  });
-  const use = (json.content || []).find((c) => c.type === 'tool_use');
-  if (!use) throw fail('The form could not be read. Try a clearer photo.', 502);
-  return use.input || {};
-}
-
-async function viaGemini(pages, pasted) {
-  const model = process.env.FORM_READER_MODEL || process.env.GEMINI_MODEL || 'gemini-2.5-flash';
-  const parts = pages.map((p) => ({ inline_data: { mime_type: p.mime, data: p.data } }));
-  if (pasted) parts.push({ text: `The details as sent by the parent:\n"""\n${pasted}\n"""` });
-  parts.push({ text: `${INSTRUCTIONS}\n\nAnswer with one JSON object using only these keys (leave out empty ones): ${KEYS.join(', ')}, unclear (array of key names), notes.` });
-  const json = await post(`${GEMINI_URL}/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(process.env.GEMINI_API_KEY)}`, {}, {
-    contents: [{ role: 'user', parts }],
-    generationConfig: { responseMimeType: 'application/json', temperature: 0 },
-  });
-  const out = json?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
-  try { return JSON.parse(out.replace(/^```(json)?|```$/g, '').trim()); } catch { throw fail('The form could not be read. Try a clearer photo.', 502); }
-}
-
-function provider() {
-  if (process.env.ANTHROPIC_API_KEY) return 'claude';
-  if (process.env.GEMINI_API_KEY) return 'gemini';
-  return null;
-}
-
-async function readAdmissionForm({ files, text: pastedText } = {}) {
+/* ── Asking the school's AI (services/aiProvider.service.js) ──────── */
+async function readAdmissionForm({ files, text: pastedText, schoolId } = {}) {
   const pages = parseFiles(files);
   const pasted = text(pastedText, 6000);
   if (!pages.length && !pasted) throw fail('Choose a photo or scan of the filled form, or paste its details.');
-  const which = provider();
-  if (!which) {
-    throw fail('Reading paper forms is not switched on for this school yet: the server needs an AI key (ANTHROPIC_API_KEY or GEMINI_API_KEY). Ask your IlmForge administrator.', 503);
+  const prompt = `${pasted ? `The details as sent by the parent:\n"""\n${pasted}\n"""\n\n` : ''}Fill in the admission_form tool with what this form says.`;
+  try {
+    const out = await askAI(schoolId, { system: INSTRUCTIONS, prompt, schema: SCHEMA, toolName: 'admission_form', pages, maxTokens: 4096, temperature: 0, purposeEnv: 'FORM_READER_MODEL' });
+    return { ...cleanFields(out.data || {}), provider: out.provider };
+  } catch (e) {
+    if (e.status === 503 && /not switched on/.test(e.message)) {
+      throw fail('Reading paper forms is not switched on for this school yet: add a free AI key (Gemini, Groq or OpenRouter) in Settings → AI keys.', 503);
+    }
+    throw e;
   }
-  const raw = which === 'claude' ? await viaClaude(pages, pasted) : await viaGemini(pages, pasted);
-  return { ...cleanFields(raw), provider: which };
 }
+
+const provider = async (schoolId) => ((await aiStatus(schoolId)).vision ? 'ai' : null);
 
 module.exports = { readAdmissionForm, cleanFields, parseFiles, FIELDS, provider };

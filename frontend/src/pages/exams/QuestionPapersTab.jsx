@@ -29,9 +29,10 @@ import useAuthStore from '../../store/auth.store';
 import { printPaper, printPapers, buildPaperHTML } from './paperPrint';
 import { useExamPick, ExamPickerBar, classesOfExam } from './ExamPicker';
 import { TYPES, typeLabel, newQuestion, sectionMarks, PATTERNS, patternRows, patternTotal, rowMarks, layOut, parseQuestions } from './paperTools';
+import { Link } from 'react-router-dom';
 import OmrDesk from './OmrDesk';
 import PaperFromPhoto from './PaperFromPhoto';
-import { Plus, Printer, Copy, Trash2, Pencil, X, ArrowUp, ArrowDown, Sparkles, Save, KeyRound, FileText, ClipboardPaste, Library, LayoutTemplate, BookOpen, CheckCircle2, ChevronRight, ChevronLeft, SkipForward, ScanLine, AlertTriangle, FileScan } from 'lucide-react';
+import { Plus, Printer, Copy, Trash2, Pencil, X, ArrowUp, ArrowDown, Sparkles, Save, KeyRound, FileText, ClipboardPaste, Library, LayoutTemplate, BookOpen, CheckCircle2, ChevronRight, ChevronLeft, SkipForward, ScanLine, AlertTriangle, FileScan, Bot } from 'lucide-react';
 
 const NAVY = '#1B2F6E';
 const PRINT_OPTS_KEY = 'ilm-paper-print-options';
@@ -55,6 +56,7 @@ function useSchoolInfo() {
 /* ═══ The tab ═══════════════════════════════════════════════════════ */
 export default function QuestionPapersTab({ initialExamId = '' }) {
   const qc = useQueryClient();
+  const isAdmin = ['admin', 'super_admin'].includes(useAuthStore((s) => s.user?.role));
   const pick = useExamPick(initialExamId);
   const { exam, examId } = pick;
   const [editing, setEditing] = useState(null); // { id } | { preset }
@@ -98,6 +100,11 @@ export default function QuestionPapersTab({ initialExamId = '' }) {
             {l}
           </button>
         ))}
+        {isAdmin && (
+          <Link to="/settings/ai" className="btn btn-outline btn-sm" style={{ marginLeft: 'auto', alignSelf: 'center' }} title="Keys for reading written papers from photos and for AI questions: Gemini, Groq, OpenRouter, Qwen, ChatGPT, Grok…">
+            <Bot size={14} /> AI keys
+          </Link>
+        )}
       </div>
 
       {view === 'setup' && <PaperSetup classes={classes} />}

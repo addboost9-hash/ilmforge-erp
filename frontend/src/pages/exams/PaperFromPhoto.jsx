@@ -12,6 +12,8 @@
  * Nothing is saved until the paper is saved.
  */
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import useAuthStore from '../../store/auth.store';
 import { createPortal } from 'react-dom';
 import { useQuery } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
@@ -38,6 +40,7 @@ export default function PaperFromPhoto({ mode = 'paper', subject, className, sub
     staleTime: 5 * 60_000,
   });
   const enabled = status?.enabled !== false;
+  const isAdmin = ['admin', 'super_admin'].includes(useAuthStore((s) => s.user?.role));
 
   const addFiles = async (files) => {
     const list = [...(files || [])].slice(0, MAX_PAGES - pages.length);
@@ -98,7 +101,7 @@ export default function PaperFromPhoto({ mode = 'paper', subject, className, sub
           </div>
           {!enabled && (
             <div role="note" style={{ fontSize: 12.5, background: '#FFFBEB', border: '1px solid #FDE68A', color: '#92400E', borderRadius: 10, padding: '8px 12px' }}>
-              Reading written papers is not switched on yet: the server needs an AI key (ANTHROPIC_API_KEY or GEMINI_API_KEY). Until then: copy the text from the photo with Google Lens on the phone and use <b>Paste questions</b>.
+              Reading written papers needs an AI key: {isAdmin ? <><Link to="/settings/ai" style={{ fontWeight: 700, color: '#92400E' }}>add a free one in Settings → AI keys</Link> (Gemini, Groq or OpenRouter: two minutes).</> : <>ask the school's administrator to add a free one in Settings → AI keys.</>} Until then: copy the text from the photo with Google Lens on the phone and use <b>Paste questions</b>.
             </div>
           )}
 

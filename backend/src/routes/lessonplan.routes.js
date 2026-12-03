@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const https = require('https');
+const { askAI } = require('../services/aiProvider.service');
 const prisma = require('../config/prisma');
 const { readSettings, mergeSettings } = require('../utils/schoolSettings');
 const wrap = (fn) => (req, res, next) => fn(req, res, next).catch(next);
@@ -12,13 +12,6 @@ router.post('/generate-ai', wrap(async (req, res) => {
     return res.status(400).json({ success: false, message: 'subject, className, topic required.' });
   }
 
-  const apiKey = process.env.GEMINI_API_KEY;
-  // Without an AI key this used to hand back made-up text ("Sample MCQ
-  // question 1 about …", a generic plan) as if it had been written for the
-  // topic. Say plainly that AI help is off instead.
-  if (!apiKey) {
-    return res.status(503).json({ success: false, message: 'AI help is not switched on for this school. Write the plan yourself, or ask the administrator to set it up.' });
-  }
   // Determine the prompt to use
   let finalPrompt = customPrompt;
   if (!finalPrompt) {
@@ -33,27 +26,15 @@ Return ONLY valid JSON (no markdown): {"topic":"...","duration":"...","objective
     }
   }
 
-  const bodyStr = JSON.stringify({ contents: [{ parts: [{ text: finalPrompt }] }] });
-
-  const reqOptions = {
-    hostname: 'generativelanguage.googleapis.com',
-    path:     `/v1beta/models/${process.env.GEMINI_MODEL || 'gemini-2.5-flash'}:generateContent?key=${apiKey}`,
-    method:   'POST',
-    headers:  { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(bodyStr) },
-  };
-
-  const geminiResponse = await new Promise((resolve, reject) => {
-    const request = https.request(reqOptions, (response) => {
-      let data = '';
-      response.on('data', chunk => { data += chunk; });
-      response.on('end', () => { try { resolve(JSON.parse(data)); } catch (e) { reject(e); } });
-    });
-    request.on('error', reject);
-    request.write(bodyStr);
-    request.end();
-  });
-
-  const text = geminiResponse?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+  // The school's AI keys (Settings → AI keys), then the server's own. Without
+  // any, say plainly that AI help is off (this used to hand back made-up text).
+  let text = '';
+  try {
+    text = (await askAI(req.schoolId, { prompt: finalPrompt, maxTokens: 6000, temperature: 0.6 })).text || '';
+  } catch (e) {
+    if (e.status) return res.status(e.status).json({ success: false, message: e.status === 503 && /not switched on/.test(e.message) ? 'AI help is not switched on for this school: the administrator can add a free AI key in Settings → AI keys. Or write the plan yourself.' : e.message });
+    throw e;
+  }
 
   // For worksheet, return raw text
   if (type === 'worksheet') {

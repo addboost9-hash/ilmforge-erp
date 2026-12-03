@@ -43,7 +43,9 @@ router.get('/', wrap(async (req, res) => {
 }));
 
 router.put('/', wrap(async (req, res) => {
-  const settings = await setSchoolSettings(req.schoolId, req.body || {});
+  // The AI keys are changed only through PUT /settings/ai (checked and sealed there).
+  const { ai: _ai, ...patch } = req.body || {};
+  const settings = await setSchoolSettings(req.schoolId, patch);
   res.json({ success: true, data: settings });
 }));
 
@@ -599,6 +601,125 @@ router.put('/general', wrap(async (req, res) => {
   await setSchoolSettings(req.schoolId, { general });
 
   res.json({ success: true, message: 'General settings saved.' });
+}));
+
+/* ═══ AI keys ═══════════════════════════════════════════════════════════
+ * The AI services the school uses (reading written papers and admission
+ * forms, suggesting questions, lesson plans), tried in this order; when one
+ * runs out or stops working the next answers (services/aiProvider.service.js).
+ *   GET  /settings/ai        the list (keys shown only as their last 4
+ *                            characters), what each last did, the catalogue
+ *   PUT  /settings/ai        { providers: [{ id?, kind, key?, model, baseUrl,
+ *                            name, vision, enabled }], useServerKeys }: the
+ *                            whole list in order; a key left empty is kept
+ *   POST /settings/ai/test   { id } or an entry not saved yet: a tiny question
+ * Keys are sealed (utils/secretBox.js) and never sent back. */
+const ai = require('../services/aiProvider.service');
+const secretBox = require('../utils/secretBox');
+const MAX_AI = 8;
+
+const aiOut = (e) => ({
+  id: e.id, kind: e.kind, label: ai.BY_KIND[e.kind]?.label || e.kind, name: e.name || '', model: e.model || '', baseUrl: e.baseUrl || '',
+  vision: e.kind === 'custom' ? e.vision !== false : !!ai.BY_KIND[e.kind]?.vision, enabled: e.enabled !== false,
+  hasKey: !!e.keyEnc, keyHint: e.keyHint || '', keyReadable: !!secretBox.open(e.keyEnc),
+  lastOkAt: e.lastOkAt || null, lastError: e.lastError || null, lastErrorKind: e.lastErrorKind || null, lastErrorAt: e.lastErrorAt || null,
+});
+
+/* A custom service's address: https (plain http only to this computer while developing). */
+function cleanBase(raw) {
+  let u;
+  try { u = new URL(String(raw || '').trim()); } catch { return { error: 'Write the service\'s address, e.g. https://api.example.com/v1' }; }
+  const local = /^(localhost|127\.|0\.0\.0\.0|\[::1\])/.test(u.hostname);
+  const inside = local || /^(10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.)/.test(u.hostname);
+  if (process.env.NODE_ENV === 'production') {
+    if (u.protocol !== 'https:') return { error: 'The service\'s address must start with https://' };
+    if (inside) return { error: 'That address is inside a private network: use the service\'s public address.' };
+  } else if (u.protocol !== 'https:' && !(u.protocol === 'http:' && local)) {
+    return { error: 'The service\'s address must start with https://' };
+  }
+  return { base: `${u.origin}${u.pathname}`.replace(/\/$/, '') };
+}
+
+router.get('/ai', wrap(async (req, res) => {
+  const s = (await getSchoolSettings(req.schoolId)).ai || {};
+  res.json({
+    success: true,
+    data: {
+      providers: (s.providers || []).map(aiOut),
+      useServerKeys: s.useServerKeys !== false,
+      server: ai.serverChain().map((p) => ({ id: p.id, label: p.label, model: p.model, ...(ai.serverStatus[p.id] || {}) })),
+      catalog: ai.CATALOG.map(({ kind, label, model, vision, pdf, cost, note, keyUrl, maxImages }) => ({ kind, label, model, vision, pdf: !!pdf, cost, note, keyUrl, maxImages: maxImages || null })),
+    },
+  });
+}));
+
+router.put('/ai', wrap(async (req, res) => {
+  const settings = await getSchoolSettings(req.schoolId);
+  const before = settings.ai || {};
+  const old = new Map((before.providers || []).map((e) => [e.id, e]));
+  const list = Array.isArray(req.body?.providers) ? req.body.providers : [];
+  if (list.length > MAX_AI) return res.status(400).json({ success: false, message: `At most ${MAX_AI} AI services.` });
+  const out = [];
+  for (const [i, raw] of list.entries()) {
+    const cat = ai.BY_KIND[raw?.kind];
+    if (!cat) return res.status(400).json({ success: false, message: `Line ${i + 1}: choose the AI service.` });
+    const prev = raw.id && old.get(raw.id);
+    const name = String(raw.name || '').trim().slice(0, 40);
+    const label = raw.kind === 'custom' && name ? name : cat.label;
+    const key = String(raw.key || '').trim();
+    if (key && (key.length < 10 || key.length > 400 || /\s/.test(key))) return res.status(400).json({ success: false, message: `${label}: that does not look like a key (copy the whole key, without spaces).` });
+    if (!key && !prev?.keyEnc) return res.status(400).json({ success: false, message: `${label}: paste its key.` });
+    const model = String(raw.model || '').trim().slice(0, 120) || cat.model;
+    if (!model) return res.status(400).json({ success: false, message: `${label}: write the model's name.` });
+    const e = { id: prev ? prev.id : `ai_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, kind: raw.kind, model, enabled: raw.enabled !== false };
+    if (raw.kind === 'custom') {
+      const b = cleanBase(raw.baseUrl);
+      if (b.error) return res.status(400).json({ success: false, message: `${label}: ${b.error}` });
+      Object.assign(e, { baseUrl: b.base, name, vision: raw.vision !== false });
+    }
+    if (key) Object.assign(e, { keyEnc: secretBox.seal(key), keyHint: secretBox.hint(key), keyAt: new Date().toISOString() });
+    else Object.assign(e, { keyEnc: prev.keyEnc, keyHint: prev.keyHint, keyAt: prev.keyAt });
+    // What it last did still holds when neither the key nor the model changed.
+    if (prev && !key && prev.model === model && (prev.baseUrl || '') === (e.baseUrl || '')) {
+      Object.assign(e, { lastOkAt: prev.lastOkAt || null, lastError: prev.lastError || null, lastErrorKind: prev.lastErrorKind || null, lastErrorAt: prev.lastErrorAt || null });
+    }
+    e.addedAt = prev?.addedAt || new Date().toISOString();
+    out.push(e);
+  }
+  const next = { providers: out, useServerKeys: req.body?.useServerKeys !== false, updatedAt: new Date().toISOString() };
+  await setSchoolSettings(req.schoolId, { ai: next });
+  // Which services, never the keys.
+  await prisma.auditLog.create({
+    data: { schoolId: req.schoolId, userId: req.user?.id, action: 'AI_KEYS_SAVED', resource: 'settings', details: JSON.stringify({ services: out.map((e) => e.kind), changedKeys: list.filter((r) => String(r.key || '').trim()).map((r) => r.kind) }) },
+  }).catch(() => null);
+  res.json({ success: true, message: out.length ? `${out.length} AI service${out.length === 1 ? '' : 's'} saved.` : 'AI keys removed.', data: { providers: out.map(aiOut), useServerKeys: next.useServerKeys } });
+}));
+
+router.post('/ai/test', wrap(async (req, res) => {
+  const b = req.body || {};
+  const stored = ((await getSchoolSettings(req.schoolId)).ai?.providers || []).find((e) => e.id === b.id);
+  let entry;
+  if (String(b.id || '').startsWith('server-')) {
+    entry = ai.serverChain().find((p) => p.id === b.id);
+    if (!entry) return res.status(404).json({ success: false, message: 'The server has no such key.' });
+  } else {
+    const kind = b.kind || stored?.kind;
+    if (!ai.BY_KIND[kind]) return res.status(400).json({ success: false, message: 'Choose the AI service.' });
+    const key = String(b.key || '').trim() || (stored && stored.kind === kind ? secretBox.open(stored.keyEnc) : '');
+    let baseUrl = '';
+    if (kind === 'custom') {
+      const c = cleanBase(b.baseUrl || stored?.baseUrl);
+      if (c.error) return res.status(400).json({ success: false, message: c.error });
+      baseUrl = c.base;
+    }
+    entry = { id: stored?.id, kind, key, model: String(b.model || stored?.model || '').trim(), baseUrl, vision: b.vision !== undefined ? b.vision !== false : stored?.vision, name: b.name || stored?.name };
+  }
+  const r = await ai.testOne(entry);
+  // A saved entry tested as saved: note what it did on the list.
+  if (stored && !String(b.key || '').trim() && (!b.model || b.model === stored.model)) {
+    await ai.note(req.schoolId, { ...ai.entryOf(stored), source: 'school' }, r.ok ? null : Object.assign(new Error(r.why), { cls: r.kind || 'request' }));
+  }
+  res.json({ success: true, data: r });
 }));
 
 module.exports = router;

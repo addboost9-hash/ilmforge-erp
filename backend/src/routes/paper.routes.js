@@ -193,6 +193,7 @@ router.post('/suggest', wrap(async (req, res) => {
   if (!subject || !topic) return bad(res, 'Write the subject and the topic (chapter) for the questions.');
   try {
     const answer = await askJSON({
+      schoolId: req.schoolId,
       system: 'You write exam questions for schools in Pakistan, following the Pakistani national curriculum. Questions must be correct, clear, suitable for the class, and not repeat each other.',
       prompt: `Write ${count} ${TYPES[type].toLowerCase()} question(s) in ${language} for ${subject}${className ? `, ${className}` : ''}, on: ${topic}.`
         + (type === 'mcq' ? ' Each has 4 options and exactly one correct option (answer = its index, 0 to 3).' : '')
@@ -242,12 +243,12 @@ router.post('/suggest', wrap(async (req, res) => {
 /* A paper the teacher wrote (by hand or typed), from photos, a scan or a
    PDF of its pages, read into parts and questions for the editor to open
    (services/paperReader.service.js). Nothing is saved here. */
-router.get('/read/status', (req, res) => {
-  res.json({ success: true, data: { enabled: !!paperReader.provider() } });
-});
+router.get('/read/status', wrap(async (req, res) => {
+  res.json({ success: true, data: { enabled: !!(await paperReader.provider(req.schoolId)) } });
+}));
 router.post('/read', wrap(async (req, res) => {
   try {
-    const out = await paperReader.readPaper({ files: req.body?.files, subject: text(req.body?.subject, 80), className: text(req.body?.className, 80) });
+    const out = await paperReader.readPaper({ files: req.body?.files, subject: text(req.body?.subject, 80), className: text(req.body?.className, 80), schoolId: req.schoolId });
     // The same checks a saved draft gets, so the editor can save what it opens.
     const check = cleanSections(out.sections, { allowBlank: true });
     if (check.error) return bad(res, `The paper was read but could not be laid out (${check.error}). Try clearer photos.`, 502);

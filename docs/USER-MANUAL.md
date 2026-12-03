@@ -286,9 +286,39 @@ WhatsApp), IlmForge can read it and fill the admission wizard for you.
 Nothing is saved until you complete the admission. The pages are sent to an AI reading
 service to be read and are not stored by IlmForge.
 
-> If the panel says *Reading paper forms is not switched on yet*, the server needs an AI
-> key. Whoever runs your IlmForge server sets `ANTHROPIC_API_KEY` (Claude) or
-> `GEMINI_API_KEY` (Google Gemini) in the server settings.
+> If the panel says reading paper forms needs an AI key, the administrator adds a free one in
+> **Settings → AI keys** (next section).
+
+### AI keys (Settings → AI keys)
+
+AI reads question papers the teachers wrote and filled admission forms from photos, suggests
+exam questions, and writes lesson plans and worksheets. It needs a key from an AI service. The
+administrator adds keys at **Settings → AI keys** (`/settings/ai`; also the **AI keys** button
+on the Exam Vault's Question Papers, and **AI Keys** in the sidebar).
+
+- **Add an AI service**: Google Gemini, Groq and OpenRouter have free keys (no card); Qwen
+  (Alibaba Model Studio) a free quota for new accounts; ChatGPT (OpenAI), Grok (xAI) and Claude
+  are paid by use; DeepSeek is low cost but reads text only (not photos); **Other** takes any
+  service with an OpenAI-style API (its address ending `/v1`, the model and the key). **Get a
+  key** opens the service's key page.
+- **A free key in two minutes**: Gemini — open aistudio.google.com/apikey, sign in with a Google
+  account, *Create API key*, copy it, **Add** Google Gemini and paste it. Groq — console.groq.com/keys,
+  *Create API Key*. OpenRouter — openrouter.ai/keys, *Create key*, and keep a model ending in
+  `:free`.
+- Each service has its **Key**, its **Model** (left empty, the usual one; change it when the
+  service renames its models) and **On**. **Test** asks it one tiny question and says *Works* or
+  why not (key refused, limit used up, model not found). Then **Save**.
+- **The order matters**: the services are tried from the top (↑ ↓ to move them). When one's free
+  daily limit is used up, or its key stops working, **the next one answers**, and the list shows
+  what happened to each (*Worked 5 min ago*, or *2 hours ago: its limit is used up for now — the
+  next one answered meanwhile*). Adding two free ones (say Gemini and Groq) keeps AI working all
+  day. Several keys of the same service (two Google accounts) are fine.
+- When a key stops working, paste the new one in its **Key** box and **Save**: an empty box keeps
+  the saved key. Keys are kept locked on the server and are never shown again (only their last
+  four characters, *Saved …abcd*); only the administrator sees this page.
+- Photos are read only by services that read images; a **PDF** only by Gemini or Claude (with
+  others, send photos of the pages). If the server has its own key (set by whoever runs the
+  server), it is used after the school's, unless unticked.
 
 ### Adding many students and staff from Excel
 
@@ -1229,9 +1259,9 @@ a ✓ marks the ones done):
    fill the answer key, missing marks get the usual ones (MCQ 1, short 2, long 5), and questions
    hard to read are marked. **Use this paper** opens it at step 3, where the marked questions are
    shaded until changed and step 4's checklist lists them. **From a photo** in a part adds a photo's
-   questions to that part (into its empty questions first). Reading needs the server's AI key
-   (ANTHROPIC_API_KEY or GEMINI_API_KEY); without it, copy the text with Google Lens and use
-   **Paste questions**.
+   questions to that part (into its empty questions first). Reading needs an AI key that reads
+   photos (Settings → AI keys: Gemini, Groq or OpenRouter are free); without one, copy the text
+   with Google Lens and use **Paste questions**.
 
    Or one of four patterns, each adding up to the subject's marks: *Objective and subjective
    (board style)*, *Junior classes* (fill in the blanks, true or false, MCQs, short questions),

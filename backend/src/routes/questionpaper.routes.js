@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const https = require('https');
+const { askAI } = require('../services/aiProvider.service');
 const prisma = require('../config/prisma');
 // A name as typed ("class 5 ") to its row, ignoring capitals and spaces. In
 // code rather than a database filter: SQLite's = minds capitals, PostgreSQL's
@@ -134,13 +134,6 @@ router.post('/generate-ai', wrap(async (req, res) => {
     return res.status(400).json({ success: false, message: 'subject, className, topic required.' });
   }
 
-  const apiKey = process.env.GEMINI_API_KEY;
-  // Without a key this used to return made-up "Sample question about ..."
-  // lines as if they were real questions.
-  if (!apiKey) {
-    return res.status(503).json({ success: false, message: 'AI questions are not switched on: the server needs GEMINI_API_KEY (free from Google AI Studio).' });
-  }
-
   const n = Math.min(Math.max(parseInt(numQuestions) || 5, 1), 50);
   const diff = difficulty || 'Medium';
   const prompt = `Generate exactly ${n} exam questions for ${subject}, class ${className}, topic: "${topic}", difficulty: ${diff}.
@@ -148,27 +141,13 @@ Return ONLY a valid JSON array (no markdown, no explanation):
 [{"text":"question text","type":"mcq|short|long","marks":number,"options":["A","B","C","D"],"answer":"correct"}]
 For MCQ, include 4 options and the correct answer. For short/long questions omit options.`;
 
-  const bodyStr = JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] });
-
-  const options = {
-    hostname: 'generativelanguage.googleapis.com',
-    path:     `/v1beta/models/${process.env.GEMINI_MODEL || 'gemini-2.5-flash'}:generateContent?key=${apiKey}`,
-    method:   'POST',
-    headers:  { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(bodyStr) },
-  };
-
-  const geminiResponse = await new Promise((resolve, reject) => {
-    const request = https.request(options, (response) => {
-      let data = '';
-      response.on('data', chunk => { data += chunk; });
-      response.on('end', () => { try { resolve(JSON.parse(data)); } catch (e) { reject(e); } });
-    });
-    request.on('error', reject);
-    request.write(bodyStr);
-    request.end();
-  });
-
-  const text = geminiResponse?.candidates?.[0]?.content?.parts?.[0]?.text || '[]';
+  let text = '[]';
+  try {
+    text = (await askAI(req.schoolId, { prompt, maxTokens: 6000, temperature: 0.5 })).text || '[]';
+  } catch (e) {
+    if (e.status) return res.status(e.status).json({ success: false, message: e.status === 503 && /not switched on/.test(e.message) ? 'AI questions are not switched on: the administrator can add a free AI key in Settings → AI keys.' : e.message });
+    throw e;
+  }
   const jsonMatch = text.match(/\[[\s\S]*\]/);
   let questions = [];
   if (jsonMatch) {

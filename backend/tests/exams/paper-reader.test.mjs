@@ -13,6 +13,8 @@ const require = createRequire(import.meta.url);
 const reader = require('../../src/services/paperReader.service.js');
 const { cleanSections } = require('../../src/routes/paper.routes.js');
 
+// A fetch Response as the AI services send it.
+const reply = (body, status = 200) => ({ ok: status < 400, status, text: async () => JSON.stringify(body), json: async () => body });
 const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
 const messy = {
   title: 'Mid Term 2026', durationMin: '90 min', totalMarks: 40, instructions: ' Attempt all questions. ',
@@ -111,7 +113,7 @@ describe('asking the model', () => {
     let sent;
     vi.stubGlobal('fetch', async (url, init) => {
       sent = { url, body: JSON.parse(init.body), headers: init.headers };
-      return { ok: true, json: async () => ({ content: [{ type: 'tool_use', name: 'question_paper', input: messy }] }) };
+      return reply({ content: [{ type: 'tool_use', name: 'question_paper', input: messy }] });
     });
     const out = await reader.readPaper({ files: [PNG, PNG], subject: 'Science', className: 'Class 5' });
     expect(sent.url).toMatch(/\/v1\/messages$/);
@@ -119,7 +121,7 @@ describe('asking the model', () => {
     expect(sent.body.tool_choice).toEqual({ type: 'tool', name: 'question_paper' });
     expect(sent.body.messages[0].content.filter((c) => c.type === 'image')).toHaveLength(2);
     expect(sent.body.messages[0].content.at(-1).text).toMatch(/Science, Class 5/);
-    expect(out.provider).toBe('claude');
+    expect(out.provider).toMatch(/^Claude/);
     expect(out.sections).toHaveLength(3);
   });
 
@@ -128,27 +130,27 @@ describe('asking the model', () => {
     let sent;
     vi.stubGlobal('fetch', async (url, init) => {
       sent = { url, body: JSON.parse(init.body) };
-      return { ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: '```json\n' + JSON.stringify(messy) + '\n```' }] } }] }) };
+      return reply({ candidates: [{ content: { parts: [{ text: '```json\n' + JSON.stringify(messy) + '\n```' }] } }] });
     });
     const out = await reader.readPaper({ files: [PNG] });
     expect(sent.url).toMatch(/generateContent\?key=g/);
     expect(sent.body.contents[0].parts[0].inline_data.mime_type).toBe('image/png');
-    expect(out.provider).toBe('gemini');
+    expect(out.provider).toMatch(/^Gemini/);
     expect(out.unclear).toEqual([3, 5]);
   });
 
   it('nothing readable: says to take clearer photos', async () => {
     process.env.ANTHROPIC_API_KEY = 'k';
-    vi.stubGlobal('fetch', async () => ({ ok: true, json: async () => ({ content: [{ type: 'tool_use', input: { sections: [] } }] }) }));
+    vi.stubGlobal('fetch', async () => reply({ content: [{ type: 'tool_use', input: { sections: [] } }] }));
     await expect(reader.readPaper({ files: [PNG] })).rejects.toMatchObject({ status: 422 });
   });
 
   it('a refused key and a busy service give messages a person can act on', async () => {
     process.env.ANTHROPIC_API_KEY = 'k';
-    vi.stubGlobal('fetch', async () => ({ ok: false, status: 401, json: async () => ({}) }));
-    await expect(reader.readPaper({ files: [PNG] })).rejects.toThrow(/key on the server was refused/);
-    vi.stubGlobal('fetch', async () => ({ ok: false, status: 429, json: async () => ({}) }));
-    await expect(reader.readPaper({ files: [PNG] })).rejects.toThrow(/busy/);
+    vi.stubGlobal('fetch', async () => reply({ error: { message: 'invalid x-api-key' } }, 401));
+    await expect(reader.readPaper({ files: [PNG] })).rejects.toThrow(/Claude \(the server's key\): the key was refused/);
+    vi.stubGlobal('fetch', async () => reply({ error: { message: 'rate limited' } }, 429));
+    await expect(reader.readPaper({ files: [PNG] })).rejects.toThrow(/limit is used up/);
   });
 });
 
