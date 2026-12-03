@@ -6,7 +6,7 @@
  * hold questions not written yet but a ready paper may not.
  */
 import { describe, it, expect } from 'vitest';
-import { patternRows, patternTotal, layOut, parseQuestions, sectionMarks } from '../../../frontend/src/pages/exams/paperTools.js';
+import { patternRows, patternTotal, layOut, parseQuestions, sectionMarks, paperFromText, boardOrder } from '../../../frontend/src/pages/exams/paperTools.js';
 import { parseChapterList } from '../../../frontend/src/pages/exams/syllabusTools.js';
 import paperRoutes from '../../src/routes/paper.routes.js';
 
@@ -104,5 +104,138 @@ describe('draft and ready papers', () => {
   it('the type and marks are still checked in a draft', () => {
     expect(cleanSections([{ title: 'A', questions: [{ type: 'essay', text: '', marks: 2 }] }], { allowBlank: true }).error).toMatch(/type/);
     expect(cleanSections([{ title: 'A', questions: [{ type: 'short', text: '', marks: 1.5 }] }], { allowBlank: true }).error).toMatch(/whole number/);
+  });
+});
+
+describe('a whole paper from its text (OCR of a typed paper)', () => {
+  // As OCR gives it: single spaces, options on the question's line, the
+  // school's heading and boxes first.
+  const english = `THE CITY SCHOOL
+Name: ____________ Roll No: ______
+Class 5 Science Time: 1 hour Total Marks: 25
+Q.1 Choose the correct answer.
+1. Which planet is nearest to the sun? (a) Venus (b) Mercury (c) Earth (d) Mars
+2. Plants make food by
+(a) respiration (b) digestion (c) photosynthesis (d) evaporation
+3. Water boils at ______ °C.
+4. The sun rises in the west. (True/False)
+Q.2 Write short answers of any three. (3x2=6)
+(i) What is a cell? (ii) Name the parts of a flower.
+(iii) What is friction? (iv) Why do we sweat?
+(v) What is a lever?
+Q.3 Answer any one question in detail.
+i. Describe the water cycle. [6]
+ii. Explain the parts of the digestive system. [6]
+Q.4 Write a note on pollution. (7)`;
+  const p = paperFromText(english);
+
+  it('finds the parts, leaving out the school\'s heading and the name boxes', () => {
+    expect(p.sections.map((s) => s.title)).toEqual(['Q.1 Choose the correct answer.', 'Q.2 Write short answers of any three.', 'Q.3 Answer any one question in detail.', 'Q.4 Write a note on pollution. (7)']);
+    expect(p.skipped).toBe(3);
+    expect(p.durationMin).toBe(60);
+  });
+
+  it('MCQs with their options, whether on the question\'s line or the next; blanks and true/false', () => {
+    const q = p.sections[0].questions;
+    expect(q.map((x) => x.type)).toEqual(['mcq', 'mcq', 'fill', 'truefalse']);
+    expect(q[0].options).toEqual(['Venus', 'Mercury', 'Earth', 'Mars']);
+    expect(q[0].text).toBe('Which planet is nearest to the sun?');
+    expect(q[1].options).toEqual(['respiration', 'digestion', 'photosynthesis', 'evaporation']);
+    expect(q[3].text).toBe('The sun rises in the west.');
+  });
+
+  it('(i) (ii) … as questions, "any three" and "(3x2=6)" as attempt any 3 of 2 marks each', () => {
+    const s = p.sections[1];
+    expect(s.questions.map((x) => x.text)).toEqual(['What is a cell?', 'Name the parts of a flower.', 'What is friction?', 'Why do we sweat?', 'What is a lever?']);
+    expect(s.questions.every((x) => x.type === 'short' && x.marks === 2)).toBe(true);
+    expect(s.attempt).toBe(3);
+    expect(sectionMarks(s)).toBe(6);
+  });
+
+  it('a part "in detail" makes long questions; "[6]" is a question\'s marks; a heading alone is one question', () => {
+    expect(p.sections[2].questions.map((x) => [x.type, x.marks, x.text])).toEqual([['long', 6, 'Describe the water cycle.'], ['long', 6, 'Explain the parts of the digestive system.']]);
+    expect(p.sections[2].attempt).toBe(1);
+    expect(p.sections[3].questions).toEqual([{ type: 'long', text: 'Write a note on pollution.', marks: 7, answer: '' }]);
+  });
+
+  it('adds up, and arranges in the board pattern', () => {
+    expect(p.sections.reduce((a, s) => a + sectionMarks(s), 0)).toBe(4 + 6 + 6 + 7);
+    expect(boardOrder(p.sections).map((s) => s.title)).toEqual(['Section A — Multiple choice questions', 'Section B — True or false', 'Section C — Fill in the blanks', 'Section D — Short questions', 'Section E — Long questions', 'Section F — Long questions']);
+  });
+
+  it('an Urdu paper: سوال نمبر, Urdu digits, (الف) (ب) (ج) (د) options, "کوئی سے"', () => {
+    const urdu = `گورنمنٹ ہائی سکول
+سوال نمبر ۱ درست جواب کا انتخاب کریں۔
+۱۔ پاکستان کا دارالحکومت کون سا ہے؟ (الف) لاہور (ب) اسلام آباد (ج) کراچی (د) کوئٹہ
+سوال نمبر ۲ کوئی سے ۲ سوالات کے مختصر جواب لکھیں۔
+(i) خلیہ کیا ہے؟
+(ii) رگڑ کیا ہے؟
+(iii) ہمیں پسینہ کیوں آتا ہے؟`;
+    const u = paperFromText(urdu);
+    expect(u.skipped).toBe(1);
+    expect(u.sections).toHaveLength(2);
+    expect(u.sections[0].questions[0]).toMatchObject({ type: 'mcq', options: ['لاہور', 'اسلام آباد', 'کراچی', 'کوئٹہ'] });
+    expect(u.sections[1].questions.map((x) => x.type)).toEqual(['short', 'short', 'short']);
+    expect(u.sections[1].attempt).toBe(2);
+  });
+
+  it('what Tesseract really read from a photo: (¢) for (c), a blank as one "_", "| hour", "(8)" for the part', () => {
+    const ocr = `THE CITY SCHOOL
+Name: _                           Roll No: _
+Class 5 Science Time: | hour Total Marks: 20
+Q.1 Choose the correct answer.
+1. Which planet is nearest to the sun?
+(a) Venus (b) Mercury   (c) Earth (d) Mars
+2. Plants make their food by
+(a) respiration (b) digestion (¢) photosynthesis (d) evaporation
+3. The unit of force is
+(a) joule  (b) newton   (¢) watt (d) pascal
+4. Water boils at _       degrees Celsius.
+Q.2 Write short answers of any three. (3x2=6)
+(i) What is a cell?
+(ii) Name the parts of a flower.
+(iii) What is friction?
+(iv) Why do we sweat?
+Q.3 Answer any one question in detail. (8)
+(i) Describe the water cycle.
+(ii) Explain the parts of the digestive system.`;
+    const r = paperFromText(ocr);
+    expect(r.durationMin).toBe(60);
+    const q1 = r.sections[0].questions;
+    expect(q1.map((x) => x.type)).toEqual(['mcq', 'mcq', 'mcq', 'fill']);
+    expect(q1[1].options).toEqual(['respiration', 'digestion', 'photosynthesis', 'evaporation']);
+    expect(q1[2].options).toEqual(['joule', 'newton', 'watt', 'pascal']);
+    expect(q1[3].text).toBe('Water boils at ______ degrees Celsius.');
+    expect(r.sections[2].questions.map((x) => [x.type, x.marks])).toEqual([['long', 8], ['long', 8]]);
+    expect(r.sections.reduce((a, s) => a + sectionMarks(s), 0)).toBe(4 + 6 + 8);
+  });
+
+  it('what Tesseract really read from a typed Urdu paper: direction marks, "۱۔", (1), a misread (iii), "کوئی سے دو"', () => {
+    const LRM = '‎'; const RLM = '‏';
+    const ocr = `گورنمنٹ ہائیسکول
+ سوال نمبر ${LRM}١${RLM} درست جواب کا انتخابکریں۔
+ ١۔${RLM} پاکستان کا دارالحکومت کون ساہے؟
+ (الف) لاہور (ب) اسلام آباد (ج) کراچی _(د)کوئٹہ
+ ٢۔${RLM} پانی کس درجہ حرارت پر ابلتاہے؟
+ (الف) ۰ھ (ب) ${LRM}۱۰۰١${RLM} (ع) ۵۰(ہم٢۲${RLM}
+ سوال نمبر ${LRM}٢${RLM} کوئی سے دو سوالات کے مختصر جواب لکھیں۔
+ (1) خلیہ کیاہے؟
+ (أ1) رگڑ کیاہے؟
+ (أٗ) ہمیں پسینہ کیوں آتاہے؟`;
+    const r = paperFromText(ocr);
+    expect(r.skipped).toBe(1);
+    expect(r.sections).toHaveLength(2);
+    expect(r.sections[0].questions[0]).toMatchObject({ type: 'mcq', text: 'پاکستان کا دارالحکومت کون ساہے؟', options: ['لاہور', 'اسلام آباد', 'کراچی', 'کوئٹہ'] });
+    expect(r.sections[0].questions[1].type).toBe('mcq'); // its options misread: the teacher corrects them
+    expect(r.sections[1].questions.map((x) => [x.type, x.text])).toEqual([['short', 'خلیہ کیاہے؟'], ['short', 'رگڑ کیاہے؟'], ['short', 'ہمیں پسینہ کیوں آتاہے؟']]);
+    expect(r.sections[1].attempt).toBe(2);
+  });
+
+  it('a paper with no headings: one part of its numbered questions', () => {
+    const plain = paperFromText('Weekly test\n1. What is 2 + 2?\na) 3\nb) 4\n2. Define a noun.');
+    expect(plain.sections).toHaveLength(1);
+    expect(plain.sections[0].questions.map((x) => x.type)).toEqual(['mcq', 'short']);
+    expect(plain.skipped).toBe(1);
+    expect(paperFromText('').sections).toEqual([]);
   });
 });

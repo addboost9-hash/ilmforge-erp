@@ -221,3 +221,135 @@ export function parseQuestions(text, fallback = { type: 'short', marks: 2 }) {
     return { type, text: qText, marks: fallback.marks ?? 2, answer: '' };
   }).filter((q) => q.text);
 }
+
+/**
+ * A whole paper from its text (read from a photo by OCR, or copied from a
+ * typed paper): its parts and their questions.
+ *
+ *   Q.1 Choose the correct answer.            a part (also "Section B",
+ *   1. Capital of Pakistan? (a) Lahore (b) …   "Part II", "سوال نمبر 2",
+ *   Q.2 Write short answers of any five. (5×2=10)   "Objective")
+ *   (i) What is a cell? (ii) What is friction?
+ *
+ * In a part: numbered or (i) (ii) questions, options (a) (b) or (الف) (ب) (ج)
+ * (د), "any 5" for attempt any, "(5×2=10)" or "[2]" for marks, and the part's
+ * heading says what its other questions are (short, long, fill in, true or
+ * false). Lines before the first part or question (the school's name, name
+ * and roll number boxes) are left out; "Time: 2 hours" is kept as the time.
+ * Returns { sections, durationMin, skipped } (skipped: lines left out).
+ */
+const URDU_DIGITS = /[\u06F0-\u06F9\u0660-\u0669]/g;
+const toAsciiDigit = (c) => String((c.charCodeAt(0) & 0xF) % 10);
+const URDU_OPTIONS = { 'الف': 'a', 'ب': 'b', 'ج': 'c', 'د': 'd' };
+const URDU_NUM = { 'ایک': 1, 'دو': 2, 'تین': 3, 'چار': 4, 'پانچ': 5, 'چھ': 6, 'سات': 7, 'آٹھ': 8, 'نو': 9, 'دس': 10 };
+const WORD_NUM = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12 };
+const ROMAN = { i: 1, ii: 2, iii: 3, iv: 4, v: 5, vi: 6, vii: 7, viii: 8, ix: 9, x: 10, xi: 11, xii: 12, xiii: 13, xiv: 14, xv: 15 };
+const HEADING = /^(?:(?:Q(?:uestion)?\s*(?:No\.?)?\s*[.#:]?\s*\d{1,2}\b)|(?:Section|Part)\s+(?:[A-Z]|[IVX]{1,4}|\d)\b|(?:objective|subjective)\b(?:\s+(?:part|type|portion))?|سوال\s*(?:نمبر)?\s*\d{1,2}|حصہ\s*\S+)/i;
+
+function kindOfHeading(h) {
+  const s = String(h || '').toLowerCase();
+  if (/short|مختصر/.test(s)) return { type: 'short', marks: 2 };
+  if (/long|detail|تفصیل/.test(s)) return { type: 'long', marks: 5 };
+  if (/fill|blank|خالی/.test(s)) return { type: 'fill', marks: 1 };
+  if (/true|false|درست\s*یا\s*غلط|صحیح\s*یا\s*غلط/.test(s)) return { type: 'truefalse', marks: 1 };
+  return { type: 'short', marks: 2 };
+}
+
+/* "Q.2 … (5×2=10)": which number is the count and which the marks each. */
+function marksEach(heading, count, attempt) {
+  const m = /(\d{1,2})\s*[x×*X]\s*(\d{1,2})\s*=\s*(\d{1,3})/.exec(heading);
+  if (!m) return null;
+  const a = Number(m[1]); const b = Number(m[2]);
+  if (a === attempt || a === count) return b;
+  if (b === attempt || b === count) return a;
+  return Math.min(a, b);
+}
+
+export function paperFromText(raw) {
+  // The invisible direction marks OCR puts around numbers in Urdu text go;
+  // Urdu digits become 0-9.
+  let text = String(raw || '').replace(/\r\n/g, '\n').replace(/[‎‏‪-‮⁦-⁩]/g, '').replace(URDU_DIGITS, toAsciiDigit);
+  // Urdu options (الف) (ب) (ج) (د) as (a) (b) (c) (d); "۱۔" (the Urdu full stop) as "1.".
+  text = text.replace(/\((الف|ب|ج|د)\)/g, (_, l) => `(${URDU_OPTIONS[l]})`)
+    .replace(/^(\s*\(?\d{1,3}\)?)\s*۔/gm, '$1.');
+  // What OCR often misreads: "(c)" as "(¢)" or "(©)", "(a)" as "(@)", a
+  // blank line ______ as one "_", the "1" of "1 hour" as "|" or "l"; and an
+  // option's letter run into its word.
+  text = text.replace(/\((?:¢|©)\)/g, '(c)').replace(/\(@\)/g, '(a)')
+    .replace(/_+(?=\s*\([a-fA-F]\))/g, ' ')
+    .replace(/\(([a-fA-F])\)(?=[^\s])/g, '($1) ')
+    .replace(/_[ _]*_|(?<![\w_])_(?![\w_])/g, '______')
+    .replace(/(time(?:\s*allowed)?\s*[:-]?\s*)[|Il](?=\s*(?:hr|hour))/gi, '$11');
+  const lines = text.split('\n').map((l) => l.replace(/[ \t]+/g, ' ').trim());
+  let durationMin = null;
+  const parts = [];
+  let cur = null;
+  let skipped = 0;
+  const QSTART = /^(?:\d{1,3}\s*[.):-]|\(?(?:i{1,3}|iv|vi{0,3}|ix|xi{0,3}|xiv|xv)\s*[).:-])\s+\S/i;
+  for (const line of lines) {
+    if (!line) { if (cur) cur.body.push(''); continue; }
+    const time = /time(?:\s*allowed)?\s*[:\-]?\s*(\d{1,3}(?:\.\d)?)\s*(min|minutes|mins|hr|hrs|hour|hours)/i.exec(line);
+    if (time && durationMin === null) durationMin = Math.round(Number(time[1]) * (/^h/i.test(time[2]) ? 60 : 1));
+    if (HEADING.test(line)) {
+      cur = { heading: line, body: [] };
+      parts.push(cur);
+      continue;
+    }
+    if (!cur) {
+      if (!QSTART.test(line)) { skipped += 1; continue; }
+      cur = { heading: '', body: [] };
+      parts.push(cur);
+    }
+    cur.body.push(line);
+  }
+
+  const sections = [];
+  for (const p of parts) {
+    const kind = kindOfHeading(p.heading);
+    // (i) (ii) …, (1) (2) …, or any short mark in brackets OCR made of them,
+    // as numbered questions; options after a question on its own line.
+    let k = 0;
+    const body = p.body.join('\n')
+      .replace(/\s(?=\(?(?:i{1,3}|iv|vi{0,3}|ix|x|xi{1,3}|xiv|xv)[.)]\s)/gi, '\n')
+      .split('\n')
+      .map((l) => {
+        const t = l.trim();
+        const r = /^\(?((?:i{1,3}|iv|vi{0,3}|ix|xi{0,3}|xiv|xv))\s*[).:-]\s+(.*)$/i.exec(t);
+        const gen = /^\(([^\s()]{1,3})\)\s*(.+)$/.exec(t);
+        let line = l;
+        if (r && ROMAN[r[1].toLowerCase()]) { k += 1; line = `${k}. ${r[2]}`; }
+        else if (gen && !/^[a-f]$/i.test(gen[1]) && !/\(\s*[a-f]\s*\)/i.test(gen[2])) { k += 1; line = `${k}. ${gen[2]}`; }
+        return /\s\(?a[).]\s.*\s\(?b[).]\s/i.test(line) ? line.replace(/\s(\(?a[).]\s)/i, '\n$1') : line;
+      })
+      .join('\n');
+    // A heading with no questions under it is one question itself ("Q.4 Describe the water cycle. (10)").
+    let qs;
+    if (!body.trim() && p.heading) {
+      const own = p.heading.replace(/^(?:Q(?:uestion)?\s*(?:No\.?)?\s*[.#:]?\s*\d{1,2}|سوال\s*(?:نمبر)?\s*\d{1,2})\s*[.):\-]?\s*/i, '');
+      qs = parseQuestions(own, { type: /describe|explain|discuss|write a note|essay|تفصیل/i.test(own) ? 'long' : kind.type === 'short' ? 'long' : kind.type, marks: 5 });
+    } else {
+      qs = parseQuestions(body, kind);
+    }
+    // "[2]", "(2 marks)" at the end of a question: its marks.
+    qs = qs.map((q) => {
+      const m = /\s*[[(]\s*(\d{1,2})\s*(?:marks?|نمبر)?\s*[\])]\s*$/i.exec(q.text);
+      return m && q.text.length > m[0].length ? { ...q, text: q.text.slice(0, m.index).trim(), marks: Number(m[1]) } : q;
+    });
+    if (!qs.length) continue;
+    const any = /\bany\s+(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b|کوئی\s*سے\s*(\d{1,2}|ایک|دو|تین|چار|پانچ|چھ|سات|آٹھ|نو|دس)/i.exec(p.heading);
+    let attempt = any ? Number(URDU_NUM[any[2]] || any[2] || WORD_NUM[String(any[1]).toLowerCase()] || any[1]) : null;
+    if (!(attempt >= 1 && attempt < qs.length)) attempt = null;
+    const each = marksEach(p.heading, qs.length, attempt);
+    if (each) qs = qs.map((q) => (q.type === 'mcq' ? q : { ...q, marks: each }));
+    else if (!/[[(]\s*\d{1,2}\s*(?:marks?)?\s*[\])]\s*$/im.test(p.body.join('\n'))) {
+      // "(8)" or "[10 marks]" after the heading: the part's marks, shared out
+      // over the questions answered ("any one" of them: each is worth 8).
+      const whole = /[([]\s*(\d{1,3})\s*(?:marks?|نمبر)?\s*[)\]]\s*$/i.exec(p.heading);
+      const n = attempt || qs.length;
+      if (whole && Number(whole[1]) % n === 0) qs = qs.map((q) => ({ ...q, marks: Number(whole[1]) / n }));
+    }
+    const title = p.heading ? p.heading.replace(/\s*\(\s*\d{1,2}\s*[x×*X]\s*\d{1,2}\s*=\s*\d{1,3}\s*\)\s*$/, '').slice(0, 120) : `Section ${String.fromCharCode(65 + sections.length)}`;
+    sections.push({ title, note: '', attempt, questions: qs });
+  }
+  return { sections: sections.slice(0, 10), durationMin, skipped };
+}

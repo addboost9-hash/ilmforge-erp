@@ -1259,9 +1259,22 @@ a ✓ marks the ones done):
    fill the answer key, missing marks get the usual ones (MCQ 1, short 2, long 5), and questions
    hard to read are marked. **Use this paper** opens it at step 3, where the marked questions are
    shaded until changed and step 4's checklist lists them. **From a photo** in a part adds a photo's
-   questions to that part (into its empty questions first). Reading needs an AI key that reads
-   photos (Settings → AI keys: Gemini, Groq or OpenRouter are free); without one, copy the text
-   with Google Lens and use **Paste questions**.
+   questions to that part (into its empty questions first).
+
+   Two ways to read the photos:
+   - **Read with AI**: handwriting and typed papers, ticked answers too. Needs an AI key that
+     reads photos (Settings → AI keys: Gemini, Groq or OpenRouter are free).
+   - **Read the text (OCR) — free**: for papers typed in Word or InPage and printed (not
+     handwriting). It reads on the phone or computer itself, with no key and nothing sent to a
+     server; choose **English**, **Urdu** or both. The first time it fetches its language file
+     from the internet (a few MB; afterwards the browser keeps it), then a page takes a few
+     seconds. The text read is shown: correct anything misread (Urdu numbers in particular), then
+     **Make the paper from this text**. Questions need numbers (`1.` `2.` or `(i)` `(ii)`),
+     options `(a)` `(b)` or `(الف)` `(ب)`, parts start "Q.1", "Section A" or "سوال نمبر 1"; "any
+     five" or "کوئی سے پانچ" is *attempt any*, "(5×2=10)" or "(8)" after a part's heading its marks,
+     "[2]" after a question its marks; `*` after an option marks the right answer. The school's
+     heading and the name boxes above the first question are left out. Without an AI key, OCR is
+     chosen by itself. It reads photos, not PDFs.
 
    Or one of four patterns, each adding up to the subject's marks: *Objective and subjective
    (board style)*, *Junior classes* (fill in the blanks, true or false, MCQs, short questions),

@@ -1,5 +1,9 @@
 /**
- * A paper the teacher wrote, from photos of it.
+ * A paper the teacher wrote, from photos of it, read in one of two ways:
+ *   AI       the school's AI keys (handwriting too; /papers/read)
+ *   OCR      the text read on this device (utils/ocr.js: free, no key; for
+ *            typed or printed papers), shown to correct, then made into
+ *            parts and questions (paperTools.js paperFromText)
  *
  * The teacher writes the paper on paper (by hand or typed elsewhere); here
  * its pages are photographed, chosen as scans or a PDF, or pasted; the
@@ -19,8 +23,9 @@ import { useQuery } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import api from '../../api/client';
 import { prepareScan } from '../../utils/scan';
-import { boardOrder, sectionMarks, typeLabel } from './paperTools';
-import { Camera, ImagePlus, X, FileScan, AlertTriangle, Sparkles } from 'lucide-react';
+import { boardOrder, sectionMarks, typeLabel, paperFromText } from './paperTools';
+import { readPages, progressWords } from '../../utils/ocr';
+import { Camera, ImagePlus, X, FileScan, AlertTriangle, Sparkles, ScanText } from 'lucide-react';
 
 const NAVY = '#1B2F6E';
 const MAX_PAGES = 6;
@@ -41,6 +46,13 @@ export default function PaperFromPhoto({ mode = 'paper', subject, className, sub
   });
   const enabled = status?.enabled !== false;
   const isAdmin = ['admin', 'super_admin'].includes(useAuthStore((s) => s.user?.role));
+  // AI when the school has it; OCR (free, typed papers) otherwise.
+  const [how, setHow] = useState(null);
+  const method = how || (status && !status.enabled ? 'ocr' : 'ai');
+  const [lang, setLang] = useState('eng');
+  const [ocrText, setOcrText] = useState(null);
+  const [progress, setProgress] = useState('');
+  const hasPdf = pages.some((p) => p.kind === 'pdf');
 
   const addFiles = async (files) => {
     const list = [...(files || [])].slice(0, MAX_PAGES - pages.length);
@@ -60,7 +72,37 @@ export default function PaperFromPhoto({ mode = 'paper', subject, className, sub
     return () => window.removeEventListener('paste', onPaste);
   }, [pages.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  /* The text read by OCR, made into the paper. */
+  const fromText = (t, quiet = false) => {
+    const r = paperFromText(t);
+    if (!r.sections.length) {
+      if (!quiet) toast.error('No numbered questions were found in the text. Questions need numbers (1. 2. or (i) (ii)); correct the text and try again.', { duration: 7000 });
+      setFound(null);
+      return;
+    }
+    setFound({
+      sections: r.sections, durationMin: r.durationMin, instructions: '', unclear: [],
+      notes: r.skipped ? `${plural(r.skipped, 'line')} before the first question (the school's heading, name boxes) left out.` : '',
+      ocr: true,
+    });
+  };
+  const readOcr = async () => {
+    setBusy(true);
+    setFound(null);
+    setProgress('Getting the text reader ready…');
+    try {
+      const texts = await readPages(pages.filter((p) => p.kind !== 'pdf'), { lang, onProgress: (m) => setProgress(progressWords(m)) });
+      const t = texts.join('\n\n');
+      setOcrText(t);
+      if (!t.trim()) toast.error('No text was found on these pages. Take the photo closer, straight and in good light.', { duration: 7000 });
+      else fromText(t);
+    } catch (e) {
+      toast.error(e.message || 'The text could not be read.', { duration: 7000 });
+    } finally { setBusy(false); setProgress(''); }
+  };
+
   const read = async () => {
+    if (method === 'ocr') { readOcr(); return; }
     setBusy(true);
     setFound(null);
     try {
@@ -99,9 +141,9 @@ export default function PaperFromPhoto({ mode = 'paper', subject, className, sub
             The paper the teacher wrote by hand (or typed elsewhere): a photo of every page, straight and in good light, or a scan or PDF.
             It is read into parts and questions{mode === 'paper' ? ', arranged in the board pattern,' : ''} for you to check. If the teacher ticked the right options, the answer key is filled in too.
           </div>
-          {!enabled && (
+          {!enabled && method === 'ai' && (
             <div role="note" style={{ fontSize: 12.5, background: '#FFFBEB', border: '1px solid #FDE68A', color: '#92400E', borderRadius: 10, padding: '8px 12px' }}>
-              Reading written papers needs an AI key: {isAdmin ? <><Link to="/settings/ai" style={{ fontWeight: 700, color: '#92400E' }}>add a free one in Settings → AI keys</Link> (Gemini, Groq or OpenRouter: two minutes).</> : <>ask the school's administrator to add a free one in Settings → AI keys.</>} Until then: copy the text from the photo with Google Lens on the phone and use <b>Paste questions</b>.
+              Reading with AI needs an AI key: {isAdmin ? <><Link to="/settings/ai" style={{ fontWeight: 700, color: '#92400E' }}>add a free one in Settings → AI keys</Link> (Gemini, Groq or OpenRouter: two minutes).</> : <>ask the school's administrator to add a free one in Settings → AI keys.</>} A typed paper can be read without one: choose <b>Read the text (OCR)</b>.
             </div>
           )}
 
@@ -130,10 +172,46 @@ export default function PaperFromPhoto({ mode = 'paper', subject, className, sub
             </div>
           )}
 
-          <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-            <button type="button" className="btn btn-teal" onClick={read} disabled={busy || !enabled || !pages.length}><Sparkles size={14} /> {busy ? 'Reading the paper…' : found ? 'Read again' : `Read the paper${pages.length > 1 ? ` (${pages.length} pages)` : ''}`}</button>
-            {busy && <span style={{ fontSize: 12.5, color: '#64748B' }}>This takes 20 seconds to two minutes, longer for many pages.</span>}
+          <div role="radiogroup" aria-label="How to read" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 8 }}>
+            {[
+              ['ai', <Sparkles key="i" size={16} />, 'Read with AI', enabled ? 'Handwriting and typed papers; ticked answers too. Uses the school\'s AI key.' : 'Needs an AI key (Settings → AI keys).'],
+              ['ocr', <ScanText key="i" size={16} />, 'Read the text (OCR) — free', 'Typed or printed papers (Word, InPage). On this phone or computer, no key. Not handwriting.'],
+            ].map(([v, icon, l, hint]) => (
+              <button key={v} type="button" role="radio" aria-checked={method === v} onClick={() => { setHow(v); setFound(null); }}
+                style={{ textAlign: 'left', borderRadius: 10, padding: '9px 11px', cursor: 'pointer', border: `1.5px solid ${method === v ? NAVY : '#E2E8F0'}`, background: method === v ? '#EEF2FF' : '#fff', display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+                <span style={{ color: NAVY, marginTop: 1 }}>{icon}</span>
+                <span><b style={{ fontSize: 13, color: '#1E293B' }}>{l}</b><span style={{ display: 'block', fontSize: 11.5, color: '#64748B' }}>{hint}</span></span>
+              </button>
+            ))}
           </div>
+
+          <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+            {method === 'ocr' && (
+              <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 13 }}>Language
+                <select className="form-select" aria-label="Language of the paper" style={{ width: 'auto' }} value={lang} onChange={(e) => setLang(e.target.value)}>
+                  <option value="eng">English</option>
+                  <option value="urd">Urdu</option>
+                  <option value="eng+urd">English and Urdu</option>
+                </select>
+              </label>
+            )}
+            <button type="button" className="btn btn-teal" onClick={read} disabled={busy || !pages.length || (method === 'ai' && !enabled) || (method === 'ocr' && hasPdf && pages.every((p) => p.kind === 'pdf'))}>
+              {method === 'ocr' ? <ScanText size={14} /> : <Sparkles size={14} />} {busy ? 'Reading the paper…' : found ? 'Read again' : `Read the paper${pages.length > 1 ? ` (${pages.length} pages)` : ''}`}
+            </button>
+            {busy && <span style={{ fontSize: 12.5, color: '#64748B' }} aria-live="polite">{method === 'ocr' ? progress : 'This takes 20 seconds to two minutes, longer for many pages.'}</span>}
+            {method === 'ocr' && hasPdf && <span style={{ fontSize: 12, color: '#B45309' }}>The text reader reads photos, not PDFs: {pages.every((p) => p.kind === 'pdf') ? 'add photos of the pages, or read with AI' : 'the PDF is left out'}.</span>}
+          </div>
+
+          {method === 'ocr' && ocrText !== null && (
+            <div style={{ display: 'grid', gap: 6 }}>
+              <label htmlFor="ocr-text" style={{ fontSize: 12.5, fontWeight: 700, color: '#374151' }}>The text read — correct anything misread, then make the paper again</label>
+              <textarea id="ocr-text" className="form-input" dir="auto" rows={8} value={ocrText} onChange={(e) => setOcrText(e.target.value)} style={{ fontFamily: 'inherit', fontSize: 13 }} />
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                <button type="button" className="btn btn-outline btn-sm" onClick={() => fromText(ocrText)} disabled={!ocrText.trim()}>Make the paper from this text</button>
+                <span style={{ fontSize: 11.5, color: '#64748B' }}>Questions need numbers (1. 2. or (i) (ii)); options (a) (b) or (الف) (ب); parts start "Q.1", "Section A" or "سوال نمبر 1"; put * after a right option.</span>
+              </div>
+            </div>
+          )}
 
           {found && (
             <div style={{ borderTop: '1px solid #EEF2F7', paddingTop: 12, display: 'grid', gap: 10 }} aria-label="Read from the photos">
