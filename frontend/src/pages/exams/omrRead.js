@@ -293,7 +293,13 @@ function smoothShifts(groups, key) {
  * student's code. Returns { ok, error } or { ok: true, answers, flags, fills,
  * studentId, codeSeen, roll, H, pxPerMm, warning }.
  */
-export function readSheet(img, layout, { paperId = 0, count = layout?.questions?.length || 0 } = {}) {
+/**
+ * The page in a picture: any sheet printed with the four corner squares and
+ * the bar at the top (MCQ answer sheets, the scan admission form). Returns
+ * { ok, H (page mm -> picture pixels), S (grey at a point of the page, in mm),
+ * black, white, pxPerMm } or { ok: false, error }.
+ */
+export function locatePage(img, what = 'one of the answer sheets') {
   const marks = findMarks(img);
   if (!marks.ok) return marks;
   // Which way up: the bar is at the top.
@@ -306,14 +312,29 @@ export function readSheet(img, layout, { paperId = 0, count = layout?.questions?
     if (!best || s > best.s) best = { s, H };
   }
   if (!best || best.s < 0.35) {
-    return { ok: false, error: 'This does not look like one of the answer sheets (the black bar at the top was not found). Take the picture again.' };
+    return { ok: false, error: `This does not look like ${what} (the black bar at the top was not found). Take the picture again.` };
   }
   const { H } = best;
   const S = sampler(img, H);
   const pxPerMm = dist(mapPoint(H, 14, 14), mapPoint(H, 196, 14)) / 182;
   if (pxPerMm < 2.6) return { ok: false, error: 'The sheet is too small in the picture. Take it closer, so the sheet fills the picture.' };
   const black = blackLevel(S);
-  const whiteAll = quantile(MARK.centers.flatMap(([cx, cy]) => [S(cx + 8, cy), S(cx, cy + 8), S(cx - 8, cy), S(cx, cy - 8)]), 0.5);
+  const white = quantile(MARK.centers.flatMap(([cx, cy]) => [S(cx + 8, cy), S(cx, cy + 8), S(cx - 8, cy), S(cx, cy - 8)]), 0.5);
+  return { ok: true, H, S, black, white, pxPerMm };
+}
+
+/** The fill of a group of circles on a located page (0 empty … 1 filled), and the option chosen. */
+export function circleFills(page, centres) {
+  const g = readGroup(page.S, centres, page.black, page.white);
+  const fills = g.measure(g.dx, g.dy);
+  return { fills, ...decide(fills) };
+}
+
+export function readSheet(img, layout, { paperId = 0, count = layout?.questions?.length || 0 } = {}) {
+  const page = locatePage(img);
+  if (!page.ok) return page;
+  const { H, S, pxPerMm, black } = page;
+  const whiteAll = page.white;
 
   // Questions: each row's circles together.
   const groups = layout.questions.map((q) => {

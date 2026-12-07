@@ -320,6 +320,43 @@ on the Exam Vault's Question Papers, and **AI Keys** in the sidebar).
   others, send photos of the pages). If the server has its own key (set by whoever runs the
   server), it is used after the school's, unless unticked.
 
+### Filled admission forms (scan): admit or update from a photo of the form
+
+A paper form the parent fills in by hand, read by the app from a photo: free, no AI key, on the
+office computer or a phone (**Import & Export → Filled admission forms (scan)**, admins).
+
+1. **Print the form.** *Print blank forms* (how many), or *Print for the class*: one form for
+   each student of a class with the student's roll number printed in the boxes and a small code
+   (32 squares, "Office use") that the app reads exactly — to correct and complete the records of
+   students already in the school. The form has a box for each letter, circles for M and F, a box
+   for the photo and four black corner squares.
+2. **The parent fills it in**: CAPITAL letters with a black or blue pen, one letter or digit in
+   each box, an empty box between words; the circle for M or F filled; a recent passport photo
+   pasted in its box. Nothing on or near the black squares; the form not folded.
+3. **Scan**: *Take a photo* (the phone's camera) or *Choose photos* (many at once; a scanner
+   saves as JPG). A photo from above, flat, in good light, with all four corner squares in it. The
+   first time, the text reader fetches its file from the internet (a few MB).
+4. **Each form is read**: every box on its own (an empty box ends a word), each word by OCR
+   allowed only capitals (or only digits for numbers), names, places and school words put right
+   from a list of the words forms are made of (*Alt* → *Ali*, *Shool* → *School*), the circle filled
+   for the gender, and the photo cut from its box. The date becomes 14/03/2017 → 2017-03-14, the
+   CNIC and B-Form get their dashes, the class is matched to the school's classes.
+5. **Check and save**: each field is shown *as written* (a picture of its boxes) beside what was
+   read; yellow means look at it. Correct anything, choose the class and section if needed, and
+   keep the photo or choose *Another photo*.
+   - **A new child**: *Admit the student* — the roll number and the student and parent logins are
+     made as in the admission wizard; *Logins of the new students* downloads them.
+   - **A student already in the school** — found by the code on the form printed for them, the
+     same roll number (even with an O read for a 0, or one letter misread when only one student is
+     that close), the same B-Form number, or the same name and father's name: *Update* with the
+     fields ticked. *Now:* shows what the record says; a field is ticked when the form has
+     something different, and empty boxes change nothing. *Save as* can switch between a new
+     admission and the students found.
+
+> Names and words are read well; **numbers (mobile, B-Form, CNIC) less surely** — check each digit
+> against the picture beside it before saving. Handwriting that is joined up or outside the boxes
+> is read poorly: ask for capitals in the boxes, as the form says.
+
 ### Adding many students and staff from Excel
 
 **Sidebar → Import & Export** (`/settings/import-export`)

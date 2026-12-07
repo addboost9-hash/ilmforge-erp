@@ -137,4 +137,71 @@ router.post('/photos', wrap(async (req, res) => {
   res.json({ success: true, data });
 }));
 
+/* ── Filled admission forms, read from photos (frontend scanFormRead.js) ──
+   POST /bulk/forms/match   body: { forms: [{ key, fields }] }
+   The fields as written put in the forms the app stores (formReader's
+   cleanFields: dates day first, CNICs, phones, gender), and the students
+   each form may already be: the same roll number, the same B-Form number,
+   or the same name and father's name. Writes nothing: a new admission goes
+   through POST /students and an update through PUT /students/:id. */
+const { cleanFields } = require('../services/formReader.service');
+const { sameName } = require('./gatepass.routes');
+const digitsOnly = (v) => String(v ?? '').replace(/\D/g, '');
+const looseRoll = (v) => String(v ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1').replace(/S/g, '5').replace(/Z/g, '2').replace(/B/g, '8');
+const ymd = (d) => (d ? new Date(d).toISOString().slice(0, 10) : '');
+
+router.post('/forms/match', wrap(async (req, res) => {
+  const forms = req.body?.forms;
+  if (!Array.isArray(forms) || !forms.length) return res.status(400).json({ success: false, message: 'No forms sent.' });
+  if (forms.length > 50) return res.status(400).json({ success: false, message: 'Send at most 50 forms at a time.' });
+  const students = await prisma.student.findMany({
+    where: { schoolId: req.schoolId, deletedAt: null },
+    select: {
+      id: true, name: true, fatherName: true, motherName: true, gender: true, dob: true, rollNo: true, status: true,
+      bFormNo: true, fatherCnic: true, emergencyPhone: true, address: true, city: true, prevSchoolName: true,
+      classId: true, sectionId: true, photoUrl: true, class: { select: { name: true } }, section: { select: { name: true } },
+    },
+  });
+  const view = (s, why) => ({
+    id: s.id, why, name: s.name, fatherName: s.fatherName || '', motherName: s.motherName || '', gender: s.gender || '', dob: ymd(s.dob),
+    rollNo: s.rollNo || '', status: s.status, bFormNo: s.bFormNo || '', fatherCnic: s.fatherCnic || '', emergencyPhone: s.emergencyPhone || '',
+    address: s.address || '', city: s.city || '', prevSchoolName: s.prevSchoolName || '',
+    classId: s.classId, sectionId: s.sectionId, className: s.class?.name || '', sectionName: s.section?.name || '', hasPhoto: !!s.photoUrl,
+  });
+  const data = forms.map((f) => {
+    const raw = f?.fields && typeof f.fields === 'object' ? f.fields : {};
+    const { fields, unclear } = cleanFields(raw);
+    const rollNo = String(raw.rollNo || '').toUpperCase().replace(/[^A-Z0-9/_.-]/g, '').slice(0, 30);
+    if (rollNo) fields.rollNo = rollNo;
+    const found = [];
+    const add = (s, why) => { if (!found.some((c) => c.id === s.id)) found.push(view(s, why)); };
+    // A form printed for a student carries the student's code: that student first.
+    const coded = Number.isInteger(Number(f?.studentId)) ? students.find((s) => s.id === Number(f.studentId)) : null;
+    if (coded) add(coded, 'code');
+    if (rollNo) {
+      // Exactly, else with the letters OCR takes for digits (O/0, I/1, S/5, Z/2, B/8) counted the same.
+      const exact = students.filter((s) => String(s.rollNo || '').toUpperCase() === rollNo);
+      let hits = exact.length ? exact : students.filter((s) => s.rollNo && looseRoll(s.rollNo) === looseRoll(rollNo));
+      // Else one letter misread: the only roll number of that length one letter away.
+      if (!hits.length && looseRoll(rollNo).length >= 4) {
+        const near = students.filter((s) => {
+          const a = looseRoll(s.rollNo); const b = looseRoll(rollNo);
+          if (!a || a.length !== b.length) return false;
+          let d = 0; for (let i = 0; i < a.length; i += 1) if (a[i] !== b[i]) d += 1;
+          return d === 1;
+        });
+        if (near.length === 1) hits = near;
+      }
+      hits.forEach((s) => add(s, 'roll'));
+    }
+    const bform = digitsOnly(fields.bFormNo);
+    if (bform.length === 13) students.filter((s) => digitsOnly(s.bFormNo) === bform).forEach((s) => add(s, 'bform'));
+    if (fields.name) {
+      students.filter((s) => sameName(s.name, fields.name) && (!fields.fatherName || !s.fatherName || sameName(s.fatherName, fields.fatherName))).forEach((s) => add(s, 'name'));
+    }
+    return { key: f?.key ?? null, fields, unclear, candidates: found.slice(0, 5) };
+  });
+  res.json({ success: true, data });
+}));
+
 module.exports = router;

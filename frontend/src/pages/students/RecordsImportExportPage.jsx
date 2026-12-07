@@ -23,6 +23,7 @@ import api from '../../api/client';
 import ImportedStudents from './ImportedStudents';
 import { downloadLogins } from '../../utils/loginSheet';
 import BulkPhotos from './BulkPhotos';
+import ScannedForms from './ScannedForms';
 
 const CHUNK = 25; // people per request
 
@@ -365,6 +366,9 @@ export default function RecordsImportExportPage() {
 
       {/* ── Photos in bulk (once the students are in) ────────── */}
       {busy !== 'importing' && <BulkPhotos saveFromApi={saveFromApi} />}
+
+      {/* ── Filled admission forms read from photos: admit or update ── */}
+      {busy !== 'importing' && <ScannedForms />}
     </div>
   );
 }

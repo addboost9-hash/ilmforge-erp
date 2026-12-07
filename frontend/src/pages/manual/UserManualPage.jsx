@@ -1035,6 +1035,17 @@ const SECTIONS = [
         tip: 'Each student gets a parent account of their own, so the stand-in phone never joins two students as brother and sister.',
       },
       {
+        title: 'Filled admission forms (scan): admit or update from a photo of the form',
+        steps: [
+          { n:1, text:'Sidebar → Import & Export → "Filled admission forms (scan)". Print blank forms, or "Print for the class": one form for each student with the roll number and a code printed in, to correct their records' },
+          { n:2, text:'The parent fills it in CAPITAL letters, one letter in each box with an empty box between words, fills the circle for M or F, and pastes a passport photo in its box' },
+          { n:3, text:'"Take a photo" or "Choose photos" (many at once, from a scanner as JPG). Each form is read on this computer or phone: free, no AI key. The first time it fetches the text reader (a few MB)' },
+          { n:4, text:'"Check and save": every field is shown as written beside what was read (yellow: look at it). The photo is cut from its box; "Another photo" chooses a different one' },
+          { n:5, text:'A new child: "Admit the student" (roll number and logins made; download the logins). A student already in the school (found by the code on their printed form, roll number, B-Form, or name and father): "Update", ticking the fields to change; "Now:" shows what the record says' },
+        ],
+        tip: 'Numbers (mobile, B-Form, CNIC) are read less surely than names: check each digit against the picture beside it.',
+      },
+      {
         title: 'Fixing a student\'s record',
         steps: [
           { n:1, text:'Student Registry → type a name or roll number, or choose a class to list the whole class' },
