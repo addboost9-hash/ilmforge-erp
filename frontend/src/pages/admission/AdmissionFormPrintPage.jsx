@@ -80,7 +80,7 @@ export function printAdmissionForm(student, school) {
   .form-title p { font-size: 10px; color: #64748b; margin-top: 2px; }
   .form-no { font-size: 10px; color: #374151; margin-top: 4px; }
   .row { display: flex; gap: 12px; flex-wrap: wrap; }
-  .photo-box { width: 100px; height: 120px; border: 2px dashed #94a3b8; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 10px; color: #94a3b8; border-radius: 4px; flex-shrink: 0; overflow: hidden; }
+  .photo-box { width: 35mm; height: 45mm; border: 2px dashed #94a3b8; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 10px; color: #94a3b8; border-radius: 4px; flex-shrink: 0; overflow: hidden; }
   .photo-box img { width: 100%; height: 100%; object-fit: cover; }
   .checkbox-row { display: flex; gap: 16px; align-items: center; margin: 4px 0; font-size: 10px; }
   .checkbox-item { display: flex; align-items: center; gap: 4px; }
@@ -135,7 +135,7 @@ export function printAdmissionForm(student, school) {
   <div class="row" style="margin-top:12px; align-items:flex-start;">
     <div>
       <div class="photo-box">
-        ${s.photoUrl ? `<img src="${s.photoUrl}" alt="Photo"/>` : '<div style="font-size:28px;margin-bottom:4px">📷</div><div>Student Photo</div><div style="font-size:8px;color:#94a3b8;margin-top:2px">1.5" × 1.5"</div>'}
+        ${s.photoUrl ? `<img src="${s.photoUrl}" alt="Photo"/>` : '<div style="font-size:28px;margin-bottom:4px">📷</div><div>Paste the photo here</div><div style="font-size:8px;color:#94a3b8;margin-top:2px">passport size, 35 × 45 mm</div>'}
       </div>
     </div>
     <div style="flex:1;">
@@ -409,7 +409,7 @@ export default function AdmissionFormPrintPage() {
           </div>
 
           <div style={{ marginTop:16, padding:'12px 14px', background:'#fef9c3', border:'1px solid #fde68a', borderRadius:8, fontSize:12, color:'#92400e' }}>
-            <strong>📋 Also includes:</strong> Student photo slot (1.5"×1.5"), Office use section, Declaration box, 4 signature blocks, School branding header with logo
+            <strong>📋 Also includes:</strong> Student photo box (passport size, 35 × 45 mm), Office use section, Declaration box, 4 signature blocks, School branding header with logo
           </div>
 
           {mode === 'filled' && !studentId && (

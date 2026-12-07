@@ -71,7 +71,8 @@ Copy what is written into the fields. Rules:
 - Phone numbers: digits as written (e.g. 03001234567).
 - Gender: Male or Female.
 - Names in Urdu script go only in the "...Urdu" fields; English names in the others.
-- Ignore the school's own letterhead, printed labels, photo box and signatures.`;
+- Ignore the school's own letterhead, printed labels and signatures.
+- If a photo of the child is pasted on the form, give where it is in "photoBox": the page it is on (1 is the first) and its box as parts of that page's picture from the top-left corner (x, y, w, h, each 0 to 1). Leave photoBox out when no photo is pasted.`;
 
 /* JSON schema shared by both providers. */
 const SCHEMA = {
@@ -80,6 +81,17 @@ const SCHEMA = {
     ...Object.fromEntries(KEYS.map((k) => [k, { type: 'string', description: FIELDS[k] }])),
     unclear: { type: 'array', items: { type: 'string' }, description: 'Names of the fields above that were hard to read' },
     notes: { type: 'string', description: 'Anything the office should know, e.g. a page seems missing. Short.' },
+    photoBox: {
+      type: 'object',
+      description: "Only if a photo of the child is pasted on the form: where it is.",
+      properties: {
+        page: { type: 'number', description: 'The page it is on, 1 for the first' },
+        x: { type: 'number', description: "Its left edge, as a part of the page picture's width (0 to 1)" },
+        y: { type: 'number', description: "Its top edge, as a part of the page picture's height (0 to 1)" },
+        w: { type: 'number', description: "Its width, as a part of the page picture's width" },
+        h: { type: 'number', description: "Its height, as a part of the page picture's height" },
+      },
+    },
   },
 };
 
@@ -182,6 +194,27 @@ function cleanFields(raw = {}) {
   return { fields, unclear: [...unclear], notes: text(raw.notes, 300) };
 }
 
+/**
+ * Where the AI saw the child's photo: { page (1 = first), x, y, w, h } as
+ * parts of the page (0 to 1), or null. Boxes given in per cent or in
+ * thousandths (as some readers answer) are read as such; a box off the page,
+ * or not the size of a photo, is dropped. The app finds the photo itself and
+ * uses this only to choose, so a rough box is enough.
+ */
+function cleanPhotoBox(raw, pageCount = 1) {
+  if (!raw || typeof raw !== 'object') return null;
+  const v = ['x', 'y', 'w', 'h'].map((k) => Number(raw[k]));
+  if (v.some((n) => !Number.isFinite(n) || n < 0)) return null;
+  const far = Math.max(v[0] + v[2], v[1] + v[3]);
+  const unit = far > 101 ? 1000 : far > 1.5 ? 100 : 1;
+  const [x, y, w, h] = v.map((n) => n / unit);
+  const page = Number.isFinite(Number(raw.page)) ? Math.round(Number(raw.page)) : 1;
+  if (page < 1 || page > Math.max(1, pageCount)) return null;
+  if (w < 0.03 || h < 0.03 || w > 0.6 || h > 0.6 || x + w > 1.02 || y + h > 1.02) return null;
+  const r4 = (n) => Math.round(n * 10000) / 10000;
+  return { page, x: r4(x), y: r4(y), w: r4(Math.min(w, 1 - x)), h: r4(Math.min(h, 1 - y)) };
+}
+
 /* ── Asking the school's AI (services/aiProvider.service.js) ──────── */
 async function readAdmissionForm({ files, text: pastedText, schoolId } = {}) {
   const pages = parseFiles(files);
@@ -190,7 +223,7 @@ async function readAdmissionForm({ files, text: pastedText, schoolId } = {}) {
   const prompt = `${pasted ? `The details as sent by the parent:\n"""\n${pasted}\n"""\n\n` : ''}Fill in the admission_form tool with what this form says.`;
   try {
     const out = await askAI(schoolId, { system: INSTRUCTIONS, prompt, schema: SCHEMA, toolName: 'admission_form', pages, maxTokens: 4096, temperature: 0, purposeEnv: 'FORM_READER_MODEL' });
-    return { ...cleanFields(out.data || {}), provider: out.provider };
+    return { ...cleanFields(out.data || {}), photoBox: pages.length ? cleanPhotoBox(out.data?.photoBox, pages.length) : null, provider: out.provider };
   } catch (e) {
     if (e.status === 503 && /not switched on/.test(e.message)) {
       throw fail('Reading paper forms is not switched on for this school yet: add a free AI key (Gemini, Groq or OpenRouter) in Settings → AI keys.', 503);
@@ -201,4 +234,4 @@ async function readAdmissionForm({ files, text: pastedText, schoolId } = {}) {
 
 const provider = async (schoolId) => ((await aiStatus(schoolId)).vision ? 'ai' : null);
 
-module.exports = { readAdmissionForm, cleanFields, parseFiles, FIELDS, provider };
+module.exports = { readAdmissionForm, cleanFields, cleanPhotoBox, parseFiles, FIELDS, provider };

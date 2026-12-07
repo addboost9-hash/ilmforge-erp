@@ -5,7 +5,9 @@
  *   const reader = createScanFormReader();
  *   const r = await reader.read(fileOrDataUrl, onProgress);
  *     -> { ok, fields: { name, fatherName, gender, dob, … }, strips: { key: picture of the
- *          field's boxes }, doubt: [keys to look at], photo: data URL or null, preview }
+ *          field's boxes }, doubt: [keys to look at], photo: data URL or null,
+ *          photoArea: { src, rect, paper } (the part of the form around the photo box,
+ *          to mark the photo by hand), preview }
  *   await reader.close();
  *
  * The page is found from its corner squares (omrRead.js), so a photo at a
@@ -13,11 +15,13 @@
  * separates words; the letters of a word are put side by side and read by
  * Tesseract allowed only capitals (or only digits for numbers), as a word
  * first and, when the count of letters does not match the boxes, letter by
- * letter. The gender is the circle filled; the photo is cut from its box.
+ * letter. The gender is the circle filled. The photo is found around its box
+ * (pasted a little off it, bigger or smaller than it) and cut in colour from
+ * the picture as taken, its colours put right by the paper's white.
  */
-import { toGray, locatePage, circleFills } from '../exams/omrRead';
+import { toGray, locatePage, circleFills, mapPoint } from '../exams/omrRead';
 import { FIELDS, GENDER, PHOTO, boxesOf, codeCells, decodeFormStudent } from './scanForm';
-import { compressPhoto } from '../../utils/photo';
+import { findPhotoBlock, cutPhoto } from '../../utils/photoFind';
 import { snapWord, isKnownWord } from './nameWords';
 
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
@@ -38,6 +42,7 @@ const WAYS = [{ inset: INSET, gap: 2 }, { inset: 0.6, gap: 8 }, { inset: INSET, 
 
 async function loadPicture(input) {
   const src = typeof input === 'string' ? input : URL.createObjectURL(input);
+  const release = () => { if (typeof input !== 'string') URL.revokeObjectURL(src); };
   try {
     const img = await new Promise((resolve, reject) => {
       const i = new Image();
@@ -54,10 +59,84 @@ async function loadPicture(input) {
     const k = Math.min(1, 700 / Math.max(c.width, c.height));
     small.width = Math.round(c.width * k); small.height = Math.round(c.height * k);
     small.getContext('2d').drawImage(c, 0, 0, small.width, small.height);
-    return { gray: toGray(ctx.getImageData(0, 0, c.width, c.height)), preview: small.toDataURL('image/jpeg', 0.7) };
-  } finally {
-    if (typeof input !== 'string') URL.revokeObjectURL(src);
+    // The picture as taken is kept until the form is read: the photo is cut from it.
+    return { gray: toGray(ctx.getImageData(0, 0, c.width, c.height)), preview: small.toDataURL('image/jpeg', 0.7), img, scale, release };
+  } catch (e) {
+    release();
+    throw e;
   }
+}
+
+/* Around the photo box (mm): a photo pasted a little off its box is still in
+   it; clear of the student code on the left and the corner square above. */
+const AROUND = { x: 152.5, y: 19.5, w: 52.5, h: 50 };
+
+/* A part of the page (mm) drawn straight, in colour, at P pixels a mm, from
+   the picture as taken (not the shrunk one the page was found in). */
+function colourPart(pic, H, part, P) {
+  const toPic = (x, y) => { const [u, v] = mapPoint(H, x, y); return [u / pic.scale, v / pic.scale]; };
+  const W = pic.img.naturalWidth; const Hh = pic.img.naturalHeight;
+  const corners = [[part.x, part.y], [part.x + part.w, part.y], [part.x + part.w, part.y + part.h], [part.x, part.y + part.h]].map(([x, y]) => toPic(x, y));
+  const u0 = Math.max(0, Math.floor(Math.min(...corners.map((p) => p[0]))) - 2);
+  const v0 = Math.max(0, Math.floor(Math.min(...corners.map((p) => p[1]))) - 2);
+  const u1 = Math.min(W - 1, Math.ceil(Math.max(...corners.map((p) => p[0]))) + 2);
+  const v1 = Math.min(Hh - 1, Math.ceil(Math.max(...corners.map((p) => p[1]))) + 2);
+  const out = document.createElement('canvas');
+  out.width = Math.round(part.w * P); out.height = Math.round(part.h * P);
+  const octx = out.getContext('2d', { willReadFrequently: true });
+  const od = octx.createImageData(out.width, out.height);
+  od.data.fill(255);
+  if (u1 > u0 && v1 > v0) {
+    const sw = u1 - u0 + 1; const sh = v1 - v0 + 1;
+    const sc = document.createElement('canvas');
+    sc.width = sw; sc.height = sh;
+    const sctx = sc.getContext('2d', { willReadFrequently: true });
+    sctx.drawImage(pic.img, u0, v0, sw, sh, 0, 0, sw, sh);
+    const sd = sctx.getImageData(0, 0, sw, sh).data;
+    for (let j = 0; j < out.height; j += 1) {
+      for (let i = 0; i < out.width; i += 1) {
+        const [pu, pv] = toPic(part.x + (i + 0.5) / P, part.y + (j + 0.5) / P);
+        const u = pu - u0; const v = pv - v0;
+        if (!(u >= 0 && v >= 0 && u < sw - 1 && v < sh - 1)) continue;
+        const x0 = Math.floor(u); const y0 = Math.floor(v); const fx = u - x0; const fy = v - y0;
+        const a = (y0 * sw + x0) * 4; const b = a + 4; const c = a + sw * 4; const d = c + 4;
+        const o = (j * out.width + i) * 4;
+        for (let ch = 0; ch < 3; ch += 1) {
+          od.data[o + ch] = (sd[a + ch] * (1 - fx) + sd[b + ch] * fx) * (1 - fy) + (sd[c + ch] * (1 - fx) + sd[d + ch] * fx) * fy;
+        }
+      }
+    }
+  }
+  octx.putImageData(od, 0, 0);
+  return out;
+}
+
+/* The photo pasted on the form: found around its box and cut in colour. */
+function photoOf(pic, page) {
+  const P = Math.max(5, Math.min(11, Math.round(page.pxPerMm / pic.scale)));
+  const part = colourPart(pic, page.H, AROUND, P);
+  const px = part.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, part.width, part.height);
+  const box = { x: (PHOTO.x - AROUND.x) * P, y: (PHOTO.y - AROUND.y) * P, w: PHOTO.w * P, h: PHOTO.h * P };
+  const got = findPhotoBlock(px, {
+    open: Math.max(1, Math.round(0.6 * P)), tile: 0, reach: 0, minArea: Math.round(4 * P * P), dark: 0.82,
+    expect: { ...box, pad: 2 * P, slack: 1.5 * P, inset: 0.4 * P },
+  });
+  const round = (r) => ({ x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.w), h: Math.round(r.h) });
+  return {
+    photo: got.rect ? cutPhoto(part, got.rect, got.paper) : null,
+    photoArea: { src: part.toDataURL('image/jpeg', 0.88), rect: round(got.rect || box), paper: got.paper },
+    // Where on the page it was found (mm), or null.
+    at: got.rect ? { x: AROUND.x + got.rect.x / P, y: AROUND.y + got.rect.y / P, w: got.rect.w / P, h: got.rect.h / P } : null,
+  };
+}
+
+/** Only the photo of a filled form (no text read): { ok, photo, photoArea, at } or { ok: false, error }. */
+export async function photoOnForm(input) {
+  const pic = await loadPicture(input);
+  try {
+    const page = locatePage(pic.gray, 'the scan admission form');
+    return page.ok ? { ok: true, ...photoOf(pic, page) } : { ok: false, error: page.error };
+  } finally { pic.release(); }
 }
 
 /* A part of the page (mm) drawn straight onto a canvas, grey or as ink/no ink. */
@@ -166,7 +245,12 @@ export function createScanFormReader() {
   };
 
   async function read(input, onProgress) {
-    const { gray, preview } = await loadPicture(input);
+    const pic = await loadPicture(input);
+    try { return await readPicture(pic, onProgress); } finally { pic.release(); }
+  }
+
+  async function readPicture(pic, onProgress) {
+    const { gray, preview } = pic;
     const page = locatePage(gray, 'the scan admission form');
     if (!page.ok) return { ok: false, error: page.error.replace('the black squares at the corners of the sheet', 'the black squares at the corners of the form'), preview };
     const { S } = page;
@@ -247,14 +331,9 @@ export function createScanFormReader() {
     fields.gender = g.answer === 0 ? 'Male' : g.answer === 1 ? 'Female' : '';
     strips.gender = render(S, GENDER.options[0].x - 4, GENDER.y - 4, GENDER.options[1].x - GENDER.options[0].x + 12, 8, 6).toDataURL('image/jpeg', 0.85);
     if (g.flag) doubt.push('gender');
-    // The photo, when one is pasted in its box.
-    const crop = render(S, PHOTO.x + 1.2, PHOTO.y + 1.2, PHOTO.w - 2.4, PHOTO.h - 2.4, 7);
-    const px = crop.getContext('2d').getImageData(0, 0, crop.width, crop.height).data;
-    let sum = 0; let sq = 0; let cnt = 0;
-    for (let i = 0; i < px.length; i += 16) { sum += px[i]; sq += px[i] * px[i]; cnt += 1; }
-    const mean = sum / cnt; const sd = Math.sqrt(Math.max(0, sq / cnt - mean * mean));
-    const photo = mean < 215 && sd > 22 ? await compressPhoto(crop.toDataURL('image/jpeg', 0.9)) : null;
-    return { ok: true, fields, strips, doubt, photo, preview, studentId };
+    // The photo, when one is pasted on the form.
+    const { photo, photoArea } = photoOf(pic, page);
+    return { ok: true, fields, strips, doubt, photo, photoArea, preview, studentId };
   }
 
   return { read, close: async () => { if (worker) { await worker.terminate().catch(() => {}); worker = null; } } };

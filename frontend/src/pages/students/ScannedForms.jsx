@@ -25,8 +25,10 @@ import { printScanForms } from '../admission/scanForm';
 import { createScanFormReader } from '../admission/scanFormRead';
 import { matchClass } from '../../utils/scan';
 import { compressPhoto } from '../../utils/photo';
+import { cutFromPicture } from '../../utils/photoFind';
 import { downloadLogins } from '../../utils/loginSheet';
-import { FileScan, Printer, Camera, ImagePlus, UserPlus, UserCheck, X, Download, AlertTriangle, CheckCircle2 } from 'lucide-react';
+import PhotoCropper from '../../components/PhotoCropper';
+import { FileScan, Printer, Camera, ImagePlus, UserPlus, UserCheck, X, Download, AlertTriangle, CheckCircle2, Crop } from 'lucide-react';
 
 const GREEN = '#0F3D33';
 const LABEL = Object.fromEntries([...FIELDS.map((f) => [f.key, f.label.replace(/\s*\(.*\)$/, '')]), ['gender', 'Gender']]);
@@ -112,7 +114,7 @@ export default function ScannedForms() {
         patch(it.id, {
           status: 'ready', read: r, raw: r.fields, values, candidates: m.candidates, doubt: [...new Set([...r.doubt, ...m.unclear])],
           choice: target ? String(target.id) : 'new', classId, sectionId: secId || (target && String(target.classId) === classId ? String(target.sectionId || '') : ''),
-          photo: r.photo, usePhoto: !!r.photo, use: {}, preview: r.preview,
+          photo: r.photo, usePhoto: !!r.photo, photoArea: r.photoArea, use: {}, preview: r.preview,
         });
       } catch (e) {
         patch(it.id, { status: 'error', error: e.response?.data?.message || e.message || 'This form could not be read.' });
@@ -184,6 +186,7 @@ export default function ScannedForms() {
 
 function FormItem({ it, open, classes, onOpen, onChange, onRemove, onSaved }) {
   const [busy, setBusy] = useState(false);
+  const [marking, setMarking] = useState(false);
   const photoRef = useRef(null);
   const target = it.candidates?.find((c) => String(c.id) === it.choice) || null;
   const cls = classes.find((c) => String(c.id) === it.classId);
@@ -270,9 +273,17 @@ function FormItem({ it, open, classes, onOpen, onChange, onRemove, onSaved }) {
 
           <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'flex-start' }}>
             <div style={{ display: 'grid', gap: 6, justifyItems: 'center', width: 120 }}>
-              {it.photo ? <img src={it.photo} alt="The photo" style={{ width: 110, height: 140, objectFit: 'cover', borderRadius: 8, border: '1px solid #CBD5E1', opacity: it.usePhoto ? 1 : 0.35 }} /> : <div style={{ width: 110, height: 140, borderRadius: 8, border: '1px dashed #CBD5E1', display: 'grid', placeItems: 'center', fontSize: 11.5, color: '#94A3B8', textAlign: 'center' }}>No photo on the form</div>}
+              {it.photo ? <img src={it.photo} alt="The photo" style={{ width: 110, height: 140, objectFit: 'cover', borderRadius: 8, border: '1px solid #CBD5E1', opacity: it.usePhoto ? 1 : 0.35 }} /> : <div style={{ width: 110, height: 140, borderRadius: 8, border: '1px dashed #CBD5E1', display: 'grid', placeItems: 'center', fontSize: 11.5, color: '#94A3B8', textAlign: 'center', padding: 6 }}>No photo found on the form</div>}
               {it.photo && <label style={{ fontSize: 12, display: 'flex', gap: 4 }}><input type="checkbox" checked={it.usePhoto} onChange={(e) => onChange({ usePhoto: e.target.checked })} /> {target?.hasPhoto ? 'Replace the photo' : 'Use this photo'}</label>}
+              {it.photoArea && <button type="button" className="btn btn-outline btn-sm" onClick={() => setMarking(true)}><Crop size={13} /> {it.photo ? 'Adjust the photo' : 'Mark the photo on the form'}</button>}
               <button type="button" className="btn btn-outline btn-sm" onClick={() => photoRef.current?.click()}>Another photo</button>
+              {marking && (
+                <PhotoCropper src={it.photoArea.src} rect={it.photoArea.rect} onCancel={() => setMarking(false)}
+                  onDone={async (rect) => {
+                    setMarking(false);
+                    try { onChange({ photo: await cutFromPicture(it.photoArea.src, rect, it.photoArea.paper), usePhoto: true, photoArea: { ...it.photoArea, rect } }); } catch (err) { toast.error(err.message); }
+                  }} />
+              )}
               <input ref={photoRef} type="file" accept="image/*" hidden aria-label="Choose the student's photo" onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; try { onChange({ photo: await compressPhoto(f), usePhoto: true }); } catch (err) { toast.error(err.message); } }} />
             </div>
             <div style={{ flex: '1 1 480px', minWidth: 0, display: 'grid', gap: 6 }}>

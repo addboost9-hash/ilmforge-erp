@@ -7,7 +7,7 @@
 import { describe, it, expect } from 'vitest';
 import mod from '../../src/services/formReader.service.js';
 
-const { cleanFields, parseFiles } = mod;
+const { cleanFields, cleanPhotoBox, parseFiles } = mod;
 
 describe('cleaning what was read from the form', () => {
   it('keeps the admission form fields and drops anything else', () => {
@@ -55,5 +55,28 @@ describe('pages sent to the reader', () => {
   it('refuses other files and too many pages', () => {
     expect(() => parseFiles(['data:text/html;base64,PGI+'])).toThrow(/not a photo/);
     expect(() => parseFiles(Array(7).fill(png))).toThrow(/at most/);
+  });
+});
+
+describe('where the AI saw the photo pasted on the form', () => {
+  it('keeps a box on the page, in parts of the page', () => {
+    expect(cleanPhotoBox({ page: 1, x: 0.08, y: 0.2, w: 0.17, h: 0.16 }, 2)).toEqual({ page: 1, x: 0.08, y: 0.2, w: 0.17, h: 0.16 });
+    expect(cleanPhotoBox({ x: '0.1', y: '0.1', w: '0.2', h: '0.2' }, 1).page).toBe(1);
+  });
+  it('reads boxes given in per cent or in thousandths', () => {
+    expect(cleanPhotoBox({ page: 2, x: 8, y: 20, w: 17, h: 16 }, 2)).toEqual({ page: 2, x: 0.08, y: 0.2, w: 0.17, h: 0.16 });
+    expect(cleanPhotoBox({ x: 80, y: 200, w: 170, h: 160 }, 1)).toEqual({ page: 1, x: 0.08, y: 0.2, w: 0.17, h: 0.16 });
+  });
+  it('drops a box that cannot be a photo on the form', () => {
+    expect(cleanPhotoBox(null, 1)).toBeNull();
+    expect(cleanPhotoBox({ x: 0.1, y: 0.1, w: 0.9, h: 0.9 }, 1)).toBeNull(); // the whole page
+    expect(cleanPhotoBox({ x: 0.1, y: 0.1, w: 0.01, h: 0.01 }, 1)).toBeNull(); // a speck
+    expect(cleanPhotoBox({ x: 0.8, y: 0.1, w: 0.3, h: 0.2 }, 1)).toBeNull(); // off the page
+    expect(cleanPhotoBox({ page: 3, x: 0.1, y: 0.1, w: 0.2, h: 0.2 }, 2)).toBeNull(); // no such page
+    expect(cleanPhotoBox({ x: -0.1, y: 0.1, w: 0.2, h: 0.2 }, 1)).toBeNull();
+    expect(cleanPhotoBox({ x: 'left', y: 0.1, w: 0.2, h: 0.2 }, 1)).toBeNull();
+  });
+  it('is not one of the fields', () => {
+    expect(cleanFields({ name: 'Ali', photoBox: { x: 0.1, y: 0.1, w: 0.2, h: 0.2 } }).fields).toEqual({ name: 'Ali' });
   });
 });

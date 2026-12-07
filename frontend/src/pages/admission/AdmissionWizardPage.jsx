@@ -402,7 +402,13 @@ export default function AdmissionWizardPage() {
      Lists (class, province, religion...) take the wizard's own wording; a
      value that fits none is left for the office and named in the banner. */
   const [readerCheck, setReaderCheck] = useState(null);
-  const applyPaperForm = (fields, unclear) => {
+  const applyPaperForm = (fields, unclear, photo = null) => {
+    // The photo pasted on the paper form, cut out by the reader.
+    if (photo) setForm((f) => ({ ...f, photoPreview: photo, photoBase64: photo }));
+    if (!Object.keys(fields).length) {
+      if (photo) toast.success('The photo from the paper form is in. Check it in the Photo box.');
+      return;
+    }
     const { values, unmatched } = fitToWizard(fields);
     if (fields.className) {
       const classId = matchClass(classes, fields.className);
@@ -425,7 +431,7 @@ export default function AdmissionWizardPage() {
     if (['bloodGroup', 'foodDietaryReq', 'allergies', 'childCondition'].some((k) => values[k])) setHealthOpen(true);
     const doubt = [...new Set([...unclear, ...unmatched])];
     setReaderCheck({ filled: Object.keys(values).length, unclear: doubt });
-    toast.success(`${Object.keys(values).length} fields filled from the paper form. Please check them.`);
+    toast.success(`${Object.keys(values).length} fields${photo ? ' and the photo' : ''} filled from the paper form. Please check them.`);
   };
 
   const { data: feeStructures = [] } = useQuery({

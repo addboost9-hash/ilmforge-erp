@@ -275,13 +275,19 @@ WhatsApp), IlmForge can read it and fill the admission wizard for you.
    tablet), drag the files onto the box, or press **Ctrl+V** to paste a picture you have
    copied. You can also click **Paste details as text** and paste a message with the
    details. Take photos straight on, in good light, one page per photo.
+   - **The student's photo**: if a photo is pasted on the form (the printed form has a
+     passport-size box, 35 × 45 mm), it is found and cut out in colour as soon as the page is in,
+     shown as *The student's photo, from page 1*. Not quite right? **Adjust the photo**: drag the
+     green frame onto the photo and its corners to the photo's edges (or arrow keys; Shift and
+     arrows size it). None found? **Mark the photo**. This works on the computer or phone with no
+     AI key; **Put only the photo in the form** uses it without reading the form.
 3. Click **Read the form** (10 to 40 seconds).
 4. Check the list of what was read. Correct anything in the boxes, untick what you do not
    want. Boxes marked **· check** were hard to read; anything that could not be read at
    all is listed to fill in by hand.
-5. Click **Fill the admission form**. The wizard is filled in, including class and section,
-   and a green note lists the fields to look at closely. Go through every step against the
-   paper, add the student's photo, and click **Complete Admission** as usual.
+5. Click **Fill the admission form … and the photo**. The wizard is filled in, including class
+   and section, the photo goes into its Photo box, and a green note lists the fields to look at
+   closely. Go through every step against the paper and click **Complete Admission** as usual.
 
 Nothing is saved until you complete the admission. The pages are sent to an AI reading
 service to be read and are not stored by IlmForge.
@@ -339,11 +345,14 @@ office computer or a phone (**Import & Export → Filled admission forms (scan)*
 4. **Each form is read**: every box on its own (an empty box ends a word), each word by OCR
    allowed only capitals (or only digits for numbers), names, places and school words put right
    from a list of the words forms are made of (*Alt* → *Ali*, *Shool* → *School*), the circle filled
-   for the gender, and the photo cut from its box. The date becomes 14/03/2017 → 2017-03-14, the
+   for the gender, and the photo cut out in colour (found even when pasted a little off its box,
+   bigger or smaller than it; its colours put right when the picture was taken under a yellow
+   bulb). The date becomes 14/03/2017 → 2017-03-14, the
    CNIC and B-Form get their dashes, the class is matched to the school's classes.
 5. **Check and save**: each field is shown *as written* (a picture of its boxes) beside what was
    read; yellow means look at it. Correct anything, choose the class and section if needed, and
-   keep the photo or choose *Another photo*.
+   keep the photo, **Adjust the photo** (drag the green frame onto it; **Mark the photo on the
+   form** when none was found) or choose *Another photo*.
    - **A new child**: *Admit the student* — the roll number and the student and parent logins are
      made as in the admission wizard; *Logins of the new students* downloads them.
    - **A student already in the school** — found by the code on the form printed for them, the

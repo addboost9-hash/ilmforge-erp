@@ -663,10 +663,11 @@ const SECTIONS = [
         steps: [
           { n:1, text:'Admission Form Print → "Filled form came back? Read it in" (or New Admission → "Got a filled paper form back?")' },
           { n:2, text:'Add the pages: choose photos, a scan or a PDF, take a photo, drag them in, or press Ctrl+V to paste a picture. A message with the details can be pasted as text' },
-          { n:3, text:'Click "Read the form", then check the list: correct any box, untick what you do not want. "check" marks a value that was hard to read' },
-          { n:4, text:'Click "Fill the admission form": the wizard is filled in, class and section included. Check every step against the paper, add the photo, then Complete Admission' },
+          { n:3, text:'The photo pasted on the form (a passport-size box, 35 × 45 mm, on the printed form) is cut out in colour at once. "Adjust the photo" (or "Mark the photo" when none was found): drag the green frame onto it, and its corners to its edges' },
+          { n:4, text:'Click "Read the form", then check the list: correct any box, untick what you do not want. "check" marks a value that was hard to read' },
+          { n:5, text:'Click "Fill the admission form … and the photo": the wizard is filled in, class, section and the photo included. Check every step against the paper, then Complete Admission' },
         ],
-        note: 'Nothing is saved until you admit the student. Needs an AI key: the administrator adds a free one in Settings → AI keys.',
+        note: 'Nothing is saved until you admit the student. Reading the fields needs an AI key (Settings → AI keys); the photo is cut on this computer or phone without one ("Put only the photo in the form").',
       },
       {
         title: 'New: correct or complete an admission in the admission form',
@@ -1040,7 +1041,7 @@ const SECTIONS = [
           { n:1, text:'Sidebar → Import & Export → "Filled admission forms (scan)". Print blank forms, or "Print for the class": one form for each student with the roll number and a code printed in, to correct their records' },
           { n:2, text:'The parent fills it in CAPITAL letters, one letter in each box with an empty box between words, fills the circle for M or F, and pastes a passport photo in its box' },
           { n:3, text:'"Take a photo" or "Choose photos" (many at once, from a scanner as JPG). Each form is read on this computer or phone: free, no AI key. The first time it fetches the text reader (a few MB)' },
-          { n:4, text:'"Check and save": every field is shown as written beside what was read (yellow: look at it). The photo is cut from its box; "Another photo" chooses a different one' },
+          { n:4, text:'"Check and save": every field is shown as written beside what was read (yellow: look at it). The photo is cut out in colour, even pasted a little off its box; "Adjust the photo" (or "Mark the photo on the form") moves a green frame onto it; "Another photo" chooses a different one' },
           { n:5, text:'A new child: "Admit the student" (roll number and logins made; download the logins). A student already in the school (found by the code on their printed form, roll number, B-Form, or name and father): "Update", ticking the fields to change; "Now:" shows what the record says' },
         ],
         tip: 'Numbers (mobile, B-Form, CNIC) are read less surely than names: check each digit against the picture beside it.',
