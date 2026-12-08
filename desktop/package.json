@@ -1,7 +1,7 @@
 {
   "name": "ilmforge-desktop",
   "productName": "IlmForge",
-  "version": "3.6.0",
+  "version": "3.7.0",
   "description": "IlmForge School Management System, desktop edition: works on this computer without internet",
   "main": "main.js",
   "author": "IlmForge",
@@ -11,7 +11,8 @@
     "start": "electron .",
     "stage": "node scripts/build.js",
     "dist": "node scripts/build.js && electron-builder --win nsis --publish never",
-    "test:e2e": "node tests/e2e.js"
+    "test:e2e": "node tests/e2e.js",
+    "release": "node scripts/release.js"
   },
   "build": {
     "appId": "com.ilmforge.desktop",
@@ -35,7 +36,8 @@
         "to": ".",
         "filter": [
           "backend/**/*",
-          "frontend/**/*"
+          "frontend/**/*",
+          "tools/**/*"
         ]
       }
     ],

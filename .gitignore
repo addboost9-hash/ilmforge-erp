@@ -16,3 +16,6 @@ backend/.env.sqlite
 
 # Locally generated license artifact — contains a real key, do not commit
 license.json
+
+# Made by backend/scripts/sql-server-schema.js (npm run db:sqlserver)
+backend/prisma/mssql/

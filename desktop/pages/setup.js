@@ -1,11 +1,12 @@
 const d = window.ilmDesktop;
 const $ = (id) => document.getElementById(id);
-const PANELS = ['new', 'import', 'restore'];
+const PANELS = ['new', 'import', 'restore', 'sqlserver'];
 
 function pick(which) {
   document.querySelectorAll('.choice').forEach((c) => c.classList.toggle('on', c.dataset.pick === which));
   PANELS.forEach((p) => { $(p).hidden = p !== which; });
   if (which === 'new') $('schoolName').focus();
+  if (which === 'sqlserver') $('sqlHost').focus();
 }
 document.querySelectorAll('.choice').forEach((c) => { c.onclick = () => pick(c.dataset.pick); });
 
@@ -107,6 +108,55 @@ $('restore').querySelector('[data-go]').onclick = async () => {
   if (!r) { back('restore'); return; }
   if (!r.ok) { back('restore'); msg('restore', 'bad', r.message); return; }
   finished(`${r.school.name} is on this computer`, 'The backup was put back. Everyone signs in with the passwords they had when the backup was made.');
+};
+
+/* From the SQL Server copy */
+let pasting = false;
+const signIn = () => document.querySelector('input[name=sqlSignIn]:checked').value;
+const sqlInput = () => (pasting ? { text: $('sqlText').value } : {
+  form: { server: $('sqlHost').value, database: $('sqlDb').value, signIn: signIn(), user: $('sqlUser').value, password: $('sqlPass').value, trustServerCertificate: $('sqlTrust').checked },
+});
+const sqlReset = () => { $('sqlGo').disabled = true; $('sqlFound').hidden = true; msg('sqlserver', '', ''); };
+document.querySelectorAll('input[name=sqlSignIn]').forEach((r) => { r.onchange = () => { document.querySelectorAll('[data-sql-login]').forEach((f) => { f.hidden = signIn() === 'windows'; }); sqlReset(); }; });
+['sqlHost', 'sqlDb', 'sqlUser', 'sqlPass', 'sqlText', 'sqlTrust'].forEach((id) => $(id).addEventListener('input', sqlReset));
+$('sqlSwap').onclick = () => {
+  pasting = !pasting;
+  $('sqlForm').hidden = pasting;
+  $('sqlPaste').hidden = !pasting;
+  $('sqlSwap').textContent = pasting ? 'Fill in the details instead' : 'Paste a connection string instead';
+  sqlReset();
+  (pasting ? $('sqlText') : $('sqlHost')).focus();
+};
+$('sqlserver').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  sqlReset();
+  $('sqlTest').disabled = true;
+  msg('sqlserver', 'info', 'Connecting to SQL Server…');
+  const r = await d.sqlServer.test(sqlInput());
+  $('sqlTest').disabled = false;
+  if (!r.ok) { msg('sqlserver', 'bad', r.message); return; }
+  if (!r.copy) { msg('sqlserver', 'bad', `Connected to ${r.shown.text}, but there is no IlmForge copy in this database. Check the database name.`); return; }
+  if (!r.copy.sameVersion) { msg('sqlserver', 'bad', `This copy was made by IlmForge ${r.copy.appVersion || '(another version)'}. Install that same version on this computer to bring it back, or update the old computer first.`); return; }
+  msg('sqlserver', '', '');
+  const when = r.copy.syncedAt ? new Date(r.copy.syncedAt).toLocaleString() : 'unknown';
+  $('sqlFound').replaceChildren();
+  const title = document.createElement('b');
+  title.textContent = (r.copy.schools && r.copy.schools.length) ? r.copy.schools.join(', ') : 'An IlmForge copy';
+  const line = (text) => { const s = document.createElement('span'); s.textContent = text; return s; };
+  $('sqlFound').append(title,
+    line(`${r.copy.students != null ? `${r.copy.students.toLocaleString()} students · ` : ''}copied from ${r.copy.computer || 'another computer'}`),
+    line(`Last updated: ${when}`));
+  $('sqlFound').hidden = false;
+  $('sqlGo').disabled = false;
+});
+$('sqlGo').onclick = async () => {
+  working('Bringing the school back from SQL Server…');
+  const off = d.sqlServer.onProgress((p) => { if (p && p.step) working(p.step); });
+  const r = await d.sqlServer.restore(sqlInput());
+  off();
+  if (!r.ok) { back('sqlserver'); msg('sqlserver', 'bad', r.message); return; }
+  const st = await d.setupStatus().catch(() => null);
+  finished(`${st && st.school ? st.school.name : 'The school'} is back on this computer`, `${r.total.toLocaleString()} records came back from SQL Server. Everyone signs in with the passwords they had. This computer keeps copying to the same SQL Server database.`, r.counts);
 };
 
 // Once a file is chosen, the app reports what it is doing.

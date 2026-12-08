@@ -12,6 +12,7 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:studio": "prisma studio",
+    "db:sqlserver": "node scripts/sql-server-schema.js --generate",
     "db:seed": "node src/utils/seed.js",
     "db:backfill-links": "node src/utils/backfillPortalLinks.js",
     "smoke:api": "node scripts/api-smoke.js",

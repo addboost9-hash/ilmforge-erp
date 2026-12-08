@@ -27,6 +27,15 @@
         <button class="btn" id="quit" type="button">Close IlmForge</button>
       </div>
     </section>
+    <section class="panel" id="fromCopy" hidden>
+      <div class="label">The database on this computer is damaged or missing?</div>
+      <p>This computer copies every record to SQL Server (<b id="copyName"></b>). IlmForge can make a new database here from that copy. The database here now is kept in the backups folder, not deleted.</p>
+      <div class="note" id="copyMsg" hidden></div>
+      <div class="row">
+        <span class="grow"></span>
+        <button class="btn" id="copyGo" type="button">Bring the records back from SQL Server</button>
+      </div>
+    </section>
   </main>
   <script src="error.js"></script>
 </body>

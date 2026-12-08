@@ -25,6 +25,11 @@ if (!app.requestSingleInstanceLock()) {
   const server = require('./lib/server');
   const backup = require('./lib/backup');
   const log = require('./lib/log');
+  const sqlServer = require('./lib/sqlServer');
+  const updates = require('./lib/updates');
+  const os = require('os');
+  // The same reader of connection strings the server uses (plain JS).
+  const sqlUrl = () => require(path.join(paths.backendDir, 'src', 'utils', 'sqlServerUrl.js'));
 
   const ICON = path.join(__dirname, 'pages', 'icon.png');
   const PAGES = path.join(__dirname, 'pages');
@@ -180,6 +185,8 @@ if (!app.requestSingleInstanceLock()) {
           { label: 'Save a backup copy to…', click: () => doBackupSaveAs(mainWin) },
           { label: 'Restore from a backup…', click: () => doRestore(mainWin) },
           { type: 'separator' },
+          { label: 'SQL Server copy…', click: () => showMain('/settings/desktop#sql-server') },
+          { type: 'separator' },
           { label: 'Open the school data folder', click: () => shell.openPath(paths.userData) },
           { type: 'separator' },
           { label: 'Quit', accelerator: 'Alt+F4', click: () => { quitting = true; app.quit(); } },
@@ -211,6 +218,9 @@ if (!app.requestSingleInstanceLock()) {
           { label: 'Reset a password…', click: () => openTool('reset') },
           { label: 'User manual', click: () => showMain('/manual') },
           { label: 'Licence…', click: () => showLicenseInfo(mainWin) },
+          { type: 'separator' },
+          { label: 'Check for updates…', click: () => showMain('/settings/desktop#updates') },
+          { type: 'separator' },
           { label: 'Open the logs folder', click: () => shell.openPath(paths.logsDir) },
           { type: 'separator' },
           { label: 'Developer tools', accelerator: 'CmdOrCtrl+Shift+I', click: () => mainWin?.webContents.toggleDevTools() },
@@ -325,7 +335,165 @@ if (!app.requestSingleInstanceLock()) {
     }
   }
 
+  /* ─── the SQL Server copy ──────────────────────────────────── */
+  /* What the school typed (a pasted connection string, or the form), or the
+     connection saved on this computer → { url, parts, shown }. */
+  function readConnection(input = {}) {
+    const u = sqlUrl();
+    if (input.saved) {
+      const url = sqlServer.savedUrl();
+      if (!url) throw new Error('No SQL Server connection is saved on this computer.');
+      const parts = u.parse(url);
+      return { url, parts, shown: u.describe(parts) };
+    }
+    const parts = input.text ? u.parse(String(input.text)) : u.fromForm(input.form || {});
+    return { url: u.toUrl(parts), parts, shown: u.describe(parts), ignored: parts.ignored || [] };
+  }
+  const sqlApi = (route, body) => server.api(`/desktop/sql-server/${route}`, { method: body ? 'POST' : 'GET', body });
+  const result = (p) => p.then((data) => ({ ok: true, ...data }), (err) => ({ ok: false, message: err.message }));
+
+  /* Every record back from SQL Server (the server is stopped meanwhile). */
+  let restoring = false;
+  async function restoreFromSqlServer(sender, input) {
+    if (restoring) return { ok: false, message: 'Already bringing the records back.' };
+    const send = (p) => { if (sender && !sender.isDestroyed()) sender.send('sqlServer:progress', p); };
+    let c;
+    try { c = readConnection(input); } catch (e) { return { ok: false, message: e.message }; }
+    restoring = true;
+    const hadDb = fs.existsSync(paths.dbFile);
+    try {
+      send({ step: 'Closing the school database on this computer…' });
+      await server.stop();
+      let hash = null;
+      const r = await sqlServer.restoreInto({
+        url: c.url,
+        pushSchema: async (file) => { hash = await server.pushSchemaTo(file); },
+        onProgress: send,
+        copyDb: server.copyDb,
+      });
+      config.save({ schemaHash: hash });
+      // Keep copying to the same database from now on.
+      sqlServer.remember({ url: c.url, shown: c.shown, enabled: true });
+      log.app(`brought back from SQL Server (${c.shown.text}): ${r.total} records`);
+      send({ step: 'Starting IlmForge…' });
+      await server.start();
+      if (mainWin) {
+        await mainWin.webContents.executeJavaScript("['accessToken', 'refreshToken', 'user', 'school', 'campusId'].forEach((k) => localStorage.removeItem(k))", true).catch(() => {});
+        mainWin.loadURL(`${server.url()}/login`);
+      }
+      return { ok: true, total: r.total, counts: r.counts, kept: r.kept };
+    } catch (e) {
+      log.app(`bringing back from SQL Server failed: ${e.message}`);
+      if (hadDb) await server.start().catch((err) => log.app(`server did not start again: ${err.message}`));
+      return { ok: false, message: e.message, kind: e.kind };
+    } finally {
+      restoring = false;
+    }
+  }
+
+  /* ─── updates ──────────────────────────────────────────────── */
+  let updating = false;
+  async function installAndClose(file) {
+    // A backup first; then the installer runs and IlmForge closes so it can
+    // be replaced. The school's data folder is not touched by installing.
+    try { await backup.automatic({ force: true }); } catch (e) { log.app(`backup before the update failed: ${e.message}`); }
+    updates.launch(file);
+    quitting = true;
+    setTimeout(() => app.quit(), 600);
+  }
+  /* Once a day, quietly: tell the school once about each new version. */
+  async function autoCheckForUpdates() {
+    const cfg = config.load();
+    if (cfg.lastUpdateCheck && Date.now() - new Date(cfg.lastUpdateCheck).getTime() < 20 * 3600 * 1000) return;
+    try {
+      const r = await updates.check();
+      config.save({ lastUpdateCheck: r.checkedAt });
+      if (!r.newer || cfg.updateOffered === r.latest.version || !mainWin) return;
+      config.save({ updateOffered: r.latest.version });
+      const x = await dialog.showMessageBox(mainWin, {
+        type: 'info', buttons: ['See the update', 'Later'], defaultId: 0, cancelId: 1, title: 'A new version of IlmForge',
+        message: `IlmForge ${r.latest.version} is available (this computer has ${r.current}).`,
+        detail: 'Updating keeps all the school\'s records; a backup is made first.',
+      });
+      if (x.response === 0) showMain('/settings/desktop#updates');
+    } catch (e) { log.app(`update check: ${e.message}`); }
+  }
+
   /* ─── IPC from the pages ───────────────────────────────────── */
+  ipcMain.handle('sqlServer:status', async () => {
+    const s = sqlServer.settings();
+    let live;
+    try { live = await sqlApi('status'); } catch (e) { live = { phase: 'off', available: false, error: { message: e.message } }; }
+    return {
+      ...live, enabled: s.enabled, shown: s.shown, hasSaved: s.hasSaved, since: s.since,
+      computer: os.hostname(), windowsUser: `${process.env.USERDOMAIN || os.hostname()}\\${process.env.USERNAME || os.userInfo().username}`,
+      helper: fs.existsSync(paths.sqlServerHelper),
+    };
+  });
+  ipcMain.handle('sqlServer:read', (_e, input) => { try { const c = readConnection(input); return { ok: true, shown: c.shown, ignored: c.ignored || [] }; } catch (err) { return { ok: false, message: err.message }; } });
+  ipcMain.handle('sqlServer:test', (_e, input) => { try { return result(sqlApi('test', { url: readConnection(input).url })); } catch (err) { return { ok: false, message: err.message }; } });
+  ipcMain.handle('sqlServer:createDatabase', (_e, input) => { try { return result(sqlApi('create-database', { url: readConnection(input).url })); } catch (err) { return { ok: false, message: err.message }; } });
+  ipcMain.handle('sqlServer:start', async (_e, input, opts = {}) => {
+    try {
+      const c = readConnection(input);
+      const st = await sqlApi('start', { url: c.url, replace: !!opts.replace });
+      sqlServer.remember({ url: c.url, shown: c.shown, enabled: true });
+      log.app(`SQL Server copy on: ${c.shown.text}${opts.replace ? ' (replacing what was there)' : ''}`);
+      return { ok: true, ...st };
+    } catch (err) { return { ok: false, message: err.message }; }
+  });
+  ipcMain.handle('sqlServer:stop', async (_e, opts = {}) => {
+    try {
+      await sqlApi('stop', {});
+      if (opts.forget) sqlServer.forget(); else sqlServer.remember({ enabled: false });
+      log.app(`SQL Server copy off${opts.forget ? ' (connection forgotten)' : ''}`);
+      return { ok: true };
+    } catch (err) { return { ok: false, message: err.message }; }
+  });
+  ipcMain.handle('sqlServer:syncNow', () => result(sqlApi('sync-now', {})));
+  ipcMain.handle('sqlServer:copyAll', () => result(sqlApi('copy-all', {})));
+  ipcMain.handle('sqlServer:compare', () => result(sqlApi('compare')));
+  ipcMain.handle('sqlServer:prepareComputer', (_e, opts) => sqlServer.prepareThisComputer(opts || {}));
+  ipcMain.handle('sqlServer:restore', (e, input) => restoreFromSqlServer(e.sender, input));
+  ipcMain.handle('updates:check', async () => {
+    try { const r = await updates.check(); config.save({ lastUpdateCheck: r.checkedAt }); return { ok: true, ...r }; } catch (err) { return { ok: false, message: err.message, offline: !!err.offline }; }
+  });
+  ipcMain.handle('updates:install', async (e) => {
+    if (updating) return { ok: false, message: 'The update is already downloading.' };
+    updating = true;
+    try {
+      const r = await updates.check();
+      if (!r.newer) return { ok: false, message: `IlmForge ${r.current} is already the newest version.` };
+      const file = await updates.download(r.latest, (p) => { if (!e.sender.isDestroyed()) e.sender.send('updates:progress', p); });
+      await installAndClose(file);
+      return { ok: true, version: r.latest.version };
+    } catch (err) { return { ok: false, message: err.message }; } finally { updating = false; }
+  });
+  ipcMain.handle('updates:fromFile', async (e) => {
+    const win = BrowserWindow.fromWebContents(e.sender);
+    const pick = await dialog.showOpenDialog(win, { title: 'Choose the IlmForge installer (IlmForge-Setup-….exe)', properties: ['openFile'], filters: [{ name: 'IlmForge installer', extensions: ['exe'] }] });
+    if (pick.canceled || !pick.filePaths[0]) return null;
+    let it;
+    try { it = updates.readInstaller(pick.filePaths[0]); } catch (err) { return { ok: false, message: err.message }; }
+    const current = app.getVersion();
+    const ask = await dialog.showMessageBox(win, {
+      type: it.newer ? 'question' : 'warning', buttons: [it.newer ? 'Install' : 'Install anyway', 'Cancel'], defaultId: it.newer ? 0 : 1, cancelId: 1, title: 'Install an update',
+      message: it.newer ? `Install IlmForge ${it.version}? (This computer has ${current}.)`
+        : it.same ? `This is the version this computer already has (${it.version}). Install it again?`
+          : `This is an older version (${it.version}) than this computer has (${current}). An older version may not open a database a newer one has updated. Install it anyway?`,
+      detail: 'A backup is made first. IlmForge closes while the installer runs; the school\'s data stays as it is.',
+    });
+    if (ask.response !== 0) return null;
+    try {
+      // Copied off the USB drive first: it may be pulled out while installing.
+      fs.mkdirSync(paths.updatesDir, { recursive: true });
+      const local = path.join(paths.updatesDir, it.name);
+      if (path.resolve(pick.filePaths[0]).toLowerCase() !== path.resolve(local).toLowerCase()) fs.copyFileSync(pick.filePaths[0], local);
+      await installAndClose(local);
+      return { ok: true, version: it.version };
+    } catch (err) { return { ok: false, message: err.message }; }
+  });
+  ipcMain.handle('app:restart', async () => { quitting = true; await server.stop().catch(() => {}); app.relaunch(); app.exit(0); });
   ipcMain.handle('app:info', async () => {
     const cfg = config.load();
     const r = license.check();
@@ -336,6 +504,8 @@ if (!app.requestSingleInstanceLock()) {
       dataDir: paths.userData, dbFile: paths.dbFile, dbSize, backupsDir: paths.backupsDir,
       lan: !!cfg.lan, port: server.port, addresses: cfg.lan ? server.lanAddresses().map((a) => `http://${a}:${server.port}`) : [],
       lastAutoBackupAt: cfg.lastAutoBackupAt,
+      lastUpdateCheck: cfg.lastUpdateCheck || null,
+      sqlServer: { enabled: !!cfg.sqlServer?.enabled, shown: cfg.sqlServer?.shown || null, hasSaved: !!cfg.sqlServer?.url },
       license: { valid: r.valid, message: r.message, machine: r.machine, ...(r.payload ? { school: r.payload.school, plan: r.payload.plan, expires: r.payload.expires, daysLeft: r.daysLeft, lid: r.payload.lid, boundToComputer: !!r.payload.machine } : {}) },
     };
   });
@@ -384,6 +554,7 @@ if (!app.requestSingleInstanceLock()) {
     .then((d) => { log.app(`password reset for user ${userId}`); return { ok: true, ...d }; }, (err) => ({ ok: false, message: err.message })));
   ipcMain.handle('password:open', () => { openTool('reset'); return true; });
   ipcMain.handle('setup:done', () => { finishPage(true); return true; });
+  ipcMain.handle('setup:status', () => server.api('/desktop/status'));
   ipcMain.handle('backup:now', (e) => doBackupNow(BrowserWindow.fromWebContents(e.sender)));
   ipcMain.handle('backup:saveAs', (e) => doBackupSaveAs(BrowserWindow.fromWebContents(e.sender)));
   ipcMain.handle('backup:list', () => backup.list());
@@ -419,9 +590,11 @@ if (!app.requestSingleInstanceLock()) {
       // The day's backup, once there is a school to back up.
       backup.automatic().catch((e) => log.app(`automatic backup failed: ${e.message}`));
       openMain();
+      setTimeout(() => { autoCheckForUpdates(); }, 60 * 1000);
     } catch (e) {
       log.app(`start-up failed: ${e.stack || e.message}`);
-      showPage('error', { width: 640, height: 460, query: { message: e.message } });
+      const copy = sqlServer.settings();
+      showPage('error', { width: 680, height: copy.hasSaved ? 600 : 460, query: { message: e.message, sqlServer: copy.hasSaved ? (copy.shown?.text || 'saved') : '' } });
       if (splash && !splash.isDestroyed()) splash.close();
       return;
     }

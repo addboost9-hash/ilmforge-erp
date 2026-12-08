@@ -6,7 +6,10 @@
  *                  it so nothing is fetched from the internet
  *   app/backend    the server: src, the Prisma schema for SQLite, and only
  *                  its production packages, with the Prisma engines for
- *                  Windows
+ *                  Windows; and prisma/mssql: the SQL Server copy's tables
+ *                  and its Prisma client (scripts/sql-server-schema.js)
+ *   app/tools      the helper that gets SQL Server on a school's computer
+ *                  ready (tools/sqlserver-setup.ps1)
  *
  * Needs internet once (npm packages, Prisma engines, fonts); the result
  * does not. Run: npm run stage  (npm run dist also makes the installer).
@@ -126,6 +129,17 @@ function stageBackend() {
     cwd: BACK_OUT,
     env: { ...process.env, DATABASE_URL: 'file:./build-check.db', PRISMA_HIDE_UPDATE_MESSAGE: '1', CHECKPOINT_DISABLE: '1' },
   });
+  step('The SQL Server copy: its tables and client');
+  run(process.execPath, [
+    path.join(BACK_SRC, 'scripts', 'sql-server-schema.js'),
+    '--schema', path.join(BACK_OUT, 'prisma', 'schema.prisma'),
+    '--out', path.join(BACK_OUT, 'prisma', 'mssql'),
+    '--prisma', path.join(BACK_OUT, 'node_modules', 'prisma', 'build', 'index.js'),
+    '--generate',
+  ], { cwd: BACK_OUT, env: { ...process.env, PRISMA_HIDE_UPDATE_MESSAGE: '1', CHECKPOINT_DISABLE: '1' } });
+  for (const f of ['info.json', 'create.sql', path.join('client', 'index.js')]) {
+    if (!fs.existsSync(path.join(BACK_OUT, 'prisma', 'mssql', f))) throw new Error(`The SQL Server copy is missing ${f}`);
+  }
   // Make sure the engine `prisma db push` needs on the school's computer is here.
   const engines = path.join(BACK_OUT, 'node_modules', '@prisma', 'engines');
   if (!fs.readdirSync(engines).some((f) => /^schema-engine.*windows.*\.exe$/.test(f))) {
@@ -156,5 +170,8 @@ function stageBackend() {
   buildFrontend();
   await localiseFonts();
   stageBackend();
+  step('Tools');
+  fs.mkdirSync(path.join(APP, 'tools'), { recursive: true });
+  fs.copyFileSync(path.join(DESKTOP, 'tools', 'sqlserver-setup.ps1'), path.join(APP, 'tools', 'sqlserver-setup.ps1'));
   console.log(`\n✓ Ready in ${Math.round((Date.now() - t0) / 1000)}s — frontend ${mb(sizeOf(FRONT_OUT))}, backend ${mb(sizeOf(BACK_OUT))}`);
 })().catch((e) => { console.error(`\n✗ ${e.stack || e.message}`); process.exit(1); });

@@ -22,6 +22,7 @@ contextBridge.exposeInMainWorld('ilmDesktop', {
   setupImport: call('setup:import'),
   setupRestore: call('setup:restore'),
   setupDone: call('setup:done'),
+  setupStatus: call('setup:status'),
   // forgotten passwords (no emailed code offline)
   adminsList: call('admins:list'),
   resetPassword: call('password:reset'),
@@ -37,6 +38,37 @@ contextBridge.exposeInMainWorld('ilmDesktop', {
   setLan: call('lan:set'),
   copyText: call('clipboard:write'),
   quit: call('app:quit'),
+  restart: call('app:restart'),
+  // the SQL Server copy (the connection string never comes back to the page)
+  sqlServer: {
+    status: call('sqlServer:status'),
+    read: call('sqlServer:read'),
+    test: call('sqlServer:test'),
+    createDatabase: call('sqlServer:createDatabase'),
+    start: call('sqlServer:start'),
+    stop: call('sqlServer:stop'),
+    syncNow: call('sqlServer:syncNow'),
+    copyAll: call('sqlServer:copyAll'),
+    compare: call('sqlServer:compare'),
+    prepareComputer: call('sqlServer:prepareComputer'),
+    restore: call('sqlServer:restore'),
+    onProgress: (fn) => {
+      const handler = (_e, p) => fn(p);
+      ipcRenderer.on('sqlServer:progress', handler);
+      return () => ipcRenderer.removeListener('sqlServer:progress', handler);
+    },
+  },
+  // new versions
+  updates: {
+    check: call('updates:check'),
+    install: call('updates:install'),
+    fromFile: call('updates:fromFile'),
+    onProgress: (fn) => {
+      const handler = (_e, p) => fn(p);
+      ipcRenderer.on('updates:progress', handler);
+      return () => ipcRenderer.removeListener('updates:progress', handler);
+    },
+  },
   onStatus: (fn) => {
     const handler = (_e, text) => fn(text);
     ipcRenderer.on('status', handler);

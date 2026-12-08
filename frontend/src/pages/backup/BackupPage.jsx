@@ -4,8 +4,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
 import { Link } from 'react-router-dom';
-import { Database, Download, ShieldCheck, Monitor } from 'lucide-react';
-import { isDesktop, localServer } from '../../utils/desktop';
+import { Database, Download, ShieldCheck, Monitor, BookOpen, ExternalLink } from 'lucide-react';
+import { isDesktop, localServer, DESKTOP_DOWNLOAD } from '../../utils/desktop';
 
 export default function BackupPage() {
   const qc = useQueryClient();
@@ -107,6 +107,22 @@ export default function BackupPage() {
             One file with every record of the school (students, staff, fees, attendance, exams, results, settings, photos), for the desktop app that runs on the school's own computer without internet.
             Everyone signs in there with the same email and password. The school here online is left as it is.
           </p>
+          <ol className="text-xs text-slate-600 mb-3 list-decimal pl-5 space-y-1">
+            <li>Download the desktop app and its setup guide, and install it on the school's computer.</li>
+            <li>Download the school's file below and open it in the desktop app (first start: <b>Bring the school from IlmForge online</b>).</li>
+            <li>Optional: let the desktop app copy every record to the school's own SQL Server too (the guide shows each step).</li>
+          </ol>
+          <div className="flex flex-wrap gap-2 mb-3">
+            <a href={DESKTOP_DOWNLOAD.installer} className="flex items-center gap-2 bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs px-4 py-2.5 rounded-lg">
+              <Download className="w-4 h-4" aria-hidden="true" /> Download IlmForge desktop for Windows
+            </a>
+            <a href={DESKTOP_DOWNLOAD.guide} className="flex items-center gap-2 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold text-xs px-4 py-2.5 rounded-lg">
+              <BookOpen className="w-4 h-4" aria-hidden="true" /> Setup guide (PDF)
+            </a>
+            <a href={DESKTOP_DOWNLOAD.releases} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-teal-700 hover:underline font-semibold text-xs px-2 py-2.5">
+              <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" /> All versions
+            </a>
+          </div>
           <button type="button" onClick={exportAll} disabled={exporting}
             className="flex items-center gap-2 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs px-4 py-2.5 rounded-lg disabled:opacity-50">
             <Download className="w-4 h-4" /> {exporting ? 'Preparing the file… (a large school takes a few minutes)' : 'Download everything for the desktop app'}

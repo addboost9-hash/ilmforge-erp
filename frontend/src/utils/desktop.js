@@ -13,6 +13,17 @@ export const desktop = typeof window !== 'undefined' && window.ilmDesktop?.isDes
 export const isDesktop = !!desktop;
 export const localServer = import.meta.env.VITE_DESKTOP === '1';
 
+/* Where the desktop app is published (GitHub Releases of the IlmForge
+   repository). "latest/download/<name>" always gives the newest version:
+   each release carries these two files under these fixed names, besides
+   IlmForge-Setup-<version>.exe and SHA256SUMS.txt. */
+const RELEASES = 'https://github.com/addboost9-hash/ilmforge-erp/releases';
+export const DESKTOP_DOWNLOAD = {
+  installer: `${RELEASES}/latest/download/IlmForge-Setup.exe`,
+  guide: `${RELEASES}/latest/download/IlmForge-Offline-Setup-Guide.pdf`,
+  releases: RELEASES,
+};
+
 export const formatBytes = (n) => {
   if (!n && n !== 0) return '';
   if (n < 1024) return `${n} B`;

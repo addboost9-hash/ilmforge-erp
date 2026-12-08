@@ -13,7 +13,7 @@
  *   - ROLE_QUICK_START (6 roles)
  *   - OPERATIONAL_CHECKLIST (8 items)
  */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import api from '../../api/client';
 import {
@@ -908,7 +908,9 @@ const SECTIONS = [
           { n:1, text:"Forgotten password: on the main computer, Forgot Password? on the sign-in page (or Help → Reset a password…). No emailed code" },
           { n:2, text:"New computer: Save a copy to… on the old one; install and activate on the new one; choose Restore a desktop backup" },
           { n:3, text:"A licence for one computer does not work on another: ask IlmForge for one for the new computer's ID" },
-          { n:4, text:"Updating: run the new installer over the old one. Records stay; the database is updated after a copy is kept" },
+          { n:4, text:"Updating with internet: This Computer → Updates → Check for updates → Download and install (or Help → Check for updates…). IlmForge also tells you once when a new version is out" },
+          { n:5, text:"Updating without internet: on any computer with internet download IlmForge-Setup.exe (online: Backup & Restore → Download IlmForge desktop), bring it on a USB drive → This Computer → Updates → Install an update from a file…" },
+          { n:6, text:"Either way a backup is made first, IlmForge closes while the new version installs, and every record stays; the database is brought up to date when it opens again" },
         ],
       },
       {
@@ -920,6 +922,82 @@ const SECTIONS = [
           { n:4, text:"If it ends, IlmForge opens at the licence screen until a new one is entered. The records stay untouched" },
         ],
         note: 'SMS, WhatsApp and email to parents need the computer to have internet. AI help is not switched on in the desktop app. Uninstalling removes the program only, never the school\'s records.',
+      },
+    ],
+  },
+
+  /* ──────────────────────────────────────────
+     SQL SERVER COPY (DESKTOP)
+  ────────────────────────────────────────── */
+  {
+    id: 'sql-server',
+    icon: '🗄️',
+    color: '#7c2d12',
+    title: 'SQL Server Copy (Desktop)',
+    desc: 'Every record also in the school\'s own SQL Server: for SQL queries, and a second place the records live',
+    chapters: [
+      {
+        title: "What it is",
+        steps: [
+          { n:1, text:"IlmForge desktop works on its own database on the computer (SQLite), as always. Nothing about daily work changes" },
+          { n:2, text:"Given a SQL Server database, it also copies every record there (students, fees, attendance, results, staff, settings: all 92 tables) and keeps it up to date within about half a minute" },
+          { n:3, text:"Use it to look at the records with your own SQL queries (SQL Server Management Studio, Excel, Power BI)" },
+          { n:4, text:"And as a second place the records live: if the computer's database is lost or damaged, IlmForge makes it again from SQL Server" },
+          { n:5, text:"If SQL Server is switched off or cannot be reached, IlmForge keeps working; the changes wait and are copied when SQL Server answers again" },
+        ],
+        note: 'The copy is for reading. Change records in IlmForge, not in SQL Server: IlmForge writes over the copy, and a change made only in SQL Server is lost at the next update.',
+      },
+      {
+        title: "Install SQL Server Express (free) on the same computer",
+        steps: [
+          { n:1, text:"Download SQL Server Express (free) from Microsoft (search \"SQL Server 2022 Express download\"), run it, choose Basic, accept, Install" },
+          { n:2, text:"Download and install SQL Server Management Studio (SSMS, free) to look at the records with queries" },
+          { n:3, text:"In IlmForge: This Computer → SQL Server copy → \"SQL Server is installed on this computer? Get it ready for IlmForge\" → Get SQL Server ready" },
+          { n:4, text:"Windows asks for administrator permission (the person who installed SQL Server approves). IlmForge turns TCP/IP on, creates the database IlmForge and gives this Windows account a login that owns it" },
+          { n:5, text:"The form is filled in: press Test the connection, then Start copying" },
+        ],
+        tip: 'The full guide (PDF, with pictures of each SQL Server screen) is on the release page: online, Backup & Restore → Setup guide (PDF).',
+      },
+      {
+        title: "Or give a connection string",
+        steps: [
+          { n:1, text:"This Computer → SQL Server copy. Fill in: Server (e.g. localhost\\SQLEXPRESS, or 192.168.1.10,1433 on another computer), Database, and how to sign in" },
+          { n:2, text:"Sign in with This Windows account, or with a SQL Server login (user name and password)" },
+          { n:3, text:"Or Paste a connection string, as SSMS gives it: Server=localhost\\SQLEXPRESS;Database=IlmForge;Trusted_Connection=True;TrustServerCertificate=True" },
+          { n:4, text:"Test the connection. If the database does not exist yet, press Create the database. Then Start copying" },
+          { n:5, text:"The first copy takes a minute or two for a big school; the card shows each table as it goes. After that: Up to date" },
+        ],
+        note: 'The password is kept sealed by Windows for this Windows user only; it is never shown again or stored as plain text. Use an empty database made for IlmForge: IlmForge never touches tables it did not make.',
+      },
+      {
+        title: "Looking at the records in SQL Server Management Studio",
+        steps: [
+          { n:1, text:"Open SSMS → Server name: the same as in IlmForge (e.g. localhost\\SQLEXPRESS) → Connect. Expand Databases → IlmForge → Tables" },
+          { n:2, text:"New Query, then e.g.: SELECT COUNT(*) FROM Student WHERE deletedAt IS NULL" },
+          { n:3, text:"Students with their class: SELECT s.name, c.name AS class FROM Student s LEFT JOIN Class c ON c.id = s.classId WHERE s.deletedAt IS NULL ORDER BY c.name, s.name" },
+          { n:4, text:"Which column links to which table: SELECT * FROM _IlmForgeRelations ORDER BY fromTable" },
+          { n:5, text:"When the copy was last updated, and from which computer: SELECT * FROM _IlmForgeCopy" },
+        ],
+      },
+      {
+        title: "Checking the copy, and when something goes wrong",
+        steps: [
+          { n:1, text:"Compare record counts: every table counted here and in SQL Server, side by side" },
+          { n:2, text:"Copy changes now (without waiting), or Copy everything again (empties IlmForge's tables in SQL Server and fills them again)" },
+          { n:3, text:"Cannot reach SQL Server: IlmForge keeps working; check SQL Server is running and TCP/IP is on. The changes are copied when it answers" },
+          { n:4, text:"Needs your decision: the database is another computer's copy, or has tables IlmForge did not make. Choose to replace them, or use another database" },
+          { n:5, text:"After an IlmForge update that changes the tables, the copy is made again in full by itself" },
+        ],
+      },
+      {
+        title: "Bringing the records back from SQL Server",
+        steps: [
+          { n:1, text:"Database damaged but IlmForge opens: This Computer → SQL Server copy → Bring the records back from SQL Server (press twice)" },
+          { n:2, text:"IlmForge does not open: the error screen offers Bring the records back from SQL Server" },
+          { n:3, text:"New computer: install and activate IlmForge, then at Set up the school choose Bring the school back from SQL Server, give the connection, Look for the copy → Bring the school back" },
+          { n:4, text:"Everything comes back as it was at the copy's last update, with the same ids; everyone signs in with their passwords. The old database is kept in the backups folder" },
+        ],
+        warning: 'The SQL Server copy does not replace backups: keep saving a backup to a USB drive every week. A record deleted in IlmForge is deleted in the copy too.',
       },
     ],
   },
@@ -1360,6 +1438,14 @@ export default function UserManualPage() {
   const [search, setSearch]     = useState('');
   const [showDemo, setShowDemo] = useState(false);
   const [checked, setChecked]   = useState({});
+
+  // Opened at a section (e.g. /manual#sql-server from This Computer).
+  useEffect(() => {
+    const id = window.location.hash.slice(1);
+    if (!id) return undefined;
+    const t = setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 200);
+    return () => clearTimeout(t);
+  }, []);
 
   const toggleCheck = (i) => setChecked(c => ({ ...c, [i]: !c[i] }));
   const doneCount = OPERATIONAL_CHECKLIST.filter((_, i) => checked[i]).length;

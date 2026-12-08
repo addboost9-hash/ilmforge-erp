@@ -5,6 +5,9 @@
  *   POST /api/v1/desktop/setup    first run: create the school and its admin
  *   POST /api/v1/desktop/import   first run: load a .ilmforge transfer file
  *   POST /api/v1/desktop/backup   copy the live database to a file
+ *   /api/v1/desktop/sql-server/*  the SQL Server copy: read a connection
+ *                                 string, test it, start, stop, status,
+ *                                 copy now, copy everything, compare
  *
  * They answer only when the server runs as the desktop app, only to this
  * computer (never to another device on the school network), and only with
@@ -115,6 +118,80 @@ router.post('/backup', wrap(async (req, res) => {
   fs.mkdirSync(path.dirname(target), { recursive: true });
   await prisma.$executeRawUnsafe(`VACUUM INTO '${target.replace(/'/g, "''")}'`);
   res.json({ success: true, data: { filePath: target, size: fs.statSync(target).size } });
+}));
+
+/* ---- The SQL Server copy (services/sqlServerCopy.service.js) ----
+   The desktop app sends what the school typed; the connection string with
+   its password goes back only to the app (this computer, the app's token),
+   which keeps it sealed. The pages only ever see it without the password. */
+const sqlUrl = require('../utils/sqlServerUrl');
+const copySvc = require('../services/sqlServerCopy.service');
+const bad = (message, extra = {}) => Object.assign(new Error(message), { status: 400, ...extra });
+const needCopy = () => {
+  if (!copySvc.available()) throw Object.assign(new Error('This copy of IlmForge was built without SQL Server support.'), { status: 501 });
+  return copySvc.service();
+};
+const readConnection = (body = {}) => {
+  try {
+    const parts = body.url ? sqlUrl.parse(body.url) : body.text ? sqlUrl.parse(body.text) : sqlUrl.fromForm(body.form || {});
+    return { parts, url: sqlUrl.toUrl(parts), shown: sqlUrl.describe(parts), ignored: parts.ignored || [] };
+  } catch (e) { throw bad(e.message); }
+};
+
+/* The connection string (pasted or filled in) → the form IlmForge uses. */
+router.post('/sql-server/read', wrap(async (req, res) => {
+  const c = readConnection(req.body);
+  res.json({ success: true, data: { url: c.url, shown: c.shown, ignored: c.ignored } });
+}));
+
+router.post('/sql-server/test', wrap(async (req, res) => {
+  const s = needCopy();
+  const c = readConnection(req.body);
+  const result = await copySvc.testConnection(s.open, c.url, c.shown, { info: s.files.info, sourceId: s.me.sourceId });
+  res.json({ success: true, data: { ...result, shown: c.shown } });
+}));
+
+router.post('/sql-server/create-database', wrap(async (req, res) => {
+  const s = needCopy();
+  const c = readConnection(req.body);
+  try {
+    await copySvc.createDatabase(s.open, sqlUrl.toUrl(c.parts, { database: 'master' }), c.parts.database, c.shown);
+  } catch (e) { throw bad(e.message, { kind: e.kind }); }
+  const result = await copySvc.testConnection(s.open, c.url, c.shown, { info: s.files.info, sourceId: s.me.sourceId });
+  res.json({ success: true, data: { ...result, shown: c.shown, created: true } });
+}));
+
+router.post('/sql-server/start', wrap(async (req, res) => {
+  const s = needCopy();
+  const c = readConnection(req.body);
+  const status = await s.copy.start(c.url, c.shown, { replace: !!req.body?.replace });
+  res.json({ success: true, data: status });
+}));
+
+router.post('/sql-server/stop', wrap(async (req, res) => {
+  if (!copySvc.available()) return res.json({ success: true, data: { phase: 'off', on: false } });
+  const status = await copySvc.service().copy.stop();
+  res.json({ success: true, data: status });
+}));
+
+router.get('/sql-server/status', wrap(async (req, res) => {
+  if (!copySvc.available()) return res.json({ success: true, data: { available: false, phase: 'off', on: false } });
+  const status = await copySvc.service().copy.status();
+  res.json({ success: true, data: { available: true, ...status } });
+}));
+
+router.post('/sql-server/sync-now', wrap(async (req, res) => {
+  try { res.json({ success: true, data: await needCopy().copy.syncNow() }); } catch (e) { throw e.friendly ? bad(e.message) : e; }
+}));
+
+router.post('/sql-server/copy-all', wrap(async (req, res) => {
+  try { res.json({ success: true, data: await needCopy().copy.copyAll() }); } catch (e) { throw e.friendly ? bad(e.message) : e; }
+}));
+
+router.get('/sql-server/compare', wrap(async (req, res) => {
+  const s = needCopy();
+  if (!s.copy.on) throw bad('The SQL Server copy is off.');
+  try { res.json({ success: true, data: await s.copy.compare() }); } catch (e) { const err = copySvc.explain(e, s.copy.state.target); throw bad(err.message); }
 }));
 
 module.exports = router;

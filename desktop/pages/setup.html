@@ -42,6 +42,11 @@
           <h3>Restore a desktop backup</h3>
           <p>Moving to a new computer, or putting back an .ilmbackup file.</p>
         </button>
+        <button class="choice" data-pick="sqlserver" type="button">
+          <span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span>
+          <h3>Bring the school back from SQL Server</h3>
+          <p>The old computer copied every record to SQL Server: make this computer's database from that copy.</p>
+        </button>
       </div>
 
       <!-- New school -->
@@ -108,6 +113,46 @@
         <div class="row"><button class="btn" data-go type="button">Choose the backup…</button></div>
       </section>
 
+      <!-- From the SQL Server copy -->
+      <form class="panel" id="sqlserver" hidden novalidate>
+        <p>The SQL Server where the old computer copied the school's records. Ask whoever set it up for these details, or paste the connection string.</p>
+        <div id="sqlForm" class="grid2">
+          <div class="field">
+            <label for="sqlHost">Server</label>
+            <input type="text" id="sqlHost" placeholder="e.g. OFFICE-PC\SQLEXPRESS or 192.168.1.10,1433" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="sqlDb">Database</label>
+            <input type="text" id="sqlDb" value="IlmForge" autocomplete="off">
+          </div>
+          <div class="field wide">
+            <div class="signin" role="radiogroup" aria-label="Sign in to SQL Server with">
+              <label><input type="radio" name="sqlSignIn" value="sql" checked> A SQL Server login</label>
+              <label><input type="radio" name="sqlSignIn" value="windows"> This Windows account</label>
+            </div>
+          </div>
+          <div class="field" data-sql-login>
+            <label for="sqlUser">Login name</label>
+            <input type="text" id="sqlUser" autocomplete="off">
+          </div>
+          <div class="field" data-sql-login>
+            <label for="sqlPass">Password</label>
+            <input type="password" id="sqlPass" autocomplete="off">
+          </div>
+          <label class="check wide"><input type="checkbox" id="sqlTrust" checked> Trust the server's certificate (normal for a SQL Server in the school)</label>
+        </div>
+        <div class="field" id="sqlPaste" hidden>
+          <label for="sqlText">Connection string</label>
+          <textarea id="sqlText" placeholder="Server=OFFICE-PC\SQLEXPRESS;Database=IlmForge;User ID=ilmforge;Password=…;TrustServerCertificate=True"></textarea>
+        </div>
+        <div class="row"><button class="link" id="sqlSwap" type="button">Paste a connection string instead</button></div>
+        <div class="found" id="sqlFound" hidden></div>
+        <div class="note" data-msg hidden></div>
+        <div class="row">
+          <button class="btn ghost" id="sqlTest" type="submit">Look for the copy</button>
+          <button class="btn" id="sqlGo" type="button" disabled>Bring the school back</button>
+        </div>
+      </form>
       <!-- Working / done -->
       <section class="panel" id="busy" hidden>
         <div class="busy"><span class="spin"></span><span id="busyText">Working…</span></div>

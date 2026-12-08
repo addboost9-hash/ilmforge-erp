@@ -1875,6 +1875,8 @@ After the licence, choose how to begin:
   settings and photos. Everyone signs in with the same email or phone and password as
   online.
 - **Restore a desktop backup**: for a school moving to a new computer (see below).
+- **Bring the school back from SQL Server**: when the old computer copied every record to
+  SQL Server (see *The SQL Server copy*) and is gone or broken.
 
 > The online school is copied, not moved, and the two do not stay in step afterwards. Once
 > the school works on the desktop app, enter everything there: records added online later
@@ -1947,9 +1949,44 @@ password in **Portal Management**.
 
 ### Updating IlmForge
 
-Run the new installer; there is no need to uninstall first. The school's records stay. When
-it first opens, IlmForge brings the database up to the new version by itself, after keeping
-a copy (*Before an update* in the backups list).
+**With internet:** **This Computer → Updates → Check for updates** (or **Help → Check for
+updates…**). It shows the new version and what changed; **Download and install** downloads
+it, checks it, makes a backup, starts the installer and closes IlmForge. IlmForge also says
+once, by itself, when a new version is out.
+
+**Without internet:** on any computer with internet, download **IlmForge-Setup.exe** (online:
+**Backup & Restore → Download IlmForge desktop for Windows**), bring it on a USB drive, then
+**This Computer → Updates → Install an update from a file…**.
+
+Running a new installer by double-clicking it works too; there is no need to uninstall
+first. The school's records stay. When it first opens, IlmForge brings the database up to
+the new version by itself, after keeping a copy (*Before an update* in the backups list).
+
+### The SQL Server copy
+
+IlmForge can also copy every record to a **SQL Server** database the school runs (on the same
+computer or the school's server), and keep it up to date within about half a minute: for the
+school's own SQL queries (SQL Server Management Studio, Excel, Power BI), and as a second
+place the records live. IlmForge keeps working on its own database as before; when SQL
+Server is off, the changes wait and are copied when it is back.
+
+1. Install **SQL Server Express** (free, from Microsoft) and **SQL Server Management
+   Studio**.
+2. **This Computer → SQL Server copy → Get SQL Server ready for IlmForge** (Windows asks for
+   administrator permission): TCP/IP on, the database **IlmForge**, and a login for this
+   Windows account. Or fill in the server, database and sign-in yourself, or paste a
+   connection string.
+3. **Test the connection → Start copying.** The card shows **Up to date**, the time of the
+   last update and the changes waiting; **Compare record counts** checks every table.
+4. In SSMS: connect to the same server, open **Databases → IlmForge → Tables**, and run
+   queries such as `SELECT COUNT(*) FROM Student WHERE deletedAt IS NULL`.
+
+If this computer's database is ever damaged, **Bring the records back from SQL Server**
+(on This Computer, on the screen shown when IlmForge cannot start, or on a new computer:
+**Bring the school back from SQL Server** at first start). Change records in IlmForge, not
+in SQL Server, and keep saving weekly backups: the copy follows IlmForge, deletions
+included. The setup guide (PDF) has each step, ready-made queries and what to do when
+something goes wrong.
 
 ### The licence
 

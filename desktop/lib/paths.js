@@ -40,6 +40,12 @@ const p = {
 p.schemaFile = path.join(p.backendDir, 'prisma', 'schema.prisma');
 p.prismaCli = path.join(p.backendDir, 'node_modules', 'prisma', 'build', 'index.js');
 p.serverEntry = path.join(p.backendDir, 'src', 'desktop-server.js');
+// The SQL Server copy's jobs (detach, restore) and the helper that gets a
+// SQL Server on this computer ready (run as administrator).
+p.copyCli = path.join(p.backendDir, 'src', 'sqlServerCopy.cli.js');
+p.sqlServerHelper = app.isPackaged ? path.join(resources, 'tools', 'sqlserver-setup.ps1') : path.join(__dirname, '..', 'tools', 'sqlserver-setup.ps1');
+// Installers downloaded by "Check for updates".
+p.updatesDir = path.join(userData, 'updates');
 // The database engines shipped with the app, named so Prisma never looks
 // for (or tries to download) others.
 p.schemaEngine = path.join(p.backendDir, 'node_modules', '@prisma', 'engines', 'schema-engine-windows.exe');

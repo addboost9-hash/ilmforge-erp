@@ -9,6 +9,8 @@
  *   DESKTOP_TOKEN      lets the app (only) call /api/v1/desktop
  *   FRONTEND_DIST      the built web app, served from the same address
  *   FRONTEND_URL       the address in links (portal links, receipts)
+ *   ILMFORGE_SQLSERVER_URL   when set: copy every record to this SQL Server
+ *                            database too (services/sqlServerCopy.service.js)
  *
  * The web app and the API are served from one address, so the app works
  * with no internet at all; other computers on the school network can open
@@ -57,13 +59,21 @@ tune().then(() => {
     // Reminders and daily reports run here as on the online server; the ones
     // that need the internet (SMS, email) simply skip when it is not there.
     try { require('./services/scheduler.service').initScheduler(); } catch (e) { console.error('[desktop] scheduler', e.message); }
+    // The SQL Server copy, when the school set one up (or, when it did not,
+    // making sure no change triggers are left in the database).
+    require('./services/sqlServerCopy.service').startFromEnv().catch((e) => console.error('[desktop] sql server copy', e.message));
   });
   server.on('error', (e) => {
     console.error('[desktop] server error', e.code, e.message);
     if (process.parentPort) process.parentPort.postMessage({ type: 'error', code: e.code, message: e.message });
     process.exit(1);
   });
-  const stop = () => server.close(() => prisma.$disconnect().finally(() => process.exit(0)));
+  const copy = require('./services/sqlServerCopy.service');
+  const stop = () => {
+    // The change triggers stay: what changes before the next start still reaches SQL Server.
+    const copyDone = copy.available() ? copy.service().copy.stop({ keepChanges: true }).catch(() => {}) : Promise.resolve();
+    copyDone.finally(() => server.close(() => prisma.$disconnect().finally(() => process.exit(0))));
+  };
   process.on('SIGTERM', stop);
   process.on('SIGINT', stop);
   if (process.parentPort) process.parentPort.on('message', (m) => { if (m?.data?.type === 'stop') stop(); });

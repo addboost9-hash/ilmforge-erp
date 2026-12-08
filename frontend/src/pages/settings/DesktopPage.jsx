@@ -2,16 +2,19 @@
  * This computer — IlmForge desktop.
  *
  * Where the school's data is, its backups (make one, save a copy elsewhere,
- * put one back), letting other computers in the school use IlmForge, and the
- * licence. Only in the desktop app; anywhere else it says where to go.
+ * put one back), the SQL Server copy, letting other computers in the school
+ * use IlmForge, the licence and updates. Only in the desktop app; anywhere
+ * else it says where to go (and online, where to download the app).
  */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import {
-  HardDrive, FolderOpen, ShieldCheck, Save, Copy, RotateCcw, Wifi, WifiOff, KeyRound, Monitor, History, FileText,
+  HardDrive, FolderOpen, ShieldCheck, Save, Copy, RotateCcw, Wifi, WifiOff, KeyRound, Monitor, History, FileText, Download, BookOpen,
 } from 'lucide-react';
-import { desktop, formatBytes, localServer } from '../../utils/desktop';
+import { desktop, formatBytes, localServer, DESKTOP_DOWNLOAD } from '../../utils/desktop';
+import SqlServerCard from './desktop/SqlServerCard';
+import UpdatesCard from './desktop/UpdatesCard';
 
 const when = (iso) => (iso ? new Date(iso).toLocaleString('en-PK', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'Never');
 const ago = (iso) => {
@@ -44,16 +47,29 @@ export default function DesktopPage() {
   const [busy, setBusy] = useState('');
   const info = useQuery({ queryKey: ['desktop-info'], queryFn: () => desktop.info(), enabled: !!desktop });
   const backups = useQuery({ queryKey: ['desktop-backups'], queryFn: () => desktop.backupList(), enabled: !!desktop });
+  // Opened at a card (File → SQL Server copy, Help → Check for updates).
+  useEffect(() => {
+    const id = window.location.hash.slice(1);
+    if (!id) return undefined;
+    const t = setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300);
+    return () => clearTimeout(t);
+  }, [info.isSuccess]);
 
   if (!desktop) {
     return (
-      <div className="max-w-xl bg-white rounded-2xl border border-slate-200 p-6 space-y-2">
+      <div className="max-w-xl bg-white rounded-2xl border border-slate-200 p-6 space-y-3">
         <h1 className="text-lg font-bold text-slate-800 flex items-center gap-2"><Monitor className="w-5 h-5 text-teal-600" /> This computer</h1>
         <p className="text-sm text-slate-600">
           {localServer
-            ? 'Backups, the licence and the school network are managed on the school\'s main computer, in the IlmForge app (Help → This computer).'
+            ? 'Backups, the licence, the SQL Server copy, updates and the school network are managed on the school\'s main computer, in the IlmForge app (Help → This computer).'
             : 'This page is part of IlmForge desktop, the edition that runs on the school\'s own computer without internet.'}
         </p>
+        {!localServer && (
+          <div className="flex flex-wrap gap-2">
+            <a href={DESKTOP_DOWNLOAD.installer} className="inline-flex items-center gap-1.5 text-xs font-bold px-3.5 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white"><Download className="w-3.5 h-3.5" aria-hidden="true" /> Download IlmForge desktop for Windows</a>
+            <a href={DESKTOP_DOWNLOAD.guide} className="inline-flex items-center gap-1.5 text-xs font-bold px-3.5 py-2 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-slate-700"><BookOpen className="w-3.5 h-3.5" aria-hidden="true" /> Setup guide (PDF)</a>
+          </div>
+        )}
       </div>
     );
   }
@@ -156,6 +172,8 @@ export default function DesktopPage() {
         </div>
       </Card>
 
+      <SqlServerCard />
+
       <Card icon={i?.lan ? Wifi : WifiOff} title="Other computers and phones in the school">
         <div className="flex flex-wrap items-start gap-4">
           <div className="flex-1 min-w-[16rem] text-xs text-slate-600 space-y-2">
@@ -188,6 +206,8 @@ export default function DesktopPage() {
           </label>
         </div>
       </Card>
+
+      {i && <UpdatesCard version={i.version} lastCheck={i.lastUpdateCheck} />}
 
       <div className="flex flex-wrap gap-2">
         <button type="button" className={ghost} onClick={() => desktop.openLogsFolder()}><FolderOpen className="w-3.5 h-3.5" /> Open the logs folder (for support)</button>

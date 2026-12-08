@@ -63,6 +63,13 @@ async function prepareDatabase(onStatus = () => {}) {
     safety = path.join(paths.backupsDir, `before-update-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.ilmbackup`);
     copyDb(paths.dbFile, safety);
   }
+  if (exists) {
+    // The SQL Server copy's triggers and change list are not in the schema:
+    // out first, or the update would refuse (they come back when the server
+    // starts, and the copy is then filled again in full).
+    onStatus('Getting the database ready for the update…');
+    try { await require('./sqlServer').detachForUpdate(); } catch (e) { if (safety) copyDb(safety, paths.dbFile); throw e; }
+  }
   onStatus(exists ? 'Updating your database for this version…' : 'Creating the school database on this computer…');
   const r = await runNode(paths.prismaCli, ['db', 'push', '--skip-generate', `--schema=${paths.schemaFile}`], baseEnv());
   if (r.code !== 0) {
@@ -74,6 +81,17 @@ async function prepareDatabase(onStatus = () => {}) {
   }
   config.save({ schemaHash: hash });
   return { changed: true, safety };
+}
+
+/* An empty database of this version at another file (bringing the records
+   back from the SQL Server copy fills it). */
+async function pushSchemaTo(file) {
+  const r = await runNode(paths.prismaCli, ['db', 'push', '--skip-generate', `--schema=${paths.schemaFile}`], baseEnv({ DATABASE_URL: `file:${file.replace(/\\/g, '/')}` }));
+  if (r.code !== 0) {
+    const why = (r.out.match(/Error[^\n]*\n?[^\n]*/) || [r.out.slice(-400)])[0];
+    throw new Error(`An empty database could not be made: ${why.trim()}`);
+  }
+  return schemaHash();
 }
 
 /* A file copy of the database; only while the server is stopped. */
@@ -125,6 +143,8 @@ async function start() {
     FRONTEND_URL: `http://${lan || '127.0.0.1'}:${port}`,
     APP_URL: `http://127.0.0.1:${port}`,
     LICENSE_PRIVATE_KEY: '',
+    // The SQL Server copy, when the school set one up (lib/sqlServer.js).
+    ...require('./sqlServer').env(),
   });
   stopping = false;
   child = utilityProcess.fork(paths.serverEntry, [], { env, stdio: 'pipe', serviceName: 'IlmForge Server', cwd: paths.backendDir });
@@ -178,7 +198,7 @@ const emit = (type, payload) => listeners.forEach((fn) => fn(type, payload));
 const on = (fn) => { listeners.add(fn); return () => listeners.delete(fn); };
 
 module.exports = {
-  prepareDatabase, start, stop, api, copyDb, lanAddresses, on,
+  prepareDatabase, pushSchemaTo, start, stop, api, copyDb, lanAddresses, on,
   get port() { return port; },
   get running() { return !!child; },
   url: () => `http://127.0.0.1:${port}`,

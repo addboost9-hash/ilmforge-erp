@@ -7,11 +7,17 @@
  *   5  fresh start: bring a school in from a .ilmforge file; sign in with
  *      its own password; every student is there
  *   6  school network on: another device can reach it; off again
+ *   7  SQL Server copy (with a server that does not answer: the message,
+ *      changes wait, the connection is kept sealed and survives a restart,
+ *      turning it off) and updates (a stand-in GitHub: a newer version is
+ *      found; a download whose checksum differs is refused; a file that is
+ *      not an installer is refused)
  *
  * Needs: the app staged (npm run stage) or DESKTOP_EXE pointing at a built
  * IlmForge.exe (dist/win-unpacked/IlmForge.exe); the licence private key in
  * ILMFORGE_LICENSE_PRIVATE_KEY_FILE; the local SQLite database
- * backend/prisma/dev.db with a school in it (for the transfer step).
+ * backend/prisma/dev.db with a school in it (for the transfer step), or
+ * another one in ILMFORGE_E2E_SOURCE_DB.
  * Data folders and screenshots go to %TEMP%\ilmforge-e2e.
  *
  *   npm run test:e2e
@@ -20,6 +26,7 @@ const { _electron: electron } = require('playwright');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
+const http = require('http');
 const crypto = require('crypto');
 const { execFileSync } = require('child_process');
 
@@ -63,9 +70,10 @@ function makeLicences() {
 }
 
 /* A transfer file of the first school in the local SQLite database
-   (backend/prisma/dev.db), as the online app makes it. */
+   (backend/prisma/dev.db, or ILMFORGE_E2E_SOURCE_DB), as the online app makes it. */
 async function makeTransfer() {
-  process.env.DATABASE_URL = `file:${path.join(BACKEND, 'prisma', 'dev.db').replace(/\\/g, '/')}`;
+  const source = process.env.ILMFORGE_E2E_SOURCE_DB || path.join(BACKEND, 'prisma', 'dev.db');
+  process.env.DATABASE_URL = `file:${path.resolve(source).replace(/\\/g, '/')}`;
   const { exportSchool } = require(path.join(BACKEND, 'src', 'services', 'transfer.service.js'));
   const prisma = require(path.join(BACKEND, 'src', 'config', 'prisma'));
   const school = await prisma.school.findFirst({ where: { deletedAt: null }, orderBy: { id: 'asc' }, select: { id: true } });
@@ -79,12 +87,56 @@ async function makeTransfer() {
   return { file, students, activeStudents, total: Object.values(r.counts).reduce((a, b) => a + b, 0) };
 }
 
+/* A stand-in for GitHub's release list, so the app never asks the real one
+   while testing. It lists nothing until a test sets `feed`. */
+const GH = { feed: [], port: 0 };
+function startFakeGitHub() {
+  const fake = Buffer.concat([Buffer.from('MZ'), Buffer.alloc(256 * 1024, 7)]);
+  const srv = http.createServer((req, res) => {
+    const base = `http://127.0.0.1:${GH.port}`;
+    if (/\/releases(\?|$)/.test(req.url)) {
+      res.writeHead(200, { 'content-type': 'application/json' });
+      return res.end(JSON.stringify(GH.feed.map((v) => ({
+        tag_name: `desktop-v${v}`, name: `IlmForge ${v}`, draft: false, prerelease: false,
+        body: `## ${v}\n- Test release`, published_at: new Date().toISOString(), html_url: `${base}/release/${v}`,
+        assets: [
+          { name: `IlmForge-Setup-${v}.exe`, size: fake.length, browser_download_url: `${base}/dl/IlmForge-Setup-${v}.exe` },
+          { name: 'SHA256SUMS.txt', size: 100, browser_download_url: `${base}/dl/SHA256SUMS.txt` },
+        ],
+      }))));
+    }
+    if (req.url === '/dl/SHA256SUMS.txt') {
+      // Not the checksum of what /dl serves: the app must refuse the download.
+      res.writeHead(200, { 'content-type': 'text/plain' });
+      return res.end(GH.feed.map((v) => `${'0'.repeat(64)}  IlmForge-Setup-${v}.exe`).join('\n'));
+    }
+    if (req.url.startsWith('/dl/')) {
+      res.writeHead(200, { 'content-type': 'application/octet-stream', 'content-length': fake.length });
+      return res.end(fake);
+    }
+    res.writeHead(404); res.end();
+  });
+  return new Promise((resolve) => srv.listen(0, '127.0.0.1', () => { GH.port = srv.address().port; resolve(srv); }));
+}
+
 let failures = 0;
 const ok = (cond, msg) => { console.log(`${cond ? '  ✓' : '  ✗'} ${msg}`); if (!cond) failures += 1; };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function waitFor(fn, timeout) {
+  const end = Date.now() + timeout;
+  while (Date.now() < end) {
+    const v = await fn();
+    if (v) return v;
+    await sleep(500);
+  }
+  return null;
+}
 
 async function launch(dataDir) {
-  const env = { ...process.env, ILMFORGE_DATA_DIR: dataDir, ILMFORGE_PLATFORM_URL: 'http://127.0.0.1:9' };
+  const env = {
+    ...process.env, ILMFORGE_DATA_DIR: dataDir, ILMFORGE_PLATFORM_URL: 'http://127.0.0.1:9',
+    ILMFORGE_UPDATE_API: `http://127.0.0.1:${GH.port}`,
+  };
   delete env.ELECTRON_RUN_AS_NODE; // set by the editor this runs in; never on a school's computer
   const app = await electron.launch({
     executablePath: INSTALLED || path.join(DESKTOP, 'node_modules/electron/dist/electron.exe'),
@@ -131,6 +183,7 @@ const api = (win, route, opts = {}) => win.evaluate(async ({ route, opts }) => {
 (async () => {
   LIC = makeLicences();
   DEMO = await makeTransfer();
+  await startFakeGitHub();
   console.log(`Transfer file: ${DEMO.total} records, ${DEMO.activeStudents} current students`);
   const A = path.join(SP, 'dt-data-a');
   const B = path.join(SP, 'dt-data-b');
@@ -261,6 +314,18 @@ const api = (win, route, opts = {}) => win.evaluate(async ({ route, opts }) => {
   await lic3.fill('#lic', LIC.any);
   await lic3.click('#activate');
   const setupB = await waitWin(app, /setup\.html/);
+  // The fourth way in, from a SQL Server copy: a server that does not answer.
+  await setupB.click('[data-pick="sqlserver"]');
+  await setupB.fill('#sqlHost', '127.0.0.1,1');
+  await setupB.fill('#sqlDb', 'IlmForge_Test');
+  await setupB.fill('#sqlUser', 'e2e');
+  await setupB.fill('#sqlPass', 'not-a-password');
+  await setupB.click('#sqlTest');
+  await setupB.waitForFunction(() => !/Connecting/.test(document.querySelector('#sqlserver [data-msg]')?.textContent || 'Connecting'), null, { timeout: 60000 });
+  const sqlMsg = await setupB.textContent('#sqlserver [data-msg]');
+  ok(/did not answer/.test(sqlMsg), `setup from SQL Server: a server that does not answer is explained (${sqlMsg.slice(0, 50)}…)`);
+  ok(await setupB.isDisabled('#sqlGo'), '... and there is nothing to bring back');
+  await setupB.screenshot({ path: path.join(SHOTS, '5-setup-sqlserver.png') });
   const file = DEMO.file;
   await app.evaluate(({ dialog }, f) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [f] }); }, file);
   await setupB.click('[data-pick="import"]');
@@ -303,6 +368,85 @@ const api = (win, route, opts = {}) => win.evaluate(async ({ route, opts }) => {
   }
   const msgs = await boxes(app);
   ok(!msgs.some((m) => /^ERROR/.test(m)), `no error boxes${msgs.filter((m) => /^ERROR/.test(m)).join(' | ')}`);
+
+  /* 7 ─ SQL Server copy and updates */
+  console.log('\n7. SQL Server copy and updates');
+  let here = new URL(main.url()).origin;
+  await main.goto(`${here}/settings/desktop#sql-server`);
+  await main.waitForSelector('#sql-server h2:has-text("SQL Server copy")', { timeout: 30000 });
+  await main.waitForSelector('#updates h2:has-text("Updates")', { timeout: 30000 });
+  const sqlStatus = () => main.evaluate(() => window.ilmDesktop.sqlServer.status()).catch(() => null);
+  let sq = await sqlStatus();
+  ok(sq.available === true && sq.phase === 'off' && !sq.enabled, `the SQL Server copy is built in and off (${sq.available}, ${sq.phase})`);
+  ok(sq.helper === true, 'the "get SQL Server ready" helper is included');
+
+  // The form on This Computer, with a server that does not answer.
+  const SECRET = 'S3cret;pass{word}';
+  await main.fill('#sq-server', '127.0.0.1,1');
+  await main.fill('#sq-db', 'IlmForge_Test');
+  await main.click('#sql-server label:has-text("A SQL Server login")');
+  await main.fill('#sq-user', 'e2e');
+  await main.fill('#sq-pass', SECRET);
+  await main.click('#sql-server button:has-text("Test the connection")');
+  const tested = await main.waitForSelector('#sql-server [role="status"]:has-text("did not answer")', { timeout: 60000 }).then(() => true, () => false);
+  ok(tested, 'This Computer: a server that does not answer is explained');
+  ok(await main.isDisabled('#sql-server button:has-text("Start copying")'), '... and copying cannot start from the form');
+  await main.screenshot({ path: path.join(SHOTS, '7-sql-server-test.png'), fullPage: true });
+
+  // Copying turned on while the server is away (as when it goes down later).
+  const form = { server: '127.0.0.1,1', database: 'IlmForge_Test', signIn: 'sql', user: 'e2e', password: SECRET };
+  const read = await main.evaluate((f) => window.ilmDesktop.sqlServer.read({ form: f }), form);
+  ok(read.ok && !JSON.stringify(read).includes('S3cret'), `the page is shown the connection without its password (${read.shown?.text})`);
+  const started = await main.evaluate((f) => window.ilmDesktop.sqlServer.start({ form: f }), form);
+  ok(started.ok && started.on === true, `copying turned on (${started.phase || started.message})`);
+  const cfgText = () => fs.readFileSync(path.join(B, 'config.json'), 'utf8');
+  ok(!cfgText().includes('S3cret') && cfgText().includes('"dpapi:'), 'config.json keeps the connection sealed by Windows (no password in it)');
+  const added = await api(main, '/classes', { method: 'POST', body: JSON.stringify({ name: 'Made while SQL Server is away' }) });
+  ok(added.status === 201, 'the school keeps working while SQL Server is away');
+  sq = await waitFor(async () => { const s = await sqlStatus(); return s && s.phase === 'waiting' && s.error ? s : null; }, 60000);
+  ok(!!sq && /did not answer/.test(sq.error.message), `the copy waits and says why (${(sq?.error?.message || '').slice(0, 50)}…)`);
+  ok(!!sq && sq.pending >= 1, `the change waits in the list (${sq?.pending})`);
+  await main.reload();
+  await main.waitForSelector('#sql-server :text("Changes waiting")', { timeout: 30000 });
+  await main.screenshot({ path: path.join(SHOTS, '7-sql-server-waiting.png'), fullPage: true });
+
+  // After closing and opening, it carries on (the sealed connection is read back).
+  await app.close();
+  app = await launch(B);
+  main = await waitWin(app, MAIN);
+  sq = await waitFor(async () => { const s = await sqlStatus(); return s && s.on && s.enabled ? s : null; }, 60000);
+  ok(!!sq && /127\.0\.0\.1/.test(sq.shown?.text || ''), `after a restart the copy is on again (${sq?.phase}, ${sq?.shown?.text})`);
+  ok(!!sq && sq.pending >= 1, `... the waiting change is still in the list (${sq?.pending})`);
+  const stopped = await main.evaluate(() => window.ilmDesktop.sqlServer.stop());
+  sq = await sqlStatus();
+  ok(stopped.ok && sq.phase === 'off' && !sq.enabled && sq.pending === 0, `turned off: no change list left (${sq.phase}, ${sq.pending})`);
+  ok(sq.hasSaved, '... the connection is kept (sealed) to turn it on again');
+
+  // Updates, against the stand-in GitHub. The automatic check (a minute after
+  // opening) runs first, so it does not open a page in the middle of this.
+  const info = await waitFor(async () => { const i = await main.evaluate(() => window.ilmDesktop.info()).catch(() => null); return i && i.lastUpdateCheck ? i : null; }, 120000);
+  ok(!!info, 'updates are checked on their own a minute after opening');
+  GH.feed = ['99.0.0', '3.0.0'];
+  here = new URL(main.url()).origin;
+  await main.goto(`${here}/dashboard`);
+  await main.goto(`${here}/settings/desktop#updates`);
+  await main.waitForSelector('#updates h2:has-text("Updates")', { timeout: 30000 });
+  await main.click('#updates button:has-text("Check for updates")');
+  const found = await main.waitForSelector('#updates :text("IlmForge 99.0.0 is available")', { timeout: 30000 }).then(() => true, () => false);
+  ok(found, 'a newer version is found and offered');
+  await main.screenshot({ path: path.join(SHOTS, '7-updates.png'), fullPage: true });
+  const inst = await main.evaluate(() => window.ilmDesktop.updates.install());
+  ok(!inst.ok && /checksum differs/.test(inst.message || ''), `a download that is not the published installer is refused (${inst.message})`);
+  const left = fs.existsSync(path.join(B, 'updates')) ? fs.readdirSync(path.join(B, 'updates')) : [];
+  ok(left.length === 0, `... and deleted (${left.join(', ') || 'nothing left'})`);
+  ok(app.windows().some((w) => MAIN.test(w.url())), '... and IlmForge stays open');
+  const notInstaller = path.join(SP, 'IlmForge-Setup-99.0.0.exe');
+  fs.writeFileSync(notInstaller, 'this is not a program');
+  await app.evaluate(({ dialog }, f) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [f] }); }, notInstaller);
+  const ff = await main.evaluate(() => window.ilmDesktop.updates.fromFile());
+  ok(ff && !ff.ok && /not a Windows program/.test(ff.message || ''), `an update file that is not an installer is refused (${ff?.message})`);
+  const msgs7 = await boxes(app);
+  ok(!msgs7.some((m) => /^ERROR/.test(m)), `no error boxes${msgs7.filter((m) => /^ERROR/.test(m)).join(' | ')}`);
   await app.close();
 
   console.log(failures ? `\n✗ ${failures} failed` : '\n✓ all passed');
