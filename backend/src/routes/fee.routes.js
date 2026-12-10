@@ -1529,44 +1529,14 @@ async function savedHeadDiscounts(schoolId, studentId) {
   return { feeHeadDiscounts: {}, comments: '' };
 }
 
-/* ── POST /fees/payments/online — Parent self-service "I have paid" ── */
-// Accessible to all authenticated users (parents included).
-// Records a payment intent with method=online and status pending.
-// Admin/accountant will confirm the payment after verifying transfer proof.
-router.post('/payments/online', wrap(async (req, res) => {
-  const { schoolId } = req;
-  const { invoiceId, method = 'online', reference = '' } = req.body;
-  if (!invoiceId) return res.status(400).json({ success: false, message: 'invoiceId required.' });
-
-  const invoice = await prisma.feeInvoice.findFirst({
-    where: { id: parseInt(invoiceId), schoolId },
-    include: { student: { select: { name: true, rollNo: true } } },
-  });
-  if (!invoice) return res.status(404).json({ success: false, message: 'Invoice not found.' });
-  if (invoice.status === 'paid') return res.status(400).json({ success: false, message: 'This invoice is already paid.' });
-
-  // Create a pending payment record — amount = full due amount, not yet credited
-  const receiptNo = `ONL-${Date.now()}-${Math.floor(Math.random()*1000)}`;
-  const payment = await prisma.feePayment.create({
-    data: {
-      schoolId,
-      invoiceId: parseInt(invoiceId),
-      studentId: invoice.studentId,
-      amountPaid: 0,           // 0 until accountant confirms
-      discount: 0,
-      method,
-      receivedBy: req.user.id,
-      notifiedVia: 'none',
-      receiptNo,
-      remarks: JSON.stringify({ onlinePayment: true, method, reference, status: 'pending_confirmation', submittedBy: req.user.id, submittedAt: new Date().toISOString() }),
-    },
-  });
-
-  res.status(201).json({
-    success: true,
-    data: { payment, receiptNo },
-    message: 'Payment intent recorded. School admin will confirm once transfer is verified.',
-  });
+/* ── POST /fees/payments/online — replaced ──
+   It wrote a Rs 0 payment on any invoice of the school, for any signed-in
+   user, and nothing ever confirmed it. A parent now reports a payment with
+   its transaction ID in the parent portal (POST /online-pay/claims): the
+   child must be theirs, and the school approves it into a real receipt. */
+router.post('/payments/online', (req, res) => res.status(410).json({
+  success: false,
+  message: 'Use "Pay fee" in the parent portal: send the transaction ID there and the school will approve it.',
 }));
 
 module.exports = router;

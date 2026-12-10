@@ -3,7 +3,7 @@
  * Top header: dark navy #1B2F6E, stat-card classes, tab-btn/active pattern
  * Mobile-first max-width 800px layout
  */
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import useAuthStore from '../../store/auth.store';
 import api from '../../api/client';
@@ -15,6 +15,8 @@ import {
 import { printFeeVoucher, exportToCSV, StatusBadge } from '../../components/PortalUtils';
 import { feePeriod } from '../../utils/feeMonth';
 import { printMyResultCard } from '../../utils/resultCardPrint';
+import PayFeeDialog from '../../components/portal/PayFeeDialog';
+import { paymentReturn } from '../../utils/gatewayForm';
 
 /* ── Helpers ──────────────────────────────────────────────── */
 // Fee amounts are stored in paisa (Rs 3,500 is 350000). This page was
@@ -116,20 +118,16 @@ export default function ParentPortalPage() {
   const [cSubject, setCSubject] = useState('');
   const [cDesc,    setCDesc]    = useState('');
 
-  /* ── Pay Online modal state ── */
-  const [payModal, setPayModal] = useState(null); // { invoice }
-  const [payMethod, setPayMethod] = useState('jazzcash');
-  const [payRef, setPayRef] = useState('');
-  const [payDone, setPayDone] = useState(false);
-
-  const submitOnlinePayment = useMutation({
-    mutationFn: ({ invoiceId, method, reference }) =>
-      api.post('/fees/payments/online', { invoiceId, method, reference }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['parent-fees'] });
-      setPayDone(true);
-    },
-  });
+  /* ── Pay fee: every way the school takes fees (components/portal/PayFeeDialog).
+     Coming back from JazzCash / Easypaisa: ?pay=REF&result=paid|waiting|failed. */
+  const [returned] = useState(() => paymentReturn(window.location.search));
+  const [payOpen, setPayOpen] = useState(!!returned);
+  useEffect(() => {
+    if (!returned) return;
+    setActiveTab('fees');
+    window.history.replaceState(null, '', window.location.pathname);
+    qc.invalidateQueries({ queryKey: ['parent-fees'] });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* ── Load parent's children ── */
   const { data: children = [], isLoading } = useQuery({
@@ -591,6 +589,18 @@ export default function ParentPortalPage() {
             ════════════════════════════════ */}
             {activeTab==='fees' && (
               <div>
+                {invoices.some(i => i.dueAmount > 0) && (
+                  <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', gap:10, flexWrap:'wrap', background:'#fff', border:'1px solid #E5E7EB', borderRadius:12, padding:'12px 16px', marginBottom:12 }}>
+                    <div>
+                      <div style={{ fontSize:12, color:'#64748B' }}>Total due</div>
+                      <div style={{ fontWeight:900, fontSize:18, color:'#B91C1C' }}>{Rs(invoices.reduce((t, i) => t + (i.dueAmount > 0 ? i.dueAmount : 0), 0))}</div>
+                    </div>
+                    <button onClick={() => setPayOpen(true)}
+                      style={{ padding:'10px 16px', background:'#15803D', color:'white', border:'none', borderRadius:9, fontSize:13.5, fontWeight:800, cursor:'pointer' }}>
+                      💳 Pay fee
+                    </button>
+                  </div>
+                )}
                 {invoices.length===0 ? (
                   <div className="card" style={{ background:'#fff', borderRadius:12, padding:'36px', textAlign:'center', color:'#94A3B8', border:'1px solid #E5E7EB' }}>
                     <FileText size={36} style={{ opacity:0.3, marginBottom:8 }}/>
@@ -629,9 +639,9 @@ export default function ParentPortalPage() {
                           </span>
                           {isUnpaid && (
                             <button
-                              onClick={() => { setPayModal({ invoice: inv }); setPayMethod('jazzcash'); setPayRef(''); setPayDone(false); }}
+                              onClick={() => setPayOpen(true)}
                               style={{ padding:'6px 12px', background:'#15803D', color:'white', border:'none', borderRadius:8, fontSize:12, fontWeight:700, cursor:'pointer', flexShrink:0, display:'flex', alignItems:'center', gap:5 }}>
-                              💳 Pay Online
+                              💳 Pay fee
                             </button>
                           )}
                           <button onClick={() => printFeeVoucher({ student: child, invoice: inv, school: { name: schoolName } })}
@@ -646,7 +656,7 @@ export default function ParentPortalPage() {
                 )}
                 <div style={{ marginTop:14, background:'#EFF6FF', border:'1px solid #BFDBFE', borderRadius:10, padding:'12px 16px' }}>
                   <p style={{ margin:0, color:'#1D4ED8', fontSize:12.5, lineHeight:1.6 }}>
-                    ℹ️ Click <strong>Pay Online</strong> next to any unpaid invoice to send payment via JazzCash, EasyPaisa, or Bank Transfer. The school will confirm once verified.<br/>
+                    ℹ️ Press <strong>Pay fee</strong> to see how the school takes fees: online, by consumer number, or by wallet / Raast / bank transfer (send the transaction ID and the school confirms it).<br/>
                     Or visit the school office · Download voucher:&nbsp;
                     <a href="/fee-voucher" target="_blank" rel="noreferrer" style={{ color:NAVY, fontWeight:700 }}>Click Here →</a>
                   </p>
@@ -946,135 +956,8 @@ export default function ParentPortalPage() {
         </div>
       </div>
 
-      {/* ── Pay Online Modal ── */}
-      {payModal && (
-        <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.55)', zIndex:200, display:'flex', alignItems:'center', justifyContent:'center', padding:16 }}
-          onClick={e => { if (e.target === e.currentTarget) { setPayModal(null); submitOnlinePayment.reset(); } }}>
-          <div role="dialog" aria-modal="true" aria-labelledby="online-payment-title" style={{ background:'#fff', borderRadius:16, width:'100%', maxWidth:420, padding:'24px 22px', boxShadow:'0 20px 60px rgba(0,0,0,0.25)', maxHeight:'90vh', overflowY:'auto' }}>
-            <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:18 }}>
-              <div id="online-payment-title" style={{ fontWeight:800, fontSize:16, color:NAVY }}>💳 Online Payment</div>
-              <button aria-label="Close online payment dialog" onClick={() => { setPayModal(null); submitOnlinePayment.reset(); }}
-                style={{ background:'none', border:'none', fontSize:20, cursor:'pointer', color:'#94A3B8', lineHeight:1 }}>×</button>
-            </div>
-
-            {/* Invoice summary */}
-            <div style={{ background:'#F8FAFC', borderRadius:10, padding:'12px 14px', marginBottom:18, border:'1px solid #E2E8F0' }}>
-              <div style={{ fontSize:13, color:'#64748B' }}>Invoice</div>
-              <div style={{ fontWeight:700, fontSize:14, color:NAVY, marginTop:2 }}>
-                {payModal.invoice.feeTitle||'Monthly Fee'}{feePeriod(payModal.invoice) ? ` · ${feePeriod(payModal.invoice)}` : ''}
-              </div>
-              <div style={{ fontSize:13, color:'#DC2626', fontWeight:700, marginTop:4 }}>Due: {Rs(payModal.invoice.dueAmount||payModal.invoice.totalAmount)}</div>
-              {payModal.invoice.voucherNo && <div style={{ fontSize:12, color:'#94A3B8', marginTop:2 }}>Voucher: #{payModal.invoice.voucherNo}</div>}
-            </div>
-
-            {/* Payment method selector */}
-            <div style={{ marginBottom:16 }}>
-              <div style={{ fontSize:12, fontWeight:600, color:'#64748B', marginBottom:8 }}>Select Payment Method</div>
-              <div style={{ display:'flex', gap:8, flexWrap:'wrap' }}>
-                {[
-                  { id:'jazzcash', label:'JazzCash', color:'#E41D24' },
-                  { id:'easypaisa', label:'EasyPaisa', color:'#4CAF50' },
-                  { id:'bank', label:'Bank Transfer', color:'#1B2F6E' },
-                ].map(m => (
-                  <button key={m.id} onClick={() => setPayMethod(m.id)}
-                    style={{ flex:1, minWidth:90, padding:'9px 10px', borderRadius:9, border:`2px solid ${payMethod===m.id ? m.color : '#E2E8F0'}`, background: payMethod===m.id ? m.color+'15' : '#fff', color: payMethod===m.id ? m.color : '#6B7280', fontWeight:700, fontSize:12.5, cursor:'pointer', transition:'all .15s', fontFamily:'inherit' }}>
-                    {m.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Payment instructions */}
-            {(payMethod === 'jazzcash' || payMethod === 'easypaisa') && (
-              <div style={{ background: payMethod==='jazzcash' ? '#FFF1F2' : '#F0FDF4', border:`1px solid ${payMethod==='jazzcash'?'#FECDD3':'#BBF7D0'}`, borderRadius:10, padding:'14px 16px', marginBottom:16 }}>
-                <div style={{ fontWeight:700, fontSize:13, color: payMethod==='jazzcash'?'#E41D24':'#15803D', marginBottom:6 }}>
-                  {payMethod==='jazzcash' ? '📱 JazzCash Instructions' : '📱 EasyPaisa Instructions'}
-                </div>
-                <ol style={{ margin:0, paddingLeft:18, fontSize:13, color:'#374151', lineHeight:2 }}>
-                  <li>Open your {payMethod==='jazzcash'?'JazzCash':'EasyPaisa'} app</li>
-                  <li>Go to <strong>Send Money</strong> or <strong>Mobile Account</strong></li>
-                  <li>Send <strong>{Rs(payModal.invoice.dueAmount||payModal.invoice.totalAmount)}</strong> to:</li>
-                </ol>
-                <div style={{ background:'#fff', borderRadius:8, padding:'10px 14px', marginTop:8, border:'1px solid #E2E8F0' }}>
-                  <div style={{ fontSize:13, fontWeight:700, color:NAVY }}>
-                    {payMethod==='jazzcash' ? '0300-XXXXXXX' : '0300-XXXXXXX'}
-                  </div>
-                  <div style={{ fontSize:12, color:'#64748B', marginTop:2 }}>Account Title: {schoolName}</div>
-                  {payModal.invoice.voucherNo && (
-                    <div style={{ fontSize:12, color:'#64748B', marginTop:2 }}>Reference: <strong>{payModal.invoice.voucherNo}</strong></div>
-                  )}
-                </div>
-                <div style={{ fontSize:12, color:'#64748B', marginTop:8 }}>
-                  After sending, enter the transaction reference below and click <strong>"I Have Paid"</strong>.
-                </div>
-              </div>
-            )}
-
-            {payMethod === 'bank' && (
-              <div style={{ background:'#EFF6FF', border:'1px solid #BFDBFE', borderRadius:10, padding:'14px 16px', marginBottom:16 }}>
-                <div style={{ fontWeight:700, fontSize:13, color:NAVY, marginBottom:8 }}>🏦 Bank Transfer Details</div>
-                <div style={{ fontSize:13, color:'#374151', lineHeight:1.9 }}>
-                  <div><span style={{ color:'#6B7280' }}>Bank:</span> <strong>HBL / Allied Bank</strong></div>
-                  <div><span style={{ color:'#6B7280' }}>Account Title:</span> <strong>{schoolName}</strong></div>
-                  <div><span style={{ color:'#6B7280' }}>Account No:</span> <strong>XXXX-XXXX-XXXX</strong></div>
-                  <div><span style={{ color:'#6B7280' }}>Amount:</span> <strong>{Rs(payModal.invoice.dueAmount||payModal.invoice.totalAmount)}</strong></div>
-                  {payModal.invoice.voucherNo && <div><span style={{ color:'#6B7280' }}>Reference/Narration:</span> <strong>{payModal.invoice.voucherNo}</strong></div>}
-                </div>
-                <div style={{ fontSize:12, color:'#6B7280', marginTop:8 }}>
-                  After completing the transfer, enter the bank transaction reference below.
-                </div>
-              </div>
-            )}
-
-            {/* Transaction reference input */}
-            <div style={{ marginBottom:16 }}>
-              <label style={{ fontSize:12, fontWeight:600, color:'#64748B', display:'block', marginBottom:5 }}>
-                Transaction Reference / TID (optional)
-              </label>
-              <input
-                placeholder="e.g. TXN123456789"
-                value={payRef}
-                onChange={e => setPayRef(e.target.value)}
-                style={{ width:'100%', border:'1.5px solid #E5E7EB', borderRadius:9, padding:'10px 14px', fontSize:13, fontFamily:'inherit', boxSizing:'border-box', outline:'none' }}
-                onFocus={e => e.target.style.borderColor=NAVY}
-                onBlur={e => e.target.style.borderColor='#E5E7EB'}
-              />
-            </div>
-
-            {/* Success / error messages */}
-            {payDone && (
-              <div style={{ background:'#DCFCE7', border:'1px solid #86EFAC', borderRadius:8, padding:'10px 14px', marginBottom:12, color:'#15803D', fontSize:13, fontWeight:600 }}>
-                ✅ Payment intent submitted! School admin will confirm once transfer is verified.
-              </div>
-            )}
-            {submitOnlinePayment.isError && (
-              <div style={{ background:'#FEE2E2', border:'1px solid #FECACA', borderRadius:8, padding:'10px 14px', marginBottom:12, color:'#DC2626', fontSize:13 }}>
-                ❌ {submitOnlinePayment.error?.response?.data?.message || 'Something went wrong. Please try again.'}
-              </div>
-            )}
-
-            {/* Action buttons */}
-            {!payDone ? (
-              <div style={{ display:'flex', gap:10 }}>
-                <button onClick={() => { setPayModal(null); submitOnlinePayment.reset(); }}
-                  style={{ flex:1, padding:'11px', background:'#F1F5F9', color:'#374151', border:'none', borderRadius:9, fontWeight:600, fontSize:13.5, cursor:'pointer', fontFamily:'inherit' }}>
-                  Cancel
-                </button>
-                <button
-                  onClick={() => submitOnlinePayment.mutate({ invoiceId: payModal.invoice.id, method: payMethod, reference: payRef })}
-                  disabled={submitOnlinePayment.isPending}
-                  style={{ flex:2, padding:'11px', background:NAVY, color:'white', border:'none', borderRadius:9, fontWeight:700, fontSize:13.5, cursor:'pointer', fontFamily:'inherit' }}>
-                  {submitOnlinePayment.isPending ? '⏳ Submitting…' : '✅ I Have Paid'}
-                </button>
-              </div>
-            ) : (
-              <button onClick={() => { setPayModal(null); submitOnlinePayment.reset(); }}
-                style={{ width:'100%', padding:'11px', background:NAVY, color:'white', border:'none', borderRadius:9, fontWeight:700, fontSize:13.5, cursor:'pointer', fontFamily:'inherit' }}>
-                Close
-              </button>
-            )}
-          </div>
-        </div>
+      {payOpen && child && (
+        <PayFeeDialog student={child} returned={returned} onClose={() => { setPayOpen(false); qc.invalidateQueries({ queryKey: ['parent-fees'] }); }}/>
       )}
     </div>
   );

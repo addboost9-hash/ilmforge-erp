@@ -1565,6 +1565,7 @@ model PaymentTransaction {
   invoiceId     Int?
   transactionNo String    @unique
   amount        Int
+  amountPaisa   Int? // the exact amount (amount is whole rupees); set by online payments and claims
   currency      String    @default("PKR")
   status        String    @default("pending") // pending|paid|failed|refunded
   paymentMethod String    @default("online") // cash|card|online|wallet|bank
@@ -1586,6 +1587,21 @@ model PaymentTransaction {
   @@index([schoolId, status, createdAt])
   @@index([schoolId, studentId])
   @@index([schoolId, invoiceId])
+}
+
+// One row for each reference a payment came with from outside: a wallet or
+// Raast transaction ID a parent sent, a JazzCash/Easypaisa order, a 1Bill or
+// Kuickpay authorisation. Written in the same transaction as the fee
+// payment, so the same reference can never pay twice.
+model PaymentRef {
+  id            Int      @id @default(autoincrement())
+  schoolId      Int
+  channel       String // claim_jazzcash|claim_easypaisa|claim_raast|claim_bank|gw_jazzcash|gw_easypaisa|gw_biller
+  ref           String
+  transactionId Int?
+  createdAt     DateTime @default(now())
+
+  @@unique([schoolId, channel, ref])
 }
 
 model LibraryBook {

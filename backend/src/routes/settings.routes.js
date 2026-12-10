@@ -43,8 +43,9 @@ router.get('/', wrap(async (req, res) => {
 }));
 
 router.put('/', wrap(async (req, res) => {
-  // The AI keys are changed only through PUT /settings/ai (checked and sealed there).
-  const { ai: _ai, ...patch } = req.body || {};
+  // The AI keys are changed only through PUT /settings/ai (checked and sealed there);
+  // payment settings (bank, wallets, online connections) only through their own routes.
+  const { ai: _ai, payment: _payment, ...patch } = req.body || {};
   const settings = await setSchoolSettings(req.schoolId, patch);
   res.json({ success: true, data: settings });
 }));

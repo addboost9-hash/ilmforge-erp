@@ -21,6 +21,7 @@ import {
   Search, ChevronDown, ChevronRight, Users, DollarSign,
   Award, Settings, Phone, Star, Zap, PlayCircle, ClipboardCheck, Download,
 } from 'lucide-react';
+import { OVERVIEW as PAY_OVERVIEW, GUIDES as PAY_GUIDES, DESKTOP_NOTE as PAY_DESKTOP_NOTE } from '../settings/payments/guides';
 
 /* ═══════════════════════════════════════════════════════════
    DEMO SCRIPT — 12-step client presentation (~26 minutes)
@@ -1054,6 +1055,54 @@ const SECTIONS = [
           { n:3, text:'Save, then share the new links' },
         ],
         warning: 'Links already shared with the old name (WhatsApp, banners, QR codes) stop working after a change.',
+      },
+    ],
+  },
+
+  /* ──────────────────────────────────────────
+     ONLINE PAYMENTS (the same guides as Payment Settings › Online & Wallets)
+  ────────────────────────────────────────── */
+  {
+    id: 'online-payments',
+    icon: '💳',
+    color: '#0D9488',
+    title: 'Online Payments: Wallets, Raast, JazzCash, Easypaisa, 1Bill',
+    desc: 'How parents pay without coming to the office, how to set each way up, and how the office approves',
+    chapters: [
+      {
+        title: 'The three ways, side by side',
+        steps: PAY_OVERVIEW.map((o, i) => ({ n: i + 1, text: `${o.title}: ${o.how} (${o.cost})` })),
+        tip: 'Start with wallets / Raast: it works the same day. Add an online connection when the school has a merchant account.',
+      },
+      ...['bank', 'wallets', 'jazzcash', 'easypaisa', 'biller'].map((k) => ({
+        title: PAY_GUIDES[k].title,
+        steps: PAY_GUIDES[k].steps.map((text, i) => ({ n: i + 1, text })),
+        ...(PAY_GUIDES[k].notes?.length ? { note: PAY_GUIDES[k].notes.join(' ') } : {}),
+      })),
+      {
+        title: 'What the parent does (parent portal)',
+        steps: [
+          { n:1, text:'Parent portal → Fees → "Pay fee". The total due and the months owed are shown.' },
+          { n:2, text:'Pay online: choose JazzCash or Easypaisa, pay on their page, and come back: the fee shows as paid with a receipt.' },
+          { n:3, text:'Consumer number: pay it from any bank app, ATM, JazzCash or Easypaisa under Bill payment. Recorded by itself.' },
+          { n:4, text:'Wallet / Raast / Bank: send the fee to the number shown, then enter the transaction ID, amount and date and press "I have paid".' },
+          { n:5, text:'"My payments" shows each payment: waiting for the school, paid (with the receipt number), or not accepted (with the reason).' },
+        ],
+      },
+      {
+        title: 'What the accountant does (approvals)',
+        steps: [
+          { n:1, text:'Fees → Online Payment (or Accountant Portal → Online Payments) → "Payments sent by parents".' },
+          { n:2, text:'Find the transaction ID in the school\'s wallet app or bank statement.' },
+          { n:3, text:'Found: Approve (change the amount if less arrived). The fee is paid oldest month first, with a receipt and a WhatsApp message.' },
+          { n:4, text:'Not found: Reject with the reason. The parent sees it and can send again.' },
+          { n:5, text:'An Easypaisa online payment shown as waiting: "Ask Easypaisa again".' },
+        ],
+        warning: 'Approve only after you have seen the money in the school\'s own account. The same transaction ID can never pay twice.',
+      },
+      {
+        title: 'Desktop app',
+        steps: [{ n:1, text: PAY_DESKTOP_NOTE }],
       },
     ],
   },

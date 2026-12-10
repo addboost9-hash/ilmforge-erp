@@ -27,6 +27,7 @@ const {
   oldestFirst, periodText, applyPayments, challanPrefix, challanNumber, cleanChallanNo,
   bankFor, challanSettings, pkDayOf, dueDay, rs, bad,
 } = require('../services/feeCollect.service');
+const { payByFor, consumerNumber } = require('../services/payWays');
 
 const wrap = (fn) => (req, res, next) => fn(req, res, next).catch(next);
 const isDay = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || ''));
@@ -64,6 +65,8 @@ async function printContext(schoolId) {
     campuses: campuses.map((c) => ({ ...c, bank: banks[c.id] })),
     schoolBank: bankFor(payment, null),
     banks,
+    // Wallets / Raast the school takes, and the bill network (1Bill, Kuickpay) when live.
+    payBy: payByFor(payment),
     settings: { ...challanSettings(payment), copies: ['1', '2', '3'].includes(String(voucher.copies)) ? Number(voucher.copies) : 3 },
   };
 }
@@ -77,13 +80,15 @@ function challanView(c, student, ctx) {
     paidAmount: c.paidAmount, paidOn: c.paidOn ? pkDayOf(c.paidOn) : null, bankRef: c.bankRef, receiptNo: c.receiptNo,
     student: studentView(student),
     bank: ctx ? (ctx.banks[c.campusId] ?? ctx.schoolBank) : undefined,
+    wallets: ctx?.payBy?.wallets,
+    biller: ctx?.payBy?.biller ? { label: ctx.payBy.biller.label, consumer: consumerNumber(ctx.payBy.biller.prefix, c.challanNo) } : undefined,
   };
 }
 
 // GET /setup — what the challan screens are chosen and printed with.
 router.get('/setup', wrap(async (req, res) => {
   const ctx = await printContext(req.schoolId);
-  res.json({ success: true, data: { school: ctx.school, campuses: ctx.campuses, schoolBank: ctx.schoolBank, settings: ctx.settings, today: pkDayOf() } });
+  res.json({ success: true, data: { school: ctx.school, campuses: ctx.campuses, schoolBank: ctx.schoolBank, payBy: ctx.payBy, settings: ctx.settings, today: pkDayOf() } });
 }));
 
 // GET / — issued challans, newest first.
@@ -255,7 +260,7 @@ router.get('/find/:no', wrap(async (req, res) => {
  * challan's late fee is charged on its newest month first. Anything more pays
  * the student's other unpaid bills, oldest first.
  */
-async function recordDeposit({ schoolId, userId, challanNo, amount, date, bankRef }) {
+async function recordDeposit({ schoolId, userId, challanNo, amount, date, bankRef, via = null }) {
   const no = cleanChallanNo(challanNo);
   const amt = Number(amount);
   if (!no) throw bad('Enter the challan number.');
@@ -290,11 +295,15 @@ async function recordDeposit({ schoolId, userId, challanNo, amount, date, bankRe
     if (amt > owed) {
       throw bad(`${rs(amt)} is more than ${student?.name || 'the student'} owes (${rs(owed)}). Record ${rs(owed)}; the rest is not a fee.`);
     }
+    // Paid through a bill network (1Bill, Kuickpay): its reference is written
+    // in this same transaction, so a repeated call can never pay twice.
+    if (via) await tx.paymentRef.create({ data: { schoolId, channel: via.channel, ref: via.ref, transactionId: via.transactionId || null } });
     const lines = await applyPayments(tx, {
       schoolId, studentId: challan.studentId, invoices: order, amount: amt,
       payment: {
-        method: 'bank', receivedBy: userId, notifiedVia: 'none', receiptNo, paymentDate: when.date,
-        transactionRef: ref || `Challan ${no}`, remarks: `Bank challan ${no}`,
+        method: via?.method || 'bank', receivedBy: userId, notifiedVia: 'none', receiptNo, paymentDate: when.date,
+        transactionRef: via ? `${via.label} ${via.ref}`.slice(0, 60) : ref || `Challan ${no}`,
+        remarks: via ? `${via.label}: challan ${no}` : `Bank challan ${no}`,
       },
     });
     const stillOwing = lines.filter((l) => itemIds.includes(l.invoiceId)).reduce((t, l) => t + l.balance, 0);
@@ -308,7 +317,7 @@ async function recordDeposit({ schoolId, userId, challanNo, amount, date, bankRe
     await tx.auditLog.create({
       data: {
         schoolId, userId, action: 'FEE_CHALLAN_DEPOSIT', resource: 'fee_challan', resourceId: challan.id,
-        details: JSON.stringify({ challanNo: no, amount: amt, lateCharged, depositDate: pkDayOf(when.date), bankRef: ref, receiptNo, enteredAt: enteredAt.toISOString() }),
+        details: JSON.stringify({ challanNo: no, amount: amt, lateCharged, depositDate: pkDayOf(when.date), bankRef: ref, receiptNo, via: via ? `${via.channel} ${via.ref}` : undefined, enteredAt: enteredAt.toISOString() }),
       },
     });
     return { lines: lines.filter((l) => l.paid > 0), lateCharged, status };

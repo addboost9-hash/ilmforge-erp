@@ -1,8 +1,11 @@
 import { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import api from '../../api/client';
-import { Save, CreditCard, Building2, FileText, Globe, CheckCircle } from 'lucide-react';
+import { Save, Building2, FileText, CheckCircle } from 'lucide-react';
+import OnlinePaymentsTab from './payments/OnlinePaymentsTab';
+import { paymentReturn } from '../../utils/gatewayForm';
 
 const BANK_FIELDS = [
   { label:'Bank Name', key:'bankName', placeholder:'e.g. Meezan Bank, HBL, UBL' },
@@ -14,7 +17,12 @@ const BANK_FIELDS = [
 const EMPTY_BANK = { bankName:'', branch:'', branchCode:'', accountTitle:'', accountNumber:'' };
 
 export default function PaymentSettingsPage() {
-  const [activeTab, setActiveTab] = useState('bank');
+  // ?tab=online opens Online & Wallets (also where a test payment comes back to).
+  const [params, setParams] = useSearchParams();
+  const TABS = ['bank', 'voucher', 'online'];
+  const [activeTab, setActiveTab] = useState(() => (TABS.includes(params.get('tab')) ? params.get('tab') : 'bank'));
+  const [returned] = useState(() => paymentReturn(window.location.search));
+  const openTab = (id) => { setActiveTab(id); setParams(id === 'bank' ? {} : { tab: id }, { replace: true }); };
   const [bankForm, setBankForm] = useState(EMPTY_BANK);
   // A campus's own account (else the school's): { [campusId]: {...} }
   const [campusBanks, setCampusBanks] = useState({});
@@ -72,20 +80,22 @@ export default function PaymentSettingsPage() {
       <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:20 }}>
         <div>
           <h1 className="page-title">Payment Settings</h1>
-          <p className="page-subtitle">Configure bank details, voucher design and payment gateways</p>
+          <p className="page-subtitle">Bank account, challans, and how parents pay: wallets, Raast, JazzCash, Easypaisa, 1Bill / Kuickpay</p>
         </div>
-        <button className="btn btn-teal" onClick={() => save.mutate()} disabled={save.isPending}>
-          {saved ? <><CheckCircle size={14}/> Saved!</> : <><Save size={15}/> {save.isPending ? 'Saving...' : 'Save Settings'}</>}
-        </button>
+        {activeTab !== 'online' && (
+          <button className="btn btn-teal" onClick={() => save.mutate()} disabled={save.isPending}>
+            {saved ? <><CheckCircle size={14}/> Saved!</> : <><Save size={15}/> {save.isPending ? 'Saving...' : 'Save Settings'}</>}
+          </button>
+        )}
       </div>
 
       <div className="tab-list" style={{ marginBottom:16 }}>
         {[
-          { id:'bank',    label:'🏦 Bank Settings',    icon:Building2 },
-          { id:'voucher', label:'🧾 Voucher Settings',  icon:FileText },
-          { id:'gateway', label:'💳 Payment Gateway',   icon:CreditCard },
+          { id:'bank',    label:'🏦 Bank Settings' },
+          { id:'voucher', label:'🧾 Voucher Settings' },
+          { id:'online',  label:'💳 Online & Wallets' },
         ].map(t => (
-          <button key={t.id} className={`tab-btn${activeTab===t.id?' active':''}`} onClick={() => setActiveTab(t.id)}>
+          <button key={t.id} className={`tab-btn${activeTab===t.id?' active':''}`} onClick={() => openTab(t.id)}>
             {t.label}
           </button>
         ))}
@@ -243,30 +253,8 @@ export default function PaymentSettingsPage() {
         </div>
       )}
 
-      {activeTab === 'gateway' && (
-        <div className="card">
-          <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:16 }}>
-            <CreditCard size={15} color="#0D9488"/>
-            <h3 style={{ margin:0, fontSize:14, fontWeight:700, color:'#1E3A5F' }}>Online Payment Gateway</h3>
-          </div>
-          <p style={{ fontSize:13, color:'#64748B', marginBottom:20, lineHeight:1.6 }}>
-            Enable online payments for parents to pay fees from their mobile app using EasyPaisa, JazzCash or bank transfer.
-          </p>
-          <div style={{ display:'grid', gridTemplateColumns:'repeat(3,1fr)', gap:14 }}>
-            {[
-              { name:'EasyPaisa', emoji:'📱', color:'#00B894', desc:'Pakistan\'s most popular mobile wallet' },
-              { name:'JazzCash',  emoji:'💚', color:'#E84393', desc:'Jazz mobile payment service' },
-              { name:'Bank Transfer', emoji:'🏦', color:'#2563EB', desc:'Direct bank account deposit' },
-            ].map(gw => (
-              <div key={gw.name} className="card" style={{ border:`1px solid ${gw.color}30`, textAlign:'center', background:'#FAFAFA' }}>
-                <div style={{ fontSize:36, marginBottom:8 }}>{gw.emoji}</div>
-                <div style={{ fontSize:14, fontWeight:700, color:'#1E3A5F' }}>{gw.name}</div>
-                <div style={{ fontSize:12, color:'#64748B', marginTop:4, marginBottom:12, lineHeight:1.4 }}>{gw.desc}</div>
-                <span className="badge badge-gray">Coming Soon</span>
-              </div>
-            ))}
-          </div>
-        </div>
+      {activeTab === 'online' && (
+        <OnlinePaymentsTab onOpenBank={() => openTab('bank')} returned={returned}/>
       )}
     </div>
   );

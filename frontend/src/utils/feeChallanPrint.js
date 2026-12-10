@@ -67,6 +67,9 @@ const CHALLAN_CSS = `
   .bank .bn{font-weight:800;font-size:11px;color:#1B2F6E}
   .bank div{line-height:1.45}
   .bank .ac{font-family:'Consolas','Courier New',monospace;font-weight:700;font-size:11px}
+  .alt{border:1px solid #9CA3AF;border-radius:4px;padding:3px 6px;margin-bottom:5px;line-height:1.45;font-size:9.5px}
+  .alt .cn{font-family:'Consolas','Courier New',monospace;font-weight:800;font-size:11.5px;letter-spacing:.5px}
+  .alt .h{font-size:8px;color:#6B7280;text-transform:uppercase;letter-spacing:.5px}
   .who{display:grid;grid-template-columns:1fr auto;gap:1px 8px;margin-bottom:5px;line-height:1.45}
   .who b{font-weight:700}
   table{width:100%;border-collapse:collapse}
@@ -93,6 +96,14 @@ function challanCopy(c, name, { school, settings, hasBank, lh }) {
       <div>Account title: <b dir="auto">${esc(b.accountTitle || schoolName(school))}</b></div>
       <div>Account / IBAN: <span class="ac">${esc(b.accountNumber)}</span></div>
     </div>` : '';
+  // Other ways to pay: the bill network's consumer number (any bank app, ATM,
+  // JazzCash, Easypaisa), and the school's wallets / Raast.
+  const wallets = c.wallets || [];
+  const altBox = c.biller || wallets.length ? `<div class="alt">
+      ${c.biller ? `<div><span class="h">${esc(c.biller.label)} consumer no.</span> <span class="cn">${esc(c.biller.consumer)}</span><div style="font-size:8.5px">Pay from any bank app, ATM, JazzCash or Easypaisa: Bill payment › ${esc(c.biller.label.split(' ')[0])}.</div></div>` : ''}
+      ${wallets.map((w) => `<div>${esc(w.label)}: <b>${esc(w.number)}</b>${w.title ? ` <span dir="auto">(${esc(w.title)})</span>` : ''}</div>`).join('')}
+      ${wallets.length ? '<div style="font-size:8.5px">After paying by wallet or Raast, send the transaction ID in the parent portal (Fees › Pay fee).</div>' : ''}
+    </div>` : '';
   const cls = [c.student?.className, c.student?.sectionName].filter(Boolean).join(' – ');
   const signs = name === 'Parent copy'
     ? '<div>Depositor</div><div>Received by</div>'
@@ -105,6 +116,7 @@ function challanCopy(c, name, { school, settings, hasBank, lh }) {
     <div class="tt"><b>${hasBank ? 'FEE CHALLAN' : 'FEE SLIP'}</b><div class="no"><span>${hasBank ? 'Challan No.' : 'Slip No.'}</span><strong>${esc(c.challanNo)}</strong></div></div>
     <div class="dates"><span>Issued: <b>${esc(dmy(c.issuedOn))}</b></span><span class="due">Due date: ${esc(dmy(c.dueDate))}</span></div>
     ${bankBox}
+    ${name === 'Bank copy' ? '' : altBox}
     <div class="who">
       <div>Student: <b dir="auto">${esc(c.student?.name)}</b></div><div>Roll No.: <b>${esc(c.student?.rollNo || '—')}</b></div>
       <div>Father: <b dir="auto">${esc(c.student?.fatherName || '—')}</b></div><div>Class: <b dir="auto">${esc(cls || '—')}</b></div>

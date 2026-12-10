@@ -36,6 +36,7 @@ import {
   Users,
   DollarSign,
   CalendarDays,
+  Smartphone,
 } from 'lucide-react';
 import useAuthStore from '../../store/auth.store';
 import api from '../../api/client';
@@ -46,6 +47,7 @@ import CollectMonths from '../../components/fees/CollectMonths';
 import useFeeOptions from '../../components/fees/useFeeOptions';
 import FeeRegisterPage from '../fees/FeeRegisterPage';
 import FeeChallansPage from '../fees/FeeChallansPage';
+import OnlinePaymentsQueue from '../../components/fees/OnlinePaymentsQueue';
 
 /* ── Enterprise theme tokens ─────────────────────────────── */
 const NAVY = '#1B2F6E';
@@ -204,6 +206,7 @@ const TABS = [
   { id: 'collection',   label: 'Fee Collection',     icon: Wallet          },
   { id: 'register',     label: 'Fee Register',       icon: CalendarDays    },
   { id: 'challans',     label: 'Bank Challans',      icon: Landmark        },
+  { id: 'online',       label: 'Online Payments',    icon: Smartphone      },
   { id: 'expenses',     label: 'Expense Log',        icon: TrendingDown    },
   { id: 'history',      label: 'Payment History',    icon: History         },
   { id: 'discounts',    label: '🎓 Scholarships',    icon: Receipt         },
@@ -1536,6 +1539,7 @@ export default function AccountantPortalPage() {
           />
         )}
         {activeTab === 'challans' && <FeeChallansPage />}
+        {activeTab === 'online' && <OnlinePaymentsQueue />}
         {activeTab === 'expenses' && <ExpenseLogTab user={user} />}
         {activeTab === 'history' && <PaymentHistoryTab user={user} />}
         {activeTab === 'discounts' && <ScholarshipTab />}

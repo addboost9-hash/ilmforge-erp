@@ -1151,6 +1151,67 @@ those receipts stay correct.
 > **Only a few entries?** Enter them directly with their real date: **Payment date** in Fee
 > Collection, **Paid on** in Payroll Manager, **Date** in Expense Tracker.
 
+### Online payments: wallets, Raast, JazzCash, Easypaisa, 1Bill / Kuickpay
+
+Set up in **Settings › Payment Settings › Online & Wallets**. Each card there has its own
+**step by step** guide; this is the same guide on paper.
+
+| Way | Ready when | What happens |
+|---|---|---|
+| Bank deposit / transfer | The school's bank account is saved | The parent deposits the challan or transfers to the IBAN; the office records it in **Fees › Bank Challans** |
+| Wallet / Raast + transaction ID | A wallet number or Raast ID is turned on | The parent sends the fee, then the transaction ID from the parent portal; the accountant approves it |
+| JazzCash / Easypaisa online | A merchant account, tested, then **Go Live** | The parent pays on their page; the fee is recorded by itself |
+| 1Bill / Kuickpay | Registered as a biller, tested, then **Go Live** | Every challan has a consumer number; paid from any bank app, ATM or wallet; recorded by itself |
+
+Whatever the way, the fee is paid **oldest month first**, with a receipt and a WhatsApp
+message to the parent.
+
+**Wallets and Raast (works the same day)**
+
+1. Turn on the school's JazzCash and / or Easypaisa wallet: its mobile number and the account
+   title exactly as the app shows it. Raast: the school's Raast ID (mobile number or IBAN). Save.
+2. The numbers now print on every challan (school and parent copies) and show in the parent
+   portal under **Fees › Pay fee**.
+3. The parent sends the fee, then presses **Pay fee › Wallet / Raast / Bank** and enters the
+   transaction ID (TID), the amount and the date.
+4. The accountant opens **Fees › Online Payment** (or **Accountant Portal › Online
+   Payments**), finds the TID in the school's own app or statement, and presses **Approve**
+   (the amount can be changed to what really arrived) or **Reject** with a reason the parent sees.
+
+The same transaction ID can pay only once. A parent can have at most 5 requests waiting and
+cannot send more than the student owes.
+
+**JazzCash or Easypaisa online checkout**
+
+1. Ask the provider for a merchant account (JazzCash: *Page Redirection, v1.1*; Easypaisa:
+   *Easypay hosted checkout* with the *Inquire Transaction* API).
+2. Enter the test (sandbox) details on the card and **Save**. It stays in **Test mode**:
+   parents do not see it.
+3. Copy the addresses shown on the card (Return URL, IPN URL) into the provider's merchant
+   portal, or send them to the provider.
+4. Turn it on and press **Make a test payment (Rs 10)**. Pay with the provider's test account;
+   you come back to the card and it shows **Test passed**. Test payments are never counted as fees.
+5. When the live account is approved: enter the live details, press **Go Live**, and make one
+   more Rs 10 test payment with a real account.
+
+A JazzCash result counts only with JazzCash's secure hash; an Easypaisa payment is always
+confirmed by asking Easypaisa itself. A payment shown as waiting: **Ask Easypaisa again** in
+the approvals list.
+
+**1Bill or Kuickpay (consumer number)**
+
+1. Ask the school's bank to register the school as a 1Bill biller (or apply to Kuickpay). They
+   give a **biller prefix**.
+2. Enter the network, the prefix, and an API username and password agreed with the network.
+   Turn it on and **Save** (Test mode).
+3. Give the network the **Bill Inquiry** and **Bill Payment** addresses shown on the card.
+4. The consumer number is the prefix followed by the challan number. The network's test
+   payment is answered but not recorded as a fee; the card shows **Test passed**.
+5. Press **Go Live**: every challan now prints its consumer number.
+
+> **Desktop app:** online connections need IlmForge online, because the providers must reach
+> the server from the internet. Wallets, Raast and bank challans work in the desktop app as usual.
+
 ---
 
 <a name="part-6"></a>

@@ -26,6 +26,15 @@ app.set('trust proxy', 1);
 
 app.use(helmet());
 
+// ─── Online fee payments: JazzCash, Easypaisa, 1Bill / Kuickpay ──────────
+// They call from their own sites (the parent's browser coming back from the
+// payment page, or their servers), so this comes before CORS, with its own
+// form/JSON parsers and limit. Nothing here is believed without the
+// gateway's signature, an inquiry back to it, or the network's password:
+// see routes/payGateway.routes.js.
+const payLimiter = rateLimit({ windowMs: 60 * 1000, max: 300, skip: () => process.env.ILMFORGE_DESKTOP === '1', standardHeaders: true, legacyHeaders: false });
+app.use('/api/v1/pay', payLimiter, express.urlencoded({ extended: false, limit: '64kb' }), express.json({ limit: '64kb' }), require('./routes/payGateway.routes'));
+
 /* Allow local dev and explicit production frontend only — no wildcard patterns */
 const allowedOrigins = [
   'http://localhost:3000',
@@ -349,6 +358,9 @@ app.use('/api/v1/quizzes',         protect, PM('quizzes'), R('./routes/quiz.rout
 app.use('/api/v1/leave-balance',   protect, PM('leaves'), R('./routes/leavebalance.routes'));
 /* ═══ v3.5: payments / library / push ═══ */
 app.use('/api/v1/payments',        protect, PM('payments'), R('./routes/payment.routes'));
+// Wallet / Raast / bank transfers parents report, and the online connections.
+// Parents use it too: each route checks the role and that the child is theirs.
+app.use('/api/v1/online-pay',      protect, R('./routes/onlinePay.routes'));
 app.use('/api/v1/library',         protect, PM('library'), R('./routes/library.routes'));
 app.use('/api/v1/push',            protect, PM('push'), R('./routes/push.routes'));
 app.use('/api/v1/teacher',         protect, R('./routes/teacher.routes'));

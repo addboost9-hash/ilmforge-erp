@@ -477,6 +477,7 @@ export default function AdminLayout() {
     { label: 'Fee Defaulters', desc: 'Unpaid fees list', path: '/fees/defaulters', icon: '⚠️', group: 'Fees' },
     { label: 'Fee Register', desc: 'Each student month by month: paid, pending, collected date', path: '/hub/fees?tab=register', icon: '📅', group: 'Fees' },
     { label: 'Bank Challans', desc: 'Print fee challans for the bank, record deposits, match the bank statement', path: '/hub/fees?tab=challans', icon: '🏦', group: 'Fees' },
+    { label: 'Online Payments', desc: 'Approve wallet, Raast and bank transfer payments parents sent (transaction ID), JazzCash / Easypaisa online payments', path: '/hub/fees?tab=online-payment', icon: '📲', group: 'Fees' },
     { label: 'Fee Structure', desc: 'Set fee per class', path: '/fees/structure', icon: '🗂️', group: 'Fees' },
     { label: 'Fee Voucher Download', desc: 'Public fee slip', path: '/fee-voucher', icon: '🎫', group: 'Fees' },
     // 'Parent Wallet' (/fees/parent-wallet) and 'EMI Plans' (/fees/emi) are
@@ -512,6 +513,7 @@ export default function AdminLayout() {
     // Settings
     { label: 'School Profile', desc: 'Logo & basic info', path: '/settings', icon: '🏫', group: 'Settings' },
     { label: 'Payment Settings', desc: 'School bank account (IBAN) for fee challans and salaries, campus accounts, challan due day, late fee', path: '/settings/payments', icon: '🏦', group: 'Settings' },
+    { label: 'Online & Wallet Payments setup', desc: 'JazzCash, Easypaisa wallet numbers, Raast ID, JazzCash / Easypaisa online checkout, 1Bill / Kuickpay consumer number, payment gateway', path: '/settings/payments?tab=online', icon: '💳', group: 'Settings' },
     { label: 'Classes & Sections', desc: 'Grade management', path: '/settings/classes', icon: '🏛️', group: 'Settings' },
     { label: 'Portal Links', desc: 'Sign-in link for each role', path: '/settings/portal-links', icon: '🔗', group: 'Settings' },
     { label: 'AI Keys', desc: 'Gemini, Groq, OpenRouter, Qwen, ChatGPT, Grok…: keys for reading papers and forms, AI questions', path: '/settings/ai', icon: '🤖', group: 'Settings' },

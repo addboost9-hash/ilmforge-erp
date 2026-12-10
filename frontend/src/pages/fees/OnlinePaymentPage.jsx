@@ -1,7 +1,8 @@
 /**
- * IlmForge — Online Payment Gateway
- * JazzCash, EasyPaisa, and Debit/Credit Card fee collection
- * Manual transaction recording + recent payments table
+ * IlmForge — Online Payments (Fees › Online Payment)
+ *   What the school takes (set in Payment Settings › Online & Wallets),
+ *   the payments parents sent to approve, recording one by hand, and the
+ *   recent wallet / card / online fee payments.
  */
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
@@ -10,10 +11,8 @@ import api from '../../api/client';
 import toast from 'react-hot-toast';
 import { money, fromPaisa, toPaisa } from '../../utils/currency';
 import { feePeriod } from '../../utils/feeMonth';
-import {
-  Globe, CreditCard, Smartphone, ExternalLink, CheckCircle,
-  X, Search, Plus, Copy, AlertCircle, ChevronDown, ChevronRight,
-} from 'lucide-react';
+import { Globe, ExternalLink, X, Search, Plus } from 'lucide-react';
+import OnlinePaymentsQueue from '../../components/fees/OnlinePaymentsQueue';
 
 /* ── Gateway config ──────────────────────────── */
 const GATEWAYS = [
@@ -235,101 +234,38 @@ function RecordPaymentModal({ gateway, onClose, onSaved, recent }) {
   );
 }
 
-/* ── Gateway Card ────────────────────────────── */
-function GatewayCard({ gw, settings, onRecord }) {
-  const [expanded, setExpanded] = useState(false);
-  const accountValue = settings?.[gw.settingsKey] || '';
-  const active = !!accountValue || (settings?.enabledGateways || []).includes(gw.id);
-
-  const copyAccount = () => {
-    if (!accountValue) return;
-    navigator.clipboard.writeText(accountValue).then(() => toast.success('Copied to clipboard'));
-  };
-
+/* ── What the school takes ───────────────────────
+   Wallets, Raast, the bank, and the online connections, as set in
+   Payment Settings › Online & Wallets (no credentials are sent here). */
+function WaysStrip() {
+  const { data } = useQuery({
+    queryKey: ['online-pay-status'],
+    queryFn: () => api.get('/online-pay/status').then(r => r.data.data),
+  });
+  if (!data) return null;
+  const chips = [
+    { label: 'Bank deposit / transfer', on: data.bank },
+    ...['jazzcash', 'easypaisa', 'raast'].map(k => {
+      const w = data.wallets.find(x => x.kind === k);
+      return { label: k === 'raast' ? 'Raast' : `${k === 'jazzcash' ? 'JazzCash' : 'Easypaisa'} wallet`, on: !!w, note: w?.number };
+    }),
+    ...data.gateways.map(g => ({ label: g.name === 'biller' ? '1Bill / Kuickpay' : `${g.label} online`, on: g.on && g.mode === 'live', test: g.on && g.mode !== 'live' })),
+  ];
   return (
-    <div style={{ background: '#fff', border: `2px solid ${active ? gw.color + '40' : '#E5E7EB'}`, borderRadius: 14, overflow: 'hidden', boxShadow: '0 2px 8px rgba(0,0,0,0.05)' }}>
-      {/* Top stripe */}
-      <div style={{ height: 5, background: `linear-gradient(90deg,${gw.color},${gw.color2})` }}/>
-
-      <div style={{ padding: '18px 20px' }}>
-        {/* Header row */}
-        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 14, marginBottom: 12 }}>
-          <div style={{ width: 52, height: 52, borderRadius: 14, background: gw.bgLight, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 26, flexShrink: 0 }}>
-            {gw.icon}
-          </div>
-          <div style={{ flex: 1 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              <span style={{ fontWeight: 800, fontSize: 16, color: '#111827' }}>{gw.label}</span>
-              <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 9px', borderRadius: 99, background: active ? '#DCFCE7' : '#F3F4F6', color: active ? '#15803D' : '#9CA3AF' }}>
-                {active ? 'Configured' : 'Not configured'}
-              </span>
-            </div>
-            <div style={{ fontSize: 12, color: '#6B7280', marginTop: 3 }}>{gw.tagline}</div>
-          </div>
-        </div>
-
-        <p style={{ fontSize: 13, color: '#374151', lineHeight: 1.6, marginBottom: 14 }}>{gw.desc}</p>
-
-        {/* Account number display */}
-        {accountValue && (
-          <div style={{ background: gw.bgLight, border: `1px solid ${gw.color}30`, borderRadius: 9, padding: '10px 14px', marginBottom: 14, display: 'flex', alignItems: 'center', gap: 10 }}>
-            <div style={{ flex: 1 }}>
-              <div style={{ fontSize: 11, color: gw.color, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.5px', marginBottom: 3 }}>
-                {gw.accountLabel}
-              </div>
-              <div style={{ fontFamily: 'monospace', fontSize: 16, fontWeight: 800, color: gw.color2, letterSpacing: '1px' }}>
-                {accountValue}
-              </div>
-            </div>
-            <button
-              onClick={copyAccount}
-              style={{ background: gw.color, color: '#fff', border: 'none', borderRadius: 7, padding: '7px 12px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, fontWeight: 600 }}>
-              <Copy size={12}/> Copy
-            </button>
-          </div>
-        )}
-
-        {/* How to pay — expandable */}
-        <button aria-label="Show more"
-          onClick={() => setExpanded(v => !v)}
-          style={{ background: 'none', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 5, fontSize: 12.5, color: gw.color, fontWeight: 600, marginBottom: expanded ? 10 : 0, padding: 0 }}>
-          {expanded ? <ChevronDown size={14}/> : <ChevronRight size={14}/>}
-          How to Pay via {gw.label}
-        </button>
-
-        {expanded && (
-          <ol style={{ margin: '8px 0 14px 18px', padding: 0 }}>
-            {gw.steps.map((step, i) => (
-              <li key={i} style={{ fontSize: 12.5, color: '#374151', marginBottom: 5, lineHeight: 1.5 }}>
-                {step}
-              </li>
-            ))}
-          </ol>
-        )}
-
-        {/* Action buttons */}
-        <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
-          {active ? (
-            <button
-              className="btn btn-sm"
-              style={{ background: gw.color, color: '#fff', border: 'none', display: 'flex', alignItems: 'center', gap: 5 }}
-              onClick={() => onRecord(gw)}
-            >
-              <Plus size={13}/> Record Payment
-            </button>
-          ) : (
-            <Link to="/settings/payments"
-              className="btn btn-outline btn-sm"
-              style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-              <ExternalLink size={12}/> Configure in Settings
-            </Link>
-          )}
-          {active && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, color: '#15803D', fontWeight: 600 }}>
-              <CheckCircle size={13}/> Ready
-            </div>
-          )}
-        </div>
+    <div className="card" style={{ marginBottom: 16 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 10 }}>
+        <h3 style={{ margin: 0, fontSize: 14, fontWeight: 800, color: '#1E3A5F' }}>How parents can pay</h3>
+        <Link to="/settings/payments?tab=online" style={{ fontSize: 12.5, fontWeight: 700, color: '#0D9488', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+          <ExternalLink size={12}/> Set up in Payment Settings › Online &amp; Wallets
+        </Link>
+      </div>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        {chips.map(c => (
+          <span key={c.label} style={{ fontSize: 12, fontWeight: 700, padding: '4px 10px', borderRadius: 99,
+            background: c.on ? '#DCFCE7' : c.test ? '#FEF3C7' : '#F1F5F9', color: c.on ? '#15803D' : c.test ? '#B45309' : '#94A3B8' }}>
+            {c.on ? '✓' : c.test ? '…' : '✕'} {c.label}{c.note ? ` · ${c.note}` : ''}{c.test ? ' (test mode)' : ''}
+          </span>
+        ))}
       </div>
     </div>
   );
@@ -340,11 +276,6 @@ export default function OnlinePaymentPage() {
   const qc = useQueryClient();
   const [recordGateway, setRecordGateway] = useState(null);
 
-  const { data: settings = {} } = useQuery({
-    queryKey: ['payment-settings'],
-    queryFn: () => api.get('/settings/payment').then(r => r.data.data || {}).catch(() => ({})),
-  });
-
   // The payments recorded from this page are fee payments made by wallet
   // (JazzCash, EasyPaisa) or card.
   const { data: txns = [] } = useQuery({
@@ -352,12 +283,6 @@ export default function OnlinePaymentPage() {
     queryFn: () => api.get('/fees/payments', { params: { method: 'wallet,card,online', limit: 200 } })
       .then(r => r.data.data || []).catch(() => []),
   });
-
-  const statusColor = s => ({
-    completed: { bg: '#DCFCE7', color: '#15803D' },
-    failed:    { bg: '#FEE2E2', color: '#DC2626' },
-    pending:   { bg: '#FEF3C7', color: '#92400E' },
-  }[s] || { bg: '#F3F4F6', color: '#9CA3AF' });
 
   const providerColor = id => ({
     jazzcash:  '#EF4444',
@@ -379,28 +304,28 @@ export default function OnlinePaymentPage() {
       <div className="page-header-band">
         <div className="page-header-left">
           <h1 className="page-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Globe size={20} color="#0073b7"/> Online Payment Gateway
+            <Globe size={20} color="#0073b7"/> Online Payments
           </h1>
           <p style={{ color: '#64748b', fontSize: 13, marginTop: 2 }}>
-            Accept and record JazzCash, EasyPaisa, and card payments from parents
+            Approve the payments parents send, see what is paid online, and record one yourself
           </p>
         </div>
       </div>
 
-      {/* Notice banner */}
-      <div style={{ background: '#FFF7ED', border: '1px solid #FED7AA', borderRadius: 10, padding: '12px 16px', marginBottom: 20, display: 'flex', alignItems: 'flex-start', gap: 10 }}>
-        <AlertCircle size={16} color="#D97706" style={{ flexShrink: 0, marginTop: 1 }}/>
-        <div style={{ fontSize: 13, color: '#92400E', lineHeight: 1.6 }}>
-          <strong>Setup required:</strong> Configure your JazzCash account number, EasyPaisa number, and payment portal URL in{' '}
-          <Link to="/settings/payments" style={{ color: '#D97706', fontWeight: 700 }}>Settings &rarr; Payments</Link>{' '}
-          to show them on vouchers and receipts. A payment a parent made online is recorded against their fee bill here.
-        </div>
+      <WaysStrip />
+
+      <div style={{ marginBottom: 16 }}>
+        <OnlinePaymentsQueue />
       </div>
 
-      {/* Gateway cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(280px,1fr))', gap: 16, marginBottom: 28 }}>
+      {/* A payment the office learnt of another way (a phone call, a screenshot). */}
+      <div className="card" style={{ marginBottom: 20, display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+        <span style={{ fontSize: 13, color: '#334155', fontWeight: 600 }}>Record a payment yourself:</span>
         {GATEWAYS.map(gw => (
-          <GatewayCard key={gw.id} gw={gw} settings={settings} onRecord={g => setRecordGateway(g)} />
+          <button key={gw.id} type="button" className="btn btn-sm" onClick={() => setRecordGateway(gw)}
+            style={{ background: gw.bgLight, color: gw.color2, border: `1px solid ${gw.color}40`, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+            <Plus size={13}/> {gw.label}
+          </button>
         ))}
       </div>
 
