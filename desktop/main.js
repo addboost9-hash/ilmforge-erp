@@ -31,7 +31,9 @@ if (!app.requestSingleInstanceLock()) {
   // The same reader of connection strings the server uses (plain JS).
   const sqlUrl = () => require(path.join(paths.backendDir, 'src', 'utils', 'sqlServerUrl.js'));
 
-  const ICON = path.join(__dirname, 'pages', 'icon.png');
+  // Windows picks the right size for the title bar and taskbar from the .ico
+  // (each size drawn on its own: scripts/make-icon.js).
+  const ICON = path.join(__dirname, 'pages', process.platform === 'win32' ? 'icon.ico' : 'icon.png');
   const PAGES = path.join(__dirname, 'pages');
   let splash = null;
   let mainWin = null;

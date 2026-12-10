@@ -12,7 +12,8 @@
     "stage": "node scripts/build.js",
     "dist": "node scripts/build.js && electron-builder --win nsis --publish never",
     "test:e2e": "node tests/e2e.js",
-    "release": "node scripts/release.js"
+    "release": "node scripts/release.js",
+    "icon": "node scripts/make-icon.js"
   },
   "build": {
     "appId": "com.ilmforge.desktop",
@@ -51,7 +52,7 @@
           ]
         }
       ],
-      "icon": "build/icon.png",
+      "icon": "build/icon.ico",
       "executableName": "IlmForge"
     },
     "nsis": {
