@@ -23,7 +23,7 @@ import {
   CalendarDays, Rocket, Truck, Link2, Upload,
   TrendingUp, BookMarked, Globe, QrCode, UserPlus, Receipt, Award,
   BookOpenCheck,
-  History, Monitor,
+  History, Monitor, CreditCard,
 } from 'lucide-react';
 import { isDesktop as inDesktopApp } from '../utils/desktop';
 import LicenseBanner from '../components/license/LicenseBanner';
@@ -103,6 +103,7 @@ const NAV = [
     group: 'ADMIN',
     items: [
       { to: '/settings',        icon: Settings,    label: 'School Settings' },
+      { to: '/settings/payments', icon: CreditCard, label: 'Payment Settings', roles: ['super_admin','admin'] },
       { to: '/settings/portal-links', icon: Link2, label: 'Portal Links',  roles: ['super_admin','admin'] },
       { to: '/settings/ai',     icon: Bot,         label: 'AI Keys',           roles: ['super_admin','admin'] },
       { to: '/settings/import-export', icon: Upload, label: 'Import & Export', roles: ['super_admin','admin'] },
@@ -200,20 +201,24 @@ function LanguageToggle() {
 /* ═══════════════════════════════════════════════════
    NAV ITEM COMPONENT
 ═══════════════════════════════════════════════════ */
+/* The sidebar link for a page: the most specific one that matches, so
+   /settings/payments lights up Payment Settings and not School Settings too. */
+const linkMatches = (to, path) => path === to || (to !== '/dashboard' && path.startsWith(`${to}/`));
+const NAV_LINKS = NAV.flatMap((g) => g.items.map((i) => i.to));
+const activeLink = (path) => NAV_LINKS.filter((to) => linkMatches(to, path)).sort((a, b) => b.length - a.length)[0];
+
 function NavItem({ item, collapsed, onNavigate }) {
   const location = useLocation();
   const Icon = item.icon;
 
-  const isActive =
-    location.pathname === item.to ||
-    (item.to !== '/dashboard' && location.pathname.startsWith(item.to + '/'));
+  const isActive = activeLink(location.pathname) === item.to;
 
   return (
     <NavLink
       to={item.to}
       end={item.to === '/dashboard'}
       onClick={onNavigate}
-      className={({ isActive: ia }) => `sb-item${ia ? ' active' : ''}`}
+      className={() => `sb-item${isActive ? ' active' : ''}`}
       title={collapsed ? item.label : undefined}
     >
       <div className="sb-icon">
@@ -506,6 +511,7 @@ export default function AdminLayout() {
     { label: 'Academic Calendar', desc: 'Events & holidays', path: '/academic-calendar', icon: '📅', group: 'Reports' },
     // Settings
     { label: 'School Profile', desc: 'Logo & basic info', path: '/settings', icon: '🏫', group: 'Settings' },
+    { label: 'Payment Settings', desc: 'School bank account (IBAN) for fee challans and salaries, campus accounts, challan due day, late fee', path: '/settings/payments', icon: '🏦', group: 'Settings' },
     { label: 'Classes & Sections', desc: 'Grade management', path: '/settings/classes', icon: '🏛️', group: 'Settings' },
     { label: 'Portal Links', desc: 'Sign-in link for each role', path: '/settings/portal-links', icon: '🔗', group: 'Settings' },
     { label: 'AI Keys', desc: 'Gemini, Groq, OpenRouter, Qwen, ChatGPT, Grok…: keys for reading papers and forms, AI questions', path: '/settings/ai', icon: '🤖', group: 'Settings' },

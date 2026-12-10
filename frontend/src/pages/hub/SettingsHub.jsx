@@ -56,6 +56,7 @@ const GROUPS = [
       { id: 'classes',   label: 'Classes',           icon: Layers,       hint: 'Grade management',    render: L(ClassesPage) },
       { id: 'subjects',  label: 'Subjects',          icon: BookOpen,     hint: 'Subject catalogue',   render: L(SubjectsPage) },
       { id: 'general',   label: 'General Settings',  icon: Sliders,      hint: 'Preferences',         render: L(GeneralSettings) },
+      { id: 'payment',   label: 'Payment Settings',  icon: CreditCard,   hint: 'Bank account, challan', render: L(PaymentSettings) },
     ],
   },
   {
@@ -79,7 +80,6 @@ const GROUPS = [
     items: [
       { id: 'biometric', label: 'Biometric Devices', icon: Fingerprint,   hint: 'Device setup',        render: L(BiometricSettings) },
       { id: 'thermal',   label: 'Thermal Printer',   icon: Printer,       hint: 'Receipt printer',     render: L(ThermalPrinter) },
-      { id: 'payment',   label: 'Payment Settings',  icon: CreditCard,    hint: 'Gateway config',      render: L(PaymentSettings) },
     ],
   },
   {

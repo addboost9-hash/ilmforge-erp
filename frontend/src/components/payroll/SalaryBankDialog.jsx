@@ -11,6 +11,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
+import { Link } from 'react-router-dom';
 import { X, Printer, Download, CheckCircle, Landmark } from 'lucide-react';
 import api from '../../api/client';
 import { printSalaryBankLetter, salaryBankCsv, downloadText } from '../../utils/salaryBankPrint';
@@ -85,7 +86,7 @@ export default function SalaryBankDialog({ month, year, onClose, onPaid }) {
                 <label style={{ ...lbl, gridColumn: 'span 2' }}>Paid from
                   {accounts.length
                     ? <select value={acc} onChange={(e) => setAcc(e.target.value)} style={input} aria-label="Paid from account">{accounts.map((a) => <option key={a.key} value={a.key}>{a.label}</option>)}</select>
-                    : <div style={{ fontSize: 12, color: '#92400E', background: '#FFFBEB', border: '1px solid #FDE68A', borderRadius: 7, padding: '7px 9px' }}>No school bank account yet: add it in Settings › Payment Settings.</div>}
+                    : <div style={{ fontSize: 12, color: '#92400E', background: '#FFFBEB', border: '1px solid #FDE68A', borderRadius: 7, padding: '7px 9px' }}>No school bank account yet: add it in <Link to="/settings/payments" style={{ color: '#92400E', fontWeight: 700, textDecoration: 'underline' }}>Settings › Payment Settings</Link>.</div>}
                 </label>
                 <label style={lbl}>Date
                   <input type="date" value={date} max={pkToday()} onChange={(e) => setDate(e.target.value || pkToday())} style={input} aria-label="Letter date" />

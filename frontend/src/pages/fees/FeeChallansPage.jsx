@@ -16,6 +16,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
+import { Link } from 'react-router-dom';
 import { Landmark, Printer, Search, FileSpreadsheet, CheckCircle, ListChecks, Ban, AlertTriangle, Upload } from 'lucide-react';
 import api from '../../api/client';
 import useFeeOptions from '../../components/fees/useFeeOptions';
@@ -86,7 +87,7 @@ function Accounts({ setup }) {
           <div style={{ fontWeight: 700, color: '#0F172A' }}>{list.length > 1 ? c.name : 'Deposited in'}</div>
           {c.bank
             ? <div style={{ color: '#334155' }}>{c.bank.bankName} · <span style={{ fontFamily: 'monospace' }}>{c.bank.accountNumber}</span></div>
-            : <div style={{ color: '#92400E' }}>No bank account: slips are paid at the school office. Add one in Settings › Payment Settings.</div>}
+            : <div style={{ color: '#92400E' }}>No bank account: slips are paid at the school office. Add one in <Link to="/settings/payments" style={{ color: '#92400E', fontWeight: 700, textDecoration: 'underline' }}>Settings › Payment Settings</Link>.</div>}
         </div>
       ))}
     </div>
@@ -146,7 +147,7 @@ function PrintTab({ setup }) {
       </div>
       <div style={{ fontSize: 12, color: '#64748B', marginTop: 10 }}>
         {late ? `After the due date the challan asks Rs ${rs(late)} more (late fee). ` : 'No late fee is set. '}
-        Copies, due day and late fee are set in Settings › Payment Settings.
+        Copies, due day and late fee are set in <Link to="/settings/payments" style={{ color: '#0F766E', fontWeight: 700 }}>Settings › Payment Settings</Link>.
       </div>
       {last && (
         <div style={{ marginTop: 12, padding: '9px 12px', borderRadius: 8, background: '#F0FDF4', color: '#14532D', fontSize: 13 }} role="status">
