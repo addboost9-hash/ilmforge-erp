@@ -11,6 +11,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import useAuthStore from '../../store/auth.store';
 import api from '../../api/client';
+import { IlmForgeIcon } from '../../components/brand/Brand';
 
 /* ── Enterprise theme tokens ─────────────────────────────── */
 const NAVY = '#1B2F6E';
@@ -569,18 +570,17 @@ export default function GatekeeperPortalPage() {
         }}
       >
         {/* Logo */}
-        <div
-          style={{
-            width: 42, height: 42, borderRadius: 10,
-            background: 'rgba(255,255,255,0.1)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            fontSize: 22, flexShrink: 0, overflow: 'hidden',
-          }}
-        >
-          {logo
-            ? <img src={logo} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-            : '🎓'}
-        </div>
+        {logo ? (
+          <div
+            style={{
+              width: 42, height: 42, borderRadius: 10,
+              background: 'rgba(255,255,255,0.1)',
+              flexShrink: 0, overflow: 'hidden',
+            }}
+          >
+            <img src={logo} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+          </div>
+        ) : <IlmForgeIcon size={42} light />}
 
         {/* School info */}
         <div style={{ flex: 1 }}>

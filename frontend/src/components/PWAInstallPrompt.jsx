@@ -6,6 +6,7 @@
  */
 import { useState, useEffect } from 'react';
 import { Download, X, Smartphone, Wifi, Bell, Zap } from 'lucide-react';
+import { IlmForgeIcon } from './brand/Brand';
 
 const isIOS = () =>
   /ipad|iphone|ipod/.test(navigator.userAgent.toLowerCase()) &&
@@ -77,9 +78,7 @@ export default function PWAInstallPrompt() {
         animation: 'slideUp .3s ease',
       }}>
         {/* Icon */}
-        <div style={{ width: 48, height: 48, borderRadius: 12, background: 'rgba(255,255,255,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24, flexShrink: 0 }}>
-          🎓
-        </div>
+        <IlmForgeIcon size={48} light />
 
         {/* Text */}
         <div style={{ flex: 1, minWidth: 200 }}>

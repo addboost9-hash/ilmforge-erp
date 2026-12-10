@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { IlmForgeLogo, RoboBuddyMascot } from '../../components/brand/Brand';
+import { IlmForgeLogo, IlmForgeIcon, RoboBuddyMascot } from '../../components/brand/Brand';
 import { useState, useEffect, useRef } from 'react';
 import {
   GraduationCap, Users, DollarSign, BarChart3, Smartphone,
@@ -730,7 +730,7 @@ export default function LandingPage() {
           <div className="foot-grid" style={{ paddingBottom:32, borderBottom:'1px solid rgba(255,255,255,0.1)' }}>
             <div>
               <div style={{ display:'flex', alignItems:'center', gap:10, marginBottom:14 }}>
-                <div style={{ width:38,height:38,background:`linear-gradient(135deg,${BLUE},${AMBER})`,borderRadius:10,display:'flex',alignItems:'center',justifyContent:'center',fontSize:18 }}>🎓</div>
+                <IlmForgeIcon size={38} light />
                 <div>
                   <div style={{ fontSize:16,fontWeight:900,color:'#fff',lineHeight:1 }}>IlmForge</div>
                   <div style={{ fontSize:9.5,color:AMBER,fontWeight:600 }}>Ilm Ko Asaan Banaye</div>

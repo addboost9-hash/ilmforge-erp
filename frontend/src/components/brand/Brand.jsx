@@ -14,108 +14,45 @@
  *   <RoboBuddyMascot />     — Mascot
  */
 
+import { useId, useMemo } from 'react';
+import { BRAND, markSvg, detailFor } from './mark.mjs';
+
 /* ── Brand tokens ─────────────────────────────────────── */
 const T = {
   navy:    '#1B2F6E',
   navyLt:  '#243e8f',
   blue:    '#0073b7',
-  gold:    '#F5C518',
+  gold:    BRAND.gold,
   goldDk:  '#D97706',
-  goldLt:  '#FDE68A',
+  goldLt:  BRAND.goldLight,
   white:   '#FFFFFF',
   offWhite:'#F0F6FF',
 };
 
 /* ════════════════════════════════════════════════════════
-   ICON MARK — The premium emblem
-   Used standalone: favicon, PWA icon, collapsed sidebar
+   ICON MARK — the book, the flame and the qalam nib (mark.mjs)
+   The same drawing as the favicon, the installed app and the desktop
+   app's icon. Used standalone: collapsed sidebar, portal headers.
+   `light` is for dark backgrounds: a faint light edge keeps the navy
+   tile from melting into a navy header.
 ════════════════════════════════════════════════════════ */
-export function IlmForgeIcon({ size = 44, className = '', light = false }) {
-  const uid = `icon_${size}`;
+export function IlmForgeIcon({ size = 44, className = '', light = false, style }) {
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
+  const svg = useMemo(() => markSvg({ detail: detailFor(size), size, uid }), [size, uid]);
   return (
-    <svg
-      width={size} height={size}
-      viewBox="0 0 120 120"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
+    <span
       className={className}
-      aria-label="ilmفورج"
-    >
-      <defs>
-        <linearGradient id={`${uid}_bg`} x1="0" y1="0" x2="120" y2="120" gradientUnits="userSpaceOnUse">
-          <stop offset="0%"   stopColor={light ? T.navyLt : T.navy}/>
-          <stop offset="100%" stopColor={light ? T.blue   : '#0a2356'}/>
-        </linearGradient>
-        <linearGradient id={`${uid}_gold`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%"   stopColor={T.goldLt}/>
-          <stop offset="60%"  stopColor={T.gold}/>
-          <stop offset="100%" stopColor={T.goldDk}/>
-        </linearGradient>
-        <linearGradient id={`${uid}_book`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%"   stopColor="#ffffff" stopOpacity="0.98"/>
-          <stop offset="100%" stopColor="#dbeafe" stopOpacity="0.88"/>
-        </linearGradient>
-        <filter id={`${uid}_glow`} x="-20%" y="-20%" width="140%" height="140%">
-          <feGaussianBlur stdDeviation="2.5" result="blur"/>
-          <feComposite in="SourceGraphic" in2="blur" operator="over"/>
-        </filter>
-        <filter id={`${uid}_drop`}>
-          <feDropShadow dx="0" dy="2" stdDeviation="3" floodColor={T.navy} floodOpacity="0.35"/>
-        </filter>
-      </defs>
-
-      {/* ── Rounded square background ── */}
-      <rect x="2" y="2" width="116" height="116" rx="26" fill={`url(#${uid}_bg)`} filter={`url(#${uid}_drop)`}/>
-
-      {/* ── Subtle grid texture ── */}
-      <rect x="2" y="2" width="116" height="116" rx="26"
-            fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="0.8"/>
-
-      {/* ── Inner glow ring ── */}
-      <rect x="8" y="8" width="104" height="104" rx="21"
-            fill="none" stroke={`url(#${uid}_gold)`} strokeWidth="1.5" opacity="0.35"/>
-
-      {/* ── Gold flame spark (top center) ── */}
-      <path d="M60 14 C 63.5 19 67 23.5 67 28.5 A 7 7 0 0 1 53 28.5 C 53 23.5 56.5 19 60 14Z"
-            fill={`url(#${uid}_gold)`} filter={`url(#${uid}_glow)`}/>
-      <path d="M60 18.5 C 61.8 21.5 63.5 24 63.5 27 A 3.5 3.5 0 0 1 56.5 27 C 56.5 24 58.2 21.5 60 18.5Z"
-            fill="white" opacity="0.6"/>
-
-      {/* ── Open book ── */}
-      {/* Left page */}
-      <path d="M22 44 C 36 38, 50 37, 60 41 L 60 88 C 50 84, 36 85, 22 91 Z"
-            fill={`url(#${uid}_book)`}/>
-      {/* Right page */}
-      <path d="M98 44 C 84 38, 70 37, 60 41 L 60 88 C 70 84, 84 85, 98 91 Z"
-            fill="white" opacity="0.82"/>
-      {/* Spine */}
-      <line x1="60" y1="41" x2="60" y2="88"
-            stroke={`url(#${uid}_gold)`} strokeWidth="2.5" strokeLinecap="round"/>
-
-      {/* Left lines */}
-      <path d="M28 55 Q 43 52 54 54" stroke={T.navy} strokeWidth="2.2" strokeLinecap="round" opacity="0.22"/>
-      <path d="M28 64 Q 43 61 54 63" stroke={T.navy} strokeWidth="2.2" strokeLinecap="round" opacity="0.17"/>
-      <path d="M28 73 Q 43 70 54 72" stroke={T.navy} strokeWidth="2.2" strokeLinecap="round" opacity="0.12"/>
-      {/* Right lines */}
-      <path d="M92 55 Q 77 52 66 54" stroke={T.navy} strokeWidth="2.2" strokeLinecap="round" opacity="0.22"/>
-      <path d="M92 64 Q 77 61 66 63" stroke={T.navy} strokeWidth="2.2" strokeLinecap="round" opacity="0.17"/>
-
-      {/* ── "ilm" — bottom, styled ── */}
-      <text x="34" y="108"
-            fontFamily="'Poppins','Montserrat','Arial Black',sans-serif"
-            fontSize="22" fontWeight="900" fill="white"
-            letterSpacing="-0.5">
-        ilm
-      </text>
-      {/* ── "فورج" — bottom, gold Urdu ── */}
-      <text x="86" y="107"
-            fontFamily="'Noto Nastaliq Urdu','Jameel Noori Nastaleeq','Arabic Typesetting',serif"
-            fontSize="20" fontWeight="700"
-            fill={`url(#${uid}_gold)`}
-            textAnchor="middle" direction="rtl">
-        فورج
-      </text>
-    </svg>
+      role="img"
+      aria-label="IlmForge"
+      style={{
+        display: 'inline-flex', width: size, height: size, flexShrink: 0, lineHeight: 0,
+        filter: light
+          ? 'drop-shadow(0 0 1px rgba(255,255,255,0.45)) drop-shadow(0 4px 10px rgba(0,0,0,0.30))'
+          : 'drop-shadow(0 3px 8px rgba(14,26,69,0.22))',
+        ...style,
+      }}
+      dangerouslySetInnerHTML={{ __html: svg }}
+    />
   );
 }
 
@@ -209,7 +146,7 @@ export function IlmForgeLogo({
               fontFamily:    "'Inter','Source Sans Pro',sans-serif",
               lineHeight:    1,
             }}>
-              اِلم کو آسان بنائے &nbsp;🇵🇰
+              علم کو آسان بنائے &nbsp;🇵🇰
             </span>
           )}
         </div>
@@ -276,7 +213,7 @@ export function IlmForgeWordmark({
           textTransform:'uppercase',
           fontFamily:  "'Inter',sans-serif",
         }}>
-          اِلم کو آسان بنائے &nbsp;🇵🇰
+          علم کو آسان بنائے &nbsp;🇵🇰
         </span>
       )}
     </div>
@@ -306,8 +243,7 @@ export function IlmForgeBadge({ light = false, size = 'md' }) {
       backdropFilter:  'blur(8px)',
       boxShadow:       '0 2px 12px rgba(27,47,110,0.18)',
     }}>
-      {/* Mini icon */}
-      <span style={{ fontSize: fs + 2 }}>🎓</span>
+      <IlmForgeIcon size={fs + 8} light />
 
       {/* ilm */}
       <span style={{

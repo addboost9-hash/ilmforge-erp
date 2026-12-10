@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import api from '../../api/client';
 import useAuthStore from '../../store/auth.store';
+import { IlmForgeIcon } from '../../components/brand/Brand';
 import {
   CheckCircle, ArrowRight, ArrowLeft, Upload, Camera,
   Palette, Building2, BookOpen, Users, Rocket, Plus,
@@ -486,7 +487,7 @@ export default function OnboardingPage() {
         {/* ── Header ─── */}
         <div style={{ padding:'20px 32px 0', borderBottom:'1px solid rgba(255,255,255,0.06)' }}>
           <div style={{ display:'flex', alignItems:'center', gap:10, marginBottom:4 }}>
-            <div style={{ width:32,height:32,borderRadius:9,background:'linear-gradient(135deg,#0D9488,#0369A1)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:16 }}>🎓</div>
+            <IlmForgeIcon size={32} light />
             <span style={{ fontWeight:700, fontSize:15, color:'#F1F5F9' }}>IlmForge</span>
             <span style={{ marginLeft:'auto', fontSize:12, color:'rgba(255,255,255,0.3)' }}>Setup Wizard</span>
           </div>

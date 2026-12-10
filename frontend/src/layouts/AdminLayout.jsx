@@ -4,6 +4,7 @@
  */
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import NotificationBell from '../components/NotificationBell';
+import { IlmForgeIcon } from '../components/brand/Brand';
 import { Outlet, NavLink, useNavigate, useLocation, Link } from 'react-router-dom';
 import useAuthStore from '../store/auth.store';
 import useLanguageStore from '../store/language.store';
@@ -879,12 +880,7 @@ export default function AdminLayout() {
                 }}
               />
             ) : (
-              <div style={{
-                width:36, height:36, borderRadius:10, flexShrink:0,
-                background:'linear-gradient(135deg,#D97706,#F59E0B)',
-                display:'flex', alignItems:'center', justifyContent:'center',
-                fontSize:18, boxShadow:'0 4px 12px rgba(217,119,6,0.4)',
-              }}>🎓</div>
+              <IlmForgeIcon size={36} light />
             )}
             {!collapsed && (
               <div style={{minWidth:0}}>
@@ -1480,7 +1476,7 @@ export default function AdminLayout() {
             <div style={{ background: 'linear-gradient(135deg, #1B2F6E 0%, #0073b7 100%)', padding: '20px 24px', textAlign: 'center' }}>
               {logo
                 ? <img src={logo} alt="" style={{ width: 44, height: 44, borderRadius: 10, objectFit: 'cover', border: '2px solid rgba(255,255,255,0.4)', marginBottom: 8 }} />
-                : <div style={{ width: 44, height: 44, borderRadius: 10, background: 'rgba(255,255,255,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 8px', fontSize: 22 }}>🎓</div>
+                : <IlmForgeIcon size={44} light style={{ marginBottom: 8 }} />
               }
               <div style={{ color: 'white', fontWeight: 800, fontSize: 15 }}>{school?.name || 'IlmForge School'}</div>
               <div style={{ color: 'rgba(255,255,255,0.7)', fontSize: 11, marginTop: 2 }}>Ilm Ko Asaan Banaye 🇵🇰</div>

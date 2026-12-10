@@ -9,6 +9,7 @@ import { Eye, EyeOff, ArrowRight, Loader2, CheckCircle, GraduationCap, BookOpen 
 import toast from 'react-hot-toast';
 import useAuthStore from '../../store/auth.store';
 import api from '../../api/client';
+import { IlmForgeIcon } from '../../components/brand/Brand';
 
 /* Generate unique gradient from school name — every school looks different */
 function schoolColor(name = '') {
@@ -148,9 +149,7 @@ export default function BrandedLoginPage() {
               style={{ width:110, height:110, borderRadius:22, objectFit:'cover', border:'4px solid rgba(255,255,255,0.2)', boxShadow:'0 8px 32px rgba(0,0,0,0.4)', marginBottom:20 }}
             />
           ) : (
-            <div style={{ width:110,height:110,borderRadius:22,background:'rgba(255,255,255,0.1)',border:'4px solid rgba(255,255,255,0.15)',display:'inline-flex',alignItems:'center',justifyContent:'center',marginBottom:20,boxShadow:'0 8px 32px rgba(0,0,0,0.3)' }}>
-              <span style={{ fontSize:52 }}>🎓</span>
-            </div>
+            <IlmForgeIcon size={110} light style={{ marginBottom: 20 }} />
           )}
 
           <h1 style={{ color:'white', fontSize:24, fontWeight:900, margin:'0 0 8px', letterSpacing:'-0.3px', lineHeight:1.2 }}>

@@ -7,6 +7,7 @@ import { useState, useMemo, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import useAuthStore from '../../store/auth.store';
 import api from '../../api/client';
+import { IlmForgeIcon } from '../../components/brand/Brand';
 import {
   DollarSign, BookOpen, CreditCard, ChevronRight,
   Award, FileText, ChevronLeft, Send, Bell, AlertCircle,
@@ -328,7 +329,7 @@ export default function ParentPortalPage() {
       <div style={{ background:NAVY, padding:'12px 20px', display:'flex', alignItems:'center', gap:14 }}>
         {logo
           ? <img src={logo} alt="" style={{ width:40, height:40, borderRadius:9, objectFit:'cover', flexShrink:0 }}/>
-          : <div style={{ width:40, height:40, borderRadius:9, background:'rgba(255,255,255,0.15)', display:'flex', alignItems:'center', justifyContent:'center', fontSize:20 }}>🎓</div>
+          : <IlmForgeIcon size={40} light />
         }
         <div style={{ flex:1 }}>
           <div style={{ color:'#fff', fontWeight:700, fontSize:15 }}>{schoolName}</div>

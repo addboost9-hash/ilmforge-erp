@@ -8,6 +8,7 @@ import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import useAuthStore from '../../store/auth.store';
 import api from '../../api/client';
+import { IlmForgeIcon } from '../../components/brand/Brand';
 import { postOrQueue } from '../../utils/offlineQueue';
 import AttendanceRegisterPage from '../attendance/AttendanceRegisterPage';
 import SyllabusTab from '../exams/SyllabusTab';
@@ -138,7 +139,7 @@ export default function TeacherPortalPage() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 11, marginBottom: 14 }}>
           {logo
             ? <img src={logo} alt="" style={{ width: 42, height: 42, borderRadius: 10, objectFit: 'cover', border: `2px solid ${CYAN}60` }} />
-            : <div style={{ width: 42, height: 42, borderRadius: 10, background: 'rgba(255,255,255,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20 }}>🎓</div>
+            : <IlmForgeIcon size={42} light />
           }
           <div>
             <div style={{ color: '#fff', fontWeight: 700, fontSize: 13.5, lineHeight: 1.2 }}>{schoolName}</div>

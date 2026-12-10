@@ -13,6 +13,7 @@ import { useState, useRef, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import api from '../../api/client';
+import { IlmForgeIcon } from '../../components/brand/Brand';
 import QRCode from 'qrcode';
 import { ArrowLeft, Lock, Search, Printer, Download, MessageSquare, FileText, CheckCircle } from 'lucide-react';
 import { useSchoolSlug, usePublicSchool, rememberSchool } from '../../utils/schoolLinks';
@@ -393,7 +394,7 @@ export default function PublicFeeVoucherPage() {
       <div style={{ background: `linear-gradient(135deg, ${brandFrom} 0%, ${brandTo} 100%)`, padding: '16px 24px', display: 'flex', alignItems: 'center', gap: 14, boxShadow: '0 2px 12px rgba(0,0,0,0.15)' }}>
         {logo
           ? <img src={logo} alt="" style={{ width: 46, height: 46, borderRadius: 10, objectFit: 'cover', border: '2px solid rgba(255,255,255,0.4)' }} />
-          : <div style={{ width: 46, height: 46, borderRadius: 11, background: 'rgba(255,255,255,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22 }}>🎓</div>
+          : <IlmForgeIcon size={46} light />
         }
         <div>
           <div style={{ color: '#fff', fontWeight: 800, fontSize: 17, letterSpacing: -0.3 }}>{schoolName}</div>
