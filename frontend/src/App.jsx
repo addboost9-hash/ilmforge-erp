@@ -7,226 +7,217 @@ import OfflineStatus from './components/OfflineStatus';
 import useAuthStore from './store/auth.store';
 import { localServer } from './utils/desktop';
 import ErrorBoundary from './components/ErrorBoundary';
-import AdminLayout from './layouts/AdminLayout';
+import PageLoader from './components/PageLoader';
+import { lazyPage } from './utils/lazyPage';
+import { RouteSeo } from './utils/seo';
+const AdminLayout = lazyPage(() => import('./layouts/AdminLayout'));
 import LandingPage from './pages/public/LandingPage';
-import PublicAdmissionPage from './pages/public/PublicAdmissionPage';
-import SchoolHomePage from './pages/public/SchoolHomePage';
-import PublicFeeVoucherPage from './pages/public/PublicFeeVoucherPage';
+const PublicAdmissionPage = lazyPage(() => import('./pages/public/PublicAdmissionPage'));
+const SchoolHomePage = lazyPage(() => import('./pages/public/SchoolHomePage'));
+const PublicFeeVoucherPage = lazyPage(() => import('./pages/public/PublicFeeVoucherPage'));
 import LoginPage from './pages/auth/LoginPage';
-import BrandedLoginPage from './pages/auth/BrandedLoginPage';
-import RegisterPage from './pages/auth/RegisterPage';
-import VerifyPhonePage from './pages/auth/VerifyPhonePage';
-import ForgotPasswordPage from './pages/auth/ForgotPasswordPage';
-import ResetPasswordPage from './pages/auth/ResetPasswordPage';
-import ForcePasswordChangePage from './pages/auth/ForcePasswordChangePage';
-import OnboardingPage from './pages/auth/OnboardingPage';
-import DashboardPage from './pages/dashboard/DashboardPage';
-import StudentsPage from './pages/students/StudentsPage';
-import StudentProfilePage from './pages/students/StudentProfilePage';
-import BirthdaysPage from './pages/students/BirthdaysPage';
-import ParentsPage from './pages/students/ParentsPage';
-import AdmissionsPage from './pages/admission/AdmissionsPage';
-import AdmissionWizardPage from './pages/admission/AdmissionWizardPage';
-import ChatPage from './pages/chat/ChatPage';
-import MessengerShell from './pages/chat/MessengerShell';
-import StudentsHub from './pages/hub/StudentsHub';
-import StaffHub from './pages/hub/StaffHub';
-import ParentsHub from './pages/hub/ParentsHub';
-import AcademicsHub from './pages/hub/AcademicsHub';
-import AttendanceHub from './pages/hub/AttendanceHub';
-import ExamsHub from './pages/hub/ExamsHub';
-import FeesHub from './pages/hub/FeesHub';
-import PayrollHub from './pages/hub/PayrollHub';
-import CommunicationHub from './pages/hub/CommunicationHub';
-import OperationsHub from './pages/hub/OperationsHub';
-import SettingsHub from './pages/hub/SettingsHub';
-import AttendanceFlowPage from './pages/attendance/AttendanceFlowPage';
-import AdmissionInquiriesPage from './pages/admission/AdmissionInquiriesPage';
-import FeeDashboardPage from './pages/fees/FeeDashboardPage';
-import FeeCollectionPage from './pages/fees/FeeCollectionPage';
-import FeeGeneratePage from './pages/fees/FeeGeneratePage';
-import FeeDefaultersPage from './pages/fees/FeeDefaultersPage';
-import FeeRegisterPage from './pages/fees/FeeRegisterPage';
-import FeeChallansPage from './pages/fees/FeeChallansPage';
-import RollNumbersPage from './pages/students/RollNumbersPage';
-import AttendanceRegisterPage from './pages/attendance/AttendanceRegisterPage';
-import FeeStructurePage from './pages/fees/FeeStructurePage';
-import AttendancePage from './pages/attendance/AttendancePage';
-const AttendanceHubPage = React.lazy(() => import('./pages/attendance/AttendanceHubPage'));
-import BarcodeScanPage from './pages/attendance/BarcodeScanPage';
-import AttendanceReportPage from './pages/attendance/AttendanceReportPage';
-import StaffAttendancePage from './pages/attendance/StaffAttendancePage';
-import StaffPage from './pages/staff/StaffPage';
-import StaffFormPage from './pages/staff/StaffFormPage';
-import DepartmentsPage from './pages/staff/DepartmentsPage';
-import StaffBirthdaysPage from './pages/staff/StaffBirthdaysPage';
-import NotFoundPage from './pages/NotFoundPage';
-import SalaryPage from './pages/salary/SalaryPage';
-import ExamsPage from './pages/exams/ExamsPage';
-import ExamMarksPage from './pages/exams/ExamMarksPage';
-import ExamResultsPage from './pages/exams/ExamResultsPage';
-import ExpensesPage from './pages/expenses/ExpensesPage';
-import StockPage from './pages/stock/StockPage';
-import TransportPage from './pages/transport/TransportPage';
-import TimetablePage from './pages/timetable/TimetablePage';
-import NotificationsPage from './pages/notifications/NotificationsPage';
-import SMSPage from './pages/notifications/SMSPage';
-import WhatsAppPage from './pages/notifications/WhatsAppPage';
-import ReportsPage from './pages/reports/ReportsPage';
-import ComplaintsPage from './pages/complaints/ComplaintsPage';
-import ClassesPage from './pages/settings/ClassesPage';
-import SessionsPage from './pages/settings/SessionsPage';
-import SMSTemplatesPage from './pages/settings/SMSTemplatesPage';
-import ChannelSettingsPage from './pages/settings/ChannelSettingsPage';
-import AiKeysPage from './pages/settings/AiKeysPage';
-import AutomationPage from './pages/settings/AutomationPage';
-import CampusesPage from './pages/settings/CampusesPage';
-import AdminsPage from './pages/settings/AdminsPage';
-import NoticeboardPage from './pages/settings/NoticeboardPage';
-import PaymentSettingsPage from './pages/settings/PaymentSettingsPage';
-import ProfilePage from './pages/settings/ProfilePage';
-import SchoolProfilePage from './pages/settings/SchoolProfilePage';
-import PortalLinksPage from './pages/settings/PortalLinksPage';
-import CertificatesPage from './pages/certificates/CertificatesPage';
-import IDCardsPage from './pages/idcards/IDCardsPage';
-import FamilyVoucherPage from './pages/fees/FamilyVoucherPage';
-import ExamSettingsPage from './pages/settings/ExamSettingsPage';
-import BiometricSettingsPage from './pages/settings/BiometricSettingsPage';
-import ThermalPrinterPage from './pages/settings/ThermalPrinterPage';
-import ThemeSettingsPage from './pages/settings/ThemeSettingsPage';
-import OnlineClassesPage from './pages/academics/OnlineClassesPage';
-import StudyMaterialsPage from './pages/academics/StudyMaterialsPage';
-import EmailManagementPage from './pages/email/EmailManagementPage';
-import GeneralSettingsPage from './pages/settings/GeneralSettingsPage';
-import WebsiteSettingsPage from './pages/settings/WebsiteSettingsPage';
-import LeavePage from './pages/leaves/LeavePage';
-import AnnouncementsPage from './pages/announcements/AnnouncementsPage';
-import VideoTutorialsPage from './pages/tutorials/VideoTutorialsPage';
-import PortalManagementPage from './pages/portal/PortalManagementPage';
-import UserManualPage from './pages/manual/UserManualPage';
-import ParentPortalPage from './pages/portal/ParentPortalPage';
-import TeacherPortalPage from './pages/portal/TeacherPortalPage';
-import StudentPortalPage from './pages/portal/StudentPortalPage';
-import AccountantPortalPage from './pages/portal/AccountantPortalPage';
-import GatekeeperPortalPage from './pages/portal/GatekeeperPortalPage';
-import HolidayCalendarPage from './pages/calendar/HolidayCalendarPage';
-import BehaviourPage from './pages/behaviour/BehaviourPage';
-import QuizPage from './pages/quiz/QuizPage';
-import SubjectsPage from './pages/settings/SubjectsPage';
-import AccountingPage from './pages/accounting/AccountingPage';
-import LoanManagementPage from './pages/salary/LoanManagementPage';
-import ExaminationSlipPage from './pages/exams/ExaminationSlipPage';
-import TaskManagementPage from './pages/tasks/TaskManagementPage';
-import TestManagementPage from './pages/exams/TestManagementPage';
-import ReportingAreaPage from './pages/reports/ReportingAreaPage';
-import DiscountedStudentsPage from './pages/fees/DiscountedStudentsPage';
-import FeeIncrementPage from './pages/fees/FeeIncrementPage';
-import AttendanceAwardsPage from './pages/attendance/AttendanceAwardsPage';
-import FeatureMatrixPage from './pages/governance/FeatureMatrixPage';
-import MentorAIToolsPage from './pages/ai/MentorAIToolsPage';
-import HeadOfficeSupportPage from './pages/support/HeadOfficeSupportPage';
-import AuditLogsPage from './pages/settings/AuditLogsPage';
-import StaffAppraisalsPage from './pages/staff/StaffAppraisalsPage';
-import PermissionsMatrixPage from './pages/settings/PermissionsMatrixPage';
-import StudentPromotionPage from './pages/students/StudentPromotionPage';
-import PeriodAttendancePage from './pages/attendance/PeriodAttendancePage';
-import PaymentTransactionsPage from './pages/payments/PaymentTransactionsPage';
-import PushManagementPage from './pages/push/PushManagementPage';
+const BrandedLoginPage = lazyPage(() => import('./pages/auth/BrandedLoginPage'));
+const RegisterPage = lazyPage(() => import('./pages/auth/RegisterPage'));
+const VerifyPhonePage = lazyPage(() => import('./pages/auth/VerifyPhonePage'));
+const ForgotPasswordPage = lazyPage(() => import('./pages/auth/ForgotPasswordPage'));
+const ResetPasswordPage = lazyPage(() => import('./pages/auth/ResetPasswordPage'));
+const ForcePasswordChangePage = lazyPage(() => import('./pages/auth/ForcePasswordChangePage'));
+const OnboardingPage = lazyPage(() => import('./pages/auth/OnboardingPage'));
+const DashboardPage = lazyPage(() => import('./pages/dashboard/DashboardPage'));
+const StudentsPage = lazyPage(() => import('./pages/students/StudentsPage'));
+const StudentProfilePage = lazyPage(() => import('./pages/students/StudentProfilePage'));
+const BirthdaysPage = lazyPage(() => import('./pages/students/BirthdaysPage'));
+const ParentsPage = lazyPage(() => import('./pages/students/ParentsPage'));
+const AdmissionsPage = lazyPage(() => import('./pages/admission/AdmissionsPage'));
+const AdmissionWizardPage = lazyPage(() => import('./pages/admission/AdmissionWizardPage'));
+const ChatPage = lazyPage(() => import('./pages/chat/ChatPage'));
+const MessengerShell = lazyPage(() => import('./pages/chat/MessengerShell'));
+const StudentsHub = lazyPage(() => import('./pages/hub/StudentsHub'));
+const StaffHub = lazyPage(() => import('./pages/hub/StaffHub'));
+const ParentsHub = lazyPage(() => import('./pages/hub/ParentsHub'));
+const AcademicsHub = lazyPage(() => import('./pages/hub/AcademicsHub'));
+const AttendanceHub = lazyPage(() => import('./pages/hub/AttendanceHub'));
+const ExamsHub = lazyPage(() => import('./pages/hub/ExamsHub'));
+const FeesHub = lazyPage(() => import('./pages/hub/FeesHub'));
+const PayrollHub = lazyPage(() => import('./pages/hub/PayrollHub'));
+const CommunicationHub = lazyPage(() => import('./pages/hub/CommunicationHub'));
+const OperationsHub = lazyPage(() => import('./pages/hub/OperationsHub'));
+const SettingsHub = lazyPage(() => import('./pages/hub/SettingsHub'));
+const AttendanceFlowPage = lazyPage(() => import('./pages/attendance/AttendanceFlowPage'));
+const AdmissionInquiriesPage = lazyPage(() => import('./pages/admission/AdmissionInquiriesPage'));
+const FeeDashboardPage = lazyPage(() => import('./pages/fees/FeeDashboardPage'));
+const FeeCollectionPage = lazyPage(() => import('./pages/fees/FeeCollectionPage'));
+const FeeGeneratePage = lazyPage(() => import('./pages/fees/FeeGeneratePage'));
+const FeeDefaultersPage = lazyPage(() => import('./pages/fees/FeeDefaultersPage'));
+const FeeRegisterPage = lazyPage(() => import('./pages/fees/FeeRegisterPage'));
+const FeeChallansPage = lazyPage(() => import('./pages/fees/FeeChallansPage'));
+const RollNumbersPage = lazyPage(() => import('./pages/students/RollNumbersPage'));
+const AttendanceRegisterPage = lazyPage(() => import('./pages/attendance/AttendanceRegisterPage'));
+const FeeStructurePage = lazyPage(() => import('./pages/fees/FeeStructurePage'));
+const AttendancePage = lazyPage(() => import('./pages/attendance/AttendancePage'));
+const AttendanceHubPage = lazyPage(() => import('./pages/attendance/AttendanceHubPage'));
+const BarcodeScanPage = lazyPage(() => import('./pages/attendance/BarcodeScanPage'));
+const AttendanceReportPage = lazyPage(() => import('./pages/attendance/AttendanceReportPage'));
+const StaffAttendancePage = lazyPage(() => import('./pages/attendance/StaffAttendancePage'));
+const StaffPage = lazyPage(() => import('./pages/staff/StaffPage'));
+const StaffFormPage = lazyPage(() => import('./pages/staff/StaffFormPage'));
+const DepartmentsPage = lazyPage(() => import('./pages/staff/DepartmentsPage'));
+const StaffBirthdaysPage = lazyPage(() => import('./pages/staff/StaffBirthdaysPage'));
+const NotFoundPage = lazyPage(() => import('./pages/NotFoundPage'));
+const SalaryPage = lazyPage(() => import('./pages/salary/SalaryPage'));
+const ExamsPage = lazyPage(() => import('./pages/exams/ExamsPage'));
+const ExamMarksPage = lazyPage(() => import('./pages/exams/ExamMarksPage'));
+const ExamResultsPage = lazyPage(() => import('./pages/exams/ExamResultsPage'));
+const ExpensesPage = lazyPage(() => import('./pages/expenses/ExpensesPage'));
+const StockPage = lazyPage(() => import('./pages/stock/StockPage'));
+const TransportPage = lazyPage(() => import('./pages/transport/TransportPage'));
+const TimetablePage = lazyPage(() => import('./pages/timetable/TimetablePage'));
+const NotificationsPage = lazyPage(() => import('./pages/notifications/NotificationsPage'));
+const SMSPage = lazyPage(() => import('./pages/notifications/SMSPage'));
+const WhatsAppPage = lazyPage(() => import('./pages/notifications/WhatsAppPage'));
+const ReportsPage = lazyPage(() => import('./pages/reports/ReportsPage'));
+const ComplaintsPage = lazyPage(() => import('./pages/complaints/ComplaintsPage'));
+const ClassesPage = lazyPage(() => import('./pages/settings/ClassesPage'));
+const SessionsPage = lazyPage(() => import('./pages/settings/SessionsPage'));
+const SMSTemplatesPage = lazyPage(() => import('./pages/settings/SMSTemplatesPage'));
+const ChannelSettingsPage = lazyPage(() => import('./pages/settings/ChannelSettingsPage'));
+const AiKeysPage = lazyPage(() => import('./pages/settings/AiKeysPage'));
+const AutomationPage = lazyPage(() => import('./pages/settings/AutomationPage'));
+const CampusesPage = lazyPage(() => import('./pages/settings/CampusesPage'));
+const AdminsPage = lazyPage(() => import('./pages/settings/AdminsPage'));
+const NoticeboardPage = lazyPage(() => import('./pages/settings/NoticeboardPage'));
+const PaymentSettingsPage = lazyPage(() => import('./pages/settings/PaymentSettingsPage'));
+const ProfilePage = lazyPage(() => import('./pages/settings/ProfilePage'));
+const SchoolProfilePage = lazyPage(() => import('./pages/settings/SchoolProfilePage'));
+const PortalLinksPage = lazyPage(() => import('./pages/settings/PortalLinksPage'));
+const CertificatesPage = lazyPage(() => import('./pages/certificates/CertificatesPage'));
+const IDCardsPage = lazyPage(() => import('./pages/idcards/IDCardsPage'));
+const FamilyVoucherPage = lazyPage(() => import('./pages/fees/FamilyVoucherPage'));
+const ExamSettingsPage = lazyPage(() => import('./pages/settings/ExamSettingsPage'));
+const BiometricSettingsPage = lazyPage(() => import('./pages/settings/BiometricSettingsPage'));
+const ThermalPrinterPage = lazyPage(() => import('./pages/settings/ThermalPrinterPage'));
+const ThemeSettingsPage = lazyPage(() => import('./pages/settings/ThemeSettingsPage'));
+const OnlineClassesPage = lazyPage(() => import('./pages/academics/OnlineClassesPage'));
+const StudyMaterialsPage = lazyPage(() => import('./pages/academics/StudyMaterialsPage'));
+const EmailManagementPage = lazyPage(() => import('./pages/email/EmailManagementPage'));
+const GeneralSettingsPage = lazyPage(() => import('./pages/settings/GeneralSettingsPage'));
+const WebsiteSettingsPage = lazyPage(() => import('./pages/settings/WebsiteSettingsPage'));
+const LeavePage = lazyPage(() => import('./pages/leaves/LeavePage'));
+const AnnouncementsPage = lazyPage(() => import('./pages/announcements/AnnouncementsPage'));
+const VideoTutorialsPage = lazyPage(() => import('./pages/tutorials/VideoTutorialsPage'));
+const PortalManagementPage = lazyPage(() => import('./pages/portal/PortalManagementPage'));
+const UserManualPage = lazyPage(() => import('./pages/manual/UserManualPage'));
+const ParentPortalPage = lazyPage(() => import('./pages/portal/ParentPortalPage'));
+const TeacherPortalPage = lazyPage(() => import('./pages/portal/TeacherPortalPage'));
+const StudentPortalPage = lazyPage(() => import('./pages/portal/StudentPortalPage'));
+const AccountantPortalPage = lazyPage(() => import('./pages/portal/AccountantPortalPage'));
+const GatekeeperPortalPage = lazyPage(() => import('./pages/portal/GatekeeperPortalPage'));
+const HolidayCalendarPage = lazyPage(() => import('./pages/calendar/HolidayCalendarPage'));
+const BehaviourPage = lazyPage(() => import('./pages/behaviour/BehaviourPage'));
+const QuizPage = lazyPage(() => import('./pages/quiz/QuizPage'));
+const SubjectsPage = lazyPage(() => import('./pages/settings/SubjectsPage'));
+const AccountingPage = lazyPage(() => import('./pages/accounting/AccountingPage'));
+const LoanManagementPage = lazyPage(() => import('./pages/salary/LoanManagementPage'));
+const ExaminationSlipPage = lazyPage(() => import('./pages/exams/ExaminationSlipPage'));
+const TaskManagementPage = lazyPage(() => import('./pages/tasks/TaskManagementPage'));
+const TestManagementPage = lazyPage(() => import('./pages/exams/TestManagementPage'));
+const ReportingAreaPage = lazyPage(() => import('./pages/reports/ReportingAreaPage'));
+const DiscountedStudentsPage = lazyPage(() => import('./pages/fees/DiscountedStudentsPage'));
+const FeeIncrementPage = lazyPage(() => import('./pages/fees/FeeIncrementPage'));
+const AttendanceAwardsPage = lazyPage(() => import('./pages/attendance/AttendanceAwardsPage'));
+const FeatureMatrixPage = lazyPage(() => import('./pages/governance/FeatureMatrixPage'));
+const MentorAIToolsPage = lazyPage(() => import('./pages/ai/MentorAIToolsPage'));
+const HeadOfficeSupportPage = lazyPage(() => import('./pages/support/HeadOfficeSupportPage'));
+const AuditLogsPage = lazyPage(() => import('./pages/settings/AuditLogsPage'));
+const StaffAppraisalsPage = lazyPage(() => import('./pages/staff/StaffAppraisalsPage'));
+const PermissionsMatrixPage = lazyPage(() => import('./pages/settings/PermissionsMatrixPage'));
+const StudentPromotionPage = lazyPage(() => import('./pages/students/StudentPromotionPage'));
+const PeriodAttendancePage = lazyPage(() => import('./pages/attendance/PeriodAttendancePage'));
+const PaymentTransactionsPage = lazyPage(() => import('./pages/payments/PaymentTransactionsPage'));
+const PushManagementPage = lazyPage(() => import('./pages/push/PushManagementPage'));
 
-/* ── New module imports (safe lazy with fallback for missing files) ── */
-const ComingSoon = () => (
-  <div className="card">
-    <div className="card-body" style={{ padding: 32, textAlign: 'center', color: '#999', fontSize: 14 }}>
-      Page coming soon
-    </div>
-  </div>
-);
-
-const safeLazy = (importFn) =>
-  React.lazy(() => importFn().catch(() => ({ default: ComingSoon })));
 
 // EXISTS
-import WorkflowHub from './pages/hub/WorkflowHub';
-import PlatformControlPage from './pages/platform/PlatformControlPage';
-import SuspendedPage from './pages/public/SuspendedPage';
-import StudentAttendanceCalendarPage from './pages/reports/StudentAttendanceCalendarPage';
-import AdmissionFormPrintPage from './pages/admission/AdmissionFormPrintPage';
-import AcademicCalendarPage from './pages/calendar/AcademicCalendarPage';
-const ReportsHubPage = React.lazy(() => import('./pages/reports/ReportsHubPage'));
-import BISEResultCardPage from './pages/exams/BISEResultCardPage';
-import StudentInfoReportsPage from './pages/students/StudentInfoReportsPage';
-import HomeworkDiaryPage from './pages/homework/HomeworkDiaryPage';
-import ParentWalletPage from './pages/fees/ParentWalletPage';
-import POSPage from './pages/stock/POSPage';
-import WebsiteManagementPage from './pages/settings/WebsiteManagementPage';
-import LibraryPage from './pages/library/LibraryPage';
-import PTMSchedulerPage from './pages/academics/PTMSchedulerPage';
-import AlumniPage from './pages/students/AlumniPage';
-import EventsPage from './pages/operations/EventsPage';
-import FeeBarcodeCollectionPage from './pages/fees/FeeBarcodeCollectionPage';
-import DailyBalancesheetPage from './pages/accounting/DailyBalancesheetPage';
-import AttendanceDeficitPage from './pages/attendance/AttendanceDeficitPage';
+const WorkflowHub = lazyPage(() => import('./pages/hub/WorkflowHub'));
+const PlatformControlPage = lazyPage(() => import('./pages/platform/PlatformControlPage'));
+const SuspendedPage = lazyPage(() => import('./pages/public/SuspendedPage'));
+const StudentAttendanceCalendarPage = lazyPage(() => import('./pages/reports/StudentAttendanceCalendarPage'));
+const AdmissionFormPrintPage = lazyPage(() => import('./pages/admission/AdmissionFormPrintPage'));
+const AcademicCalendarPage = lazyPage(() => import('./pages/calendar/AcademicCalendarPage'));
+const ReportsHubPage = lazyPage(() => import('./pages/reports/ReportsHubPage'));
+const BISEResultCardPage = lazyPage(() => import('./pages/exams/BISEResultCardPage'));
+const StudentInfoReportsPage = lazyPage(() => import('./pages/students/StudentInfoReportsPage'));
+const HomeworkDiaryPage = lazyPage(() => import('./pages/homework/HomeworkDiaryPage'));
+const ParentWalletPage = lazyPage(() => import('./pages/fees/ParentWalletPage'));
+const POSPage = lazyPage(() => import('./pages/stock/POSPage'));
+const WebsiteManagementPage = lazyPage(() => import('./pages/settings/WebsiteManagementPage'));
+const LibraryPage = lazyPage(() => import('./pages/library/LibraryPage'));
+const PTMSchedulerPage = lazyPage(() => import('./pages/academics/PTMSchedulerPage'));
+const AlumniPage = lazyPage(() => import('./pages/students/AlumniPage'));
+const EventsPage = lazyPage(() => import('./pages/operations/EventsPage'));
+const FeeBarcodeCollectionPage = lazyPage(() => import('./pages/fees/FeeBarcodeCollectionPage'));
+const DailyBalancesheetPage = lazyPage(() => import('./pages/accounting/DailyBalancesheetPage'));
+const AttendanceDeficitPage = lazyPage(() => import('./pages/attendance/AttendanceDeficitPage'));
 // Previously unrouted — now wired
-import BackupPage              from './pages/backup/BackupPage';
-import DesktopPage             from './pages/settings/DesktopPage';
-import LicenseRenewalPage      from './pages/settings/LicenseRenewalPage';
-import AdmissionCRMPage        from './pages/crm/AdmissionCRMPage';
-import GatePassPage            from './pages/gatepass/GatePassPage';
-import SOPsPage                from './pages/sops/SOPsPage';
-import RecordsImportExportPage from './pages/students/RecordsImportExportPage';
-import RegisterFromPhotosPage from './pages/students/RegisterFromPhotosPage';
-import VisitorDeskPage from './pages/visitors/VisitorDeskPage';
-import DuplicateStudentsPage from './pages/students/DuplicateStudentsPage';
-import VisitorKioskPage from './pages/visitors/VisitorKioskPage';
-import HistoryImportPage from './pages/students/HistoryImportPage';
-import RoboBuddyPage           from './pages/robobuddy/RoboBuddyPage';
-import FeeInvoicesManagePage   from './pages/fees/FeeInvoicesManagePage';
+const BackupPage = lazyPage(() => import('./pages/backup/BackupPage'));
+const DesktopPage = lazyPage(() => import('./pages/settings/DesktopPage'));
+const LicenseRenewalPage = lazyPage(() => import('./pages/settings/LicenseRenewalPage'));
+const AdmissionCRMPage = lazyPage(() => import('./pages/crm/AdmissionCRMPage'));
+const GatePassPage = lazyPage(() => import('./pages/gatepass/GatePassPage'));
+const SOPsPage = lazyPage(() => import('./pages/sops/SOPsPage'));
+const RecordsImportExportPage = lazyPage(() => import('./pages/students/RecordsImportExportPage'));
+const RegisterFromPhotosPage = lazyPage(() => import('./pages/students/RegisterFromPhotosPage'));
+const VisitorDeskPage = lazyPage(() => import('./pages/visitors/VisitorDeskPage'));
+const DuplicateStudentsPage = lazyPage(() => import('./pages/students/DuplicateStudentsPage'));
+const VisitorKioskPage = lazyPage(() => import('./pages/visitors/VisitorKioskPage'));
+const HistoryImportPage = lazyPage(() => import('./pages/students/HistoryImportPage'));
+const RoboBuddyPage = lazyPage(() => import('./pages/robobuddy/RoboBuddyPage'));
+const FeeInvoicesManagePage = lazyPage(() => import('./pages/fees/FeeInvoicesManagePage'));
 
 // v3.7 new modules
-import LessonPlanPage           from './pages/academics/LessonPlanPage';
-import SchemeOfStudiesPage      from './pages/academics/SchemeOfStudiesPage';
-import AcademicCalendarNewPage  from './pages/academics/AcademicCalendarPage';
-import PayrollPage              from './pages/staff/PayrollPage';
-import FeeCollectionReportPage  from './pages/fees/FeeCollectionReportPage';
+const LessonPlanPage = lazyPage(() => import('./pages/academics/LessonPlanPage'));
+const SchemeOfStudiesPage = lazyPage(() => import('./pages/academics/SchemeOfStudiesPage'));
+const AcademicCalendarNewPage = lazyPage(() => import('./pages/academics/AcademicCalendarPage'));
+const PayrollPage = lazyPage(() => import('./pages/staff/PayrollPage'));
+const FeeCollectionReportPage = lazyPage(() => import('./pages/fees/FeeCollectionReportPage'));
 // v3.8 new modules
-import WorksheetGeneratorPage   from './pages/academics/WorksheetGeneratorPage';
-import MCQGeneratorPage         from './pages/exams/MCQGeneratorPage';
-import SyllabusPage             from './pages/academics/SyllabusPage';
-import SubjectSyllabusPage      from './pages/academics/SubjectSyllabusPage';
-import ResultConfigPage         from './pages/exams/ResultConfigPage';
+const WorksheetGeneratorPage = lazyPage(() => import('./pages/academics/WorksheetGeneratorPage'));
+const MCQGeneratorPage = lazyPage(() => import('./pages/exams/MCQGeneratorPage'));
+const SyllabusPage = lazyPage(() => import('./pages/academics/SyllabusPage'));
+const SubjectSyllabusPage = lazyPage(() => import('./pages/academics/SubjectSyllabusPage'));
+const ResultConfigPage = lazyPage(() => import('./pages/exams/ResultConfigPage'));
 // v3.9: School Mentor parity modules
-const HumanResourcePage = React.lazy(() => import('./pages/hr/HumanResourcePage'));
-const AccountsPage = React.lazy(() => import('./pages/accounts/AccountsPage'));
-const LaunchSetupPage = React.lazy(() => import('./pages/setup/LaunchSetupPage'));
+const HumanResourcePage = lazyPage(() => import('./pages/hr/HumanResourcePage'));
+const AccountsPage = lazyPage(() => import('./pages/accounts/AccountsPage'));
+const LaunchSetupPage = lazyPage(() => import('./pages/setup/LaunchSetupPage'));
 // v4.0: Unified Examination Module (School Mentor style)
-const ExaminationPage = React.lazy(() => import('./pages/exams/ExaminationPage'));
+const ExaminationPage = lazyPage(() => import('./pages/exams/ExaminationPage'));
 // v4.1: Unified Academics Hub (School Mentor style)
-import AcademicsPage            from './pages/academics/AcademicsPage';
+const AcademicsPage = lazyPage(() => import('./pages/academics/AcademicsPage'));
 // v4.2: School Mentor Academics Module (exact SM parity)
-const SchoolMentorAcademicsPage = React.lazy(() => import('./pages/academics/SchoolMentorAcademicsPage'));
+const SchoolMentorAcademicsPage = lazyPage(() => import('./pages/academics/SchoolMentorAcademicsPage'));
 // v4.3: School Mentor Hub — all SM modules in one page
-import SchoolMentorHub from './pages/SchoolMentorHub';
+const SchoolMentorHub = lazyPage(() => import('./pages/SchoolMentorHub'));
 
-// MISSING — safe lazy with fallback
-const EmiPlansPage              = safeLazy(() => import('./pages/fees/EmiPlansPage'));
-const OnlinePaymentPage         = safeLazy(() => import('./pages/fees/OnlinePaymentPage'));
-const StudentHealthPage         = safeLazy(() => import('./pages/students/StudentHealthPage'));
-const CertificateRegistryPage   = safeLazy(() => import('./pages/certificates/CertificateRegistryPage'));
-const AttendanceCorrectionPage  = safeLazy(() => import('./pages/attendance/AttendanceCorrectionPage'));
-const LeaveBalancePage          = safeLazy(() => import('./pages/attendance/LeaveBalancePage'));
-const StaffAttendanceReportPage = safeLazy(() => import('./pages/attendance/StaffAttendanceReportPage'));
-const StudentAnalyticsPage      = safeLazy(() => import('./pages/analytics/StudentAnalyticsPage'));
-const AttendanceExcelPage       = safeLazy(() => import('./pages/attendance/AttendanceExcelPage'));
-const BiometricAttendancePage   = safeLazy(() => import('./pages/attendance/BiometricAttendancePage'));
-const FaceAttendancePage        = safeLazy(() => import('./pages/attendance/FaceAttendancePage'));
-const AnnualReportCardPage      = safeLazy(() => import('./pages/exams/AnnualReportCardPage'));
-const ExamTimetablePage         = safeLazy(() => import('./pages/exams/ExamTimetablePage'));
-const FailedStudentsPage        = safeLazy(() => import('./pages/exams/FailedStudentsPage'));
-const GazetteSheetPage          = safeLazy(() => import('./pages/exams/GazetteSheetPage'));
-const MeritListPage             = safeLazy(() => import('./pages/exams/MeritListPage'));
-const ResultPublicationPage     = safeLazy(() => import('./pages/exams/ResultPublicationPage'));
-const SubjectAnalysisPage       = safeLazy(() => import('./pages/exams/SubjectAnalysisPage'));
-const NotificationConfigPage    = safeLazy(() => import('./pages/settings/NotificationConfigPage'));
+const EmiPlansPage              = lazyPage(() => import('./pages/fees/EmiPlansPage'));
+const OnlinePaymentPage         = lazyPage(() => import('./pages/fees/OnlinePaymentPage'));
+const StudentHealthPage         = lazyPage(() => import('./pages/students/StudentHealthPage'));
+const CertificateRegistryPage   = lazyPage(() => import('./pages/certificates/CertificateRegistryPage'));
+const AttendanceCorrectionPage  = lazyPage(() => import('./pages/attendance/AttendanceCorrectionPage'));
+const LeaveBalancePage          = lazyPage(() => import('./pages/attendance/LeaveBalancePage'));
+const StaffAttendanceReportPage = lazyPage(() => import('./pages/attendance/StaffAttendanceReportPage'));
+const StudentAnalyticsPage      = lazyPage(() => import('./pages/analytics/StudentAnalyticsPage'));
+const AttendanceExcelPage       = lazyPage(() => import('./pages/attendance/AttendanceExcelPage'));
+const BiometricAttendancePage   = lazyPage(() => import('./pages/attendance/BiometricAttendancePage'));
+const FaceAttendancePage        = lazyPage(() => import('./pages/attendance/FaceAttendancePage'));
+const AnnualReportCardPage      = lazyPage(() => import('./pages/exams/AnnualReportCardPage'));
+const ExamTimetablePage         = lazyPage(() => import('./pages/exams/ExamTimetablePage'));
+const FailedStudentsPage        = lazyPage(() => import('./pages/exams/FailedStudentsPage'));
+const GazetteSheetPage          = lazyPage(() => import('./pages/exams/GazetteSheetPage'));
+const MeritListPage             = lazyPage(() => import('./pages/exams/MeritListPage'));
+const ResultPublicationPage     = lazyPage(() => import('./pages/exams/ResultPublicationPage'));
+const SubjectAnalysisPage       = lazyPage(() => import('./pages/exams/SubjectAnalysisPage'));
+const NotificationConfigPage    = lazyPage(() => import('./pages/settings/NotificationConfigPage'));
 
 const qc = new QueryClient({
   defaultOptions: {
@@ -343,7 +334,9 @@ export default function App() {
   React.useEffect(() => { if (signedIn) useAuthStore.getState().refreshSchool(); }, [signedIn]);
   return (
     <QueryClientProvider client={qc}>
-      <BrowserRouter>
+      <BrowserRouter future={{ v7_startTransition: true }}>
+        {/* Title, description and indexing rules for each page */}
+        <RouteSeo />
         {/* PWA Install Prompt — shows on mobile/desktop when installable */}
         <PWAInstallPrompt />
         {/* Offline banner + attendance saves waiting for the internet */}
@@ -363,6 +356,8 @@ export default function App() {
           }}
         />
         <ErrorBoundary>
+        {/* Each page's code is downloaded when it is first opened. */}
+        <React.Suspense fallback={<PageLoader full />}>
         <Routes>
           {/* ── Public ──────────────────────────── */}
           <Route path="/"                element={<Home />} />
@@ -760,6 +755,7 @@ export default function App() {
               a successful navigation. Show a real 404 instead. */}
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
+        </React.Suspense>
         </ErrorBoundary>
       </BrowserRouter>
     </QueryClientProvider>

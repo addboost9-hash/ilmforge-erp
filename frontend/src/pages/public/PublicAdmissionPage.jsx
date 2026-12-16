@@ -17,6 +17,7 @@ import { CheckCircle2, Send, RefreshCw, Printer } from 'lucide-react';
 import api from '../../api/client';
 import { useSchoolSlug, usePublicSchool, rememberSchool } from '../../utils/schoolLinks';
 import { PublicShell, SchoolNotFound, SchoolLoading } from './PublicShell';
+import { useSeo, schoolSeo } from '../../utils/seo';
 import PhotoPicker from '../../components/PhotoPicker';
 
 const EMPTY = {
@@ -81,7 +82,7 @@ export default function PublicAdmissionPage() {
   const [photo, setPhoto] = useState(null);
 
   useEffect(() => { if (school && fromUrl) rememberSchool(school); }, [school, fromUrl]);
-  useEffect(() => { if (school?.name) document.title = `Admission — ${school.name}`; }, [school?.name]);
+  useSeo(schoolSeo(school, 'apply'));
 
   const classes = school?.classes || [];
   const campuses = school?.campuses || [];

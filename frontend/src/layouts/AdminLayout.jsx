@@ -5,6 +5,7 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import NotificationBell from '../components/NotificationBell';
 import { IlmForgeIcon } from '../components/brand/Brand';
+import PageLoader from '../components/PageLoader';
 import { Outlet, NavLink, useNavigate, useLocation, Link } from 'react-router-dom';
 import useAuthStore from '../store/auth.store';
 import useLanguageStore from '../store/language.store';
@@ -1432,7 +1433,11 @@ export default function AdminLayout() {
         {/* Page content */}
         <main style={{ flex: 1, overflowY: 'auto' }}>
           <LicenseBanner />
-          <Outlet />
+          {/* A page opened for the first time downloads here; the sidebar
+              and header stay on screen. */}
+          <React.Suspense fallback={<PageLoader />}>
+            <Outlet />
+          </React.Suspense>
           {/* IlmForge branding footer */}
           <div style={{
             textAlign: 'center', padding: '8px', marginTop: 20,

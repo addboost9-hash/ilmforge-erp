@@ -1,0 +1,9 @@
+# IlmForge — the public pages may be indexed; everything behind a sign-in is
+# also marked noindex by the app itself.
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /platform-control
+Disallow: /kiosk
+
+Sitemap: https://ilmforge-erp.vercel.app/sitemap.xml

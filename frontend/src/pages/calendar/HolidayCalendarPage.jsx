@@ -194,6 +194,7 @@ export default function HolidayCalendarPage() {
       {/* ── LIST VIEW ── */}
       {viewMode === 'list' && (
         <div className="card" style={{ padding:0, overflow:'hidden' }}>
+          <div className="table-wrap" style={{ border: 0, borderRadius: 0 }}>
           <table className="data-table">
             <thead>
               <tr><th>Date</th><th>End Date</th><th>Event / Holiday</th><th>Type</th><th>Details</th><th>Action</th></tr>
@@ -234,6 +235,7 @@ export default function HolidayCalendarPage() {
               )}
             </tbody>
           </table>
+          </div>
         </div>
       )}
 

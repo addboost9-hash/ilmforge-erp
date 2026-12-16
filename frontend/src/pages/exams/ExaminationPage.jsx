@@ -698,6 +698,7 @@ function DateSheetTab({ initialExamId = '', onGo }) {
 
       {!isLoading && examId && (
         <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
+          <div className="table-wrap" style={{ border: 0, borderRadius: 0 }}>
           <table className="data-table">
             <thead>
               <tr>
@@ -742,6 +743,7 @@ function DateSheetTab({ initialExamId = '', onGo }) {
               ))}
             </tbody>
           </table>
+          </div>
         </div>
       )}
 

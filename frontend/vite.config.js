@@ -25,7 +25,8 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
         // Face recognition (1.3 MB) is loaded only by the face attendance
         // page: not pre-downloaded by every phone that opens IlmForge.
-        globIgnores: ['**/vendor-face-*.js'],
+        // The Excel library (0.9 MB) is only for imports and exports.
+        globIgnores: ['**/vendor-face-*.js', '**/exceljs*.js'],
         // A link to a downloadable file (the Excel import template, a PDF)
         // must reach the file, not be answered with the app shell.
         navigateFallbackDenylist: [/^\/api\//, /\.[a-z0-9]{2,5}$/i],
@@ -242,14 +243,13 @@ export default defineConfig({
     chunkSizeWarningLimit: 1000,    // raise warning threshold to 1 MB
     rollupOptions: {
       output: {
+        // Pages are not grouped: each page is its own file, downloaded the
+        // first time it is opened (App.jsx, lazyPage). Grouping them by
+        // folder made the first visit download every page of the app.
         manualChunks(id) {
-          if (id.includes('/src/pages/')) {
-            const seg = id.split('/src/pages/')[1]?.split('/')[0];
-            if (seg) return `page-${seg}`;
-          }
           if (!id.includes('node_modules')) return;
           if (id.includes('@vladmandic/face-api')) return 'vendor-face';
-          if (id.includes('react') || id.includes('react-dom') || id.includes('react-router')) return 'vendor-react';
+          if (/[\\/]node_modules[\\/](react|react-dom|scheduler|react-router|react-router-dom|@remix-run)[\\/]/.test(id)) return 'vendor-react';
           if (id.includes('@tanstack/react-query')) return 'vendor-query';
           if (id.includes('recharts')) return 'vendor-charts';
           if (id.includes('lucide-react') || id.includes('react-hot-toast')) return 'vendor-ui';

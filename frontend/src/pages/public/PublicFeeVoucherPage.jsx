@@ -18,6 +18,7 @@ import QRCode from 'qrcode';
 import { ArrowLeft, Lock, Search, Printer, Download, MessageSquare, FileText, CheckCircle } from 'lucide-react';
 import { useSchoolSlug, usePublicSchool, rememberSchool } from '../../utils/schoolLinks';
 import { SchoolNotFound, SchoolLoading } from './PublicShell';
+import { useSeo, schoolSeo } from '../../utils/seo';
 
 /* ── helpers ──────────────────────────────────────────────── */
 // Fee amounts are stored in paisa (Rs 3,500 is 350000). This page was
@@ -292,6 +293,7 @@ export default function PublicFeeVoucherPage() {
   const { slug, fromUrl } = useSchoolSlug();
   const { data: brandSchool, isLoading: schoolLoading, isError: schoolError } = usePublicSchool(slug);
   useEffect(() => { if (brandSchool && fromUrl) rememberSchool(brandSchool); }, [brandSchool, fromUrl]);
+  useSeo(schoolSeo(brandSchool, 'fees'));
   const [rollId,         setRollId]         = useState('');
   const [loading,        setLoading]        = useState(false);
   const [student,        setStudent]        = useState(null);

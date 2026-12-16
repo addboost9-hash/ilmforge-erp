@@ -19,6 +19,8 @@
  *   frontend/public/icons/icon-NxN.png     the installed app (72-512)
  *   frontend/public/icons/maskable-NxN.png Android, which crops its own shape
  *   frontend/public/apple-touch-icon.png   iPhone / iPad home screen (180)
+ *   frontend/public/og-image.jpg           1200 x 630: the picture a shared
+ *                                          link shows (WhatsApp, Facebook, X)
  *
  *   node scripts/make-icon.js        (npm run icon)
  */
@@ -57,6 +59,20 @@ function ico(pngs) {
   return Buffer.concat([header, ...entries, ...pngs.map((p) => p.data)]);
 }
 
+// The card a shared link shows: the mark, the name, what it does.
+const ogCard = (mark) => `<html><body style="margin:0">
+<div style="width:1200px;height:630px;box-sizing:border-box;padding:0 84px;display:flex;align-items:center;gap:64px;
+  font-family:'Segoe UI',Roboto,Arial,sans-serif;color:#fff;
+  background:radial-gradient(circle at 18% 30%,#2A4BA8 0,transparent 55%),linear-gradient(135deg,#1B2F6E,#0E1A45)">
+  <div style="flex-shrink:0;filter:drop-shadow(0 24px 48px rgba(0,0,0,.35))">${mark}</div>
+  <div>
+    <div style="font-size:92px;font-weight:800;letter-spacing:-2px;line-height:1">IlmForge</div>
+    <div style="font-size:34px;font-weight:600;color:#F7B814;margin:18px 0 30px">School management for Pakistan</div>
+    <div style="font-size:24px;line-height:1.55;color:rgba(255,255,255,.82)">Admissions · Fee vouchers &amp; online payments<br>Fingerprint attendance · Exams · Payroll<br>Parent, teacher &amp; student portals</div>
+    <div style="font-size:20px;margin-top:30px;color:rgba(255,255,255,.55);letter-spacing:.5px">Ilm Ko Asaan Banaye</div>
+  </div>
+</div></body></html>`;
+
 (async () => {
   const { markSvg, detailFor } = await import(pathToFileURL(MARK).href);
   const b = await chromium.launch();
@@ -92,6 +108,11 @@ function ico(pngs) {
   for (const size of PWA_SIZES) write(path.join(PUBLIC, 'icons', `icon-${size}x${size}.png`), await render(size));
   for (const size of MASKABLE_SIZES) write(path.join(PUBLIC, 'icons', `maskable-${size}x${size}.png`), await render(size, 'square'));
   write(path.join(PUBLIC, 'apple-touch-icon.png'), await render(180, 'square'));
+
+  // The link preview card.
+  await page.setViewportSize({ width: 1200, height: 630 });
+  await page.setContent(ogCard(markSvg({ size: 300 })));
+  write(path.join(PUBLIC, 'og-image.jpg'), await page.screenshot({ type: 'jpeg', quality: 90 }));
 
   await b.close();
   console.log(`icons: desktop ${ICO_SIZES.join('/')} px; web favicon, ${PWA_SIZES.length} app sizes, ${MASKABLE_SIZES.length} maskable, apple-touch`);

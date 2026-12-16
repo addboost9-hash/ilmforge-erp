@@ -10,13 +10,14 @@ import { Link } from 'react-router-dom';
 import { UserPlus, FileDown, LogIn, MapPin, Phone, Mail, ChevronRight, Users, GraduationCap, Briefcase } from 'lucide-react';
 import { useSchoolSlug, usePublicSchool, rememberSchool } from '../../utils/schoolLinks';
 import { PublicShell, SchoolNotFound, SchoolLoading } from './PublicShell';
+import { useSeo, schoolSeo } from '../../utils/seo';
 
 export default function SchoolHomePage() {
   const { slug } = useSchoolSlug({ allowRemembered: false });
   const { data: school, isLoading, isError } = usePublicSchool(slug);
 
   useEffect(() => { if (school) rememberSchool(school); }, [school]);
-  useEffect(() => { if (school?.name) document.title = school.name; }, [school?.name]);
+  useSeo(schoolSeo(school, 'home'));
 
   if (isLoading) return <SchoolLoading />;
   if (isError || !school) return <SchoolNotFound />;

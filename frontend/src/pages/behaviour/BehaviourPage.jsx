@@ -216,6 +216,7 @@ export default function BehaviourPage() {
 
       {/* Records table */}
       <div className="card" style={{ padding:0, overflow:'hidden' }}>
+        <div className="table-wrap" style={{ border: 0, borderRadius: 0 }}>
         <table className="data-table">
           <thead>
             <tr><th>Date</th><th>Student</th><th>Class</th><th>Type</th><th>Title</th><th>Details</th><th>Reported By</th><th></th></tr>
@@ -268,6 +269,7 @@ export default function BehaviourPage() {
             )}
           </tbody>
         </table>
+        </div>
       </div>
     </div>
   );

@@ -12,15 +12,58 @@
     <meta name="theme-color" content="#1B2F6E" />
     <meta name="application-name" content="IlmForge" />
 
-    <!-- SEO -->
-    <meta name="description" content="Pakistan ka #1 Cloud-Based School ERP. Student admission, fee collection, attendance, exams aur bahut kuch — ek platform pe." />
-    <meta name="keywords" content="school management system pakistan, ilmforge, school erp, fee management" />
-
-    <!-- Open Graph -->
-    <meta property="og:title" content="IlmForge — Pakistan ka Best School ERP" />
-    <meta property="og:description" content="Cloud-based school management: admissions, fees, attendance, results, portals. Free for small schools!" />
+    <!-- Search and link previews. These are the defaults for crawlers and
+         link previews (WhatsApp, Facebook, X) that do not run JavaScript;
+         src/utils/seo.js sets each page's own as it opens. -->
+    <title>IlmForge — School Management Software for Pakistan</title>
+    <meta name="description" content="IlmForge is school management software for Pakistan: admissions, fee vouchers and online fee payments, fingerprint attendance, exams and result cards, payroll, and portals for parents, teachers and students." />
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://ilmforge-erp.vercel.app" />
+    <meta property="og:site_name" content="IlmForge" />
+    <meta property="og:locale" content="en_PK" />
+    <meta property="og:title" content="IlmForge — School Management Software for Pakistan" />
+    <meta property="og:description" content="Admissions, fee vouchers and online payments, fingerprint attendance, exams, payroll and parent portals: one system for Pakistani schools." />
+    <meta property="og:url" content="https://ilmforge-erp.vercel.app/" />
+    <meta property="og:image" content="https://ilmforge-erp.vercel.app/og-image.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="IlmForge: school management software for Pakistan" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="IlmForge — School Management Software for Pakistan" />
+    <meta name="twitter:description" content="Admissions, fee vouchers and online payments, fingerprint attendance, exams, payroll and parent portals: one system for Pakistani schools." />
+    <meta name="twitter:image" content="https://ilmforge-erp.vercel.app/og-image.jpg" />
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "Organization",
+          "@id": "https://ilmforge-erp.vercel.app/#org",
+          "name": "IlmForge",
+          "url": "https://ilmforge-erp.vercel.app/",
+          "logo": "https://ilmforge-erp.vercel.app/icons/icon-512x512.png",
+          "slogan": "Ilm Ko Asaan Banaye"
+        },
+        {
+          "@type": "WebSite",
+          "name": "IlmForge",
+          "url": "https://ilmforge-erp.vercel.app/",
+          "publisher": { "@id": "https://ilmforge-erp.vercel.app/#org" }
+        },
+        {
+          "@type": "SoftwareApplication",
+          "name": "IlmForge",
+          "applicationCategory": "BusinessApplication",
+          "applicationSubCategory": "School management system",
+          "operatingSystem": "Web, Windows, Android, iOS",
+          "url": "https://ilmforge-erp.vercel.app/",
+          "image": "https://ilmforge-erp.vercel.app/og-image.jpg",
+          "description": "School management software for Pakistan: admissions, fee vouchers and online fee payments, fingerprint attendance, exams and result cards, payroll, and portals for parents, teachers and students.",
+          "inLanguage": ["en", "ur"],
+          "publisher": { "@id": "https://ilmforge-erp.vercel.app/#org" }
+        }
+      ]
+    }
+    </script>
 
     <!-- Icons -->
     <!-- favicon.ico holds a drawing made for each size (16, 32, 48), which
@@ -32,13 +75,21 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <!-- Dashboard type: Bricolage Grotesque headings, IBM Plex Sans body -->
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" />
-    <link rel="dns-prefetch" href="https://ilmforge-erp.onrender.com" />
+    <!-- Loaded without holding up the first paint; text shows in the
+         system font for a moment, then swaps. -->
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'" />
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" /></noscript>
+    <!-- The API: connect early, signed-in pages call it straight away -->
+    <link rel="preconnect" href="https://ilmforge-erp.onrender.com" crossorigin />
 
-    <title>ilmفورج — School Management System | اِلم کو آسان بنائے</title>
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <h1>IlmForge — School Management Software for Pakistan</h1>
+      <p>Admissions, fee vouchers and online fee payments, fingerprint attendance, exams and result cards, payroll, and portals for parents, teachers and students. Please turn on JavaScript to use IlmForge.</p>
+    </noscript>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
