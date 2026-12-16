@@ -114,8 +114,8 @@ const personQuery = (kind, schoolId, id) => (kind === 'staff'
 
 /**
  * The person behind a machine's user number: the link the office made (or
- * IlmForge made when it put them on the machine), else the Device ID / roll
- * number / employee code rules, remembered as an automatic link.
+ * IlmForge made when it put them on the machine), else the Device ID, then
+ * the roll number / employee code, remembered as an automatic link.
  */
 async function personForPin(schoolId, pin, { remember = true } = {}) {
   const u = await prisma.biometricUser.findUnique({ where: { schoolId_pin: { schoolId, pin } } });
@@ -124,7 +124,8 @@ async function personForPin(schoolId, pin, { remember = true } = {}) {
     if (p) return { kind: u.personType, person: p, user: u };
   }
   if (u && u.linkHow === 'manual' && !u.personId) return { error: 'not linked', user: u }; // the office unlinked it
-  const found = await findPerson(schoolId, pin);
+  // A machine number: its Device ID before any roll number (findPerson).
+  const found = await findPerson(schoolId, pin, { machine: true });
   if (found.error) return { error: found.error, user: u };
   if (remember) {
     await prisma.biometricUser.upsert({

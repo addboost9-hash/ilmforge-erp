@@ -48,17 +48,38 @@ async function serialOf(schoolId, deviceId) {
   return Object.keys(map).find((k) => Number(map[k]) === Number(deviceId)) || null;
 }
 
-/* Add a machine's serial number for this school. It cannot belong to two. */
-async function registerSerial(schoolId, sn, deviceId) {
+/* Whether a serial number can be this machine's: { serial, map } or { error }. */
+async function checkSerial(schoolId, sn, deviceId) {
   const key = cleanSerial(sn);
   if (!SN_RE.test(key)) return { error: 'The serial number is letters and digits, as on the machine (Menu → System Info → Device Info).' };
   const other = await lookupSerial(key);
   if (other && other.schoolId !== schoolId) return { error: 'This machine is already added to another school.' };
   const map = await serialsOf(schoolId);
   if (map[key] && Number(map[key]) !== Number(deviceId)) return { error: 'This serial number is already added here.' };
-  await mergeSettings(schoolId, { biometricSerials: { ...map, [key]: deviceId } });
-  cache.delete(key);
-  return { serial: key };
+  return { serial: key, map };
+}
+
+/* Add a machine's serial number for this school. It cannot belong to two. */
+async function registerSerial(schoolId, sn, deviceId) {
+  const c = await checkSerial(schoolId, sn, deviceId);
+  if (c.error) return c;
+  await mergeSettings(schoolId, { biometricSerials: { ...c.map, [c.serial]: deviceId } });
+  cache.delete(c.serial);
+  return { serial: c.serial };
+}
+
+/* A new serial number for a machine: checked before the old one goes, and
+   swapped in one write, so a typo never leaves the machine without one. */
+async function changeSerial(schoolId, deviceId, sn) {
+  const c = await checkSerial(schoolId, sn, deviceId);
+  if (c.error) return c;
+  const old = Object.keys(c.map).filter((k) => k !== c.serial && Number(c.map[k]) === Number(deviceId));
+  const map = { ...c.map, [c.serial]: deviceId };
+  old.forEach((k) => delete map[k]);
+  await mergeSettings(schoolId, { biometricSerials: map });
+  [...old, c.serial].forEach((k) => cache.delete(k));
+  old.forEach((k) => logs.delete(k));
+  return { serial: c.serial };
 }
 
 async function unregisterSerial(schoolId, deviceId) {
@@ -153,6 +174,6 @@ function wantEverything(sn, on = true) {
 const everythingWanted = (sn) => (status.get(cleanSerial(sn))?.everything || 0) > Date.now();
 
 module.exports = {
-  cleanSerial, lookupSerial, serialsOf, registerSerial, unregisterSerial, serialOf,
+  cleanSerial, lookupSerial, serialsOf, registerSerial, changeSerial, unregisterSerial, serialOf,
   touch, patch, statusOf, unregisteredSeen, log, logOf, clockSample, allowOld, oldAllowed, wantEverything, everythingWanted,
 };

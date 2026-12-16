@@ -284,8 +284,9 @@ export default function BarcodeScanPage() {
           setFeedOk(true);
           const items = r.data?.data || [];
           if (after !== null && items.length) {
+            // unlinked: a machine user nobody is linked to, shown as not marked.
             const fresh = items.map((d) => ({
-              id: ++seqRef.current, code: d.person?.devicePin || '', at: Date.now(), state: 'done', kind: d.kind, status: d.status,
+              id: ++seqRef.current, code: d.person?.devicePin || '', at: Date.now(), state: d.unlinked ? 'error' : 'done', kind: d.kind, status: d.status,
               already: !!d.already, action: d.action, markedAt: d.markedAt, person: d.person, message: d.message, method: d.method,
             }));
             setEntries((list) => [...fresh.slice().reverse(), ...list].slice(0, 80));

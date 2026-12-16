@@ -32,7 +32,7 @@ const prisma = require('../config/prisma');
 const registry = require('../services/deviceRegistry');
 const M = require('../services/biometricMachines.service');
 const P = require('../services/biometricProtocol');
-const { markPass } = require('../services/attendanceDevice.service');
+const I = require('../services/punchIntake.service');
 const { readSettings } = require('../utils/schoolSettings');
 const { dayStart } = require('../services/attendanceMark.service');
 
@@ -167,35 +167,29 @@ router.post('/cdata', wrap(async (req, res) => {
   // days nobody asked for, unless the office asked to fetch them again.
   const monthAgo = Date.now() - 30 * 864e5;
   const since = new Date(registry.oldAllowed(sn) ? monthAgo : Math.max(dayStart(dev.createdAt).getTime(), monthAgo));
-  let saved = 0;
-  let unknown = 0;
-  let newest = null;
-  for (const line of lines) {
+  // Marked as every machine's punches are (punchIntake.takePunches): lines
+  // too old, ahead of now or unreadable are counted for the machine log, not
+  // dropped in silence. One ahead of now is not marked: it would be stamped
+  // "now", and the same batch sent again marked twice. Who a user number is,
+  // is looked up once per upload.
+  let newest = null; // ahead of now included: it shows a fast clock
+  const punches = lines.map((line) => {
     const p = parsePunch(line);
     const at = deviceTime(p.stamp, tz);
-    const pin = P.cleanPin(p.pin);
-    if (!pin || !at || at < since) continue;
-    if (!newest || at > newest) newest = at;
-    const method = METHOD[parseInt(p.verify, 10)] || 'fingerprint';
-    const found = await M.personForPin(device.schoolId, pin);
-    if (found.error) {
-      // Someone on the machine who is not linked to anyone yet: kept.
-      if (await M.keepUnmatched({ schoolId: device.schoolId, deviceId: device.deviceId, pin, at, method })) unknown++;
-      continue;
-    }
-    const r = await markPass({ schoolId: device.schoolId, kind: found.kind, person: found.person, at, method, deviceId: device.deviceId });
-    if (!r.error && !r.duplicate) saved++;
-  }
+    if (P.cleanPin(p.pin) && at && at >= since && (!newest || at > newest)) newest = at;
+    return { pin: p.pin, at, method: METHOD[parseInt(p.verify, 10)] || 'fingerprint' };
+  });
+  const r = await I.takePunches({ schoolId: device.schoolId, deviceId: device.deviceId, punches, tz, since });
   // A punch sent the moment it happened tells how right the machine's clock is.
   if (newest && lines.length <= 2) registry.clockSample(sn, Math.round((Date.now() - newest.getTime()) / 1000));
   const st = registry.statusOf(sn) || {};
-  registry.touch(sn, req, { lastUpload: Date.now(), punches: (st.punches || 0) + saved, ...(newest ? { lastPunchAt: newest.getTime() } : {}) });
+  registry.touch(sn, req, { lastUpload: Date.now(), punches: (st.punches || 0) + r.marked, ...(newest ? { lastPunchAt: newest.getTime() } : {}) });
   // Last contact on the device's row, at most once a minute.
   if (!st.savedSeen || Date.now() - st.savedSeen > 60e3) {
     registry.touch(sn, req, { savedSeen: Date.now() });
     await prisma.biometricDevice.update({ where: { id: device.deviceId }, data: { lastSyncAt: new Date() } }).catch(() => {});
   }
-  logIt(sn, req, `OK: ${lines.length}`, { lines: lines.length, sample: lines[0], note: `${saved} marked${unknown ? `, ${unknown} not linked` : ''}` });
+  logIt(sn, req, `OK: ${lines.length}`, { lines: lines.length, sample: lines[0], note: I.summaryText(r) });
   return text(res, `OK: ${lines.length}`);
 }));
 

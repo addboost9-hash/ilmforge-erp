@@ -17,6 +17,9 @@
  *   STF-<n>  a staff ID card when they have no employee code
  *   the roll number or employee code printed on the card (any capitals)
  *   a fingerprint machine's user number: 1<student no.> or 2<staff no.>
+ * A machine's user number (machine: true) tries its Device ID before the
+ * roll number / employee code: staff #5 is 25 on the machine, which must not
+ * be taken for the student whose roll number is 25.
  */
 const prisma = require('../config/prisma');
 const { readSettings } = require('../utils/schoolSettings');
@@ -81,19 +84,29 @@ async function idsByCode(table, column, schoolId, code) {
 
 /**
  * Who a scanned code or machine user number belongs to, in this school.
+ * machine: the code is a fingerprint machine's user number (its Device ID
+ * first); otherwise a card, which prints the roll number (that first).
  * @returns {{ kind: 'student'|'staff', person } | { error, status }}
  */
-async function findPerson(schoolId, rawCode) {
+async function findPerson(schoolId, rawCode, { machine = false } = {}) {
   // eslint-disable-next-line no-control-regex
   const code = String(rawCode ?? '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 80);
   if (!code) return { error: 'Nothing was scanned.', status: 400 };
   const student = (id) => prisma.student.findFirst({ where: { id, schoolId, deletedAt: null }, select: STUDENT_SELECT });
   const staff = (id) => prisma.staff.findFirst({ where: { id, schoolId, deletedAt: null }, select: STAFF_SELECT });
+  // A fingerprint machine's user number: 1<student no.> or 2<staff no.>.
+  const byDeviceId = async () => {
+    const d = /^([12])(\d{1,8})$/.exec(code);
+    if (!d) return null;
+    const p = d[1] === '1' ? await student(parseInt(d[2], 10)) : await staff(parseInt(d[2], 10));
+    return p ? { kind: d[1] === '1' ? 'student' : 'staff', person: p } : null;
+  };
 
   let m = /^ID-(\d{1,9})$/i.exec(code);
   if (m) { const p = await student(parseInt(m[1], 10)); if (p) return { kind: 'student', person: p }; }
   m = /^STF-(\d{1,9})$/i.exec(code);
   if (m) { const p = await staff(parseInt(m[1], 10)); if (p) return { kind: 'staff', person: p }; }
+  if (machine) { const hit = await byDeviceId(); if (hit) return hit; }
 
   const sIds = await idsByCode('Student', 'rollNo', schoolId, code);
   if (sIds.length) {
@@ -110,13 +123,7 @@ async function findPerson(schoolId, rawCode) {
     return { kind: 'staff', person: active[0] || list[0] };
   }
 
-  // A fingerprint machine's user number.
-  m = /^([12])(\d{1,8})$/.exec(code);
-  if (m) {
-    const id = parseInt(m[2], 10);
-    const p = m[1] === '1' ? await student(id) : await staff(id);
-    if (p) return { kind: m[1] === '1' ? 'student' : 'staff', person: p };
-  }
+  if (!machine) { const hit = await byDeviceId(); if (hit) return hit; }
   return { error: `No student or staff member has the code "${code}".`, status: 404 };
 }
 
@@ -138,6 +145,25 @@ function passTime(at) {
   const t = at ? new Date(at).getTime() : NaN;
   if (Number.isNaN(t) || t > now + 5 * 60e3 || t < now - 31 * 864e5) return new Date(now);
   return new Date(t);
+}
+
+/* A pass marked by someone signed in (scanner, face kiosk, punch box), not
+   by a machine. A teacher may not mark staff, themselves included: the gate
+   or the office does, as on the staff register (POST /attendance/staff).
+   A time sent with it (a scan kept offline) is believed from anyone but the
+   office only within the last day, so past days cannot be filled in.
+   Returns null, or { status, error } to refuse with. */
+const OFFICE_ROLES = ['super_admin', 'admin', 'principal'];
+function refuseCaller(user, kind, at) {
+  if (kind === 'staff' && user?.role === 'teacher') {
+    return { status: 403, error: 'Staff attendance is marked at the gate or by the office, not from a teacher\'s sign-in.' };
+  }
+  if (at === undefined || at === null || at === '' || OFFICE_ROLES.includes(user?.role)) return null;
+  const t = new Date(at).getTime();
+  if (Number.isNaN(t)) return null; // not a time: marked now (passTime)
+  if (t < Date.now() - 24 * 3600e3) return { status: 400, error: 'This scan is more than 24 hours old, so it was not marked. Ask the office to mark that day.' };
+  if (t > Date.now() + 5 * 60e3) return { status: 400, error: 'This scan\'s time is ahead of now, so it was not marked. Check the date and time on this device.' };
+  return null;
 }
 
 /**
@@ -192,8 +218,14 @@ async function markPass(o) {
     const attMethod = method === 'fingerprint' || method === 'face' || method === 'card' ? 'biometric' : method === 'qr' ? 'qr' : 'barcode';
     if (existing && ['present', 'late'].includes(existing.status)) {
       status = existing.status;
-      const first = (await firstIn()) || existing.createdAt;
-      if (o.direction === 'out' || (o.direction !== 'in' && at - new Date(first) >= gapMs)) action = 'out';
+      const firstPunch = await firstIn();
+      const first = firstPunch || existing.createdAt;
+      if (firstPunch && at < firstPunch && o.direction !== 'out') {
+        // An earlier arrival uploaded late by a machine (or an offline
+        // scanner): it is the arrival now, so present / late is decided again.
+        status = late ? 'late' : 'present';
+        if (status !== existing.status) await prisma.attendance.update({ where: { id: existing.id }, data: { status } });
+      } else if (o.direction === 'out' || (o.direction !== 'in' && at - new Date(first) >= gapMs)) action = 'out';
       else { action = 'again'; markedAt = first; }
     } else {
       status = late && o.direction !== 'out' ? 'late' : 'present';
@@ -248,9 +280,10 @@ async function markPass(o) {
       await prisma.staffAttendance.update({ where: { id: existing.id }, data: { status, checkIn: at, method: staffMethod } });
       checkIn = at;
     } else if (existing.checkIn && at < existing.checkIn && o.direction !== 'out') {
-      // An earlier punch uploaded late by the machine: the arrival moves back.
-      status = existing.status;
-      await prisma.staffAttendance.update({ where: { id: existing.id }, data: { checkIn: at } });
+      // An earlier punch uploaded late by the machine: the arrival moves
+      // back, and present / late is decided again from it.
+      status = ['present', 'late'].includes(existing.status) ? (staffLate ? 'late' : 'present') : existing.status;
+      await prisma.staffAttendance.update({ where: { id: existing.id }, data: { checkIn: at, status } });
       checkIn = at;
     } else if (o.direction !== 'out' && existing.checkIn && at - existing.checkIn < gapMs) {
       action = 'again'; status = existing.status; markedAt = existing.checkIn;
@@ -275,4 +308,4 @@ async function markPass(o) {
   return { kind, action, already: action === 'again', status: action === 'out' ? 'checked out' : status, markedAt, checkIn, checkOut, person: view, message };
 }
 
-module.exports = { findPerson, markPass, devicePin, deviceSettings, personView, pkClock, isClock, STUDENT_SELECT, STAFF_SELECT };
+module.exports = { findPerson, markPass, refuseCaller, devicePin, deviceSettings, personView, pkClock, isClock, STUDENT_SELECT, STAFF_SELECT };

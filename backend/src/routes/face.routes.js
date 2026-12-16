@@ -13,7 +13,7 @@
 const express = require('express');
 const router = express.Router();
 const prisma = require('../config/prisma');
-const { markPass, personView, STUDENT_SELECT, STAFF_SELECT } = require('../services/attendanceDevice.service');
+const { markPass, refuseCaller, personView, STUDENT_SELECT, STAFF_SELECT } = require('../services/attendanceDevice.service');
 const face = require('../services/faceData.service');
 
 const wrap = (fn) => (req, res, next) => fn(req, res, next).catch(next);
@@ -28,19 +28,9 @@ async function personOf(schoolId, kind, id) {
   return prisma.student.findFirst({ where: { id, schoolId, deletedAt: null }, select: STUDENT_SELECT });
 }
 
-// Enrol a face (photo + optional descriptor) — kept for older screens.
-router.post('/enroll', wrap(async (req, res) => {
-  const { personType = 'student', personId, photoData, descriptor } = req.body;
-  if (!personId || !photoData) return bad(res, 'personId and photoData required.');
-  const pid = parseInt(personId, 10);
-  if (!KINDS.includes(personType) || !(await personOf(req.schoolId, personType, pid))) return bad(res, 'Person not found.', 404);
-  const rec = await prisma.faceEnrollment.upsert({
-    where: { schoolId_personType_personId: { schoolId: req.schoolId, personType, personId: pid } },
-    create: { schoolId: req.schoolId, personType, personId: pid, photoData, descriptor: descriptor ? JSON.stringify(descriptor) : null, enrolledBy: req.user.id },
-    update: { photoData, ...(descriptor && { descriptor: JSON.stringify(descriptor) }), enrolledBy: req.user.id },
-  });
-  res.status(201).json({ success: true, data: { id: rec.id } });
-}));
+// (POST /enroll, the older screens' unchecked enrolment open to any staff
+// sign-in, is gone: no screen calls it. Faces are taught through POST /learn,
+// admin only, with each descriptor checked.)
 
 // All enrolments with their photos — kept for the tap-a-photo check-in.
 router.get('/enrollments', wrap(async (req, res) => {
@@ -197,6 +187,9 @@ router.post('/recognize-mark', wrap(async (req, res) => {
   const kind = personType === 'staff' ? 'staff' : 'student';
   const person = await personOf(req.schoolId, kind, parseInt(personId, 10));
   if (!person) return bad(res, 'Person not found.', 404);
+  // A teacher's kiosk marks no staff; an old "at" only from the office.
+  const no = refuseCaller(req.user, kind, req.body.at);
+  if (no) return res.status(no.status).json({ success: false, message: no.error, data: { person: personView(kind, person) } });
   const r = await markPass({ schoolId: req.schoolId, kind, person, method: 'face', markedBy: req.user?.id || null, at: req.body.at });
   if (r.error) return res.status(r.status || 400).json({ success: false, message: r.error, data: { person: r.person || personView(kind, person) } });
   res.json({

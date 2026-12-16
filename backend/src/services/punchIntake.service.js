@@ -1,8 +1,9 @@
 /**
  * IlmForge — punches from any machine, marked the same way.
  *
- * A Hikvision terminal, another make posting to its link, or a log file the
- * office uploads all end here: each punch goes to the person its user number
+ * A ZKTeco machine's upload (/iclock ATTLOG), a Hikvision terminal, another
+ * make posting to its link, or a log file the office uploads all end here:
+ * each punch goes to the person its user number
  * is linked to (Device ID, roll number / employee code, or a link the office
  * made) and is marked at its own time, exactly as a ZKTeco punch is
  * (markPass). A user number nobody is linked to is kept and marked when it is
@@ -36,7 +37,8 @@ async function takePunches({ schoolId, deviceId = null, punches, tz = '+05:00', 
     if (!pin || !at || Number.isNaN(at.getTime())) { out.bad++; continue; }
     if (at < since) { out.old++; continue; }
     if (at > until) { out.future++; continue; }
-    list.push({ pin, at, method: ['fingerprint', 'face', 'card'].includes(p.method) ? p.method : 'fingerprint', name: p.name, dir: ['in', 'out'].includes(p.dir) ? p.dir : undefined });
+    // password: a ZKTeco machine says so (verify mode 0 / 3).
+    list.push({ pin, at, method: ['fingerprint', 'face', 'card', 'password'].includes(p.method) ? p.method : 'fingerprint', name: p.name, dir: ['in', 'out'].includes(p.dir) ? p.dir : undefined });
   }
   // In time order: the first punch of a day is the arrival.
   list.sort((a, b) => a.at - b.at);

@@ -55,7 +55,7 @@ const rulesSvc = require('../services/attendanceRules.service');
 const I = require('../services/punchIntake.service');
 const { weeklyOffOf } = require('../utils/weeklyOff');
 const {
-  findPerson, markPass, devicePin, deviceSettings, isClock, personView, STUDENT_SELECT, STAFF_SELECT,
+  findPerson, markPass, refuseCaller, devicePin, deviceSettings, isClock, personView, STUDENT_SELECT, STAFF_SELECT,
 } = require('../services/attendanceDevice.service');
 const { readSettings, mergeSettings } = require('../utils/schoolSettings');
 const { dayStart } = require('../services/attendanceMark.service');
@@ -127,7 +127,11 @@ function newKey() {
   return [...require('crypto').randomBytes(24)].map((b) => ABC[b % 32]).join('');
 }
 
-/* admin: the secret link is shown to the administrator only. */
+/* admin: the secret link and the full serial number are shown to the
+   administrator only. A ZKTeco push is known by its serial number alone, so
+   anyone who has it can send punches as that machine: others see its last
+   three characters, enough to tell two machines apart. */
+const maskSerial = (sn) => `•••${String(sn).slice(-3)}`;
 async function deviceRows(schoolId, { admin = false } = {}) {
   const today = dayStart(new Date());
   const [rows, serials] = await Promise.all([
@@ -154,7 +158,7 @@ async function deviceRows(schoolId, { admin = false } = {}) {
     out.push({
       ...rest, kind, kindName: KIND_NAME[kind],
       // A link machine's "serial" is its secret key: never shown as a serial.
-      serialNo: kind === 'zkteco' ? serial : null,
+      serialNo: kind === 'zkteco' && serial ? (admin ? serial : maskSerial(serial)) : null,
       pushKey: LINK_KINDS.includes(kind) && admin ? serial : null,
       hasLink: LINK_KINDS.includes(kind) && !!serial,
       lastImport: info.lastImport || null,
@@ -233,8 +237,8 @@ router.put('/devices/:id', adminOnly, wrap(async (req, res) => {
   if (b.serialNo !== undefined && kindOf(existing) === 'zkteco') {
     const serial = registry.cleanSerial(b.serialNo);
     if (!serial) return bad(res, 'Enter the serial number.');
-    await registry.unregisterSerial(req.schoolId, id);
-    const r = await registry.registerSerial(req.schoolId, serial, id);
+    // Checked before the old serial goes: a refused one leaves the machine as it was.
+    const r = await registry.changeSerial(req.schoolId, id, serial);
     if (r.error) return bad(res, r.error, 409);
   }
   await prisma.biometricDevice.update({
@@ -608,6 +612,8 @@ router.post('/punch', wrap(async (req, res) => {
   const code = req.body?.code || req.body?.rollNo || (req.body?.personId ? `${req.body.personType === 'staff' ? 'STF' : 'ID'}-${parseInt(req.body.personId, 10)}` : '');
   const found = await findPerson(req.schoolId, code);
   if (found.error) return bad(res, found.error === 'Nothing was scanned.' ? 'Person not found for punch.' : found.error, found.status);
+  const no = refuseCaller(req.user, found.kind); // a teacher marks no staff
+  if (no) return bad(res, no.error, no.status);
   let deviceId = parseInt(req.body?.deviceId, 10) || null;
   if (deviceId && !(await prisma.biometricDevice.findFirst({ where: { id: deviceId, schoolId: req.schoolId }, select: { id: true } }))) deviceId = null;
   const method = ({ thumb: 'fingerprint', face: 'face', card: 'card' })[req.body?.method] || 'fingerprint';

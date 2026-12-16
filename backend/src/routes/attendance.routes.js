@@ -522,6 +522,7 @@ router.get('/gate-log', staffOnly, wrap(async (req, res) => {
   });
 }));
 
+const { refuseCaller } = require('../services/attendanceDevice.service');
 router.post('/barcode-scan', staffOnly, wrap(async (req, res) => {
   const { schoolId } = req;
   const code = scannedCode(req.body.barcode);
@@ -532,6 +533,9 @@ router.post('/barcode-scan', staffOnly, wrap(async (req, res) => {
   if (found.error) {
     return res.status(found.status).json({ success: false, code: found.status === 404 ? 'unknown' : 'conflict', message: found.error });
   }
+  // A teacher scans no staff card; an old scannedAt only from the office.
+  const no = refuseCaller(req.user, found.kind, req.body.scannedAt);
+  if (no) return res.status(no.status).json({ success: false, code: 'refused', message: no.error, data: { person: personView(found.kind, found.person) } });
   const dir = String(req.body.direction || '').toLowerCase();
   const r = await markPass({
     schoolId, kind: found.kind, person: found.person, at: req.body.scannedAt,
@@ -582,7 +586,20 @@ router.get('/kiosk/feed', staffOnly, wrap(async (req, res) => {
     select: { studentId: true, date: true, status: true },
   }) : [];
   const M = new Map(marks.map((m) => [`${m.studentId}:${new Date(m.date).getTime()}`, m.status]));
+  // A machine user nobody is linked to: the punch is kept, nothing marked.
+  // Named as on the machine, never "Unknown … marked present".
+  const pins = [...new Set(rows.filter((r) => r.matched === false && r.pin).map((r) => r.pin))];
+  const U = new Map(pins.length ? (await prisma.biometricUser.findMany({ where: { schoolId, pin: { in: pins } }, select: { pin: true, machineName: true } })).map((u) => [u.pin, u.machineName]) : []);
   const data = rows.map((r) => {
+    if (r.matched === false || r.personType === 'unknown') {
+      const pin = r.pin || '?';
+      const name = U.get(r.pin) || `Machine user ${pin}`;
+      return {
+        id: r.id, kind: 'unknown', method: r.method, action: 'in', already: false, unlinked: true, status: null, markedAt: r.punchTime,
+        person: { id: 0, kind: 'unknown', name, className: `User ${pin} on the machine, not linked`, devicePin: r.pin || '' },
+        message: `${U.get(r.pin) ? `${name} (user ${pin} on the machine)` : name} is not linked to anyone yet, so nothing was marked. The office links it under Fingerprint machines → People → Users on the machines.`,
+      };
+    }
     const raw = r.personType === 'staff' ? T.get(r.personId) : S.get(r.personId);
     const person = raw ? personView(r.personType, raw) : { id: r.personId, kind: r.personType, name: `Unknown (${r.personType} ${r.personId})` };
     const action = r.direction === 'out' ? 'out' : r.direction === 'again' ? 'again' : 'in';
