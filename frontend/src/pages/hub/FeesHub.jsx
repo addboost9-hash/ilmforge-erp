@@ -98,9 +98,9 @@ export default function FeesHub() {
       </div>
 
       {/* Tab Strip */}
-      <div style={{display:'flex', borderBottom:'2px solid #dee2e6', overflowX:'auto', padding:'0 20px', background:'white', gap:0}}>
+      <div role="tablist" aria-label="Fees" style={{display:'flex', borderBottom:'2px solid #dee2e6', overflowX:'auto', padding:'0 20px', background:'white', gap:0}}>
         {TABS.map(t => (
-          <button key={t.id}
+          <button key={t.id} type="button" role="tab" aria-selected={activeId===t.id}
             style={{padding:'12px 18px', fontSize:'13.5px', fontWeight: activeId===t.id ? 600 : 500,
                     color: activeId===t.id ? '#0073b7' : '#666', border:'none', background:'none',
                     cursor:'pointer', borderBottom: activeId===t.id ? '2px solid #0073b7' : '2px solid transparent',

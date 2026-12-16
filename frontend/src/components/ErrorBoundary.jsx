@@ -1,5 +1,13 @@
 import { Component } from 'react';
+import { useLocation } from 'react-router-dom';
 
+/**
+ * Catches a crash in what it wraps and shows a way out instead of a blank
+ * screen.
+ *   resetKey – when it changes (the page address), the error is cleared, so
+ *              opening another page works again without a reload;
+ *   compact  – shown inside the layout: the sidebar and header stay usable.
+ */
 export default class ErrorBoundary extends Component {
   constructor(props) {
     super(props);
@@ -14,7 +22,41 @@ export default class ErrorBoundary extends Component {
     console.error('[ErrorBoundary] Uncaught error:', error, info);
   }
 
+  componentDidUpdate(prev) {
+    if (this.state.hasError && prev.resetKey !== this.props.resetKey) {
+      this.setState({ hasError: false, error: null });
+    }
+  }
+
   render() {
+    if (this.state.hasError && this.props.compact) {
+      const btn = {
+        border: 'none', borderRadius: 8, padding: '9px 20px', fontSize: 13.5, fontWeight: 600,
+        cursor: 'pointer', fontFamily: "'Inter', system-ui, sans-serif",
+      };
+      return (
+        <div role="alert" style={{ padding: 24, display: 'flex', justifyContent: 'center' }}>
+          <div style={{
+            background: '#fff', borderRadius: 14, padding: '32px 28px', maxWidth: 460, width: '100%',
+            textAlign: 'center', boxShadow: '0 4px 18px rgba(0,0,0,0.08)', border: '1px solid #E2E8F0',
+          }}>
+            <div style={{ fontSize: 40, marginBottom: 10 }} aria-hidden="true">⚠️</div>
+            <h2 style={{ fontSize: 18, fontWeight: 700, color: '#1E3A5F', margin: '0 0 8px' }}>This page could not be shown</h2>
+            <p style={{ fontSize: 13.5, color: '#64748B', lineHeight: 1.6, margin: '0 0 20px' }}>
+              Your data is safe and the rest of IlmForge still works. Try again, or open another page from the menu.
+            </p>
+            <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
+              <button type="button" style={{ ...btn, background: '#0D9488', color: '#fff' }} onClick={() => this.setState({ hasError: false, error: null })}>
+                Try again
+              </button>
+              <button type="button" style={{ ...btn, background: '#F1F5F9', color: '#334155' }} onClick={() => window.location.reload()}>
+                Reload page
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
     if (this.state.hasError) {
       return (
         <div style={{
@@ -111,4 +153,10 @@ export default class ErrorBoundary extends Component {
 
     return this.props.children;
   }
+}
+
+/** An ErrorBoundary that clears itself when the page address changes. */
+export function PageErrorBoundary({ children, compact = false }) {
+  const { pathname } = useLocation();
+  return <ErrorBoundary resetKey={pathname} compact={compact}>{children}</ErrorBoundary>;
 }

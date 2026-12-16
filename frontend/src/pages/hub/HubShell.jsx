@@ -42,11 +42,11 @@ export default function HubShell({ title, subtitle, accent = '#0073b7', tabs, qu
       </div>
 
       {/* ── Tab Strip ── */}
-      <div className="tab-strip">
+      <div className="tab-strip" role="tablist" aria-label={title}>
         {tabs.map((t) => {
           const isActive = t.id === active?.id;
           return (
-            <button key={t.id} onClick={() => go(t.id)}
+            <button key={t.id} type="button" role="tab" aria-selected={isActive} onClick={() => go(t.id)}
               className={isActive ? 'tab-btn active' : 'tab-btn'}>
               {t.label}
             </button>

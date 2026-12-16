@@ -1,0 +1,66 @@
+/* Voice control's microphone button (main bundle: keep it small). */
+.ilm-mic {
+  position: relative;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  border: 1px solid #dee2e6;
+  background: #fff;
+  color: #475569;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
+}
+.ilm-mic:hover { border-color: #0073b7; color: #0073b7; background: #e8f4fd; }
+.ilm-mic:focus-visible { outline: 2px solid #0073b7; outline-offset: 2px; }
+.ilm-mic.is-on {
+  border-color: transparent;
+  color: #fff;
+  background: linear-gradient(135deg, #1b2f6e, #0073b7);
+  box-shadow: 0 0 0 3px rgba(0, 115, 183, 0.18);
+}
+.ilm-mic__ring {
+  position: absolute;
+  inset: -4px;
+  border-radius: 11px;
+  border: 2px solid rgba(0, 115, 183, 0.6);
+  pointer-events: none;
+  animation: ilm-mic-pulse 1.6s ease-out infinite;
+}
+.ilm-mic__dot {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #22c55e;
+  box-shadow: 0 0 0 2px #fff;
+}
+@keyframes ilm-mic-pulse {
+  0% { opacity: 0.9; transform: scale(0.94); }
+  100% { opacity: 0; transform: scale(1.28); }
+}
+
+.ilm-mic--float {
+  position: fixed;
+  right: 20px;
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  z-index: 900;
+  width: 54px;
+  height: 54px;
+  border: 0;
+  border-radius: 50%;
+  color: #fff;
+  background: linear-gradient(135deg, #1b2f6e, #0073b7);
+  box-shadow: 0 8px 24px rgba(27, 47, 110, 0.35);
+}
+.ilm-mic--float:hover { color: #fff; background: linear-gradient(135deg, #22398a, #0a84cc); }
+.ilm-mic--float .ilm-mic__ring { border-radius: 50%; }
+.ilm-mic--float .ilm-mic__dot { top: 8px; right: 8px; }
+
+@media (prefers-reduced-motion: reduce) { .ilm-mic__ring { animation: none; } }
+@media print { .ilm-mic { display: none !important; } }

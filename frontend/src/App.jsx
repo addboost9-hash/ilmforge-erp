@@ -6,10 +6,11 @@ import PWAInstallPrompt from './components/PWAInstallPrompt';
 import OfflineStatus from './components/OfflineStatus';
 import useAuthStore from './store/auth.store';
 import { localServer } from './utils/desktop';
-import ErrorBoundary from './components/ErrorBoundary';
+import { PageErrorBoundary } from './components/ErrorBoundary';
 import PageLoader from './components/PageLoader';
 import { lazyPage } from './utils/lazyPage';
 import { RouteSeo } from './utils/seo';
+import VoiceControl from './voice/VoiceControl';
 const AdminLayout = lazyPage(() => import('./layouts/AdminLayout'));
 import LandingPage from './pages/public/LandingPage';
 const PublicAdmissionPage = lazyPage(() => import('./pages/public/PublicAdmissionPage'));
@@ -341,6 +342,8 @@ export default function App() {
         <PWAInstallPrompt />
         {/* Offline banner + attendance saves waiting for the internet */}
         <OfflineStatus />
+        {/* Voice control: say a page, tab or button name (Alt+V) */}
+        <VoiceControl />
         <Toaster
           position="top-right"
           toastOptions={{
@@ -355,7 +358,7 @@ export default function App() {
             error:   { iconTheme: { primary: '#EF4444', secondary: '#fff' } },
           }}
         />
-        <ErrorBoundary>
+        <PageErrorBoundary>
         {/* Each page's code is downloaded when it is first opened. */}
         <React.Suspense fallback={<PageLoader full />}>
         <Routes>
@@ -756,7 +759,7 @@ export default function App() {
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
         </React.Suspense>
-        </ErrorBoundary>
+        </PageErrorBoundary>
       </BrowserRouter>
     </QueryClientProvider>
   );
