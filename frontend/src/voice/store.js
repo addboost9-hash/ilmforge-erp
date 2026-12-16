@@ -55,6 +55,7 @@ export function speechSupport() {
 export const useVoice = create((set, get) => ({
   settings: loadSettings(),
   status: 'idle', // idle | starting | listening
+  ready: false, // the microphone is on: speak now
   speaking: false, // the microphone hears speech right now
   interim: '', // words being heard, not final yet
   feedback: null, // { tone: ok|info|warn|error, title, detail?, chips?: [{ label, run }] }

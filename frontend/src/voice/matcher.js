@@ -13,7 +13,7 @@
  *   - how it sounds: consonants only, so Urdu script can match English.
  */
 import {
-  NUMBER_WORDS, GO_BEFORE, GO_AFTER, CLICK_BEFORE, CLICK_AFTER,
+  NUMBER_WORDS, GO_BEFORE, GO_AFTER, CLICK_BEFORE, CLICK_AFTER, ACT_AFTER, POLITE_BEFORE, POLITE_AFTER,
   FILLER_PHRASES, FILLER_WORDS, PUNCTUATION,
 } from './vocabulary.js';
 
@@ -124,7 +124,7 @@ export function prepare(text) {
   return { norm, toks, joined, sound: sound(joined), urdu: ARABIC.test(joined) };
 }
 
-function wordLikeness(a, b) {
+export function wordLikeness(a, b) {
   if (a === b) return 1;
   const [short, long] = a.length <= b.length ? [a, b] : [b, a];
   if (short.length >= 4 && long.startsWith(short)) return 0.7 + 0.2 * (short.length / long.length);
@@ -143,19 +143,43 @@ function wordLikeness(a, b) {
 
 const mean = (xs) => xs.reduce((s, x) => s + x, 0) / xs.length;
 
+/* The same word, or a long word misheard by a letter or two. */
+const sameWord = (a, b) => a === b || (a.length >= 5 && b.length >= 5 && likeness(a, b) >= 0.85);
+
+/* What was said appears, word for word and in order, inside a longer name:
+   1 when every word is exact, 0.9 when one was misheard, else 0. */
+function inside(q, p) {
+  let found = 0;
+  for (let i = 0; i + q.length <= p.length && found < 1; i += 1) {
+    let j = 0;
+    let exact = true;
+    while (j < q.length && sameWord(q[j], p[i + j])) { if (q[j] !== p[i + j]) exact = false; j += 1; }
+    if (j === q.length) found = Math.max(found, exact ? 1 : 0.9);
+  }
+  return found;
+}
+
+const digitsOf = (x) => x.toks.filter((t) => /^\d+$/.test(t));
+
 /** 0..1: how well the spoken phrase `q` names `p` (both from prepare). */
 export function similarity(q, p) {
   if (!q.toks.length || !p.toks.length) return 0;
-  if (q.joined === p.joined) return 1;
+  // Exactly as written beats the same word in another form ("Admissions" / "Admission").
+  if (q.joined === p.joined) return q.norm === p.norm ? 1 : 0.985;
   const best = (from, to) => from.map((a) => Math.max(...to.map((b) => wordLikeness(a, b))));
   const precision = mean(best(q.toks, p.toks)); // how much of what was said the name explains
   const recall = mean(best(p.toks, q.toks)); // how much of the name was said
   let score = precision + recall ? (2 * precision * recall) / (precision + recall) : 0;
   // "Class 5" is not "Class 6", however alike the letters.
-  const digits = (x) => x.toks.filter((t) => /^\d+$/.test(t)).join(' ');
-  const qd = digits(q);
-  const pd = digits(p);
-  if (qd && pd && qd !== pd) return score;
+  const qd = digitsOf(q);
+  const pd = digitsOf(p);
+  if (qd.length && pd.length && !qd.every((d) => pd.includes(d))) return score;
+  // Part of a longer name, said as written: "net this month" on a card
+  // reading "Net this month Rs 0", "Ali Khan" in a row of the student list.
+  if (p.toks.length > q.toks.length && q.toks.some((t) => t.length >= 3)) {
+    const within = inside(q.toks, p.toks);
+    if (within) score = Math.max(score, within * Math.min(0.94, 0.72 + 0.22 * (q.toks.length / p.toks.length)));
+  }
   const spelled = likeness(q.joined, p.joined);
   if (spelled >= 0.8) score = Math.max(score, spelled * 0.96);
   if (q.urdu !== p.urdu && q.sound.length >= 3 && p.sound.length >= 3) {
@@ -308,7 +332,20 @@ const PAYLOAD = [
   [both(after(['select karo', 'select kro', 'select karen', 'chuno', 'منتخب کرو'])), (m) => ({ type: 'select', target: m[1] })],
   [both(after(CLICK_AFTER)), (m) => ({ type: 'click', target: m[1] })],
   [both(after(GO_AFTER)), (m) => ({ type: 'go', target: m[1] })],
+  [both(after(ACT_AFTER)), (m) => ({ type: 'auto', target: m[1] })],
 ];
+
+/* "please …", "zara … karo", "acha …", "… ji": nothing to act on. */
+const POLITE_HEAD = new RegExp(`^(?:${anyOf(POLITE_BEFORE)})\\s+(?=\\S)`, 'iu');
+const POLITE_TAIL = new RegExp(`(?<=\\S)\\s+(?:${anyOf(POLITE_AFTER)})$`, 'iu');
+export function unpolite(text) {
+  let t = String(text ?? '').trim();
+  for (let prev = ''; prev !== t;) {
+    prev = t;
+    t = t.replace(POLITE_HEAD, '').replace(POLITE_TAIL, '').trim();
+  }
+  return t;
+}
 
 const NUMBERS = new Map(Object.entries(NUMBER_WORDS).map(([w, n]) => [normalize(w), n]));
 
@@ -342,14 +379,19 @@ export function stripWake(text) {
  */
 export function parseCommand(raw, ctx = {}) {
   const text = String(raw ?? '')
-    .replace(/[​-‍﻿]/g, '')
+    .replace(/[\u200b-\u200d\ufeff]/g, '')
     .replace(/[,،]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
     .replace(/[.!?۔؟]+$/u, '')
     .trim();
-  const n = normalize(text);
+  let n = normalize(text);
   if (!n) return { type: 'none', text };
+  const sysNow = SYSTEM_MAP.get(n);
+  if (sysNow && !(ctx.expectNumber && parseNumber(n) != null)) return { ...sysNow, text };
+  // "please scroll down", "acha save karo", "students kholo ji"
+  const said = unpolite(text) || text;
+  if (said !== text) n = normalize(said);
   if (ctx.expectNumber) {
     const num = parseNumber(n);
     if (num != null) return { type: 'pick', n: num, text };
@@ -357,14 +399,14 @@ export function parseCommand(raw, ctx = {}) {
   const sys = SYSTEM_MAP.get(n);
   if (sys) return { ...sys, text };
   for (const [rx, make] of PAYLOAD) {
-    const m = text.match(rx) || n.match(rx);
+    const m = said.match(rx) || n.match(rx);
     if (!m) continue;
     const intent = make(m);
     for (const k of ['query', 'target', 'field', 'value']) if (k in intent) intent[k] = intent[k].trim();
     if (intent.target !== undefined && !prepare(intent.target).toks.length) continue;
     return { ...intent, text };
   }
-  return { type: 'auto', target: text, text };
+  return { type: 'auto', target: said, text };
 }
 
 /** Dictated words → text: "comma" → ",", "new line" → line break. */

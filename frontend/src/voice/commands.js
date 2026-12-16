@@ -7,6 +7,9 @@
  *   - what is on the screen now (tabs, buttons, links, cards, form boxes).
  * Something on the screen wins a tie: if a page has a "Register" tab,
  * "register" means that tab. "Open …" prefers pages, "click …" the screen.
+ * A button on every row is told apart by its row ("Ali ka edit", "edit
+ * Sara") or its place ("edit 2"); when several still fit, numbers appear
+ * on them and voice asks which one.
  *
  * Each handler returns `{ followUp, say, stop, failed }` for the engine:
  * listen again for an answer, words to read aloud, stop listening.
@@ -15,7 +18,7 @@ import { NAV, MODULE_INDEX, canAccessItem, groupOf } from '../layouts/navigation
 import useAuthStore from '../store/auth.store';
 import useLanguageStore from '../store/language.store';
 import { PAGE_WORDS } from './vocabulary.js';
-import { parseCommand, prepare, rank, decide, punctuate, stripWake } from './matcher.js';
+import { parseCommand, prepare, rank, decide, punctuate, stripWake, wordLikeness } from './matcher.js';
 import * as dom from './dom';
 import { useVoice, runtime } from './store';
 import { tone } from './feedback';
@@ -118,14 +121,67 @@ function screenTargets(opts) {
         if (u.origin === window.location.origin) key = `go:${u.pathname}${u.search}`;
       } catch { /* not a web address */ }
     }
-    const phrases = [prepare(t.name)];
-    if (t.title && t.title !== t.name) phrases.push(prepare(t.title));
+    const phrases = t.names.map((n) => prepare(n)).filter((p) => p.toks.length);
+    if (t.title && !t.names.includes(t.title)) phrases.push(prepare(t.title));
+    if (!phrases.length) phrases.push(prepare(t.name));
     return {
       key, kind: 'el', el: t.el, role: t.kind, label: t.name, phrases, visible: t.visible,
-      weight: (t.visible ? 1 : 0.9) * (t.name.length > 60 ? 0.85 : 1),
+      // The page itself before the sidebar and header; on screen before below it.
+      // Below the screen or along a sideways tab strip still counts: it is on this page.
+      weight: (t.visible ? 1 : 0.95) * (t.chrome ? 0.97 : 1) * (t.name.length > 60 ? 0.85 : 1),
       twin: `n:${phrases[0].norm}`,
+      short: phrases[0].toks.length <= 3,
     };
   });
+}
+
+/* Words for "the n-th one": "edit 2", "second edit", "doosra edit". */
+const nth = (tok) => (/^\d{1,2}$/.test(tok) ? Number(tok) : 0);
+const inPageOrder = (a, b) => (a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1); // eslint-disable-line no-bitwise
+
+/**
+ * A button named by its words plus where it is: "edit Ali Khan", "Ali ka
+ * delete", "print challan Ahmed" (the row or card around it), or "edit 2"
+ * (the second "Edit" on the page).
+ */
+function inContext(q, items) {
+  if (q.toks.length < 2) return [];
+  const out = [];
+  const byNumber = new Map();
+  const ctxCache = new Map();
+  for (const it of items) {
+    if (!it.short || !it.el) continue;
+    const nameToks = it.phrases[0].toks;
+    const used = new Set();
+    let named = nameToks.length > 0;
+    for (const nt of nameToks) {
+      const j = q.toks.findIndex((qt, k) => !used.has(k) && wordLikeness(qt, nt) >= 0.85);
+      if (j < 0) { named = false; break; }
+      used.add(j);
+    }
+    if (!named) continue;
+    const rest = q.toks.filter((_, k) => !used.has(k));
+    if (!rest.length) continue;
+    if (rest.length === 1 && nth(rest[0])) {
+      const k = it.phrases[0].norm;
+      if (!byNumber.has(k)) byNumber.set(k, { n: nth(rest[0]), list: [] });
+      byNumber.get(k).list.push(it);
+      continue;
+    }
+    if (!ctxCache.has(it.el)) ctxCache.set(it.el, prepare(dom.contextOf(it.el)));
+    const ctx = ctxCache.get(it.el);
+    if (!ctx.toks.length) continue;
+    const hits = rest.filter((t) => ctx.toks.some((c) => wordLikeness(t, c) >= 0.85)).length;
+    const share = hits / rest.length;
+    if (share === 1 || (rest.length >= 3 && share >= 0.66)) {
+      out.push({ item: { ...it, twin: `c:${it.phrases[0].norm}:${rest.join(' ')}` }, score: 0.88 * share });
+    }
+  }
+  for (const { n, list } of byNumber.values()) {
+    const sorted = list.slice().sort(inPageOrder);
+    if (sorted.length >= 2 && sorted[n - 1]) out.push({ item: { ...sorted[n - 1], twin: undefined }, score: 0.9 });
+  }
+  return out;
 }
 
 /* "register tab", "ٹیب": the word itself is dropped from the name, but it
@@ -135,16 +191,32 @@ const SAYS_TAB = /(?:^|\s)(?:tabs?|ٹیب)(?=\s|$)/i;
 function findTarget(target, mode, screen, tab = false) {
   const q = prepare(target);
   if (!q.toks.length) return { action: 'none', items: [] };
+  const here = window.location.pathname;
   let results = mode === 'click' ? []
-    : rank(q, pageTargets()).map((r) => ({ ...r, score: r.score * (mode === 'go' ? 1 : 0.98) * (tab ? 0.9 : 1) }));
-  if (!(mode === 'go' && !tab && results[0]?.score >= 0.95)) {
-    const onScreen = rank(q, screen()).map((r) => ({
+    : rank(q, pageTargets()).map((r) => ({
       ...r,
-      score: r.score + (mode === 'go' ? -0.06 : 0.03) + (tab && r.item.role === 'tab' ? 0.12 : 0),
+      // The page you are on: a tab or button on it with that name is meant.
+      score: r.score * (mode === 'go' ? 1 : 0.98) * (tab ? 0.9 : 1) * (r.item.path.split('?')[0] === here ? 0.93 : 1),
     }));
-    results = results.concat(onScreen).sort((a, b) => b.score - a.score);
+  if (!(mode === 'go' && !tab && results[0]?.score >= 0.95)) {
+    const items = screen();
+    const bonus = (r) => (mode === 'go' ? -0.06 : 0.05) + (tab && r.item.role === 'tab' ? 0.12 : 0);
+    const onScreen = rank(q, items).map((r) => ({ ...r, score: r.score + bonus(r) }));
+    const placed = mode === 'go' ? [] : inContext(q, items).map((r) => ({ ...r, score: r.score + bonus(r) }));
+    results = results.concat(onScreen, placed).sort((a, b) => b.score - a.score);
   }
   const d = decide(results);
+  // Several things on screen fit exactly as well ("Quick edit" on every
+  // row): ask which one rather than take the first.
+  if (d.action === 'run' && d.best.item.el) {
+    const keys = new Set();
+    const ties = results.filter((r) => {
+      if (!r.item.el || r.score < d.best.score - 0.001 || keys.has(r.item.key)) return false;
+      keys.add(r.item.key);
+      return true;
+    });
+    if (ties.length > 1) return { action: 'pick', items: ties.slice(0, 40) };
+  }
   // "click payroll" when the sidebar is hidden: open the page anyway.
   if (mode === 'click' && d.action === 'none') return findTarget(target, 'go', screen, tab);
   return d;
@@ -204,19 +276,30 @@ function settle(d, said) {
     const items = d.items.map((r) => r.item).filter((i) => i.el);
     const n = dom.showNumbers(items.map((i) => i.el));
     set({ numbers: true, pending: { type: 'pick', items: items.slice(0, n) } });
-    return info(`${n} × “${short(items[0].label, 30)}” — which one?`, 'Say its number. Say “cancel” to stop.', true);
+    const what = items.every((i) => i.label === items[0].label) ? items[0].label : said;
+    return info(`${n} × “${short(what, 30)}” — which one?`, 'Say its number. Say “cancel” to stop.', true);
   }
   if (d.action === 'suggest') {
     const items = d.items.map((r) => r.item);
+    // On this screen: numbers on them too, so "2" or a click picks one.
+    if (items.every((i) => i.el)) {
+      dom.showNumbers(items.map((i) => i.el));
+      set({ numbers: true });
+    }
     set({ pending: { type: 'choose', items } });
     show('warn', 'Did you mean…', 'Say the number or the name.', items.map((it) => ({
       label: it.label,
-      run: () => { set({ pending: null }); act(it); },
+      run: () => { clearPending(); act(it); },
     })));
     tone('fail');
     return { say: `Did you mean ${items.map((i) => i.label).join(', or ')}?`, followUp: true };
   }
-  return warn(`Couldn’t find “${short(said, 40)}”`, 'Say “help” for what you can say, or “show numbers” to click anything on screen.');
+  show('warn', `Couldn’t find “${short(said, 40)}”`, 'Say it again, or “show numbers” to click anything on screen.', [
+    { label: 'Show numbers', plain: true, run: () => execute({ type: 'numbers', show: true }, () => screenTargets()) },
+    { label: 'What can I say?', plain: true, run: () => set({ panel: 'help' }) },
+  ]);
+  tone('fail');
+  return { say: `Couldn’t find ${said}`, failed: true };
 }
 
 function chooseOption(selects, target) {
@@ -450,13 +533,13 @@ function run(texts) {
     if (r) return r;
   }
   const screen = once(() => screenTargets());
-  const first = parseCommand(texts[0]);
+  const heard = texts.slice(0, 5).map((t) => parseCommand(t));
+  const first = heard[0];
   if (!TARGETED.has(first.type)) return execute(first, screen);
   // The recognizer's other hearings of the same words: use the one that
   // names something, the first one when they tie.
   let best = null;
-  texts.slice(0, 4).forEach((t, i) => {
-    const intent = i === 0 ? first : parseCommand(t);
+  heard.forEach((intent, i) => {
     if (!TARGETED.has(intent.type)) return;
     const d = findTarget(intent.target, intent.type, screen, SAYS_TAB.test(intent.text));
     const strength = { run: 3, pick: 2, suggest: 1, none: 0 }[d.action];
@@ -465,6 +548,12 @@ function run(texts) {
       best = { d, strength, score, intent };
     }
   });
+  // Nothing on screen by that name, but another hearing is a plain command
+  // ("scroll down" heard as "school down" first).
+  if (best.strength < 2) {
+    const plain = heard.find((h, i) => i > 0 && !TARGETED.has(h.type) && h.type !== 'none');
+    if (plain) return execute(plain, screen);
+  }
   return settle(best.d, best.intent.target);
 }
 

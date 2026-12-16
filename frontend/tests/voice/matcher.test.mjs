@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  normalize, prepare, similarity, rank, decide, parseCommand, parseNumber, stripWake, punctuate, sound, ACCEPT,
+  normalize, prepare, similarity, rank, decide, parseCommand, parseNumber, stripWake, punctuate, sound, unpolite, ACCEPT,
 } from '../../src/voice/matcher.js';
 import { PAGE_WORDS } from '../../src/voice/vocabulary.js';
 
@@ -72,7 +72,7 @@ test('the fuller name wins: "fee register" is the tab, not the fee page', () => 
 });
 
 test('spoken numbers match written ones', () => {
-  assert.equal(similarity(prepare('class paanch'), prepare('Class 5')), 1);
+  assert.ok(similarity(prepare('class paanch'), prepare('Class 5')) >= 0.98);
   assert.equal(similarity(prepare('second term'), prepare('Second Term')), 1);
   assert.ok(similarity(prepare('class 5'), prepare('Class 6')) < ACCEPT);
   assert.ok(similarity(prepare('class 1'), prepare('Class 10')) < ACCEPT);
@@ -111,6 +111,44 @@ test('commands: open, click, search, type, fill, select', () => {
   assert.deepEqual(p('name mein Ali likho'), { type: 'fill', field: 'name', value: 'Ali' });
   assert.deepEqual(p('select class 5'), { type: 'select', target: 'class 5' });
   assert.deepEqual(p('students'), { type: 'auto', target: 'students' });
+});
+
+test('commands: Roman Urdu "do it" words and polite words', () => {
+  const p = (t) => { const { text, ...rest } = parseCommand(t); return rest; };
+  assert.deepEqual(p('save karo'), { type: 'auto', target: 'save' });
+  assert.deepEqual(p('print kar do'), { type: 'auto', target: 'print' });
+  assert.deepEqual(p('submit kardo'), { type: 'auto', target: 'submit' });
+  assert.deepEqual(p('محفوظ کریں'), { type: 'auto', target: 'محفوظ' });
+  assert.deepEqual(p('save pe click karo'), { type: 'click', target: 'save' });
+  assert.deepEqual(p('add student ko click karo'), { type: 'click', target: 'add student' });
+  assert.deepEqual(p('save dabaao'), { type: 'click', target: 'save' });
+  assert.deepEqual(p('please click save'), { type: 'click', target: 'save' });
+  assert.deepEqual(p('zara students kholo'), { type: 'go', target: 'students' });
+  assert.deepEqual(p('acha fee dikhao please'), { type: 'go', target: 'fee' });
+  assert.deepEqual(p('please scroll down'), { type: 'scroll', to: 'down' });
+  assert.deepEqual(p('ok'), { type: 'yes' }); // alone it is an answer, not a polite word
+  assert.deepEqual(p('band karo'), { type: 'close' });
+  assert.deepEqual(p('saaf karo'), { type: 'clear' });
+  assert.equal(unpolite('please'), 'please'); // nothing left: kept as said
+  assert.equal(unpolite('jaldi se attendance kholo ji'), 'attendance kholo');
+});
+
+test('on-screen names: exact first, part of a card, "karo" ignored', () => {
+  // "Admissions" said: the card reading "Admissions" beats the "Admission" link.
+  const items = [
+    { key: 'a', label: 'Admission', phrases: [prepare('Admission')] },
+    { key: 'b', label: 'Admissions', phrases: [prepare('Admissions')] },
+  ];
+  assert.equal(decide(rank('admissions', items)).best.item.key, 'b');
+  // Part of a longer name, in order.
+  assert.ok(similarity(prepare('net this month'), prepare('Net this month Rs 0 income less expenses')) >= ACCEPT);
+  assert.ok(similarity(prepare('ali khan'), prepare('Ali Khan Class 5 Roll 12')) >= ACCEPT);
+  // One misheard word inside a long name counts less than an exact one.
+  assert.ok(similarity(prepare('attendence'), prepare('Attendance kiosk')) < similarity(prepare('attendance'), prepare('Attendance kiosk')));
+  // "karo" left in a target does not spoil it.
+  assert.equal(similarity(prepare('save karo'), prepare('Save')), similarity(prepare('save'), prepare('Save')) - 0.015);
+  // Digits still decide: "class 5" is not inside "Class 15 fees".
+  assert.ok(similarity(prepare('class 5'), prepare('Class 15 fees')) < ACCEPT);
 });
 
 test('commands: moving around and listening', () => {

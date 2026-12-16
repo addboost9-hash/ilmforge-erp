@@ -39,13 +39,27 @@ function shown(el) {
   return cs.visibility !== 'hidden' && cs.display !== 'none' && Number(cs.opacity) !== 0;
 }
 
-/* Something else is on top of it (an open dialog's backdrop). */
+/* A layer fixed over most of the window: a pop-up, or its backdrop. */
+function bigLayer(node) {
+  for (let el = node; el && el !== document.body && el !== document.documentElement; el = el.parentElement) {
+    if (el.closest(OURS)) return null;
+    if (getComputedStyle(el).position !== 'fixed') continue;
+    const r = el.getBoundingClientRect();
+    if (r.width >= window.innerWidth * 0.6 && r.height >= window.innerHeight * 0.6) return el;
+  }
+  return null;
+}
+
+/* Hidden behind a pop-up nobody marked as a dialog. A sticky bar, a badge
+   or a footer over a corner does not count: a person still sees and can
+   click it, and so can voice. */
 function covered(el, r) {
   const x = Math.min(Math.max(r.left + r.width / 2, 1), window.innerWidth - 2);
   const y = Math.min(Math.max(r.top + Math.min(r.height / 2, 12), 1), window.innerHeight - 2);
   const hit = document.elementFromPoint(x, y);
-  if (!hit || hit === el || el.contains(hit) || hit.contains(el)) return false;
-  return !hit.closest(OURS);
+  if (!hit || hit === el || el.contains(hit) || hit.contains(el) || hit.closest(OURS)) return false;
+  const layer = bigLayer(hit);
+  return !!layer && !layer.contains(el);
 }
 
 /**
@@ -105,23 +119,97 @@ export function labelOf(el) {
   return clip(el.getAttribute('placeholder') || el.getAttribute('name') || el.getAttribute('title') || '');
 }
 
-/** The words written on something clickable. */
-export function nameOf(el) {
-  const aria = clip(el.getAttribute('aria-label'));
-  if (aria) return aria;
+/* Words on buttons that are not part of their name: arrows, emoji,
+   keyboard shortcuts ("Ctrl+D"), counts in a badge ("Notifications 3",
+   "0 Complaints", "Pending (12)"). */
+const SHORTCUT = /\b(?:ctrl|alt|shift|cmd|⌘)\s*\+\s*\S+/gi;
+const DECOR = /[\p{Extended_Pictographic}\u2190-\u21ff\u2500-\u27bf\u2b00-\u2bff\ufe0f\u200d•·|]/gu;
+function tidy(s) {
+  return clip(String(s ?? '').replace(SHORTCUT, ' ').replace(DECOR, ' ').replace(/\(\s*\d+\s*\)/g, ' '));
+}
+const bare = (s) => clip(s.replace(/^\d[\d,.]*\s+(?=\p{L})/u, '').replace(/(?<=\p{L})\s+\d[\d,.]*$/u, ''));
+/* A line that names nothing: a number, an amount, a date. */
+const NAMELESS = /^(?:rs\.?|pkr|₨)?\s*[\d,.:/%+-]+\s*(?:rs|pkr|%)?$/i;
+
+/* An icon with no words: what its picture means (lucide icons carry their
+   name as a class, e.g. "lucide-trash-2"). */
+const ICON_WORDS = {
+  pencil: 'edit', pen: 'edit', 'pen-line': 'edit', 'pen-square': 'edit', 'square-pen': 'edit', edit: 'edit',
+  'edit-2': 'edit', 'edit-3': 'edit', 'file-edit': 'edit', 'user-pen': 'edit', trash: 'delete', 'trash-2': 'delete',
+  eye: 'view', 'eye-off': 'hide', printer: 'print', download: 'download', 'file-down': 'download', upload: 'upload',
+  plus: 'add', 'plus-circle': 'add', 'circle-plus': 'add', 'user-plus': 'add', x: 'close', 'x-circle': 'close',
+  'circle-x': 'close', search: 'search', 'refresh-cw': 'refresh', 'refresh-ccw': 'refresh', 'rotate-cw': 'refresh',
+  'rotate-ccw': 'undo', 'more-vertical': 'more', 'more-horizontal': 'more', ellipsis: 'more',
+  'ellipsis-vertical': 'more', filter: 'filter', send: 'send', save: 'save', check: 'done', 'check-circle': 'done',
+  'chevron-left': 'previous', 'chevron-right': 'next', 'arrow-left': 'back', 'arrow-right': 'next', copy: 'copy',
+  share: 'share', 'share-2': 'share', phone: 'call', 'message-circle': 'message', 'message-square': 'message',
+  mail: 'email', settings: 'settings', 'log-out': 'logout', bell: 'notifications', 'bell-ring': 'notifications',
+  menu: 'menu', calendar: 'calendar', 'file-text': 'document', paperclip: 'attach', 'qr-code': 'qr code',
+  camera: 'camera', maximize: 'full screen', 'maximize-2': 'full screen', minimize: 'minimize', sun: 'light mode',
+  moon: 'dark mode', info: 'info', 'help-circle': 'help', 'circle-help': 'help', lock: 'lock', unlock: 'unlock',
+  archive: 'archive', star: 'star', home: 'home', list: 'list', 'layout-grid': 'grid', 'external-link': 'open',
+};
+function iconWords(el) {
+  const svg = el.querySelector('svg[class*="lucide-"]');
+  const m = svg && /\blucide-([a-z0-9-]+)/.exec(svg.getAttribute('class') || '');
+  return (m && ICON_WORDS[m[1]]) || '';
+}
+
+/**
+ * The names a person would say for something clickable, best first: its
+ * label, the first line written on it (a card's title), all of its words.
+ */
+export function namesOf(el) {
+  const names = [];
+  const add = (s) => {
+    const t = tidy(s);
+    if (!t || !/[\p{L}\p{N}]/u.test(t)) return;
+    for (const v of [t, bare(t)]) if (v && /\p{L}/u.test(v) && !names.includes(v)) names.push(v.length > 90 ? v.slice(0, 90) : v);
+  };
+  add(el.getAttribute('aria-label'));
   if (el.tagName === 'INPUT') {
     const type = (el.getAttribute('type') || 'text').toLowerCase();
-    if (/^(?:submit|button|reset)$/.test(type)) return clip(el.value || type);
-    return labelOf(el);
+    if (/^(?:submit|button|reset)$/.test(type)) add(el.value || type);
+    else add(labelOf(el));
+    return names;
   }
-  if (el.tagName === 'SELECT' || el.tagName === 'TEXTAREA' || el.isContentEditable) return labelOf(el);
-  let t = textOf(el);
-  if (!t) {
-    t = clip(el.getAttribute('title')
-      || el.querySelector('img[alt]')?.getAttribute('alt')
-      || el.querySelector('svg title')?.textContent || '');
+  if (el.tagName === 'SELECT' || el.tagName === 'TEXTAREA' || el.isContentEditable) {
+    add(labelOf(el));
+    return names;
   }
-  return t.length > 90 ? t.slice(0, 90) : t;
+  const lines = String(el.innerText || el.textContent || '').split('\n').map(clip).filter(Boolean);
+  const first = lines.find((l) => !NAMELESS.test(l) && /\p{L}/u.test(tidy(l)));
+  if (first) add(first);
+  if (lines.length > 1) add(lines.join(' '));
+  add(el.getAttribute('title'));
+  if (!names.length) {
+    add(el.querySelector('img[alt]')?.getAttribute('alt'));
+    add(el.querySelector('svg title')?.textContent);
+    add(iconWords(el));
+  }
+  return names;
+}
+
+/** The words written on something clickable. */
+export function nameOf(el) {
+  return namesOf(el)[0] || '';
+}
+
+/**
+ * The words around a button: its table row, list item or card. "Edit" on
+ * every row is told apart by them ("edit Ali Khan").
+ */
+export function contextOf(el) {
+  const own = textOf(el);
+  let found = '';
+  for (let p = el.parentElement, i = 0; p && p !== document.body && i < 8; p = p.parentElement, i += 1) {
+    const t = textOf(p);
+    if (p.matches('tr, [role="row"], li')) { found = t; break; }
+    if (t.length > 400) break;
+    if (!found && t.length > own.length + 2) found = t;
+    if (found && t.length > found.length * 1.5) break;
+  }
+  return clip(found.replace(own, ' ')).slice(0, 300);
 }
 
 /* Many pages draw tabs as a plain row of buttons. Count it as a tab strip
@@ -133,6 +221,8 @@ function inTabStrip(el) {
   const row = el.parentElement;
   if (!row || el.tagName !== 'BUTTON') return false;
   if (TAB_CLASS.test(el.getAttribute('class') || '')) return true;
+  // Edit / View / Delete in a table row are actions, not tabs.
+  if (row.closest('td, th, [role="cell"], [role="gridcell"]')) return false;
   if (stripCache.has(row)) return stripCache.get(row);
   let yes = TAB_CLASS.test(row.getAttribute('class') || '');
   if (!yes) {
@@ -182,8 +272,9 @@ function pointerRoots(root, seen) {
 }
 
 /**
- * Everything that can be clicked now: `[{ el, name, title, kind, visible }]`,
- * in page order, those on screen first.
+ * Everything that can be clicked now: `[{ el, name, names, title, kind,
+ * visible, chrome }]`, in page order, those on screen first. chrome: in the
+ * sidebar or header, not the page itself.
  */
 export function collectTargets({ max = 800, onScreenOnly = false } = {}) {
   const layer = topLayer();
@@ -200,17 +291,33 @@ export function collectTargets({ max = 800, onScreenOnly = false } = {}) {
     const visible = inView(r);
     if (visible && covered(el, r)) { blocked = true; return; }
     if (!visible && onScreenOnly) return;
-    const name = nameOf(el);
-    if (!name || !/[\p{L}\p{N}]/u.test(name)) return;
-    const t = { el, name, title: clip(el.getAttribute('title')), kind: kindOf(el), visible };
+    const names = namesOf(el);
+    if (!names.length) return;
+    const t = {
+      el, name: names[0], names, title: clip(el.getAttribute('title')), kind: kindOf(el), visible,
+      chrome: !layer && !!el.closest('aside, nav, header, [role="navigation"], [role="banner"]'),
+    };
     (visible ? onScreen : below).push(t);
   };
   root.querySelectorAll(ACTIONABLE).forEach(take);
   for (const el of pointerRoots(root, seen)) take(el);
-  // Something we could not identify covers the page: what is off screen is
+  // A pop-up we could not identify covers the page: what is off screen is
   // behind it too.
   const list = blocked && !layer ? onScreen : onScreen.concat(below);
-  return list.slice(0, max);
+  // A clickable row named like the link inside it ("Student 1"): one thing
+  // to a person, so only the link counts.
+  const byName = new Map();
+  for (const t of list) {
+    const k = t.name.toLowerCase();
+    if (!byName.has(k)) byName.set(k, []);
+    byName.get(k).push(t);
+  }
+  const outer = new Set();
+  for (const group of byName.values()) {
+    if (group.length < 2) continue;
+    for (const a of group) if (group.some((b) => b !== a && a.el.contains(b.el))) outer.add(a);
+  }
+  return (outer.size ? list.filter((t) => !outer.has(t)) : list).slice(0, max);
 }
 
 /** Text boxes and drop-downs: `[{ el, name }]`. */
@@ -364,8 +471,10 @@ export function closeTop() {
   const layer = topLayer();
   if (layer) {
     const btn = [...layer.querySelectorAll('button,[role="button"]')].filter(shown).find((b) => {
-      const n = nameOf(b).toLowerCase();
-      return /^(?:close|cancel|dismiss|done|×|✕|✖|x)$/.test(n) || /\b(?:close|dismiss)\b/.test(n);
+      const raw = clip(b.getAttribute('aria-label') || b.innerText || b.getAttribute('title') || '').toLowerCase();
+      const n = (nameOf(b) || raw).toLowerCase();
+      return /^(?:close|cancel|dismiss|done|×|✕|✖|x)$/.test(raw) || /^(?:close|cancel|dismiss|done|x)$/.test(n)
+        || /\b(?:close|dismiss)\b/.test(n);
     });
     if (btn) { activate(btn); return true; }
   }

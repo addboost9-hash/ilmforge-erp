@@ -64,10 +64,13 @@ export const GO_BEFORE = [
   'launch', 'display', 'visit', 'switch to', 'jump to', 'bring up',
 ];
 export const GO_AFTER = [
-  'kholo', 'kholen', 'kholein', 'kholain', 'kholiye', 'khol do', 'kholna', 'kolo', 'colo', 'khulo',
-  'open karo', 'open kro', 'open kar do', 'open kardo', 'open karen', 'open',
-  'dikhao', 'dikhaen', 'dikhayen', 'dikhaiye', 'dikha do', 'dekhao',
-  'par jao', 'pe jao', 'pr jao', 'per jao', 'pay jao', 'pe chalo', 'par chalo', 'chalo', 'chalen', 'le chalo',
+  'kholo', 'kholen', 'kholein', 'kholain', 'kholiye', 'khol do', 'kholdo', 'khol den', 'khol dein', 'kholna',
+  'kolo', 'colo', 'khulo', 'khol',
+  'open karo', 'open kro', 'open kar do', 'open kardo', 'open krdo', 'open karen', 'open karein',
+  'open kar dein', 'open kijiye', 'open',
+  'dikhao', 'dikhaen', 'dikhayen', 'dikhaiye', 'dikha do', 'dikhado', 'dekhao',
+  'par jao', 'pe jao', 'pr jao', 'per jao', 'pay jao', 'mein jao', 'me jao', 'pe chalo', 'par chalo',
+  'pe le jao', 'par le jao', 'chalo', 'chalen', 'le chalo',
   'کھولو', 'کھولیں', 'کھولئے', 'کھول دو', 'دکھاؤ', 'دکھائیں', 'دکھا دو', 'پر جاؤ', 'پہ جاؤ', 'پر چلو', 'چلو',
   'اوپن کرو', 'اوپن کریں',
 ];
@@ -77,24 +80,47 @@ export const CLICK_BEFORE = [
   'click on', 'click', 'press', 'tap on', 'tap', 'hit', 'open tab', 'select tab', 'go to tab', 'tab',
 ];
 export const CLICK_AFTER = [
-  'pe click karo', 'par click karo', 'pr click karo', 'pe click karen', 'par click karen',
-  'click karo', 'click kro', 'click karen', 'click kar do', 'click',
-  'dabao', 'dabaen', 'dabayen', 'dabaiye', 'daba do', 'press karo', 'press kro', 'press',
+  'pe click karo', 'par click karo', 'pr click karo', 'per click karo', 'py click karo', 'ko click karo',
+  'pe click kro', 'par click kro', 'pr click kro', 'pe click kardo', 'pe click kar do', 'par click kar do',
+  'pe click karen', 'par click karen', 'pe click karein', 'pe click kijiye', 'pe click', 'par click', 'pr click',
+  'click karo', 'click kro', 'click karen', 'click karein', 'click kar do', 'click kardo', 'click krdo',
+  'click kar dein', 'click kijiye', 'click',
+  'ko dabao', 'dabao', 'dabaao', 'dabaen', 'dabayen', 'dabayein', 'dabaiye', 'daba do', 'dabado', 'daba dein',
+  'daba den', 'press karo', 'press kro', 'press kar do', 'press', 'pe tap karo', 'tap karo',
   'tab kholo', 'tab open karo', 'tab open', 'tab',
-  'پر کلک کرو', 'پر کلک کریں', 'کلک کرو', 'کلک کریں', 'دباؤ', 'دبائیں', 'ٹیب کھولو', 'ٹیب',
+  'پر کلک کرو', 'پر کلک کریں', 'پہ کلک کرو', 'کلک کرو', 'کلک کریں', 'کو دباؤ', 'دباؤ', 'دبائیں', 'دبا دو',
+  'دبا دیں', 'ٹیب کھولو', 'ٹیب',
 ];
+
+/* "Do it" said after a name, with no hint whether a page or a button is
+   meant: "save karo", "print kar do", "submit کریں". Both are looked for. */
+export const ACT_AFTER = [
+  'karo', 'kro', 'kardo', 'krdo', 'kar do', 'kar den', 'kar dein', 'kar dijiye', 'karen', 'karein', 'kijiye',
+  'kijie', 'kar', 'کرو', 'کریں', 'کر دو', 'کر دیں', 'کیجئے', 'کیجیے',
+];
+
+/* Said around a command, meaning nothing: "please …", "zara … karo", "acha …". */
+export const POLITE_BEFORE = [
+  'please', 'plz', 'pls', 'kindly', 'zara', 'zra', 'acha', 'achha', 'accha', 'ok', 'okay', 'hey', 'ab',
+  'abhi', 'jaldi se', 'jaldi', 'can you', 'could you', 'would you', 'will you', 'i want to', 'i would like to',
+  'i need to', 'mujhe', 'mjhe', 'please can you', 'ذرا', 'پلیز', 'اچھا', 'اب',
+];
+export const POLITE_AFTER = ['please', 'plz', 'pls', 'jaldi', 'zara', 'ji', 'jee', 'sir', 'na', 'now', 'abhi', 'پلیز', 'جی'];
 
 /* Words that carry no meaning in a command. Single words are dropped while
    matching; phrases are cut from the spoken text first. */
 export const FILLER_PHRASES = [
   'can you', 'could you', 'would you', 'i want to', 'i want', 'i would like to', 'lets', 'let us',
-  'please go', 'for me', 'براہ کرم',
+  'please go', 'for me', 'kar do', 'kar den', 'kar dein', 'kar dijiye', 'is page pe', 'is page par',
+  'is page per', 'is page mein', 'yahan pe', 'yahan par', 'jaldi se', 'براہ کرم', 'کر دو', 'کر دیں',
 ];
 export const FILLER_WORDS = [
   'please', 'plz', 'pls', 'kindly', 'zara', 'jaldi', 'now', 'abhi', 'the', 'a', 'an', 'my', 'me', 'mujhe',
   'mera', 'meri', 'mere', 'ji', 'jee', 'sir', 'yaar', 'ok', 'okay', 'page', 'screen', 'section', 'module',
-  'wala', 'wali', 'wale', 'ka', 'ki', 'ke', 'ko', 'tab', 'button', 'link', 'option',
+  'wala', 'wali', 'wale', 'ka', 'ki', 'ke', 'ko', 'tab', 'button', 'link', 'option', 'icon',
+  'karo', 'kro', 'kardo', 'krdo', 'karen', 'karein', 'kijiye', 'pe', 'par', 'pr', 'per', 'py', 'hai', 'hy',
   'پلیز', 'ذرا', 'مجھے', 'میرا', 'میری', 'صفحہ', 'پیج', 'والا', 'والی', 'کا', 'کی', 'کے', 'کو', 'ٹیب', 'بٹن',
+  'کرو', 'کریں', 'پر', 'پہ', 'ہے',
 ];
 
 /* Spoken numbers, for "show numbers" and "which one?". Ordinals too. */

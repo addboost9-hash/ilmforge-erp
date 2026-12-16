@@ -18,9 +18,9 @@ function Bars() {
 
 function Hud() {
   const {
-    status, speaking, interim, feedback, dictating, handsFree, lang, pending, panel,
+    status, ready, speaking, interim, feedback, dictating, handsFree, lang, pending, panel,
   } = useVoice(useShallow((s) => ({
-    status: s.status, speaking: s.speaking, interim: s.interim, feedback: s.feedback, dictating: s.dictating,
+    status: s.status, ready: s.ready, speaking: s.speaking, interim: s.interim, feedback: s.feedback, dictating: s.dictating,
     handsFree: s.settings.handsFree, lang: s.settings.lang, pending: s.pending, panel: s.panel,
   })));
   const live = status !== 'idle';
@@ -40,9 +40,11 @@ function Hud() {
       : TONE_LABEL[feedback?.tone] || 'Voice';
   const title = interim
     ? <em>{interim}</em>
-    : feedback?.title || (live ? 'Say a page, tab or button…' : 'Voice control');
+    : feedback?.title || (live ? (ready ? 'Speak now…' : 'Starting microphone…') : 'Voice control');
   const detail = interim ? null
-    : feedback?.detail || (live && !feedback ? 'Try “students”, “fee kholo”, “register tab”, “scroll down”, “help”.' : null);
+    : feedback?.detail || (live && !feedback
+      ? (ready ? 'Say a page, tab or button: “students”, “fee kholo”, “save dabao”, “Ali ka edit”, “help”.' : 'One moment…')
+      : null);
   const chips = !interim && feedback?.chips;
 
   const close = () => {
@@ -70,7 +72,7 @@ function Hud() {
           <div className="ilm-vchips">
             {chips.map((c, i) => (
               <button key={c.label + i} type="button" className="ilm-vchip" onMouseDown={(e) => e.preventDefault()} onClick={() => c.run()}>
-                <b>{i + 1}</b>{c.label}
+                {!c.plain && <b>{i + 1}</b>}{c.label}
               </button>
             ))}
           </div>
@@ -152,7 +154,7 @@ function Help({ onClose }) {
         <section className="ilm-vcard">
           <h3><MousePointerClick size={15} aria-hidden="true" /> On this page</h3>
           <p>Say what is written on a tab, button or link.</p>
-          <Say items={['Register tab', 'Click save', 'Save dabao', 'Select class 5', 'Show numbers → “7”', 'Close']} />
+          <Say items={['Register tab', 'Click save', 'Save dabao', 'Print karo', 'Ali ka edit', 'Edit 2', 'Select class 5', 'Show numbers → “7”', 'Close']} />
         </section>
         <section className="ilm-vcard">
           <h3><Keyboard size={15} aria-hidden="true" /> Type & search</h3>
@@ -166,7 +168,7 @@ function Help({ onClose }) {
         </section>
         <section className="ilm-vcard">
           <h3><Mic size={15} aria-hidden="true" /> Listening</h3>
-          <p><kbd>Alt</kbd> + <kbd>V</kbd> starts and stops. <kbd>Esc</kbd> stops. Right-click the mic for settings.</p>
+          <p><kbd>Alt</kbd> + <kbd>V</kbd> starts and stops. <kbd>Esc</kbd> stops. In a noisy room, hold the mic button while you speak and let go. Right-click the mic for settings.</p>
           <Say items={['Hands free', 'Stop / bas', 'Help', 'Voice settings', 'Change language to Urdu']} />
         </section>
         {history.length > 0 && (
