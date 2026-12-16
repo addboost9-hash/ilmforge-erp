@@ -5,6 +5,7 @@
  */
 const jwt    = require('jsonwebtoken');
 const prisma = require('../config/prisma');
+const { trialEnded, licenceEnded, pkDay, pkLongDate } = require('../utils/schoolAccess');
 
 const authMiddleware = async (req, res, next) => {
   try {
@@ -68,25 +69,30 @@ const authMiddleware = async (req, res, next) => {
       // transferred school) do not apply on that computer.
       const desktop = process.env.ILMFORGE_DESKTOP === '1';
 
-      // ── TRIAL EXPIRED ──
-      if (!desktop && school.trialEndsAt && new Date(school.trialEndsAt) < new Date() && school.plan === 'free') {
+      // ── TRIAL ENDED ── (same rule as Platform Control: utils/schoolAccess.js)
+      if (!desktop && trialEnded(school)) {
         return res.status(403).json({
           success: false,
           code: 'TRIAL_EXPIRED',
-          message: 'Your free trial has ended.',
-          detail: `Trial expired on ${new Date(school.trialEndsAt).toLocaleDateString('en-PK')}.`,
-          upgrade: 'To upgrade your plan: WhatsApp 0346-5146609',
+          message: `Your free trial ended on ${pkLongDate(school.trialEndsAt)}.`,
+          endedOn: pkDay(school.trialEndsAt),
+          school: school.name,
+          schoolId: school.id,
+          upgrade: 'To choose a plan: WhatsApp 0346-5146609',
         });
       }
 
-      // ── LICENSE EXPIRED (offline mode) ──
-      if (!desktop && school.licenseKey && school.licenseExpiry && new Date(school.licenseExpiry) < new Date()) {
+      // ── SUBSCRIPTION ENDED ── (renewed in Platform Control → Renew)
+      if (!desktop && licenceEnded(school)) {
         return res.status(403).json({
           success: false,
           code: 'LICENSE_EXPIRED',
-          message: 'Your offline license has expired.',
+          message: `Your IlmForge subscription ended on ${pkLongDate(school.licenseExpiry)}.`,
           expiredOn: school.licenseExpiry,
-          renew: 'To renew your license: WhatsApp 0346-5146609',
+          endedOn: pkDay(school.licenseExpiry),
+          school: school.name,
+          schoolId: school.id,
+          renew: 'To renew: WhatsApp 0346-5146609',
         });
       }
 

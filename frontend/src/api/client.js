@@ -80,7 +80,13 @@ api.interceptors.response.use(
     if (status === 403 && ['SCHOOL_SUSPENDED','SCHOOL_INACTIVE','TRIAL_EXPIRED','LICENSE_EXPIRED'].includes(code)) {
       const msg = err.response.data;
       clearSession();
-      window.location.href = `/suspended?reason=${encodeURIComponent(msg.message)}&contact=${encodeURIComponent(msg.contact || msg.renew || msg.upgrade || '')}`;
+      // Which lock it is decides the page's wording (pages/public/SuspendedPage).
+      const q = new URLSearchParams({ code, reason: msg.message || '', contact: msg.contact || msg.renew || msg.upgrade || '' });
+      if (msg.reason) q.set('detail', msg.reason);
+      if (msg.endedOn) q.set('ended', msg.endedOn);
+      if (msg.school) q.set('school', msg.school);
+      if (msg.schoolId) q.set('id', String(msg.schoolId));
+      window.location.href = `/suspended?${q}`;
       return Promise.reject(err);
     }
 

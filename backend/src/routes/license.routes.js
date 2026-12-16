@@ -5,6 +5,8 @@ const path = require('path');
 const prisma = require('../config/prisma');
 const { authMiddleware, requireRole } = require('../middleware/auth.middleware');
 const { validateLicenseKey } = require('../utils/license');
+// daysLeftOf: this file also has a local `daysLeft` (offline licence below).
+const { daysLeft: daysLeftOf, pkDay, pkLongDate } = require('../utils/schoolAccess');
 
 // Find license.json (installed by Setup.ps1)
 function getLicensePath() {
@@ -38,7 +40,17 @@ router.get('/status', authMiddleware, (req, res) => {
   const isOffline = (process.env.DATABASE_URL || '').startsWith('file:');
 
   if (!isOffline) {
-    return res.json({ success: true, data: { mode: 'cloud', message: 'Cloud mode — no local license needed' } });
+    // Online: the subscription end date Platform Control set, so the school
+    // is warned before it ends instead of being locked out without notice.
+    const left = daysLeftOf(req.school);
+    return res.json({
+      success: true,
+      data: {
+        mode: 'cloud',
+        message: 'Cloud mode — no local license needed',
+        ...(left !== null && { expiry: pkDay(req.school.licenseExpiry), expiryText: pkLongDate(req.school.licenseExpiry), daysLeft: left }),
+      },
+    });
   }
 
   if (!lic) {

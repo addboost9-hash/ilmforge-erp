@@ -9,6 +9,7 @@
  *   GET  /platform/schools/:id      — school details
  *   POST /platform/schools/:id/activate    — activate school
  *   POST /platform/schools/:id/suspend     — suspend school access
+ *   POST /platform/schools/:id/renew       — renew the subscription (months, days or an end date)
  *   POST /platform/schools/:id/license     — generate offline license key
  *   DELETE /platform/schools/:id/license   — revoke offline license
  *   POST /platform/schools/:id/plan        — change plan
@@ -42,6 +43,15 @@ const platformAuth = (req, res, next) => {
 /* ── License Key Generator / Validator (shared with license.routes.js) ── */
 const { generateLicenseKey, validateLicenseKey } = require('../utils/license');
 const { signLicense } = require('../utils/desktopLicense');
+const { PLAN_LIMITS, PLANS, accessOf, daysLeft, pkDay, pkLongDate, renewalEnd } = require('../utils/schoolAccess');
+
+const DAY_MS = 86400000;
+/* Schools whose subscription has ended, or ends within 30 days. */
+const licenceFilter = (licence, now) => {
+  if (licence === 'expired') return { licenseKey: { not: null }, licenseExpiry: { lt: now } };
+  if (licence === 'soon') return { licenseKey: { not: null }, licenseExpiry: { gte: now, lte: new Date(now.getTime() + 30 * DAY_MS) } };
+  return {};
+};
 const crypto = require('crypto');
 
 /* ── POST /platform/check-license (public — offline remote suspend check) ──
@@ -128,13 +138,21 @@ router.use(platformAuth);
 
 /* ── GET /platform/stats ─────────────────────────────────────── */
 router.get('/stats', wrap(async (req, res) => {
-  const [totalSchools, activeSchools, suspendedSchools, freeSchools, paidSchools, totalStudents] = await Promise.all([
+  const now = new Date();
+  const [totalSchools, activeSchools, suspendedSchools, freeSchools, paidSchools, totalStudents, expiredSchools, endingSoon, lockedByDate] = await Promise.all([
     prisma.school.count(),
     prisma.school.count({ where: { status: 'active' } }),
     prisma.school.count({ where: { status: { in: ['suspended', 'inactive'] } } }),
     prisma.school.count({ where: { plan: 'free' } }),
     prisma.school.count({ where: { plan: { not: 'free' } } }),
     prisma.student.count({ where: { status: 'active', deletedAt: null } }),
+    prisma.school.count({ where: { status: 'active', ...licenceFilter('expired', now) } }),
+    prisma.school.count({ where: { status: 'active', ...licenceFilter('soon', now) } }),
+    // Status says active, but a date keeps them out (as the sign-in check does).
+    prisma.school.count({ where: { status: 'active', OR: [
+      licenceFilter('expired', now),
+      { plan: 'free', trialEndsAt: { lt: now } },
+    ] } }),
   ]);
 
   res.json({
@@ -142,6 +160,9 @@ router.get('/stats', wrap(async (req, res) => {
     data: {
       totalSchools, activeSchools, suspendedSchools,
       freeSchools, paidSchools, totalStudents,
+      expiredSchools, endingSoon, canSignIn: activeSchools - lockedByDate,
+      // Desktop licences are signed with LICENSE_PRIVATE_KEY (Render → Environment).
+      desktopLicensing: !!process.env.LICENSE_PRIVATE_KEY,
       revenue: { monthly: paidSchools * 2500, note: 'Estimated at Rs.2500 avg/school' },
     }
   });
@@ -149,12 +170,14 @@ router.get('/stats', wrap(async (req, res) => {
 
 /* ── GET /platform/schools ───────────────────────────────────── */
 router.get('/schools', wrap(async (req, res) => {
-  const { status, plan, search, page = 1, limit = 25 } = req.query;
+  const { status, plan, search, licence, page = 1, limit = 25 } = req.query;
   const skip = (parseInt(page) - 1) * parseInt(limit);
+  const now = new Date();
 
   const where = {
     ...(status && { status }),
     ...(plan && { plan }),
+    ...licenceFilter(licence, now),
     ...(search && {
       OR: [
         { name: ciContains(search) },
@@ -183,7 +206,24 @@ router.get('/schools', wrap(async (req, res) => {
     prisma.school.count({ where }),
   ]);
 
-  res.json({ success: true, data: schools, total, page: parseInt(page), pages: Math.ceil(total / parseInt(limit)) });
+  // Students who are studying now (the plan's limit counts these), not user accounts.
+  const counts = schools.length
+    ? await prisma.student.groupBy({
+      by: ['schoolId'],
+      where: { schoolId: { in: schools.map((s) => s.id) }, status: 'active', deletedAt: null },
+      _count: { _all: true },
+    })
+    : [];
+  const students = new Map(counts.map((c) => [c.schoolId, c._count._all]));
+  const data = schools.map((s) => ({
+    ...s,
+    studentCount: students.get(s.id) || 0,
+    access: accessOf(s, now),
+    daysLeft: daysLeft(s, now),
+    endsOn: s.licenseKey && s.licenseExpiry ? pkDay(s.licenseExpiry) : null,
+  }));
+
+  res.json({ success: true, data, total, page: parseInt(page), pages: Math.ceil(total / parseInt(limit)) });
 }));
 
 /* ── GET /platform/schools/:id ───────────────────────────────── */
@@ -292,6 +332,73 @@ router.post('/schools/:id/license', wrap(async (req, res) => {
       plan,
       instructions: `Give this key to the school admin. Enter it in App → Settings → License.`,
     }
+  });
+}));
+
+/* ── POST /platform/schools/:id/renew ──────────────────────────
+   Renew a school's subscription: it can sign in again at once, until the
+   new end date. Needs no signing key (the desktop licence below does).
+   Body: { months | days | until: 'YYYY-MM-DD', plan?, fromEnd? }
+   The new period starts where the current one ends when that is still
+   ahead (renewing early loses no days), otherwise today. fromEnd: true
+   starts it at the old end date even when that has passed (the days the
+   school was locked out count). The school is also taken out of
+   suspension. */
+router.post('/schools/:id/renew', wrap(async (req, res) => {
+  const id = parseInt(req.params.id, 10);
+  const { months, days, until, plan, fromEnd } = req.body || {};
+  if (plan !== undefined && !PLANS.includes(plan)) {
+    return res.status(400).json({ success: false, message: `Plan must be one of: ${PLANS.join(', ')}.` });
+  }
+  const school = await prisma.school.findUnique({
+    where: { id },
+    select: { id: true, name: true, plan: true, licenseKey: true, licenseExpiry: true, activatedAt: true },
+  });
+  if (!school) return res.status(404).json({ success: false, message: 'School not found' });
+
+  const now = new Date();
+  const current = school.licenseKey && school.licenseExpiry ? new Date(school.licenseExpiry) : null;
+  const from = current && (current > now || fromEnd === true) ? current : now;
+  const expiry = renewalEnd({ from, months, days, until });
+  if (!expiry) {
+    return res.status(400).json({ success: false, message: 'Choose how long: 1 to 120 months, 1 to 3660 days, or an end date (YYYY-MM-DD).' });
+  }
+  if (expiry <= now) return res.status(400).json({ success: false, message: 'That end date has already passed.' });
+  if (expiry - now > 3660 * DAY_MS) return res.status(400).json({ success: false, message: 'Renew for at most 10 years at a time.' });
+
+  const newPlan = plan || school.plan || 'standard';
+  // A desktop licence number (D10-…) is how that school's desktop app finds
+  // itself here for the remote-suspend check, so it is kept. Otherwise a
+  // fresh key for the new date (no signing key needed).
+  const licenseKey = /^D\d+-/.test(school.licenseKey || '') ? school.licenseKey : generateLicenseKey(id, newPlan, expiry);
+
+  const updated = await prisma.school.update({
+    where: { id },
+    data: {
+      licenseKey,
+      licenseExpiry: expiry,
+      plan: newPlan,
+      ...(newPlan !== school.plan && { maxStudents: PLAN_LIMITS[newPlan] }),
+      status: 'active',
+      suspendedAt: null,
+      suspendReason: null,
+      trialEndsAt: null,
+      ...(!school.activatedAt && { activatedAt: now }),
+    },
+    select: { id: true, name: true, plan: true, status: true, maxStudents: true, licenseKey: true, licenseExpiry: true },
+  });
+
+  res.json({
+    success: true,
+    message: `"${updated.name}" renewed until ${pkLongDate(expiry)}. It can sign in now.`,
+    data: {
+      ...updated,
+      endsOn: pkDay(expiry),
+      endsOnText: pkLongDate(expiry),
+      daysLeft: daysLeft(updated, now),
+      startedFrom: pkDay(from),
+      previousEnd: current ? pkDay(current) : null,
+    },
   });
 }));
 
