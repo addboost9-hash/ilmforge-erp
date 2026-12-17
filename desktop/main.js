@@ -9,7 +9,7 @@
  */
 const path = require('path');
 const fs = require('fs');
-const { app, BrowserWindow, Menu, Tray, dialog, ipcMain, shell, clipboard, nativeImage } = require('electron');
+const { app, BrowserWindow, Menu, Tray, dialog, ipcMain, shell, clipboard, nativeImage, Notification } = require('electron');
 
 app.setAppUserModelId('com.ilmforge.desktop');
 // Before the single-instance lock, which belongs to the data folder.
@@ -27,6 +27,7 @@ if (!app.requestSingleInstanceLock()) {
   const log = require('./lib/log');
   const sqlServer = require('./lib/sqlServer');
   const updates = require('./lib/updates');
+  const firewall = require('./lib/firewall');
   const os = require('os');
   // The same reader of connection strings the server uses (plain JS).
   const sqlUrl = () => require(path.join(paths.backendDir, 'src', 'utils', 'sqlServerUrl.js'));
@@ -294,7 +295,24 @@ if (!app.requestSingleInstanceLock()) {
     // This computer keeps using 127.0.0.1: only a new port needs a new page.
     if (mainWin && s.port !== before) mainWin.loadURL(`${server.url()}/`);
     if (on) showLanAddresses(win, s.lan);
+    // Windows Firewall and a network marked Public would keep everyone out:
+    // put right with one Windows permission prompt (lib/firewall.js).
+    if (on) openTheDoor(win);
     return { lan: !!on, addresses: s.lan.map((a) => `http://${a}:${s.port}`) };
+  }
+
+  async function openTheDoor(win) {
+    try {
+      const r = await firewall.ensure();
+      log.app(`firewall: ${JSON.stringify(r)}`);
+      if (r.known && !r.ready && r.asked) {
+        dialog.showMessageBox(win, {
+          type: 'warning', title: 'Windows is still keeping others out',
+          message: 'Windows did not allow IlmForge in (the permission was not given).',
+          detail: 'Other computers and fingerprint machines in Cloud Server mode cannot reach this computer until it is allowed. Turn "School network" off and on again to be asked again. (Machines that IlmForge reads over the network work anyway.)',
+        });
+      }
+    } catch (e) { log.app(`firewall check failed: ${e.message}`); }
   }
 
   function showLanAddresses(win, list = server.lanAddresses()) {
@@ -627,6 +645,10 @@ if (!app.requestSingleInstanceLock()) {
       dialog.showErrorBox('IlmForge stopped', `${e.message}\n\nClose IlmForge and open it again. If it keeps happening, contact support (WhatsApp 0346-5146609) and send the files in Help → Open the logs folder.`);
     }
     if (type === 'restarted' && mainWin) mainWin.reload();
+    if (type === 'notice' && e?.title) {
+      try { if (Notification.isSupported()) new Notification({ title: e.title, body: String(e.body || '') }).show(); } catch (err) { log.app(`notice: ${err.message}`); }
+      log.app(`${e.title}: ${e.body || ''}`);
+    }
   });
 
   app.on('second-instance', () => {

@@ -158,6 +158,8 @@ async function start() {
     });
     child.once('exit', (code) => { clearTimeout(timer); reject(new Error(`The IlmForge server stopped while starting (code ${code}). See the log.`)); });
   });
+  // Notices from the server for the screen (a USB stick read by itself).
+  child.on('message', (m) => { if (m?.type === 'notice') emit('notice', m); });
   child.on('exit', (code) => {
     log.write('server', `[exit ${code}]\n`);
     child = null;

@@ -58,6 +58,8 @@ const {
   findPerson, markPass, refuseCaller, devicePin, deviceSettings, isClock, personView, STUDENT_SELECT, STAFF_SELECT,
 } = require('../services/attendanceDevice.service');
 const { readSettings, mergeSettings } = require('../utils/schoolSettings');
+const L = require('../services/lanMachines.service');
+const usb = require('../services/usbImport.service');
 const { dayStart } = require('../services/attendanceMark.service');
 
 const wrap = (fn) => (req, res, next) => fn(req, res, next).catch(next);
@@ -92,11 +94,14 @@ router.get('/connection', wrap(async (req, res) => {
       data: {
         edition: 'desktop', lanOn: lan, port, https: false,
         addresses,
+        // ZKTeco machines are also read straight over the network (port 4370):
+        // nothing to type into them, and "school network" need not be on.
+        lanReading: true,
         // Other makes post to /machine/<key> on this computer.
         linkBase: addresses[0] ? `http://${addresses[0]}:${port}/machine/` : null, linkPath: '/machine/',
         note: lan
           ? 'Type one of these addresses and the port into the machine. The machine and this computer must be on the same network.'
-          : 'The machine cannot reach this computer yet. Turn on "Other computers and phones in the school" in Settings → This Computer (or the menu School network → "Let other computers and phones in the school use IlmForge"), then open this page again.',
+          : 'For Cloud Server mode the machine must reach this computer: turn on "Other computers and phones in the school" in Settings → This Computer (or the menu School network → "Let other computers and phones in the school use IlmForge"), then open this page again. A machine on the school network needs none of this: Add machine → ZKTeco finds and reads it by itself.',
       },
     });
   }
@@ -155,6 +160,10 @@ async function deviceRows(schoolId, { admin = false } = {}) {
     const mine = linkedOn.filter((u) => M.listOf(u.onDevices).includes(d.id));
     const { infoJson, ...rest } = d;
     const kind = kindOf(d);
+    // Read over the network: a failed read after the last contact means it
+    // is not connected now (no waiting two minutes to say so).
+    const lan = L.statusOf(d);
+    const lanDown = !!(lan?.error && lan.errorAt && (!lastSeen || new Date(lan.errorAt) > new Date(lastSeen)));
     out.push({
       ...rest, kind, kindName: KIND_NAME[kind],
       // A link machine's "serial" is its secret key: never shown as a serial.
@@ -163,13 +172,16 @@ async function deviceRows(schoolId, { admin = false } = {}) {
       hasLink: LINK_KINDS.includes(kind) && !!serial,
       lastImport: info.lastImport || null,
       lastSeen,
-      online: !!(lastSeen && Date.now() - new Date(lastSeen).getTime() < ONLINE_MS),
+      online: !!(lastSeen && Date.now() - new Date(lastSeen).getTime() < ONLINE_MS) && !lanDown,
       ip: st?.ip || info.ip || null, pushver: st?.pushver || info.pushver || null,
       info: {
         model: info.model || null, firmware: info.firmware || null, users: info.users ?? null, fingers: info.fingers ?? null,
         faces: info.faces ?? null, punches: info.punches ?? null, fpVersion: info.fpVersion || null, faceVersion: info.faceVersion || null,
       },
       clockOffsetSec: st?.clockOffsetSec ?? null,
+      // Read over the school network (desktop): how that is going.
+      lan,
+      via: st?.via || (st?.pushver || info.pushver ? 'adms' : null),
       lastPunchAt: st?.lastPunchAt ? new Date(st.lastPunchAt) : null,
       punchesToday: C.get(d.id) || 0, notLinkedToday: U.get(d.id) || 0,
       refused: st?.refused || 0,
@@ -189,8 +201,14 @@ router.get('/devices', wrap(async (req, res) => {
 router.post('/devices', adminOnly, wrap(async (req, res) => {
   const name = text(req.body?.name, 60);
   const kind = KINDS.includes(req.body?.kind) ? req.body.kind : 'zkteco';
-  const serial = kind === 'zkteco' ? registry.cleanSerial(req.body?.serialNo) : LINK_KINDS.includes(kind) ? newKey() : null;
+  let serial = kind === 'zkteco' ? registry.cleanSerial(req.body?.serialNo) : LINK_KINDS.includes(kind) ? newKey() : null;
   if (!name) return bad(res, 'Give the machine a name, such as "Main gate".');
+  // Desktop: a ZKTeco with its network address and no serial says its own.
+  if (kind === 'zkteco' && !serial && isDesktop() && req.body?.ipAddress) {
+    try {
+      serial = registry.cleanSerial((await L.identifyAt({ ip: text(req.body.ipAddress, 45), port: parseInt(req.body?.port, 10) || 4370, key: parseInt(req.body?.commKey, 10) || 0 })).serial);
+    } catch (e) { return bad(res, e.message); }
+  }
   if (kind === 'zkteco' && !serial) return bad(res, 'Enter the machine\'s serial number (on the machine: Menu → System Info → Device Info).');
   const d = await prisma.biometricDevice.create({
     data: {
@@ -201,6 +219,10 @@ router.post('/devices', adminOnly, wrap(async (req, res) => {
   if (serial) {
     const r = await registry.registerSerial(req.schoolId, serial, d.id);
     if (r.error) { await prisma.biometricDevice.delete({ where: { id: d.id } }); return bad(res, r.error, 409); }
+  }
+  if (kind === 'zkteco' && isDesktop() && L.lanAddress(d)) {
+    if (parseInt(req.body?.commKey, 10) > 0) await L.setKey(req.schoolId, d.id, parseInt(req.body.commKey, 10));
+    await Promise.race([L.pullNow(d.id), new Promise((r) => { setTimeout(r, 20000); })]).catch(() => {});
   }
   const row = (await deviceRows(req.schoolId, { admin: true })).find((x) => x.id === d.id);
   const message = {
@@ -247,9 +269,16 @@ router.put('/devices/:id', adminOnly, wrap(async (req, res) => {
       ...(b.name !== undefined && text(b.name, 60) && { name: text(b.name, 60) }),
       ...(b.location !== undefined && { location: text(b.location, 80) || null }),
       ...(b.ipAddress !== undefined && { ipAddress: text(b.ipAddress, 45) || null }),
+      ...(b.port !== undefined && parseInt(b.port, 10) > 0 && parseInt(b.port, 10) < 65536 && { port: parseInt(b.port, 10) }),
       ...(b.isActive !== undefined && { isActive: !!b.isActive }),
     },
   });
+  if (b.commKey !== undefined) await L.setKey(req.schoolId, id, parseInt(b.commKey, 10) || 0);
+  // A new address or password: read it again at once.
+  if ((b.ipAddress !== undefined || b.port !== undefined || b.commKey !== undefined || b.isActive) && isDesktop()) {
+    L.tick().catch(() => {});
+    await Promise.race([L.pullNow(id), new Promise((r) => { setTimeout(r, 15000); })]).catch(() => {});
+  }
   res.json({ success: true, data: (await deviceRows(req.schoolId, { admin: true })).find((x) => x.id === id) });
 }));
 
@@ -268,6 +297,89 @@ router.get('/unregistered', adminOnly, wrap(async (req, res) => {
   res.json({ success: true, data: isDesktop() ? await registry.unregisteredSeen() : [] });
 }));
 
+/* ══ Desktop: machines on the school network, found by themselves ══ */
+
+const desktopOnly = (req, res, next) => (isDesktop() ? next() : bad(res, 'Only IlmForge Desktop can reach the school network.', 404));
+
+// Every ZKTeco machine on this computer's networks, and which are added.
+router.get('/lan/scan', adminOnly, desktopOnly, wrap(async (req, res) => {
+  const found = await L.scanNetwork({ fresh: req.query.fresh === '1' });
+  const serials = await registry.serialsOf(req.schoolId);
+  const rows = await prisma.biometricDevice.findMany({ where: { schoolId: req.schoolId }, select: { id: true, name: true, ipAddress: true } });
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  res.json({
+    success: true,
+    data: {
+      at: L.lastScanned()?.at ? new Date(L.lastScanned().at) : new Date(),
+      networks: require('../services/zk/scan').localNetworks().map((n) => `${n.base}.x`),
+      found: found.map((f) => {
+        const dev = f.serial ? byId.get(Number(serials[f.serial])) : null;
+        return { ...f, added: dev ? { id: dev.id, name: dev.name, sameAddress: dev.ipAddress === f.ip } : null };
+      }),
+    },
+  });
+}));
+
+// Who is at an address the office typed (and does it need a password).
+router.post('/lan/identify', adminOnly, desktopOnly, wrap(async (req, res) => {
+  const ip = text(req.body?.ip, 45);
+  try {
+    res.json({ success: true, data: await L.identifyAt({ ip, port: parseInt(req.body?.port, 10) || 4370, key: parseInt(req.body?.commKey, 10) || 0 }) });
+  } catch (e) { bad(res, e.message, e.code === 'key' ? 401 : 400); }
+}));
+
+// Add a machine found on the network (or already added in Cloud Server
+// mode: then it is also read over the network), and read it at once.
+router.post('/lan/add', adminOnly, desktopOnly, wrap(async (req, res) => {
+  const ip = text(req.body?.ip, 45);
+  const port = parseInt(req.body?.port, 10) || 4370;
+  const key = parseInt(req.body?.commKey, 10) || 0;
+  let who;
+  try { who = await L.identifyAt({ ip, port, key }); } catch (e) { return bad(res, e.message, e.code === 'key' ? 401 : 400); }
+  const serial = registry.cleanSerial(who.serial);
+  if (!serial) return bad(res, `The machine at ${ip} did not give its serial number. Add it with its serial number instead.`);
+  const serials = await registry.serialsOf(req.schoolId);
+  let id = Number(serials[serial]) || null;
+  const existing = id ? await prisma.biometricDevice.findFirst({ where: { id, schoolId: req.schoolId } }) : null;
+  if (existing) {
+    await prisma.biometricDevice.update({ where: { id }, data: { ipAddress: ip, port, isActive: true } });
+  } else {
+    const name = text(req.body?.name, 60) || `${who.model || 'Fingerprint machine'}${req.body?.location ? '' : ` (${ip})`}`;
+    const d = await prisma.biometricDevice.create({
+      data: {
+        schoolId: req.schoolId, name, kind: 'zkteco', deviceType: /face/i.test(`${who.model} ${who.platform}`) ? 'face' : 'thumb', isActive: true,
+        ipAddress: ip, port, location: text(req.body?.location, 80) || null,
+      },
+    });
+    const r = await registry.registerSerial(req.schoolId, serial, d.id);
+    if (r.error) { await prisma.biometricDevice.delete({ where: { id: d.id } }); return bad(res, r.error, 409); }
+    id = d.id;
+  }
+  if (key) await L.setKey(req.schoolId, id, key);
+  const read = await Promise.race([L.pullNow(id), new Promise((r) => { setTimeout(() => r(null), 20000); })]).catch(() => null);
+  const row = (await deviceRows(req.schoolId, { admin: true })).find((x) => x.id === id);
+  res.status(existing ? 200 : 201).json({
+    success: true, data: row,
+    message: existing
+      ? `${existing.name} is now also read over the network (${ip}).`
+      : `${row?.name || 'The machine'} is added and connected. Its punches are read by themselves from now on${read?.ok && read.read ? ` (${read.read} read now)` : ''}.`,
+  });
+}));
+
+// Read a network machine now.
+router.post('/devices/:id/read-now', adminOnly, desktopOnly, wrap(async (req, res) => {
+  const device = await ownDevice(req);
+  if (!device) return bad(res, 'Device not found.', 404);
+  const r = await L.pullNow(device.id, { users: true });
+  if (!r.ok) return bad(res, r.error || `${device.name} could not be read.`);
+  res.json({ success: true, data: r.result, message: r.result ? `${device.name}: ${I.summaryText(r.result)}.` : `${device.name} answers: nothing new.` });
+}));
+
+// The last USB stick read by itself.
+router.get('/usb', adminOnly, wrap(async (req, res) => {
+  res.json({ success: true, data: isDesktop() ? { watching: true, last: usb.status() } : { watching: false, last: null } });
+}));
+
 /* The machine, its serial number and how it talks, for building its work. */
 async function machineFor(req, res) {
   const device = await ownDevice(req);
@@ -281,8 +393,16 @@ async function machineFor(req, res) {
   const st = registry.statusOf(serial);
   const info = { ...M.deviceInfo(device), ...(st?.info || {}) };
   const online = !!(st?.lastSeen && Date.now() - st.lastSeen < ONLINE_MS);
-  return { device, serial, pushver: st?.pushver || info.pushver || '2.4', info, online };
+  // Read over the network only (it has never called in Cloud Server mode).
+  const lan = isDesktop() && L.lanAddress(device) && !(st?.pushver || info.pushver);
+  return { device, serial, pushver: st?.pushver || info.pushver || '2.4', info, online, lan };
 }
+/* Names and fingers are sent to a machine in Cloud Server mode only. */
+const needsAdms = (res, m) => {
+  if (!m.lan) return false;
+  bad(res, `${m.device.name} is read over the network: IlmForge takes its punches and users, but sends names and fingers only to a machine in Cloud Server mode. Enrol on the machine (Menu → User Mgt.) with each person's Device ID as the number, or turn on its Cloud Server Setting (Show: "What to type into a ZKTeco machine").`);
+  return true;
+};
 const whenText = (m, what) => (m.online
   ? `${what} It takes about a minute for every 300 people.`
   : `${what} ${m.device.name} is not connected now: it is sent as soon as it connects.`);
@@ -301,6 +421,7 @@ async function chosenPeople(schoolId, body) {
 router.post('/devices/:id/send-people', adminOnly, wrap(async (req, res) => {
   const m = await machineFor(req, res);
   if (!m) return;
+  if (needsAdms(res, m)) return;
   const { students, staff, people } = await chosenPeople(req.schoolId, req.body);
   if (!people.length) return bad(res, 'Nobody to send.');
   const { items, clashes } = await M.peopleCommands({ schoolId: req.schoolId, device: m.device, pushver: m.pushver, people });
@@ -315,6 +436,7 @@ router.post('/devices/:id/send-people', adminOnly, wrap(async (req, res) => {
 router.post('/devices/:id/send-fingers', adminOnly, wrap(async (req, res) => {
   const m = await machineFor(req, res);
   if (!m) return;
+  if (needsAdms(res, m)) return;
   const { people } = await chosenPeople(req.schoolId, req.body);
   const r = await M.fingerCommands({ schoolId: req.schoolId, device: m.device, pushver: m.pushver, people, faces: req.body?.faces !== false, restore: !!req.body?.restore, info: m.info });
   if (!r.items.length) {
@@ -337,6 +459,12 @@ router.post('/devices/:id/fetch-punches', adminOnly, wrap(async (req, res) => {
   const to = ymdOk(req.body?.to) ? req.body.to : today;
   if (from > to) return bad(res, 'The first day must be before the last.');
   if (new Date(`${from}T00:00:00Z`) < new Date(Date.now() - 30 * 864e5)) return bad(res, 'Punches older than 30 days are not taken in: choose a day in the last 30.');
+  if (m.lan) {
+    const tz = ((await readSettings(req.schoolId)).attendanceDevices || {}).timeZone || '+05:00';
+    const r = await L.pullNow(m.device.id, { since: new Date(`${from}T00:00:00${tz}`), until: new Date(Math.min(Date.now() + 4 * 60e3, new Date(`${to}T23:59:59${tz}`).getTime())) });
+    if (!r.ok) return bad(res, r.error || `${m.device.name} could not be read.`);
+    return res.json({ success: true, data: r.result, message: r.result ? `Read from ${m.device.name}: ${I.summaryText(r.result)}.` : `Nothing new on ${m.device.name} for those days.` });
+  }
   registry.allowOld(m.serial, 60 * 60e3);
   await M.enqueue({ schoolId: req.schoolId, deviceId: m.device.id, job: 'fetch', items: [{ cmd: P.cmds.fetchPunches(from, to) }], createdBy: req.user?.id });
   res.json({ success: true, message: whenText(m, `${m.device.name} will send its punches from ${from} to ${to} again. Punches already saved are not counted twice.`).replace(/ It takes about a minute for every 300 people\./, '') });
@@ -345,6 +473,11 @@ router.post('/devices/:id/fetch-punches', adminOnly, wrap(async (req, res) => {
 router.post('/devices/:id/fetch-users', adminOnly, wrap(async (req, res) => {
   const m = await machineFor(req, res);
   if (!m) return;
+  if (m.lan) {
+    const r = await L.pullNow(m.device.id, { users: true });
+    if (!r.ok) return bad(res, r.error || `${m.device.name} could not be read.`);
+    return res.json({ success: true, message: `${m.device.name}'s ${r.info?.users ?? ''} users are in IlmForge: link them under People → Users on the machines. (Fingerprints stay on the machine: copying them between machines needs Cloud Server mode.)` });
+  }
   registry.wantEverything(m.serial, true);
   await M.enqueue({
     schoolId: req.schoolId, deviceId: m.device.id, job: 'users', createdBy: req.user?.id,
@@ -362,6 +495,7 @@ router.get('/devices/:id/left', adminOnly, wrap(async (req, res) => {
 router.post('/devices/:id/remove-left', adminOnly, wrap(async (req, res) => {
   const m = await machineFor(req, res);
   if (!m) return;
+  if (needsAdms(res, m)) return;
   const left = await M.leftOnMachine(req.schoolId, m.device.id);
   if (!left.length) return bad(res, 'Nobody who left the school is on this machine.');
   await M.enqueue({ schoolId: req.schoolId, deviceId: m.device.id, job: 'remove', items: left.map((u) => ({ pin: u.pin, cmd: P.cmds.removeUser(u.pin) })), createdBy: req.user?.id });
@@ -371,6 +505,7 @@ router.post('/devices/:id/remove-left', adminOnly, wrap(async (req, res) => {
 router.post('/devices/:id/enrol', adminOnly, wrap(async (req, res) => {
   const m = await machineFor(req, res);
   if (!m) return;
+  if (needsAdms(res, m)) return;
   if (!m.online) return bad(res, `${m.device.name} is not connected. Enrolling from here needs the machine online; or enrol on the machine itself (Menu → User Mgt.).`);
   const kind = req.body?.kind === 'staff' ? 'staff' : 'student';
   const person = await M.personQuery(kind, req.schoolId, parseInt(req.body?.personId, 10) || 0);
@@ -395,6 +530,11 @@ router.post('/devices/:id/command', adminOnly, wrap(async (req, res) => {
   const m = await machineFor(req, res);
   if (!m) return;
   const action = String(req.body?.action || '');
+  if (m.lan && ['info', 'reboot', 'clock'].includes(action)) {
+    try { await L.act(m.device, action); } catch (e) { return bad(res, e.message); }
+    if (action === 'info') await L.pullNow(m.device.id).catch(() => {});
+    return res.json({ success: true, message: `${m.device.name}: ${{ info: 'details read again.', reboot: 'restarting. It is back in about a minute.', clock: 'its clock is set to the right time.' }[action]}` });
+  }
   const tz = ((await readSettings(req.schoolId)).attendanceDevices || {}).timeZone || '+05:00';
   const cmd = { info: P.cmds.info(), reboot: P.cmds.reboot(), clock: P.cmds.setClock(new Date(), tz) }[action];
   if (!cmd) return bad(res, 'Unknown action.');
@@ -708,6 +848,7 @@ router.get('/settings', wrap(async (req, res) => {
       shifts: s.shifts, staffShifts: s.staffShifts, defaultShift: s.defaultShift,
       autoAbsent: rulesSvc.cleanAutoAbsent(raw.autoAbsent, weeklyOffOf(all)), lateRule: rulesSvc.cleanLateRule(raw.lateRule),
       weeklyOff: weeklyOffOf(all),
+      autoAdd: raw.autoAdd !== false, autoClock: raw.autoClock !== false, lanSearch: raw.lanSearch !== false,
     },
   });
 }));
@@ -754,6 +895,9 @@ router.put('/settings', adminOnly, wrap(async (req, res) => {
     next.staffShifts = map;
   }
   if (b.lateRule !== undefined) next.lateRule = rulesSvc.cleanLateRule(b.lateRule);
+  if (b.autoAdd !== undefined) next.autoAdd = !!b.autoAdd;
+  if (b.autoClock !== undefined) next.autoClock = !!b.autoClock;
+  if (b.lanSearch !== undefined) next.lanSearch = !!b.lanSearch;
   await mergeSettings(req.schoolId, { attendanceDevices: next });
   res.json({ success: true, message: 'Saved.' });
 }));

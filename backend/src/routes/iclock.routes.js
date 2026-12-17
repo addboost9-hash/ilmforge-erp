@@ -33,6 +33,7 @@ const registry = require('../services/deviceRegistry');
 const M = require('../services/biometricMachines.service');
 const P = require('../services/biometricProtocol');
 const I = require('../services/punchIntake.service');
+const { autoAdd } = require('../services/machineAutoAdd');
 const { readSettings } = require('../utils/schoolSettings');
 const { dayStart } = require('../services/attendanceMark.service');
 
@@ -115,12 +116,16 @@ const logIt = (sn, req, reply, extra = {}) => registry.log(sn, {
   method: req.method, path: req.path, table: req.query.table || req.query.tablename || '', ...extra, reply: P.redact(reply, 120),
 });
 
+/* The machine for a serial number; on the desktop edition a new one (it
+   was pointed at this computer) is added by itself. */
+const machineOf = async (sn) => (await registry.lookupSerial(sn)) || autoAdd(sn, { ip: registry.statusOf(sn)?.ip, model: registry.statusOf(sn)?.info?.model });
+
 router.get('/cdata', wrap(async (req, res) => {
   const sn = registry.cleanSerial(req.query.SN);
   if (!sn) return text(res, 'ERROR: no SN', 400);
   registry.touch(sn, req, req.query.pushver ? { pushver: String(req.query.pushver) } : {});
   if (String(req.query.type || '').toLowerCase() === 'time') return text(res, `Time=${new Date().toISOString()}`);
-  const device = await registry.lookupSerial(sn);
+  const device = await machineOf(sn);
   const everything = registry.everythingWanted(sn);
   const body = options(sn, { tz: device ? await schoolTz(device.schoolId) : '+05:00', everything });
   if (everything) registry.wantEverything(sn, false);
@@ -131,7 +136,7 @@ router.get('/cdata', wrap(async (req, res) => {
 
 /* Users, fingerprints and faces: kept for a machine that is added and on. */
 async function ingest(req, res, sn, lines) {
-  const device = await registry.lookupSerial(sn);
+  const device = await machineOf(sn);
   if (!device) { logIt(sn, req, `OK: ${lines.length}`, { lines: lines.length, note: 'not added: ignored' }); return text(res, `OK: ${lines.length}`); }
   const dev = await prisma.biometricDevice.findFirst({ where: { id: device.deviceId, schoolId: device.schoolId }, select: { id: true, isActive: true, infoJson: true } });
   if (!dev || !dev.isActive) return text(res, `OK: ${lines.length}`);
@@ -151,7 +156,7 @@ router.post('/cdata', wrap(async (req, res) => {
   if (['OPERLOG', 'BIODATA', 'USERINFO', 'FINGERTMP', 'FACE', 'USER'].includes(table)) return ingest(req, res, sn, lines);
   if (table !== 'ATTLOG') { logIt(sn, req, `OK: ${lines.length}`, { lines: lines.length }); return text(res, `OK: ${lines.length}`); }
 
-  const device = await registry.lookupSerial(sn);
+  const device = await machineOf(sn);
   if (!device) {
     registry.touch(sn, req, { refused: (registry.statusOf(sn)?.refused || 0) + lines.length });
     // Not OK: the machine keeps these punches and sends them again later.
@@ -198,7 +203,7 @@ router.get('/getrequest', wrap(async (req, res) => {
   const sn = registry.cleanSerial(req.query.SN);
   if (!sn) return text(res, 'OK');
   registry.touch(sn, req);
-  const device = await registry.lookupSerial(sn);
+  const device = await machineOf(sn);
   const info = P.parseInfo(req.query.INFO);
   if (info) await keepInfo(sn, device, info);
   if (!device) return text(res, 'OK');

@@ -3,11 +3,36 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../../../api/client';
-import { Fingerprint, Plus, Monitor, Globe, PlayCircle, RefreshCw, ChevronDown, ChevronUp } from 'lucide-react';
+import { Fingerprint, Plus, Monitor, Globe, PlayCircle, RefreshCw, ChevronDown, ChevronUp, Usb } from 'lucide-react';
 import MachineCard from './MachineCard';
 import AddMachine from './AddMachine';
+import LanFinder from './LanFinder';
 import { ZkSetup } from './setup';
-import { Section, ago, timeOf, errText } from './shared';
+import { Section, ago, timeOf, errText, dayTimeOf } from './shared';
+
+/* Desktop: what IlmForge does with machines by itself (all on unless turned off). */
+function AutoChoices() {
+  const qc = useQueryClient();
+  const { data: rules } = useQuery({ queryKey: ['attendance-device-settings'], queryFn: () => api.get('/biometric/settings').then((r) => r.data.data) });
+  const save = useMutation({
+    mutationFn: (body) => api.put('/biometric/settings', body),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['attendance-device-settings'] }),
+  });
+  if (!rules) return null;
+  const box = (k, words) => (
+    <label key={k} style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 12.5, color: '#334155', cursor: 'pointer' }}>
+      <input type="checkbox" checked={rules[k] !== false} disabled={save.isPending} onChange={(e) => save.mutate({ [k]: e.target.checked })} /> {words}
+    </label>
+  );
+  return (
+    <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'center', marginTop: 10 }}>
+      <span style={{ fontSize: 12, fontWeight: 700, color: '#64748B', textTransform: 'uppercase', letterSpacing: 0.5 }}>By itself:</span>
+      {box('autoAdd', 'Add a machine that calls this computer')}
+      {box('autoClock', "Keep machines' clocks right")}
+      {box('lanSearch', 'Look for a machine whose address changed')}
+    </div>
+  );
+}
 
 export default function MachinesView({ isAdmin, classes }) {
   const qc = useQueryClient();
@@ -18,10 +43,17 @@ export default function MachinesView({ isAdmin, classes }) {
     enabled: isAdmin && conn?.edition === 'desktop', refetchInterval: 10000,
   });
   const { data: punches = [] } = useQuery({ queryKey: ['bio-punches'], queryFn: () => api.get('/biometric/punches').then((r) => r.data.data || []), refetchInterval: 8000 });
+  const desktop = conn?.edition === 'desktop';
+  // Desktop: the machine's USB stick, read by itself when put in.
+  const { data: usb } = useQuery({
+    queryKey: ['bio-usb'], queryFn: () => api.get('/biometric/usb', { silent: true }).then((r) => r.data.data).catch(() => null),
+    enabled: isAdmin && desktop, refetchInterval: 10000,
+  });
   const zk = devices.filter((d) => d.kind === 'zkteco');
   const [showConn, setShowConn] = useState(null);
-  // The ZKTeco settings stay open until a ZKTeco machine has called.
-  const connOpen = showConn ?? (zk.length > 0 && !zk.some((d) => d.lastSeen));
+  // The ZKTeco settings stay open until a ZKTeco machine has called (not
+  // needed for one read over the network).
+  const connOpen = showConn ?? (zk.length > 0 && !zk.some((d) => d.lastSeen || d.lan));
   // The add-a-machine steps: open, or open for a ZKTeco calling in (its serial filled in).
   const [adding, setAdding] = useState(null);
 
@@ -50,6 +82,7 @@ export default function MachinesView({ isAdmin, classes }) {
             ))}
           </div>
         )}
+        {isAdmin && desktop && !adding && <LanFinder compact />}
         {adding && isAdmin && <AddMachine key={adding.serialNo || 'new'} conn={conn} preset={adding.kind ? adding : null} onClose={() => setAdding(null)} />}
         {isLoading ? <div className="loading-center"><div className="spinner" /></div> : devices.length === 0 ? (
           <div className="empty-state" style={{ padding: '18px 0' }}>
@@ -62,11 +95,31 @@ export default function MachinesView({ isAdmin, classes }) {
             {devices.map((d) => <MachineCard key={d.id} d={d} isAdmin={isAdmin} classes={classes} conn={conn} />)}
           </div>
         )}
+        {isAdmin && desktop && <AutoChoices />}
+        {isAdmin && usb?.watching && (
+          <div style={{ marginTop: 14, display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 12.5, color: '#334155' }}>
+            <Usb size={15} color="#0D9488" style={{ flexShrink: 0, marginTop: 1 }} />
+            <span>
+              <strong>USB stick:</strong> on the machine, Menu → USB Manager → Download → Attendance, then put the stick into this computer: its punches are read by themselves.
+              {usb.last && (
+                <span style={{ display: 'block', color: '#475569', marginTop: 2 }}>
+                  Last read {dayTimeOf(usb.last.at)} ({usb.last.drive}): {usb.last.files.map((f) => `${f.file}: ${f.summary || (f.skipped === 'already read' ? 'read before' : f.skipped || f.error || '')}`).join(' · ')}
+                </span>
+              )}
+            </span>
+          </div>
+        )}
       </Section>
 
-      <Section title="What to type into a ZKTeco machine" icon={conn?.edition === 'desktop' ? Monitor : Globe}
+      <Section title={desktop ? 'Cloud Server mode for a ZKTeco machine (optional)' : 'What to type into a ZKTeco machine'} icon={desktop ? Monitor : Globe}
         right={<button type="button" className="btn btn-outline btn-sm" aria-expanded={connOpen} onClick={() => setShowConn(!connOpen)}>{connOpen ? <>Hide <ChevronUp size={13} /></> : <>Show <ChevronDown size={13} /></>}</button>}>
-        {connOpen ? <ZkSetup conn={conn} /> : <div style={{ fontSize: 12, color: '#64748B' }}>For a ZKTeco's Cloud Server Setting. Other makes: each card's <strong>How to connect</strong>.</div>}
+        {connOpen ? <ZkSetup conn={conn} /> : (
+          <div style={{ fontSize: 12, color: '#64748B' }}>
+            {desktop
+              ? <>Not needed for a machine on the school network: IlmForge finds and reads it by itself (<strong>Add machine → ZKTeco</strong>). Cloud Server mode also lets IlmForge put names and fingers on the machine.</>
+              : <>For a ZKTeco's Cloud Server Setting. Other makes: each card's <strong>How to connect</strong>.</>}
+          </div>
+        )}
       </Section>
 
       <Section title="Try it: a test punch without a machine" icon={PlayCircle}>

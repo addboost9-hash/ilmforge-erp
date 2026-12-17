@@ -10,6 +10,7 @@ import { CheckCircle2, Loader2, ArrowLeft, X, HelpCircle } from 'lucide-react';
 import api from '../../../api/client';
 import { KINDS, kindInfo, ZkSetup, HikSetup, WebSetup } from './setup';
 import ImportFile from './ImportFile';
+import LanFinder from './LanFinder';
 import { errText, hint, ago } from './shared';
 
 const box = { background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: 12, padding: 14, display: 'grid', gap: 12, marginBottom: 14, minWidth: 0 };
@@ -68,6 +69,11 @@ export default function AddMachine({ conn, preset, onClose }) {
     onError: (e) => toast.error(errText(e, 'It could not be added.'), { duration: 7000 }),
   });
   const info = kind ? kindInfo(kind) : null;
+  const desktop = conn?.edition === 'desktop';
+  // Desktop: a ZKTeco is found on the network; the serial number (Cloud
+  // Server mode) is the other way.
+  const [bySerial, setBySerial] = useState(!!preset?.serialNo);
+  const lanAdded = (row) => { setKind('zkteco'); setMade({ ...row, viaLan: true }); setStep(3); };
 
   return (
     <div style={box} aria-label="Add a machine" role="region">
@@ -91,20 +97,32 @@ export default function AddMachine({ conn, preset, onClose }) {
                     background: '#fff', border: `2px solid ${on ? '#0D9488' : '#E2E8F0'}`, minWidth: 0,
                   }}>
                   <span style={{ display: 'flex', gap: 8, alignItems: 'center', fontWeight: 800, color: '#0F172A', fontSize: 14 }}><Icon size={20} color="#0D9488" /> {k.title}</span>
-                  <span style={{ fontSize: 12.5, color: '#475569' }}>{k.text}</span>
-                  <span style={{ fontSize: 11.5, fontWeight: 700, color: k.kind === 'file' ? '#0D9488' : '#64748B' }}>{k.tag}</span>
+                  <span style={{ fontSize: 12.5, color: '#475569' }}>{desktop && k.kind === 'zkteco' ? 'Fingerprint, face or card, with or without a Cloud Server menu. Found on the school network by itself: nothing to type into it.' : desktop && k.kind === 'file' ? 'A machine not on the network: put its USB stick into this computer and its attendance is read by itself.' : k.text}</span>
+                  <span style={{ fontSize: 11.5, fontWeight: 700, color: k.kind === 'file' ? '#0D9488' : '#64748B' }}>{desktop && k.kind === 'zkteco' ? 'Connects by itself' : desktop && k.kind === 'file' ? 'USB stick read by itself' : k.tag}</span>
                 </button>
               );
             })}
           </div>
           <div style={{ ...hint, display: 'flex', gap: 6, alignItems: 'flex-start' }}>
             <HelpCircle size={14} style={{ flexShrink: 0, marginTop: 1 }} />
-            <span>Not sure? Look at the logo, then the menu. A ZKTeco or eSSL machine whose menu has no Cloud Server Setting (older models), or any other make that cannot send by itself: choose <strong>Any machine: upload its USB file</strong>.</span>
+            {desktop
+              ? <span>Not sure? Look at the logo. Any ZKTeco or eSSL machine connected to the school's router (cable or Wi-Fi), old or new: choose <strong>ZKTeco</strong>. A machine that is not on the network, or another make that cannot send by itself: choose <strong>USB file</strong>.</span>
+              : <span>Not sure? Look at the logo, then the menu. A ZKTeco or eSSL machine whose menu has no Cloud Server Setting (older models), or any other make that cannot send by itself: choose <strong>Any machine: upload its USB file</strong>.</span>}
           </div>
         </>
       )}
 
-      {step === 2 && info && (
+      {step === 2 && info && kind === 'zkteco' && desktop && !bySerial && (
+        <div style={{ display: 'grid', gap: 12, minWidth: 0 }}>
+          <LanFinder onAdded={lanAdded} />
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+            {!preset?.kind && <button type="button" className="btn btn-outline btn-sm" onClick={() => setStep(1)}><ArrowLeft size={13} /> Back</button>}
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => setBySerial(true)}>Use Cloud Server mode instead (serial number)</button>
+          </div>
+        </div>
+      )}
+
+      {step === 2 && info && !(kind === 'zkteco' && desktop && !bySerial) && (
         <form onSubmit={(e) => { e.preventDefault(); add.mutate(); }} style={{ display: 'grid', gap: 10 }}>
           <div style={{ fontSize: 13, color: '#334155', display: 'flex', gap: 8, alignItems: 'center' }}><info.icon size={18} color="#0D9488" /> <strong>{info.title}</strong></div>
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'flex-end' }}>
@@ -128,16 +146,22 @@ export default function AddMachine({ conn, preset, onClose }) {
 
       {step === 3 && made && (
         <div style={{ display: 'grid', gap: 12, minWidth: 0 }}>
-          {kind === 'zkteco' && <ZkSetup conn={conn} />}
+          {kind === 'zkteco' && !made.viaLan && <ZkSetup conn={conn} />}
+          {made.viaLan && (
+            <div className="alert alert-success" role="status" style={{ margin: 0, display: 'flex', gap: 8, alignItems: 'center' }}>
+              <CheckCircle2 size={18} /> <span><strong>{made.name} is connected.</strong> IlmForge reads its punches every few seconds{made.ipAddress ? ` (${made.ipAddress})` : ''}. Nothing needs to be typed into it.</span>
+            </div>
+          )}
           {kind === 'hikvision' && <HikSetup conn={conn} pushKey={made.pushKey} />}
           {kind === 'web' && <WebSetup conn={conn} pushKey={made.pushKey} />}
           {kind === 'file' && <ImportFile device={made} />}
-          {kind !== 'file' && <FirstContact id={made.id} kind={kind} />}
+          {kind !== 'file' && !made.viaLan && <FirstContact id={made.id} kind={kind} />}
           <div style={{ background: '#fff', border: '1px solid #E2E8F0', borderRadius: 10, padding: 12, fontSize: 13, color: '#334155', display: 'grid', gap: 4 }}>
             <strong>Next</strong>
-            {kind === 'zkteco' && <span>On {made.name}'s card: <strong>Put names on it</strong>, then enrol fingers or faces on the machine (or with Enrol on the <Link to="/attendance/biometric-attendance?view=people">People &amp; fingers</Link> tab). A machine that already has users: More → Get users and fingers, then link them once.</span>}
+            {kind === 'zkteco' && made.viaLan && <span>Enrol people on the machine (Menu → User Mgt.) with each person's <strong>Device ID</strong> as their number: the <Link to="/attendance/biometric-attendance?view=people">People &amp; fingers</Link> tab lists everyone's (Print list). Users already on the machine came in with their names: link them once there (People → Users on the machines).</span>}
+            {kind === 'zkteco' && !made.viaLan && <span>On {made.name}'s card: <strong>Put names on it</strong>, then enrol fingers or faces on the machine (or with Enrol on the <Link to="/attendance/biometric-attendance?view=people">People &amp; fingers</Link> tab). A machine that already has users: More → Get users and fingers, then link them once.</span>}
             {(kind === 'hikvision' || kind === 'web') && <span>Enrol people on the machine with their <strong>Device ID</strong> as their number: the <Link to="/attendance/biometric-attendance?view=people">People &amp; fingers</Link> tab lists everyone's (Print list). People already on it under other numbers are linked once there.</span>}
-            {kind === 'file' && <span>Whenever you take the log off the machine, upload it on {made.name}'s card (<strong>Upload a log file</strong>). Enrol people on the machine with their <strong>Device ID</strong> as their number (<Link to="/attendance/biometric-attendance?view=people">People &amp; fingers</Link> → Print list); other numbers are linked once there.</span>}
+            {kind === 'file' && <span>Whenever you take the log off the machine, {desktop ? <>put the USB stick into this computer: it is read by itself (or upload it on {made.name}'s card, <strong>Upload a log file</strong>)</> : <>upload it on {made.name}'s card (<strong>Upload a log file</strong>)</>}. Enrol people on the machine with their <strong>Device ID</strong> as their number (<Link to="/attendance/biometric-attendance?view=people">People &amp; fingers</Link> → Print list); other numbers are linked once there.</span>}
           </div>
           <div><button type="button" className="btn btn-teal btn-sm" onClick={onClose}>Done</button></div>
         </div>

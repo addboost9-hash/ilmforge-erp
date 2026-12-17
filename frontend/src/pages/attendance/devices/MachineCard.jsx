@@ -10,7 +10,7 @@ import toast from 'react-hot-toast';
 import api from '../../../api/client';
 import {
   Wifi, WifiOff, Send, Fingerprint, History, UserMinus, Clock, Info, RotateCcw, ScrollText, Power, Trash2, AlertTriangle, ChevronDown, ChevronUp, Square,
-  Upload, Link2, KeyRound, Hourglass, FileText,
+  Upload, Link2, KeyRound, Hourglass, FileText, Network, RefreshCw, Search,
 } from 'lucide-react';
 import { ago, dayTimeOf, timeOf, num, errText, hint, pkToday, JOB_LABEL, WhoPicker } from './shared';
 import { HikSetup, WebSetup } from './setup';
@@ -124,7 +124,57 @@ function Status({ d }) {
     if (d.online) return badge('badge-green', Wifi, 'Receiving');
     return d.lastSeen ? badge('badge-gray', Wifi, `Last heard ${ago(d.lastSeen)}`) : badge('badge-yellow', Hourglass, 'Waiting for its first punch');
   }
+  // Read over the school network (desktop): how that is going.
+  if (d.lan && !d.online) {
+    if (d.lan.searching) return badge('badge-yellow', Search, 'Looking for it…');
+    if (d.lan.error) return badge('badge-red', WifiOff, 'Not answering');
+    if (!d.lan.okAt) return badge('badge-yellow', Hourglass, 'Connecting…');
+  }
   return d.online ? badge('badge-green', Wifi, 'Connected') : badge('badge-red', WifiOff, d.lastSeen ? 'Not connected' : 'Never connected');
+}
+
+/* A machine read over the school network: where, when, and what went wrong. */
+function LanLine({ d, isAdmin, onRead, reading }) {
+  const l = d.lan;
+  if (!l) return null;
+  const mins = (s) => Math.round(Math.abs(s) / 60);
+  return (
+    <div style={{ display: 'grid', gap: 6 }}>
+      <div style={{ fontSize: 12, color: '#475569', display: 'flex', gap: 6, alignItems: 'flex-start' }}>
+        <Network size={13} color="#0D9488" style={{ flexShrink: 0, marginTop: 2 }} />
+        <span style={{ minWidth: 0 }}>Read over the network · <span style={{ fontFamily: 'monospace' }}>{l.ip}{l.port !== 4370 ? `:${l.port}` : ''}</span>{l.okAt ? ` · ${l.error ? 'last answered' : 'checked'} ${ago(l.okAt)}` : ''}{l.lastBatch ? ` · last read ${timeOf(l.lastBatch.at)}: ${l.lastBatch.summary}` : ''}</span>
+      </div>
+      {l.moved && <div style={{ fontSize: 12, color: '#0F766E' }}>Its address changed ({l.moved.from} → {l.moved.to}): found by itself {ago(l.moved.at)}.</div>}
+      {l.clockFixed && Math.abs(l.clockFixed.bySec) >= 60 && <div style={{ fontSize: 12, color: '#0F766E' }}>Its clock was {mins(l.clockFixed.bySec)} min {l.clockFixed.bySec > 0 ? 'slow' : 'fast'}: set right by itself {ago(l.clockFixed.at)}.</div>}
+      {l.error && !d.online && (
+        <div className="alert alert-warning" style={{ margin: 0, display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', fontSize: 12.5 }}>
+          <AlertTriangle size={15} style={{ flexShrink: 0 }} />
+          <span style={{ flex: '1 1 220px' }}>{l.error}{l.searching ? ' Searching the network now…' : ''}</span>
+          {isAdmin && <button type="button" className="btn btn-sm btn-outline" disabled={reading} onClick={onRead}><RefreshCw size={13} /> Try now</button>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* The machine's network address and password (desktop). */
+function NetForm({ d, onSave, saving }) {
+  const [f, setF] = useState({ ipAddress: d.ipAddress || '', port: String(d.port || 4370), commKey: '' });
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); onSave({ ipAddress: f.ipAddress.trim(), port: Number(f.port) || 4370, ...(f.commKey !== '' && { commKey: f.commKey }) }); }} style={{ display: 'grid', gap: 8 }}>
+      <div style={{ fontSize: 13 }}>Where IlmForge reads <strong>{d.name}</strong> on the school network. On the machine: <strong>Menu → Comm. → Ethernet</strong> (or Wi-Fi) shows its IP address; <strong>Comm Key</strong> its password (0 or empty: none).</div>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
+        <label className="form-group" style={{ margin: 0, flex: '1 1 150px' }}><span className="form-label">IP address</span>
+          <input className="form-input" value={f.ipAddress} onChange={(e) => setF({ ...f, ipAddress: e.target.value })} placeholder="192.168.1.201" style={{ fontFamily: 'monospace' }} /></label>
+        <label className="form-group" style={{ margin: 0, width: 90 }}><span className="form-label">Port</span>
+          <input className="form-input" inputMode="numeric" value={f.port} onChange={(e) => setF({ ...f, port: e.target.value.replace(/\D/g, '') })} /></label>
+        <label className="form-group" style={{ margin: 0, width: 130 }}><span className="form-label">Comm Key</span>
+          <input className="form-input" inputMode="numeric" value={f.commKey} onChange={(e) => setF({ ...f, commKey: e.target.value.replace(/\D/g, '') })} placeholder="unchanged" /></label>
+        <button type="submit" className="btn btn-sm btn-teal" disabled={saving}>{saving ? 'Connecting…' : 'Save and connect'}</button>
+      </div>
+      <div style={hint}>Empty address: not read over the network (Cloud Server mode only). Tip: a fixed address for the machine in the router (DHCP reservation) is best, though IlmForge finds it again by itself when it changes.</div>
+    </form>
+  );
 }
 
 export default function MachineCard({ d, isAdmin, classes, conn }) {
@@ -143,7 +193,14 @@ export default function MachineCard({ d, isAdmin, classes, conn }) {
   });
   const update = useMutation({
     mutationFn: (body) => api.put(`/biometric/devices/${d.id}`, body),
-    onSuccess: refresh,
+    onSuccess: (r, body) => {
+      refresh();
+      if (body.ipAddress !== undefined) {
+        const l = r.data?.data?.lan;
+        if (l?.error) toast.error(l.error, { duration: 9000 });
+        else if (body.ipAddress) { toast.success(`${d.name} is read at ${body.ipAddress}.`); setPanel(null); } else { toast.success('Saved.'); setPanel(null); }
+      }
+    },
     onError: (e) => toast.error(errText(e, 'It could not be changed.')),
   });
   const newLink = useMutation({
@@ -161,6 +218,9 @@ export default function MachineCard({ d, isAdmin, classes, conn }) {
   const waiting = Object.values(d.work || {}).reduce((n, j) => n + j.pending + j.sent, 0);
   const info = d.info || {};
   const zk = (d.kind || 'zkteco') === 'zkteco';
+  const desktop = conn?.edition === 'desktop';
+  // Read over the network only: names and fingers go to it in Cloud Server mode only.
+  const lanOnly = !!d.lan && !d.pushver;
   const linked = d.kind === 'hikvision' || d.kind === 'web';
   const imp = d.lastImport;
   const short = (x) => new Date(x).toLocaleDateString('en-PK', { day: 'numeric', month: 'short' });
@@ -184,6 +244,7 @@ export default function MachineCard({ d, isAdmin, classes, conn }) {
           : <>{linked ? 'Last heard' : 'Last contact'} {ago(d.lastSeen)}{d.ip ? ` · ${d.ip}` : ''}{d.lastPunchAt ? ` · last punch ${timeOf(d.lastPunchAt)}` : ''}</>}
         {!d.isActive && <strong style={{ color: '#B91C1C' }}> · switched off in IlmForge (its punches are refused)</strong>}
       </div>
+      <LanLine d={d} isAdmin={isAdmin} reading={act.isPending} onRead={() => act.mutate({ path: 'read-now' })} />
 
       {clockOff && (
         <div className="alert alert-warning" style={{ margin: 0, display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -213,21 +274,24 @@ export default function MachineCard({ d, isAdmin, classes, conn }) {
       {isAdmin && (
         <>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-            {zk && <button type="button" className="btn btn-sm btn-teal" disabled={!d.serialNo} onClick={() => open('send')}><Send size={13} /> Put names on it</button>}
-            {zk && <button type="button" className="btn btn-sm btn-outline" disabled={!d.serialNo} onClick={() => open('fingers')}><Fingerprint size={13} /> Copy fingers here</button>}
+            {zk && !lanOnly && <button type="button" className="btn btn-sm btn-teal" disabled={!d.serialNo} onClick={() => open('send')}><Send size={13} /> Put names on it</button>}
+            {zk && !lanOnly && <button type="button" className="btn btn-sm btn-outline" disabled={!d.serialNo} onClick={() => open('fingers')}><Fingerprint size={13} /> Copy fingers here</button>}
+            {zk && d.lan && <button type="button" className={`btn btn-sm ${lanOnly ? 'btn-teal' : 'btn-outline'}`} disabled={act.isPending || !d.isActive} onClick={() => act.mutate({ path: 'read-now' })}><RefreshCw size={13} /> {act.isPending ? 'Reading…' : 'Read now'}</button>}
             {d.kind === 'file' && <button type="button" className="btn btn-sm btn-teal" disabled={!d.isActive} onClick={() => open('import')}><Upload size={13} /> Upload a log file</button>}
             {linked && <button type="button" className={`btn btn-sm ${d.lastSeen ? 'btn-outline' : 'btn-teal'}`} onClick={() => open('setup')}><Link2 size={13} /> How to connect</button>}
             {d.kind !== 'file' && <button type="button" className="btn btn-sm btn-outline" onClick={() => open('log')}><ScrollText size={13} /> Machine log</button>}
             <button type="button" className="btn btn-sm btn-outline" aria-expanded={more} onClick={() => setMore((v) => !v)}>More {more ? <ChevronUp size={13} /> : <ChevronDown size={13} />}</button>
             {waiting > 0 && <button type="button" className="btn btn-sm btn-outline" onClick={() => act.mutate({ path: 'cancel' })}><Square size={12} /> Stop {waiting} waiting</button>}
           </div>
+          {lanOnly && <div style={hint}>Enrol people on the machine itself (Menu → User Mgt.) with each person's Device ID as their number. Users on it come into IlmForge by themselves, for linking.</div>}
           {more && (
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
               {zk && (
                 <>
                   <button type="button" className="btn btn-sm btn-outline" disabled={!d.serialNo} onClick={() => open('fetch')}><History size={13} /> Fetch punches again</button>
                   <button type="button" className="btn btn-sm btn-outline" disabled={!d.serialNo} onClick={() => act.mutate({ path: 'fetch-users' })}><Fingerprint size={13} /> Get users and fingers</button>
-                  <button type="button" className="btn btn-sm btn-outline" disabled={!d.serialNo} onClick={() => open('left')}><UserMinus size={13} /> Remove people who left</button>
+                  {!lanOnly && <button type="button" className="btn btn-sm btn-outline" disabled={!d.serialNo} onClick={() => open('left')}><UserMinus size={13} /> Remove people who left</button>}
+                  {desktop && <button type="button" className="btn btn-sm btn-outline" onClick={() => open('net')}><Network size={13} /> Network address</button>}
                   <button type="button" className="btn btn-sm btn-outline" disabled={!d.serialNo} onClick={() => act.mutate({ path: 'command', body: { action: 'clock' } })}><Clock size={13} /> Set clock</button>
                   <button type="button" className="btn btn-sm btn-outline" disabled={!d.serialNo} onClick={() => act.mutate({ path: 'command', body: { action: 'info' } })}><Info size={13} /> Refresh details</button>
                   <button type="button" className="btn btn-sm btn-outline" disabled={!d.serialNo} onClick={() => open('reboot')}><RotateCcw size={13} /> Restart</button>
@@ -279,6 +343,7 @@ export default function MachineCard({ d, isAdmin, classes, conn }) {
             </>
           )}
           {panel === 'left' && <LeftList id={d.id} name={d.name} onDone={() => { setPanel(null); refresh(); }} />}
+          {panel === 'net' && <NetForm d={d} saving={update.isPending} onSave={(body) => update.mutate(body)} />}
           {panel === 'import' && <ImportFile device={d} onDone={() => setPanel(null)} />}
           {panel === 'setup' && d.kind === 'hikvision' && <HikSetup conn={conn} pushKey={d.pushKey} />}
           {panel === 'setup' && d.kind === 'web' && <WebSetup conn={conn} pushKey={d.pushKey} />}

@@ -62,6 +62,12 @@ tune().then(() => {
     // The SQL Server copy, when the school set one up (or, when it did not,
     // making sure no change triggers are left in the database).
     require('./services/sqlServerCopy.service').startFromEnv().catch((e) => console.error('[desktop] sql server copy', e.message));
+    // Fingerprint machines on the school network, read by themselves, and a
+    // machine's USB stick read when it is put in (a notice on the screen).
+    try { require('./services/lanMachines.service').start(); } catch (e) { console.error('[desktop] machines', e.message); }
+    try {
+      require('./services/usbImport.service').start({ onNotice: (n) => { if (process.parentPort) process.parentPort.postMessage(n); } });
+    } catch (e) { console.error('[desktop] usb', e.message); }
   });
   server.on('error', (e) => {
     console.error('[desktop] server error', e.code, e.message);
