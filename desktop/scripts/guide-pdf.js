@@ -1,8 +1,10 @@
 /**
- * OFFLINE_GUIDE.md → docs/IlmForge-Offline-Setup-Guide.pdf (the guide the
- * release page and the online app's "Setup guide (PDF)" button give).
+ * A guide in Markdown → a printable PDF in docs/.
  *
- *   node scripts/guide-pdf.js
+ *   node scripts/guide-pdf.js              OFFLINE_GUIDE.md → docs/IlmForge-Offline-Setup-Guide.pdf
+ *                                          (the release page and the online app's "Setup guide (PDF)")
+ *   node scripts/guide-pdf.js usb-reader   USB_READER_GUIDE.md → docs/IlmForge-USB-Fingerprint-Reader-Guide.pdf,
+ *                                          also copied to frontend/public/guides/ (the reader panel's link)
  *
  * The Markdown is the one source; this turns the few kinds of block it uses
  * (headings, paragraphs, lists, tables, code, quotes) into a printable page
@@ -13,8 +15,24 @@ const path = require('path');
 const { chromium } = require('playwright');
 
 const ROOT = path.resolve(__dirname, '..', '..');
-const SRC = path.join(ROOT, 'OFFLINE_GUIDE.md');
-const OUT = path.join(ROOT, 'docs', 'IlmForge-Offline-Setup-Guide.pdf');
+const GUIDES = {
+  offline: {
+    src: 'OFFLINE_GUIDE.md', pdf: 'IlmForge-Offline-Setup-Guide.pdf', short: 'setup guide',
+    title: 'Setup guide: without internet, with SQL Server',
+    sub: 'Download · install · activate · set up the school · other computers · backups · the SQL Server copy · updates',
+  },
+  'usb-reader': {
+    src: 'USB_READER_GUIDE.md', pdf: 'IlmForge-USB-Fingerprint-Reader-Guide.pdf', short: 'USB fingerprint reader',
+    title: 'USB fingerprint reader (ZKTeco Live20R)',
+    sub: "ZKTeco's driver · computer settings · connect · enrol fingers · every day · problems",
+    copyTo: path.join('frontend', 'public', 'guides'),
+  },
+};
+const name = process.argv.slice(2).find((a) => !a.startsWith('--')) || 'offline';
+const G = GUIDES[name];
+if (!G) { console.error(`No guide "${name}": use one of ${Object.keys(GUIDES).join(', ')}`); process.exit(2); }
+const SRC = path.join(ROOT, G.src);
+const OUT = path.join(ROOT, 'docs', G.pdf);
 const version = require('../package.json').version;
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -130,8 +148,8 @@ a { color: #0f766e; }
 (async () => {
   const md = fs.readFileSync(SRC, 'utf8');
   const body = render(md.replace(/^# .*\n/, '')); // the cover has the title
-  const html = `<!doctype html><html><head><meta charset="utf-8"><title>IlmForge desktop: setup guide</title><style>${CSS}</style></head><body>
-<div class="cover"><div class="tag">IlmForge desktop ${version}</div><h1>Setup guide: without internet, with SQL Server</h1><p>Download · install · activate · set up the school · other computers · backups · the SQL Server copy · updates</p></div>
+  const html = `<!doctype html><html><head><meta charset="utf-8"><title>IlmForge desktop: ${esc(G.short)}</title><style>${CSS}</style></head><body>
+<div class="cover"><div class="tag">IlmForge desktop ${version}</div><h1>${esc(G.title)}</h1><p>${esc(G.sub)}</p></div>
 ${body}</body></html>`;
   const browser = await chromium.launch();
   const page = await browser.newPage();
@@ -140,10 +158,16 @@ ${body}</body></html>`;
   await page.pdf({
     path: OUT, format: 'A4', printBackground: true, displayHeaderFooter: true,
     headerTemplate: '<span></span>',
-    footerTemplate: `<div style="font-size:8px;color:#64748b;width:100%;padding:0 15mm;display:flex;justify-content:space-between"><span>IlmForge desktop ${version} — setup guide</span><span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>`,
+    footerTemplate: `<div style="font-size:8px;color:#64748b;width:100%;padding:0 15mm;display:flex;justify-content:space-between"><span>IlmForge desktop ${version} — ${esc(G.short)}</span><span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>`,
     margin: { top: '16mm', bottom: '18mm', left: '15mm', right: '15mm' },
   });
   if (process.argv.includes('--html')) fs.writeFileSync(OUT.replace(/\.pdf$/, '.html'), html);
   await browser.close();
   console.log(`${path.relative(ROOT, OUT)} (${(fs.statSync(OUT).size / 1024).toFixed(0)} KB)`);
+  if (G.copyTo) {
+    const copy = path.join(ROOT, G.copyTo, G.pdf);
+    fs.mkdirSync(path.dirname(copy), { recursive: true });
+    fs.copyFileSync(OUT, copy);
+    console.log(`copied to ${path.relative(ROOT, copy)}`);
+  }
 })().catch((e) => { console.error(e); process.exit(1); });

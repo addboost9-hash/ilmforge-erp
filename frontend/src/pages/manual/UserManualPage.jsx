@@ -1284,6 +1284,18 @@ const SECTIONS = [
         ],
         note: 'Online, a machine that sends by itself needs HTTPS in that setting; without it, upload its USB file. People on Hikvision and other makes are enrolled on the machine with their Device ID. The bell warns when a ZKTeco is offline, a clock is off, or someone punching is not linked.',
       },
+      {
+        title: 'USB fingerprint reader on this computer (ZKTeco Live20R) — IlmForge Desktop',
+        steps: [
+          { n:1, text:'Install ZKTeco\'s driver once: ZKFinger SDK for Windows (on the reader\'s CD, from the seller, or ZKTeco\'s website). Choose x64 if it asks' },
+          { n:2, text:'Plug the reader into the computer where IlmForge Desktop runs. Attendance Tracker → Fingerprint Machines → Machines → "Fingerprint reader on this computer (USB)" shows Connected within a minute. Nothing to add or type' },
+          { n:3, text:'Enrol a finger → find the person → choose the finger → Start → press the same finger three times, lifting it each time. Or People & fingers → Enrol → machine "Fingerprint reader (USB)" → Start on the reader' },
+          { n:4, text:'Each press marks attendance at once (Present or Late; Left after the check-out minutes), whichever IlmForge page is open. Last presses shows each one; the Punch log lists them under "Fingerprint reader (USB)"' },
+          { n:5, text:'Keep IlmForge open (minimised) in school hours. In Windows: sleep Never, and USB power saving off on each USB Root Hub (Device Manager → Power Management)' },
+        ],
+        note: 'IlmForge keeps the fingerprints (and its backups include them), so a replaced reader works at once. They are not copied to wall machines. "Driver needed" means the ZKFinger SDK is missing; the Guide button on the reader\'s panel opens the full setup guide (PDF).',
+        warning: 'IlmForge online in a browser cannot reach a USB reader: use IlmForge Desktop on the computer the reader is plugged into.',
+      },
     ],
   },
 

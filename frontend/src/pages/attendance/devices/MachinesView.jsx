@@ -9,7 +9,7 @@ import AddMachine from './AddMachine';
 import LanFinder from './LanFinder';
 import UsbReader from './UsbReader';
 import { ZkSetup } from './setup';
-import { Section, ago, timeOf, errText, dayTimeOf } from './shared';
+import { Section, ago, timeOf, errText, dayTimeOf, READER_GUIDE } from './shared';
 
 /* Desktop: what IlmForge does with machines by itself (all on unless turned off). */
 function AutoChoices() {
@@ -115,7 +115,8 @@ export default function MachinesView({ isAdmin, classes }) {
         {isAdmin && conn && !desktop && (
           <div style={{ marginTop: 14, display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 12.5, color: '#475569' }}>
             <Usb size={15} color="#64748B" style={{ flexShrink: 0, marginTop: 1 }} />
-            <span>A small USB fingerprint reader (ZKTeco Live20R, SLK20R, ZK9500) works with <strong>IlmForge Desktop</strong> on the computer it is plugged into: a browser cannot reach a USB reader.</span>
+            <span>A small USB fingerprint reader (ZKTeco Live20R, SLK20R, ZK9500) works with <strong>IlmForge Desktop</strong> on the computer it is plugged into: a browser cannot reach a USB reader.{' '}
+              <a href={READER_GUIDE} target="_blank" rel="noreferrer" style={{ color: '#0F766E', fontWeight: 600 }}>Setup guide (PDF)</a></span>
           </div>
         )}
       </Section>

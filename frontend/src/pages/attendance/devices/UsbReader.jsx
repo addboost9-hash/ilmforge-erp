@@ -7,9 +7,9 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { Fingerprint, Usb, CheckCircle2, AlertTriangle, XCircle, LogOut, RotateCcw, UserPlus, Trash2 } from 'lucide-react';
+import { Fingerprint, Usb, CheckCircle2, AlertTriangle, XCircle, LogOut, RotateCcw, UserPlus, Trash2, BookOpen } from 'lucide-react';
 import api from '../../../api/client';
-import { Section, FINGERS, hint, smallSelect, timeOf, ago, errText, useReader } from './shared';
+import { Section, FINGERS, hint, smallSelect, timeOf, ago, errText, useReader, READER_GUIDE } from './shared';
 import { PersonFinder } from './PeopleView';
 
 const badge = (bg, color) => ({ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, fontWeight: 700, padding: '3px 10px', borderRadius: 999, background: bg, color });
@@ -55,6 +55,10 @@ function NotReady({ r }) {
           </li>
           <li>Nothing else: IlmForge finds the reader by itself within a minute. No restart needed.</li>
         </ol>
+        <div style={hint}>
+          Every step, with the computer&apos;s settings and what to do when something does not work:{' '}
+          <a href={READER_GUIDE} target="_blank" rel="noreferrer" style={{ color: '#0F766E', fontWeight: 600 }}>Setup guide (PDF)</a>
+        </div>
         <UsbSeen usb={r.usb} />
       </div>
     );
@@ -195,6 +199,7 @@ export default function UsbReader({ isAdmin }) {
   return (
     <Section title="Fingerprint reader on this computer (USB)" icon={Fingerprint} id="usb-reader"
       right={<span style={{ display: 'flex', gap: 8, alignItems: 'center' }}><Badge r={r} />
+        <a className="btn btn-sm btn-outline" href={READER_GUIDE} target="_blank" rel="noreferrer" title="Setup guide (PDF)"><BookOpen size={13} /> Guide</a>
         {isAdmin && r.connected && !open && <button type="button" className="btn btn-sm btn-teal" onClick={() => setEnrolling(true)}><UserPlus size={13} /> Enrol a finger</button>}</span>}>
       {!r.connected ? <NotReady r={r} /> : (
         <div style={{ display: 'grid', gap: 14 }}>

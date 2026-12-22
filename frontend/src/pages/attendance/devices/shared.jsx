@@ -65,6 +65,10 @@ export function Section({ n, title, icon: Icon, children, right, id }) {
 export const smallSelect = { width: 'auto', height: 32, fontSize: 12.5, padding: '0 28px 0 8px', lineHeight: '30px' };
 export const hint = { fontSize: 12, color: '#64748B' };
 
+/* The USB reader's step-by-step guide (USB_READER_GUIDE.md, made by
+   desktop/scripts/guide-pdf.js usb-reader). */
+export const READER_GUIDE = `${import.meta.env.BASE_URL || '/'}guides/IlmForge-USB-Fingerprint-Reader-Guide.pdf`;
+
 /* The ten fingers as ZKTeco numbers them. */
 export const FINGERS = [
   [6, 'Right index'], [5, 'Right thumb'], [7, 'Right middle'], [8, 'Right ring'], [9, 'Right little'],

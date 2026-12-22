@@ -855,6 +855,30 @@ are not counted absent.
 to machines with the same fingerprint version (shown on each card). Machines must be on the
 internet (online edition) or on the same network as the school's computer (desktop edition).
 
+**USB fingerprint reader on the school's computer (IlmForge Desktop)**
+
+A small ZKTeco reader without a screen (**Live20R**, also sold as **SLK20R**; ZK9500, ZK4500)
+plugged into the computer where IlmForge Desktop runs. A browser cannot reach a USB reader, so
+online the Machines tab only mentions it. The full guide, from installing the driver to
+troubleshooting, is `USB_READER_GUIDE.md` (PDF: **Guide** on the reader's panel).
+
+1. Install ZKTeco's driver once: **ZKFinger SDK for Windows** (on the reader's CD, from the
+   seller, or ZKTeco's website); choose **x64** if asked.
+2. Plug the reader in. **Machines → Fingerprint reader on this computer (USB)** shows
+   **Connected** within a minute (**Driver needed** when the SDK is missing). Nothing is added
+   or typed; it is found again after being unplugged.
+3. **Enrol a finger**: find the person, choose the finger, **Start**, and press the same finger
+   three times, lifting it each time. Or on **People & fingers**: **Enrol** → machine
+   **Fingerprint reader (USB)** → **Start on the reader**.
+4. Each press then marks attendance at once by the same rules as the machines (Present or Late,
+   Left after the check-out minutes), whichever page is open; **Last presses** shows them, and
+   the Punch log lists them under the machine **Fingerprint reader (USB)**.
+
+IlmForge keeps the reader's fingerprints (in its backups too), so a replaced reader works at
+once; they are not copied to wall machines. **Take their fingers off the reader** removes a
+person's fingers to enrol again. Keep IlmForge open during school hours, Windows sleep on
+**Never**, and USB power saving off.
+
 ### The attendance register
 
 **Attendance Tracker → Attendance Register** (`/attendance/register`; in the teacher portal,
