@@ -68,6 +68,8 @@ tune().then(() => {
     try {
       require('./services/usbImport.service').start({ onNotice: (n) => { if (process.parentPort) process.parentPort.postMessage(n); } });
     } catch (e) { console.error('[desktop] usb', e.message); }
+    // A USB fingerprint reader plugged into this computer (ZKTeco Live20R…).
+    try { require('./services/usbReader.service').start(); } catch (e) { console.error('[desktop] reader', e.message); }
   });
   server.on('error', (e) => {
     console.error('[desktop] server error', e.code, e.message);

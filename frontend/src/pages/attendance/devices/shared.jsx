@@ -1,5 +1,7 @@
 /* Shared bits of the fingerprint machine pages. */
 import toast from 'react-hot-toast';
+import { useQuery } from '@tanstack/react-query';
+import api from '../../../api/client';
 import useAuthStore from '../../../store/auth.store';
 
 export const useIsAdmin = () => ['admin', 'super_admin', 'principal'].includes(useAuthStore((s) => s.user?.role));
@@ -91,4 +93,20 @@ export function WhoPicker({ value, onChange, classes, label = 'Who' }) {
       )}
     </div>
   );
+}
+
+/* The USB fingerprint reader on this computer (IlmForge Desktop): faster
+   while someone is enrolling. */
+export function useReader(enabled = true) {
+  return useQuery({
+    queryKey: ['bio-reader'],
+    queryFn: () => api.get('/biometric/reader', { silent: true }).then((r) => r.data.data).catch(() => null),
+    enabled,
+    refetchInterval: (q) => {
+      const d = q.state.data;
+      if (!d?.available) return false;
+      if (d.enrol?.status === 'waiting') return 600;
+      return d.connected ? 2500 : 5000;
+    },
+  });
 }

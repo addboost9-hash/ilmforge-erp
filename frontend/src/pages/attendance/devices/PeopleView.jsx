@@ -8,7 +8,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import api from '../../../api/client';
 import { Users, Download, Printer, Fingerprint, Link2, Unlink, Search, Sparkles, CheckCircle2 } from 'lucide-react';
-import { Section, downloadCsv, printPage, esc, errText, hint, smallSelect, FINGERS, dayTimeOf } from './shared';
+import { Section, downloadCsv, printPage, esc, errText, hint, smallSelect, FINGERS, dayTimeOf, useReader } from './shared';
 
 function Tile({ label, value, of, tone = '#0D9488' }) {
   return (
@@ -19,15 +19,43 @@ function Tile({ label, value, of, tone = '#0D9488' }) {
   );
 }
 
+/* The USB reader on this computer, while it enrols someone from here. */
+function ReaderProgress({ token, onClose }) {
+  const { data: r } = useReader();
+  const en = r?.enrol?.token === token ? r.enrol : null;
+  if (!en) return <span className="spinner" />;
+  const done = en.status !== 'waiting';
+  return (
+    <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }} role="status">
+      <Fingerprint size={18} color={done ? (en.status === 'saved' ? '#15803D' : '#B45309') : '#0D9488'} />
+      <span style={{ fontSize: 13, fontWeight: 600, color: done ? (en.status === 'saved' ? '#15803D' : '#B45309') : '#0F766E' }}>{en.message}</span>
+      {!done && <span style={{ fontSize: 12, color: '#64748B', fontVariantNumeric: 'tabular-nums' }}>{en.step} of 3</span>}
+      {!done
+        ? <button type="button" className="btn btn-sm btn-outline" onClick={() => api.post('/biometric/reader/cancel')}>Cancel</button>
+        : <button type="button" className="btn btn-sm btn-outline" onClick={onClose}>Close</button>}
+    </div>
+  );
+}
+
 function EnrolRow({ p, devices, onClose }) {
+  const qc = useQueryClient();
   const ready = devices.filter((d) => d.online && d.isActive);
   const [device, setDevice] = useState(ready[0]?.id || '');
   const [finger, setFinger] = useState(6);
+  const [token, setToken] = useState(null);
+  const isReader = ready.find((d) => String(d.id) === String(device))?.kind === 'reader';
   const go = useMutation({
-    mutationFn: () => api.post(`/biometric/devices/${device}/enrol`, { kind: p.kind, personId: p.id, finger }),
-    onSuccess: (r) => { toast.success(r.data.message, { duration: 10000 }); onClose(); },
+    mutationFn: () => (isReader
+      ? api.post('/biometric/reader/enrol', { kind: p.kind, personId: p.id, finger })
+      : api.post(`/biometric/devices/${device}/enrol`, { kind: p.kind, personId: p.id, finger })),
+    onSuccess: (r) => {
+      if (isReader) { setToken(r.data.data.token); qc.invalidateQueries({ queryKey: ['bio-reader'] }); return; }
+      toast.success(r.data.message, { duration: 10000 });
+      onClose();
+    },
     onError: (e) => toast.error(errText(e, 'It could not be started.'), { duration: 8000 }),
   });
+  if (token) return <ReaderProgress token={token} onClose={() => { qc.invalidateQueries({ queryKey: ['bio-people'] }); onClose(); }} />;
   if (!ready.length) return <div style={{ fontSize: 12.5, color: '#B45309' }}>No machine is connected now. Enrol on the machine itself: Menu → User Mgt. → user {p.devicePin}.</div>;
   return (
     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
@@ -37,14 +65,14 @@ function EnrolRow({ p, devices, onClose }) {
       <select aria-label="Finger" className="form-select" style={smallSelect} value={finger} onChange={(e) => setFinger(Number(e.target.value))}>
         {FINGERS.map(([n, l]) => <option key={n} value={n}>{l}</option>)}
       </select>
-      <button type="button" className="btn btn-sm btn-teal" disabled={go.isPending || !device} onClick={() => go.mutate()}><Fingerprint size={13} /> Start on the machine</button>
+      <button type="button" className="btn btn-sm btn-teal" disabled={go.isPending || !device} onClick={() => go.mutate()}><Fingerprint size={13} /> {isReader ? 'Start on the reader' : 'Start on the machine'}</button>
       <button type="button" className="btn btn-sm btn-outline" onClick={onClose}>Cancel</button>
-      <span style={hint}>The machine then asks for the finger three times.</span>
+      <span style={hint}>{isReader ? 'Then press the same finger on the reader three times.' : 'The machine then asks for the finger three times.'}</span>
     </div>
   );
 }
 
-function PersonFinder({ onPick }) {
+export function PersonFinder({ onPick }) {
   const [q, setQ] = useState('');
   const { data = [], isFetching } = useQuery({
     queryKey: ['bio-people-find', q], enabled: q.trim().length >= 2,

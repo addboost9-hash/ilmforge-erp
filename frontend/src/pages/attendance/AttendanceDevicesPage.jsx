@@ -44,7 +44,8 @@ export default function AttendanceDevicesPage() {
   const go = (id) => { const next = new URLSearchParams(params); next.set('view', id); setParams(next, { replace: true }); };
   const { data: classes = [] } = useQuery({ queryKey: ['classes'], queryFn: () => api.get('/classes').then((r) => r.data.data || []) });
   const { data: devices = [] } = useQuery({ queryKey: ['bio-devices'], queryFn: () => api.get('/biometric/devices').then((r) => r.data.data || []), refetchInterval: 5000 });
-  const offline = devices.filter((d) => d.isActive && d.lastSeen && !d.online).length;
+  // A USB reader unplugged is normal (its own panel says so): not counted.
+  const offline = devices.filter((d) => d.isActive && d.lastSeen && !d.online && d.kind !== 'reader').length;
   const notLinked = devices.reduce((n, d) => n + (d.notLinkedToday || 0), 0);
 
   return (

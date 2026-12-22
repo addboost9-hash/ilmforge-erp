@@ -7,6 +7,7 @@ import { Fingerprint, Plus, Monitor, Globe, PlayCircle, RefreshCw, ChevronDown, 
 import MachineCard from './MachineCard';
 import AddMachine from './AddMachine';
 import LanFinder from './LanFinder';
+import UsbReader from './UsbReader';
 import { ZkSetup } from './setup';
 import { Section, ago, timeOf, errText, dayTimeOf } from './shared';
 
@@ -37,7 +38,9 @@ function AutoChoices() {
 export default function MachinesView({ isAdmin, classes }) {
   const qc = useQueryClient();
   const { data: conn } = useQuery({ queryKey: ['bio-connection'], queryFn: () => api.get('/biometric/connection').then((r) => r.data.data) });
-  const { data: devices = [], isLoading } = useQuery({ queryKey: ['bio-devices'], queryFn: () => api.get('/biometric/devices').then((r) => r.data.data || []), refetchInterval: 5000 });
+  const { data: allDevices = [], isLoading } = useQuery({ queryKey: ['bio-devices'], queryFn: () => api.get('/biometric/devices').then((r) => r.data.data || []), refetchInterval: 5000 });
+  // The USB reader on this computer has its own panel (UsbReader), not a card.
+  const devices = allDevices.filter((d) => d.kind !== 'reader');
   const { data: unregistered = [] } = useQuery({
     queryKey: ['bio-unregistered'], queryFn: () => api.get('/biometric/unregistered', { silent: true }).then((r) => r.data.data || []).catch(() => []),
     enabled: isAdmin && conn?.edition === 'desktop', refetchInterval: 10000,
@@ -109,7 +112,15 @@ export default function MachinesView({ isAdmin, classes }) {
             </span>
           </div>
         )}
+        {isAdmin && conn && !desktop && (
+          <div style={{ marginTop: 14, display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 12.5, color: '#475569' }}>
+            <Usb size={15} color="#64748B" style={{ flexShrink: 0, marginTop: 1 }} />
+            <span>A small USB fingerprint reader (ZKTeco Live20R, SLK20R, ZK9500) works with <strong>IlmForge Desktop</strong> on the computer it is plugged into: a browser cannot reach a USB reader.</span>
+          </div>
+        )}
       </Section>
+
+      {desktop && <UsbReader isAdmin={isAdmin} />}
 
       <Section title={desktop ? 'Cloud Server mode for a ZKTeco machine (optional)' : 'What to type into a ZKTeco machine'} icon={desktop ? Monitor : Globe}
         right={<button type="button" className="btn btn-outline btn-sm" aria-expanded={connOpen} onClick={() => setShowConn(!connOpen)}>{connOpen ? <>Hide <ChevronUp size={13} /></> : <>Show <ChevronDown size={13} /></>}</button>}>

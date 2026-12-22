@@ -60,6 +60,7 @@ const {
 const { readSettings, mergeSettings } = require('../utils/schoolSettings');
 const L = require('../services/lanMachines.service');
 const usb = require('../services/usbImport.service');
+const R = require('../services/usbReader.service');
 const { dayStart } = require('../services/attendanceMark.service');
 
 const wrap = (fn) => (req, res, next) => fn(req, res, next).catch(next);
@@ -122,8 +123,10 @@ router.get('/connection', wrap(async (req, res) => {
 const ONLINE_MS = 2 * 60e3;
 const KINDS = ['zkteco', 'hikvision', 'web', 'file'];
 const LINK_KINDS = ['hikvision', 'web'];
-const kindOf = (d) => (KINDS.includes(d?.kind) ? d.kind : 'zkteco');
-const KIND_NAME = { zkteco: 'ZKTeco', hikvision: 'Hikvision', web: 'web link', file: 'log file' };
+// "reader": the USB fingerprint reader on the desktop, added by itself
+// (usbReader.service), never through Add machine.
+const kindOf = (d) => (d?.kind === 'reader' ? 'reader' : KINDS.includes(d?.kind) ? d.kind : 'zkteco');
+const KIND_NAME = { zkteco: 'ZKTeco', hikvision: 'Hikvision', web: 'web link', file: 'log file', reader: 'USB reader' };
 
 /* A secret link key: 24 letters and digits that cannot be mistaken for one
    another (about 120 bits), so nobody can guess another school's link. */
@@ -155,11 +158,13 @@ async function deviceRows(schoolId, { admin = false } = {}) {
   for (const d of rows) {
     const serial = Object.keys(serials).find((k) => Number(serials[k]) === d.id) || null;
     const st = serial ? registry.statusOf(serial) : null;
-    const lastSeen = st?.lastSeen ? new Date(st.lastSeen) : d.lastSyncAt;
+    const kind = kindOf(d);
+    // The USB reader is connected while it is plugged in.
+    const plugged = kind === 'reader' && R.isConnected();
+    const lastSeen = plugged ? new Date() : st?.lastSeen ? new Date(st.lastSeen) : d.lastSyncAt;
     const info = { ...M.deviceInfo(d), ...(st?.info || {}) };
     const mine = linkedOn.filter((u) => M.listOf(u.onDevices).includes(d.id));
     const { infoJson, ...rest } = d;
-    const kind = kindOf(d);
     // Read over the network: a failed read after the last contact means it
     // is not connected now (no waiting two minutes to say so).
     const lan = L.statusOf(d);
@@ -172,7 +177,7 @@ async function deviceRows(schoolId, { admin = false } = {}) {
       hasLink: LINK_KINDS.includes(kind) && !!serial,
       lastImport: info.lastImport || null,
       lastSeen,
-      online: !!(lastSeen && Date.now() - new Date(lastSeen).getTime() < ONLINE_MS) && !lanDown,
+      online: kind === 'reader' ? plugged : !!(lastSeen && Date.now() - new Date(lastSeen).getTime() < ONLINE_MS) && !lanDown,
       ip: st?.ip || info.ip || null, pushver: st?.pushver || info.pushver || null,
       info: {
         model: info.model || null, firmware: info.firmware || null, users: info.users ?? null, fingers: info.fingers ?? null,
@@ -378,6 +383,36 @@ router.post('/devices/:id/read-now', adminOnly, desktopOnly, wrap(async (req, re
 // The last USB stick read by itself.
 router.get('/usb', adminOnly, wrap(async (req, res) => {
   res.json({ success: true, data: isDesktop() ? { watching: true, last: usb.status() } : { watching: false, last: null } });
+}));
+
+/* ══ The USB fingerprint reader on this computer (IlmForge Desktop) ══ */
+
+router.get('/reader', wrap(async (req, res) => {
+  res.json({ success: true, data: await R.status(req.schoolId) });
+}));
+
+router.post('/reader/enrol', adminOnly, desktopOnly, wrap(async (req, res) => {
+  const r = await R.enrol({ schoolId: req.schoolId, kind: req.body?.kind, personId: req.body?.personId, finger: req.body?.finger, userId: req.user?.id });
+  if (r.error) return bad(res, r.error, r.status || 400);
+  res.json({ success: true, data: r, message: `Press ${r.name}'s ${r.finger} on the reader three times.` });
+}));
+
+router.post('/reader/cancel', adminOnly, desktopOnly, wrap(async (req, res) => {
+  res.json({ success: true, data: { cancelled: R.cancelEnrol() } });
+}));
+
+router.post('/reader/remove', adminOnly, desktopOnly, wrap(async (req, res) => {
+  const r = await R.removePerson({ schoolId: req.schoolId, kind: req.body?.kind, personId: req.body?.personId });
+  res.json({ success: true, data: r, message: r.removed ? `${r.removed} fingerprint${r.removed === 1 ? '' : 's'} taken off the reader.` : 'No fingerprint of theirs is on the reader.' });
+}));
+
+// Tests only: a pretend reader is "pressed" (never on a real install).
+router.post('/reader/fake', adminOnly, desktopOnly, wrap(async (req, res) => {
+  if (process.env.ILMFORGE_READER_FAKE !== '1') return bad(res, 'Not found.', 404);
+  const line = String(req.body?.line || '');
+  if (!/^fake-(press [A-Za-z0-9#_-]{1,60}|plug [01])$/.test(line)) return bad(res, 'Not understood.');
+  R._test.send(line);
+  res.json({ success: true });
 }));
 
 /* The machine, its serial number and how it talks, for building its work. */

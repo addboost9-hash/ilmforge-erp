@@ -382,6 +382,9 @@ async function fingerCommands({ schoolId, device, pushver, people, faces = true,
   let unfit = 0;
   for (const u of users) {
     const list = (byPin.get(u.pin) || []).filter((t) => {
+      // Made by the USB reader on the desktop (another algorithm, not
+      // checked against the machines): kept for that reader only.
+      if (t.format === 'reader') return false;
       const fits = P.versionFits(t, info);
       if (!fits) unfit++;
       // What this machine itself uploaded is on it already, unless it was
@@ -422,7 +425,7 @@ async function leftOnMachine(schoolId, deviceId) {
 }
 
 module.exports = {
-  listOf, enqueue, nextFor, answered, progress, recentCommands, cancelPending,
+  listOf, enqueue, nextFor, answered, progress, recentCommands, cancelPending, setDevices,
   personForPin, personQuery, ingestRecords, recount, keepUnmatched, linkPin, unlinkPin,
   activePeople, suggest, deviceInfo, peopleCommands, fingerCommands, leftOnMachine,
 };
