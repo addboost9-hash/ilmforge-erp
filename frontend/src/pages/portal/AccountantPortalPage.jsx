@@ -962,6 +962,7 @@ function FeeCollectionTab({ user, initialStudent, onOpenRegister }) {
           <input
             value={search}
             onChange={(e) => { setSearch(e.target.value); setSelectedStudent(null); }}
+            aria-label="Find a student"
             placeholder="Type name, roll no, or ID (min 2 chars)…"
             style={{ width: '100%', border: `1.5px solid ${NAVY}40`, borderRadius: 8, padding: '9px 10px 9px 32px', fontFamily: 'inherit', fontSize: 13, outline: 'none', boxSizing: 'border-box' }}
           />
@@ -1091,19 +1092,19 @@ function ExpenseLogTab({ user }) {
           </div>
           <div style={{ flex: '1 1 140px' }}>
             <div style={{ fontSize: 11, color: '#64748B', marginBottom: 3 }}>Category</div>
-            <select value={category} onChange={(e) => setCategory(e.target.value)}
+            <select aria-label="Category" value={category} onChange={(e) => setCategory(e.target.value)}
               style={{ width: '100%', border: '1px solid #CBD5E1', borderRadius: 7, padding: '8px 10px', fontFamily: 'inherit', fontSize: 13, background: '#fff' }}>
               {EXPENSE_CATEGORIES.map((c) => <option key={c}>{c}</option>)}
             </select>
           </div>
           <div style={{ flex: '0 1 130px' }}>
             <div style={{ fontSize: 11, color: '#64748B', marginBottom: 3 }}>Amount (Rs.)</div>
-            <input type="number" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0"
+            <input type="number" aria-label="Amount (Rs.)" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0"
               style={{ width: '100%', border: '1px solid #CBD5E1', borderRadius: 7, padding: '8px 10px', fontFamily: 'inherit', fontSize: 13, boxSizing: 'border-box' }} />
           </div>
           <div style={{ flex: '2 1 200px' }}>
             <div style={{ fontSize: 11, color: '#64748B', marginBottom: 3 }}>Description</div>
-            <input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Brief description…"
+            <input aria-label="Description" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Brief description…"
               style={{ width: '100%', border: '1px solid #CBD5E1', borderRadius: 7, padding: '8px 10px', fontFamily: 'inherit', fontSize: 13, boxSizing: 'border-box' }} />
           </div>
           <button onClick={() => addMutation.mutate()} disabled={!amount || addMutation.isPending}
@@ -1252,6 +1253,7 @@ function PaymentHistoryTab({ user }) {
             <input
               value={search}
               onChange={(e) => { setSearch(e.target.value); setPage(0); }}
+              aria-label="Search payments"
               placeholder="Name, roll no, fee title…"
               style={{ width: '100%', border: '1px solid #CBD5E1', borderRadius: 7, padding: '7px 10px 7px 26px', fontFamily: 'inherit', fontSize: 13, boxSizing: 'border-box' }}
             />
@@ -1259,12 +1261,12 @@ function PaymentHistoryTab({ user }) {
         </div>
         <div>
           <div style={{ fontSize: 11, color: '#64748B', marginBottom: 3 }}>From</div>
-          <input type="date" value={fromDate} onChange={(e) => { setFromDate(e.target.value); setPage(0); }}
+          <input type="date" aria-label="From date" value={fromDate} onChange={(e) => { setFromDate(e.target.value); setPage(0); }}
             style={{ border: '1px solid #CBD5E1', borderRadius: 7, padding: '7px 10px', fontFamily: 'inherit', fontSize: 13 }} />
         </div>
         <div>
           <div style={{ fontSize: 11, color: '#64748B', marginBottom: 3 }}>To</div>
-          <input type="date" value={toDate} max={todayISO()} onChange={(e) => { setToDate(e.target.value); setPage(0); }}
+          <input type="date" aria-label="To date" value={toDate} max={todayISO()} onChange={(e) => { setToDate(e.target.value); setPage(0); }}
             style={{ border: '1px solid #CBD5E1', borderRadius: 7, padding: '7px 10px', fontFamily: 'inherit', fontSize: 13 }} />
         </div>
         <button onClick={handleExcel}

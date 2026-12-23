@@ -13,6 +13,7 @@ import {
 import toast from 'react-hot-toast';
 import useAuthStore from '../../store/auth.store';
 import IlmForgeLogo from '../../components/brand/IlmForgeLogo';
+import { PkFlag } from '../../components/brand/Brand';
 import api from '../../api/client';
 import { desktop, localServer } from '../../utils/desktop';
 
@@ -119,7 +120,8 @@ export default function LoginPage() {
     display: 'block', fontSize: 11, fontWeight: 800, color: '#475569',
     textTransform: 'uppercase', letterSpacing: '.06em', marginBottom: 7,
   };
-  const iconCss = { position: 'absolute', left: 15, top: 41, color: '#94A3B8', pointerEvents: 'none' };
+  // zIndex: the input is drawn after the icon and its white fill hid it.
+  const iconCss = { position: 'absolute', left: 15, top: 41, color: '#94A3B8', pointerEvents: 'none', zIndex: 2 };
 
   return (
     <div
@@ -179,7 +181,7 @@ export default function LoginPage() {
             padding: '9px 16px', fontSize: 12.5, fontWeight: 800, color: '#fff',
             background: 'rgba(255,255,255,0.12)', border: '1px solid rgba(255,255,255,0.22)',
           }}>
-            🇵🇰 Made for Pakistani Schools
+            <PkFlag size={16} /> Made for Pakistani Schools
           </span>
         </div>
       </div>
@@ -198,9 +200,9 @@ export default function LoginPage() {
           boxShadow: '0 25px 80px rgba(0,0,0,0.3)',
         }}>
           <div style={{ marginBottom: 24 }}>
-            <h2 style={{ fontSize: 26, fontWeight: 900, color: '#0F172A', letterSpacing: '-0.02em', margin: 0 }}>
+            <h1 style={{ fontSize: 26, fontWeight: 900, color: '#0F172A', letterSpacing: '-0.02em', margin: 0 }}>
               {portalRole && PORTAL_LABEL[portalRole] ? PORTAL_LABEL[portalRole] : 'Welcome Back 👋'}
-            </h2>
+            </h1>
             <p style={{ fontSize: 14, color: '#64748B', marginTop: 6 }}>
               Sign in to your school dashboard
             </p>
@@ -208,28 +210,30 @@ export default function LoginPage() {
 
           <form onSubmit={handleSubmit}>
             <div style={inputWrap}>
-              <label style={labelCss}>EMAIL / PHONE</label>
-              <Mail size={17} style={iconCss} />
+              <label htmlFor="login-id" style={labelCss}>EMAIL / PHONE / ROLL NO.</label>
+              <Mail size={17} style={iconCss} aria-hidden="true" />
               <input
+                id="login-id" name="username" autoComplete="username" autoCapitalize="none" spellCheck={false}
                 type="text" value={form.email}
                 onChange={e => setForm(f => ({ ...f, email: e.target.value }))}
-                placeholder="Email address or phone number" style={inputCss}
+                placeholder="Email, phone number or roll number" style={inputCss}
                 onFocus={e => { e.target.style.borderColor = brandColor; e.target.style.boxShadow = `0 0 0 4px ${brandColor}1a`; }}
                 onBlur={e => { e.target.style.borderColor = '#E2E8F0'; e.target.style.boxShadow = 'none'; }}
               />
             </div>
 
             <div style={inputWrap}>
-              <label style={labelCss}>Password</label>
-              <Lock size={17} style={iconCss} />
+              <label htmlFor="login-password" style={labelCss}>Password</label>
+              <Lock size={17} style={iconCss} aria-hidden="true" />
               <input
+                id="login-password" name="password" autoComplete="current-password"
                 type={showPw ? 'text' : 'password'} value={form.password}
                 onChange={e => setForm(f => ({ ...f, password: e.target.value }))}
                 placeholder="••••••••" style={{ ...inputCss, paddingRight: 46 }}
                 onFocus={e => { e.target.style.borderColor = brandColor; e.target.style.boxShadow = `0 0 0 4px ${brandColor}1a`; }}
                 onBlur={e => { e.target.style.borderColor = '#E2E8F0'; e.target.style.boxShadow = 'none'; }}
               />
-              <button aria-label="Show or hide" type="button" onClick={() => setShowPw(s => !s)}
+              <button aria-label={showPw ? 'Hide password' : 'Show password'} aria-pressed={showPw} type="button" onClick={() => setShowPw(s => !s)}
                 style={{ position: 'absolute', right: 14, top: 40, background: 'none', border: 'none', cursor: 'pointer', color: '#94A3B8' }}>
                 {showPw ? <EyeOff size={17} /> : <Eye size={17} />}
               </button>
@@ -302,7 +306,7 @@ export default function LoginPage() {
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 22, fontSize: 10.5, color: '#94A3B8', fontWeight: 700 }}>
-            <ShieldCheck size={12} /> Secured by IlmForge · Ilm Ko Asaan Banaye 🇵🇰
+            <ShieldCheck size={12} /> Secured by IlmForge · Ilm Ko Asaan Banaye <PkFlag size={13} />
           </div>
         </div>
       </div>

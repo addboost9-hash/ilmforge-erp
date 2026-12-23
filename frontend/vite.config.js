@@ -1,10 +1,52 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+import { PUBLIC_PAGES } from './src/utils/seoPages.js';
 
 // The desktop app (VITE_DESKTOP=1) is served by the server on the school's own
 // computer and needs no service worker: it is never offline from itself.
 const DESKTOP = process.env.VITE_DESKTOP === '1';
+const SITE_URL = (process.env.VITE_SITE_URL || 'https://ilmforge-erp.vercel.app').replace(/\/$/, '');
+
+/* Each public page (Register, Sign in) gets its own copy of index.html with
+   its own title, description and address. A link to /register shared on
+   WhatsApp showed the home page's title and text: link previews and some
+   crawlers read the HTML without running the app. The app itself is the
+   same file, and still sets them as it opens (src/utils/seo.js). */
+const attr = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+function publicPageCopies() {
+  return {
+    name: 'ilmforge-public-page-copies',
+    apply: 'build',
+    writeBundle(options) {
+      const dir = options.dir;
+      const html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
+      const set = (out, re, value) => {
+        if (!re.test(out)) throw new Error(`public page copies: ${re} not found in index.html`);
+        return out.replace(re, (_, a, b) => `${a}${value}${b}`);
+      };
+      for (const [route, page] of Object.entries(PUBLIC_PAGES)) {
+        if (route === '/') continue;
+        const title = attr(page.title);
+        const desc = attr(page.description);
+        let out = html;
+        out = set(out, /(<title>)[^<]*(<\/title>)/, title);
+        out = set(out, /(<meta name="description" content=")[^"]*(")/, desc);
+        out = set(out, /(<meta property="og:title" content=")[^"]*(")/, title);
+        out = set(out, /(<meta property="og:description" content=")[^"]*(")/, desc);
+        out = set(out, /(<meta property="og:url" content=")[^"]*(")/, `${SITE_URL}${route}`);
+        out = set(out, /(<meta name="twitter:title" content=")[^"]*(")/, title);
+        out = set(out, /(<meta name="twitter:description" content=")[^"]*(")/, desc);
+        out = set(out, /(<noscript>\s*<h1>)[^<]*(<\/h1>)/, title);
+        out = out.replace(/\s*<\/head>/, `\n    <link rel="canonical" href="${SITE_URL}${route}" />\n  </head>`);
+        fs.mkdirSync(path.join(dir, route.slice(1)), { recursive: true });
+        fs.writeFileSync(path.join(dir, route.slice(1), 'index.html'), out);
+      }
+    },
+  };
+}
 
 export default defineConfig({
   plugins: [
@@ -12,6 +54,8 @@ export default defineConfig({
       // Fast refresh in dev
       fastRefresh: true,
     }),
+
+    !DESKTOP && publicPageCopies(),
 
     /* ─── Progressive Web App (PWA) ─────────────────────────
        Install prompt on mobile/desktop + offline caching
@@ -26,7 +70,8 @@ export default defineConfig({
         // Face recognition (1.3 MB) is loaded only by the face attendance
         // page: not pre-downloaded by every phone that opens IlmForge.
         // The Excel library (0.9 MB) is only for imports and exports.
-        globIgnores: ['**/vendor-face-*.js', '**/exceljs*.js'],
+        // The manifest's store screenshots are only for the install sheet.
+        globIgnores: ['**/vendor-face-*.js', '**/exceljs*.js', '**/screenshots/**'],
         // A link to a downloadable file (the Excel import template, a PDF)
         // must reach the file, not be answered with the app shell.
         navigateFallbackDenylist: [/^\/api\//, /\.[a-z0-9]{2,5}$/i],
@@ -102,7 +147,9 @@ export default defineConfig({
         orientation: 'portrait-primary',
         scope: '/',
         start_url: '/dashboard',         // open dashboard directly
-        lang: 'ur',
+        // The app's words are English (with Urdu names in it): 'ur' told
+        // phones to treat it as an Urdu app.
+        lang: 'en',
         dir: 'ltr',
         categories: ['education', 'productivity', 'business'],
         icons: [
@@ -199,19 +246,21 @@ export default defineConfig({
             icons: [{ src: '/icons/icon-96x96.png', sizes: '96x96' }],
           },
         ],
+        // Taken from the demo school (fictional data). These files were
+        // missing, so the install sheet had nothing to show.
         screenshots: [
           {
             src: '/screenshots/dashboard.png',
             sizes: '1280x720',
             type: 'image/png',
-            label: 'IlmForge Dashboard',
+            label: 'School dashboard: students, attendance and fees at a glance',
             form_factor: 'wide',
           },
           {
             src: '/screenshots/mobile.png',
             sizes: '390x844',
             type: 'image/png',
-            label: 'IlmForge Mobile View',
+            label: 'Student portal on a phone',
             form_factor: 'narrow',
           },
         ],

@@ -637,7 +637,7 @@ export default function CertificatesPage() {
         <p className="page-subtitle">Generate and print official certificates with school branding</p>
       </div>
 
-      <div style={{ display:'grid', gridTemplateColumns:'1fr 340px', gap:16 }}>
+      <div className="stack-sm" style={{ display:'grid', gridTemplateColumns:'1fr 340px', gap:16 }}>
 
         {/* ═══ LEFT ═══ */}
         <div>

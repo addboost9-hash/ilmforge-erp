@@ -149,7 +149,7 @@ export default function StudentsHub() {
       </div>
 
       {/* ── Content + Sidebar ── */}
-      <div style={{ display:'flex', flex:1, overflow:'hidden' }}>
+      <div className="side-layout" style={{ display:'flex', flex:1, overflow:'hidden' }}>
         {/* Main Tab Content */}
         <div style={{ flex:1, overflow:'auto', padding:16, minWidth:0 }}>
           {active.render()}

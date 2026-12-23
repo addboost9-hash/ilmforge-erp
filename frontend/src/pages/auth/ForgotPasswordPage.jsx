@@ -26,7 +26,7 @@ export default function ForgotPasswordPage() {
         <div style={{ width:64, height:64, background:'#DBEAFE', borderRadius:'50%', display:'flex', alignItems:'center', justifyContent:'center', margin:'0 auto 20px' }}>
           <Mail size={28} color="#2563EB" />
         </div>
-        <h2 style={{ fontSize:22, fontWeight:800, color:'#1E3A5F', margin:'0 0 8px' }}>Forgot Password?</h2>
+        <h1 style={{ fontSize:22, fontWeight:800, color:'#1E3A5F', margin:'0 0 8px' }}>Forgot Password?</h1>
         <p style={{ color:'#64748B', marginBottom:28, fontSize:14 }}>Enter your email and we'll send a reset link.</p>
         {sent ? (
           <div style={{ padding:16, background:'#dcfce7', borderRadius:10, color:'#15803d', fontSize:14 }}>
@@ -35,8 +35,8 @@ export default function ForgotPasswordPage() {
         ) : (
           <form onSubmit={submit} style={{ display:'flex', flexDirection:'column', gap:16 }}>
             <div style={{ textAlign:'left' }}>
-              <label className="form-label">Email Address</label>
-              <input className="form-input" type="email" placeholder="admin@school.com" value={email} onChange={e => setEmail(e.target.value)} />
+              <label className="form-label" htmlFor="fp-email">Email Address</label>
+              <input id="fp-email" name="email" autoComplete="email" autoCapitalize="none" spellCheck={false} className="form-input" type="email" placeholder="admin@school.com" value={email} onChange={e => setEmail(e.target.value)} />
             </div>
             <button type="submit" className="btn btn-primary btn-lg" disabled={loading} style={{ width:'100%', justifyContent:'center' }}>
               {loading ? 'Sending...' : 'Send Reset Link'}

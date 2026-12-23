@@ -1,42 +1,71 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
+import { SITE_NAME, DESCRIPTION, PUBLIC_PAGES } from './seoPages';
 
 /**
  * What search engines and link previews (WhatsApp, Facebook, X) read for
  * each page: title, description, canonical address, social image, and
  * whether the page may be indexed at all.
  *
- * index.html carries the defaults for crawlers that do not run JavaScript.
+ * index.html carries the defaults for crawlers that do not run JavaScript
+ * (the build gives /register and /login their own copy, vite.config.js).
  * <RouteSeo> (App.jsx) sets them for every route as it opens; a public page
  * that knows more (a school's own page) calls useSeo() to add its details.
  * Everything behind a sign-in is marked noindex.
  */
 
 export const SITE_URL = (import.meta.env.VITE_SITE_URL || 'https://ilmforge-erp.vercel.app').replace(/\/$/, '');
-const NAME = 'IlmForge';
-const DESCRIPTION =
-  'IlmForge is school management software for Pakistan: admissions, fee vouchers and online fee payments, ' +
-  'fingerprint attendance, exams and result cards, payroll, and portals for parents, teachers and students.';
+const NAME = SITE_NAME;
 const IMAGE = `${SITE_URL}/og-image.jpg`;
 
-/** Titles and descriptions of the public pages that need no data. */
-const PUBLIC = {
-  '/': {
-    title: 'IlmForge — School Management Software for Pakistan',
-    description: DESCRIPTION,
-  },
-  '/register': {
-    title: 'Register your school · IlmForge',
-    description: 'Create your school\'s IlmForge account in minutes: students, fees, attendance, exams and parent portals in one place.',
-  },
-  '/login': {
-    title: 'Sign in · IlmForge',
-    description: 'Sign in to IlmForge: admin, accountant, teacher, parent, student and gatekeeper portals.',
-  },
-};
+/** Titles and descriptions of the public pages that need no data (seoPages.js). */
+const PUBLIC = PUBLIC_PAGES;
 
 /** A school's own public pages: /s/<slug>, /s/<slug>/apply, /s/<slug>/fees. */
 const SCHOOL_PAGE = /^\/s\/[^/]+(\/(apply|fees))?\/?$/;
+
+/**
+ * Browser-tab titles of the pages that stay out of search results and set
+ * none of their own. Without these a page kept the title of the one opened
+ * before it ("Sign in" on the forgot-password page, the home page's title on
+ * a portal), which is what a bookmark, the tab strip and the history show.
+ * The admin pages set theirs in AdminLayout. `school` adds the school's name
+ * to a portal's title: a parent with two schools' portals open can tell them
+ * apart.
+ */
+const TITLES = {
+  '/forgot-password': 'Forgot password',
+  '/reset-password': 'Choose a new password',
+  '/verify-phone': 'Verify your email',
+  '/change-password-required': 'Change your password',
+  '/setup': 'Set up your school',
+  '/kiosk': 'Visitor kiosk',
+  '/platform-control': 'Platform Control',
+  '/suspended': 'Account suspended',
+  '/apply-admission': 'Admission application',
+  '/fee-voucher': 'Fee voucher',
+  '/messenger': { title: 'Messages', school: true },
+  '/parent-portal': { title: 'Parent Portal', school: true },
+  '/teacher-portal': { title: 'Teacher Portal', school: true },
+  '/student-portal': { title: 'Student Portal', school: true },
+  '/accountant-portal': { title: 'Accountant Portal', school: true },
+  '/gatekeeper-portal': { title: 'Gatekeeper Portal', school: true },
+  '/gatekeeper-portal/visitors': { title: 'Visitors', school: true },
+  '/gatekeeper-portal/face': { title: 'Face attendance', school: true },
+};
+
+function schoolName() {
+  try { return JSON.parse(localStorage.getItem('school') || 'null')?.name || ''; } catch { return ''; }
+}
+
+/** The tab title for a page that is not indexed, or '' to leave it alone. */
+export function privateTitle(path) {
+  const t = TITLES[path];
+  if (!t) return '';
+  const { title, school } = typeof t === 'string' ? { title: t } : t;
+  const name = school && schoolName();
+  return `${title} · ${name || NAME}`;
+}
 
 function meta(attr, key, content) {
   let el = document.head.querySelector(`meta[${attr}="${key}"]`);
@@ -173,7 +202,7 @@ export function RouteSeo() {
     const page = PUBLIC[path];
     if (page) applySeo({ path, ...page });
     else if (SCHOOL_PAGE.test(path)) applySeo({ path }); // the page adds its school's name
-    else applySeo({ path, noindex: true });
+    else applySeo({ path, noindex: true, title: privateTitle(path) || undefined });
   }, [pathname]);
   return null;
 }

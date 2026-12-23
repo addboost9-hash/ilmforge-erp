@@ -230,3 +230,120 @@ export const MODULE_INDEX = [
   { label: 'Expense Management', desc: 'Track school expenses', path: '/expenses', icon: '💸', group: 'Payroll' },
   { label: 'Accounting', desc: 'Income & expense tracking', path: '/accounting', icon: '📒', group: 'Payroll' },
 ];
+
+/* A page's name for the browser tab and the header, for pages the sidebar
+   and the search list do not name (or name as an action, "Enter Marks").
+   Worked out from the last word of the address these read "Total" (Expense
+   Tracker), "Staff Directory" (Staff Attendance), "Pos", "Sms", "Edit". */
+const PAGE_TITLES = {
+  '/fees/parent-wallet': 'Parent Wallet',
+  '/settings/website-management': 'Website Management',
+  '/students/birthdays': 'Student Birthdays',
+  '/parents': 'Parent Accounts',
+  '/admissions': 'Admissions',
+  '/hub/students': 'Student Registry',
+  '/hub/staff': 'Staff Directory',
+  '/hub/academics': 'Classes & Subjects',
+  '/hub/attendance': 'Attendance Hub',
+  '/hub/payroll': 'Salary & Expenses',
+  '/hub/communication': 'Communication',
+  '/hub/operations': 'Operations',
+  '/hub/settings': 'School Settings',
+  '/attendance/flow': 'Mark Attendance',
+  '/admissions/inquiries': 'Admission Inquiries',
+  '/fees': 'Fee Dashboard',
+  '/fees/collect': 'Fee Collection',
+  '/fees/generate': 'Generate Fee',
+  '/fees/register': 'Fee Register',
+  '/fees/challans': 'Bank Challans',
+  '/exams': 'Exams & Tests',
+  '/salary': 'Staff Salary',
+  '/stock': 'Stock',
+  '/notifications': 'Send Notifications',
+  '/reports': 'Reports Center',
+  '/id-cards': 'ID Cards',
+  '/fees/family-voucher': 'Family Fee Voucher',
+  '/settings/sessions': 'Academic Sessions',
+  '/settings/channels': 'Email, SMS & WhatsApp Settings',
+  '/settings/automation': 'Task Automation',
+  '/settings/campuses': 'Campuses',
+  '/settings/noticeboard': 'Noticeboard',
+  '/settings/exam-settings': 'Exam Settings',
+  '/settings/thermal-printer': 'Thermal Printer',
+  '/settings/theme': 'Theme',
+  '/settings/website': 'Website Settings',
+  '/settings/general': 'General Settings',
+  '/email': 'Email',
+  '/leaves': 'Leave Management',
+  '/tutorials': 'Video Tutorials',
+  '/profile': 'My Profile',
+  '/portal-management': 'Portal Management',
+  '/holiday-calendar': 'Holiday Calendar',
+  '/settings/subjects': 'Subjects',
+  '/exams/exam-slip': 'Roll Number Slips',
+  '/tests': 'Test Management',
+  '/reporting-area': 'Reporting Area',
+  '/staff/departments': 'Departments',
+  '/staff/birthdays': 'Staff Birthdays',
+  '/staff/appraisals': 'Staff Appraisals',
+  '/attendance/awards': 'Attendance Awards',
+  '/attendance/period': 'Period Attendance',
+  '/fees/discounted': 'Discounted Students',
+  '/fees/increment': 'Fee Increment',
+  '/payments/transactions': 'Payment Transactions',
+  '/platform/features': 'Feature Matrix',
+  '/support-center': 'Support Center',
+  '/settings/audit-logs': 'Audit Logs',
+  '/settings/permissions-matrix': 'Permissions',
+  '/fees/emi': 'Instalment Plans',
+  '/fees/online-payment': 'Online Payments',
+  '/fees/barcode-collect': 'Fee Barcode Collection',
+  '/attendance/corrections': 'Attendance Corrections',
+  '/attendance/leave-balance': 'Leave Balance',
+  '/attendance/deficit': 'Attendance Shortage',
+  '/attendance/staff-report': 'Staff Attendance Report',
+  '/settings/license': 'License',
+  '/students/bulk-import': 'Import & Export',
+  '/students/from-photos': 'Students from Photos',
+  '/students/duplicates': 'Duplicate Students',
+  '/robobuddy': 'RoboBuddy',
+  '/fees/invoices': 'Fee Invoices',
+  '/fees/collection-report': 'Fee Collection Report',
+  '/settings/notifications-config': 'Notification Settings',
+  '/attendance/excel': 'Attendance from Excel',
+  '/attendance/biometric-attendance': 'Fingerprint Machines',
+  '/attendance/face-attendance': 'Face Attendance',
+  '/exams/annual-report': 'Annual Result Card',
+  '/exams/failed': 'Failed Students',
+  '/exams/gazette': 'Gazette Sheet',
+  '/exams/publication': 'Result Publication',
+  '/exams/subject-analysis': 'Subject Analysis',
+  '/academics/lesson-plans': 'Lesson Plans',
+  '/academics/scheme': 'Scheme of Studies',
+  '/academics/calendar': 'Academic Calendar',
+  '/academics/worksheets': 'Worksheet Generator',
+  '/exams/mcq-generator': 'MCQ Generator',
+  '/academics/syllabus': 'Syllabus',
+  '/academics-hub': 'Academics',
+};
+const PAGE_PATTERNS = [
+  [/^\/students\/\d+\/edit$/, 'Edit Student'],
+  [/^\/staff\/\d+\/edit$/, 'Edit Staff Member'],
+  [/^\/exams\/\d+\/marks$/, 'Exam Marks'],
+  [/^\/exams\/\d+\/results$/, 'Exam Results'],
+  [/^\/academics\/subject-syllabus\/[^/]+\/[^/]+$/, 'Syllabus Editor'],
+];
+const NAV_LABELS = new Map(NAV.flatMap((g) => g.items.map((i) => [i.to, i.label])));
+const MODULE_LABELS = new Map();
+for (const m of MODULE_INDEX) {
+  // A search entry with ?tab= opens a tab, not the page itself.
+  if (!m.path.includes('?') && !MODULE_LABELS.has(m.path)) MODULE_LABELS.set(m.path, m.label.replace(/\s*\([^)]*\)$/, ''));
+}
+
+/** The page's own name, or '' when only its address can tell. */
+export function pageTitle(path) {
+  const p = path.length > 1 ? path.replace(/\/$/, '') : path;
+  if (PAGE_TITLES[p]) return PAGE_TITLES[p];
+  for (const [re, label] of PAGE_PATTERNS) if (re.test(p)) return label;
+  return NAV_LABELS.get(p) || MODULE_LABELS.get(p) || '';
+}

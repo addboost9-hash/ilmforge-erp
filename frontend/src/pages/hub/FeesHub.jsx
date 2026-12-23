@@ -76,7 +76,7 @@ export default function FeesHub() {
   return (
     <div className="hub-shell">
       {/* Hub Header */}
-      <div style={{background:'white', padding:'20px', borderBottom:'1px solid #dee2e6', borderLeft:`4px solid ${ACCENT}`, display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:0}}>
+      <div style={{background:'white', padding:'20px', borderBottom:'1px solid #dee2e6', borderLeft:`4px solid ${ACCENT}`, display:'flex', alignItems:'center', justifyContent:'space-between', flexWrap:'wrap', gap:12, marginBottom:0}}>
         <div>
           <div style={{fontSize:22, fontWeight:700, color:'#333', display:'flex', alignItems:'center', gap:10}}>
             <DollarSign size={24} style={{color:ACCENT}}/> Fees &amp; Accounts Hub
@@ -85,7 +85,7 @@ export default function FeesHub() {
             Collect, generate, defaulters, vouchers — poora fee cycle ek page pe
           </div>
         </div>
-        <div style={{display:'flex', gap:8}}>
+        <div style={{display:'flex', gap:8, flexWrap:'wrap'}}>
           <button className="btn btn-success" onClick={() => setActiveId('collect')}>
             <Wallet size={15} />
             Collect Fee

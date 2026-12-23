@@ -420,6 +420,10 @@ export default function PublicFeeVoucherPage() {
             <form onSubmit={handleContinue}>
               <input
                 style={{ width: '100%', padding: '14px 18px', border: '2px solid #e2e8f0', borderRadius: 12, fontSize: 16, fontFamily: 'inherit', outline: 'none', marginBottom: 16, boxSizing: 'border-box', textAlign: 'center', letterSpacing: 3, fontWeight: 700, transition: 'border-color .15s' }}
+                aria-label="Student roll ID"
+                autoCapitalize="none"
+                autoComplete="off"
+                spellCheck={false}
                 placeholder="Type roll id here..."
                 value={rollId}
                 onChange={e => setRollId(e.target.value)}

@@ -182,7 +182,7 @@ export default function PortalLinksPage() {
           {school.logoUrl
             ? <img src={school.logoUrl} alt="" style={{ width: 44, height: 44, borderRadius: 10, objectFit: 'cover' }} />
             : <GraduationCap size={24} style={{ color: 'var(--text-muted)' }} />}
-          <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ flex: '1 1 220px', minWidth: 0 }}>
             <div className="card-title">{school.name}</div>
             <div style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>
               Web name: <strong style={{ fontFamily: 'monospace', color: 'var(--text-primary)' }}>{school.slug}</strong>

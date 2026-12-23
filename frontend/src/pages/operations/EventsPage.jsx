@@ -667,7 +667,7 @@ function CalendarTab() {
   const isToday   = (d) => calYear === now.getFullYear() && calMonth === now.getMonth() + 1 && d === todayDate;
 
   return (
-    <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start' }}>
+    <div className="side-layout" style={{ display: 'flex', gap: 16, alignItems: 'flex-start' }}>
       {/* Calendar grid */}
       <div className="card" style={{ flex: 1, padding: 0, minWidth: 0 }}>
         {/* Month navigation */}

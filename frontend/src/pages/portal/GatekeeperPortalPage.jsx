@@ -814,6 +814,7 @@ export default function GatekeeperPortalPage() {
                   value={scanValue}
                   onChange={e => setScanValue(e.target.value)}
                   onKeyDown={handleBarcodeKeyDown}
+                  aria-label="ID card number (scan the card)"
                   placeholder="Waiting for card scanning ...."
                   autoComplete="off"
                   spellCheck={false}
@@ -1129,6 +1130,7 @@ export default function GatekeeperPortalPage() {
                   value={qrValue}
                   onChange={e => setQrValue(e.target.value)}
                   onKeyDown={handleQrKeyDown}
+                  aria-label="Gate pass code (scan its QR code)"
                   placeholder="Scan QR code from gate pass..."
                   autoComplete="off"
                   spellCheck={false}

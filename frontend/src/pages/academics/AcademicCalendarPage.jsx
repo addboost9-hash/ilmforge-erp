@@ -107,12 +107,12 @@ export default function AcademicCalendarPage() {
   return (
     <div style={{ background: LIGHT_BG, minHeight: '100vh', padding: 24 }}>
       <div style={{ maxWidth: 1200, margin: '0 auto' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginBottom: 24 }}>
           <div>
             <h1 style={{ color: NAVY, margin: 0, fontSize: 24, fontWeight: 800 }}>Academic Calendar</h1>
             <p style={{ color: '#6b7280', margin: '4px 0 0', fontSize: 13 }}>Manage holidays, exams, and school events</p>
           </div>
-          <div style={{ display: 'flex', gap: 8 }}>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <button style={btnStyle(viewMode === 'calendar' ? NAVY : '#6b7280')} onClick={() => setViewMode('calendar')}>Calendar View</button>
             <button style={btnStyle(viewMode === 'list' ? NAVY : '#6b7280')} onClick={() => setViewMode('list')}>List View</button>
             <button style={btnStyle('#22c55e')} onClick={() => { setModalType('event'); setShowModal(true); }}>+ Add Event</button>
@@ -131,7 +131,7 @@ export default function AcademicCalendarPage() {
         </div>
 
         {/* Navigation */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 16 }}>
+        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 16, marginBottom: 16 }}>
           <button style={{ ...btnStyle('#6b7280'), padding: '6px 14px' }} onClick={prevMonth}>◀</button>
           <h2 style={{ margin: 0, color: NAVY, fontSize: 20, fontWeight: 700, minWidth: 220, textAlign: 'center' }}>
             {MONTH_NAMES[viewMonth]} {viewYear}

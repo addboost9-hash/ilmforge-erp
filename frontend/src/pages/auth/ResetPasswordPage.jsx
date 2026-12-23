@@ -28,15 +28,15 @@ export default function ResetPasswordPage() {
         <div style={{ width:64, height:64, background:'#DBEAFE', borderRadius:'50%', display:'flex', alignItems:'center', justifyContent:'center', margin:'0 auto 20px' }}>
           <KeyRound size={28} color="#2563EB" />
         </div>
-        <h2 style={{ fontSize:22, fontWeight:800, color:'#1E3A5F', margin:'0 0 24px' }}>Set New Password</h2>
+        <h1 style={{ fontSize:22, fontWeight:800, color:'#1E3A5F', margin:'0 0 24px' }}>Set New Password</h1>
         <form onSubmit={submit} style={{ display:'flex', flexDirection:'column', gap:14, textAlign:'left' }}>
           <div>
-            <label className="form-label">New Password</label>
-            <input className="form-input" type="password" placeholder="Min 8 characters" value={form.password} onChange={e => setForm({...form,password:e.target.value})} />
+            <label className="form-label" htmlFor="rp-new">New Password</label>
+            <input id="rp-new" name="new-password" autoComplete="new-password" className="form-input" type="password" placeholder="Min 8 characters" value={form.password} onChange={e => setForm({...form,password:e.target.value})} />
           </div>
           <div>
-            <label className="form-label">Confirm Password</label>
-            <input className="form-input" type="password" placeholder="Repeat new password" value={form.confirm} onChange={e => setForm({...form,confirm:e.target.value})} />
+            <label className="form-label" htmlFor="rp-confirm">Confirm Password</label>
+            <input id="rp-confirm" name="confirm-password" autoComplete="new-password" className="form-input" type="password" placeholder="Repeat new password" value={form.confirm} onChange={e => setForm({...form,confirm:e.target.value})} />
           </div>
           <button type="submit" className="btn btn-primary btn-lg" disabled={loading} style={{ width:'100%', justifyContent:'center' }}>
             {loading ? 'Resetting...' : 'Reset Password'}

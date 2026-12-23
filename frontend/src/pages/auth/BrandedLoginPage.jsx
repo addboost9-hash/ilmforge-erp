@@ -74,8 +74,11 @@ export default function BrandedLoginPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!form.email || !form.password) return toast.error('Please enter your email and password');
-    const res = await login({ email: form.email, password: form.password, ...(slug && { schoolSlug: slug }) });
+    if (!form.email || !form.password) return toast.error('Please enter your email, phone or roll number, and your password');
+    // The server takes an email, a phone number or a student's roll number in
+    // this one field. Only an email is lowercased: a roll number keeps its case.
+    const id = form.email.trim();
+    const res = await login({ email: id.includes('@') ? id.toLowerCase() : id, password: form.password, ...(slug && { schoolSlug: slug }) });
     if (res.success) {
       navigate('/dashboard');
     } else {
@@ -220,29 +223,32 @@ export default function BrandedLoginPage() {
           <form onSubmit={handleSubmit}>
             {/* Email */}
             <div style={{ marginBottom:16 }}>
-              <label style={{ display:'block', fontSize:12.5, fontWeight:700, color:'#374151', marginBottom:7, letterSpacing:'0.3px' }}>
-                EMAIL ADDRESS
+              {/* A text field, not type="email": parents sign in with a phone
+                  number and students with their roll number, which the
+                  browser refused to send from an email field. */}
+              <label htmlFor="bl-id" style={{ display:'block', fontSize:12.5, fontWeight:700, color:'#374151', marginBottom:7, letterSpacing:'0.3px' }}>
+                EMAIL, PHONE OR ROLL NO.
               </label>
-              <input className="inp"
-                type="email" placeholder="admin@school.com"
+              <input className="inp" id="bl-id" name="username"
+                type="text" placeholder="Email, phone number or roll number"
                 value={form.email} onChange={e => setForm(f => ({...f, email: e.target.value}))}
-                autoFocus autoComplete="email"
+                autoFocus autoComplete="username" autoCapitalize="none" spellCheck={false}
                 style={{ width:'100%', padding:'12px 14px', border:'2px solid #e2e8f0', borderRadius:10, fontSize:14, color:'#1e293b', background:'#f8fafc', outline:'none', fontFamily:'inherit', boxSizing:'border-box', transition:'all .15s' }}
               />
             </div>
 
             {/* Password */}
             <div style={{ marginBottom:10, position:'relative' }}>
-              <label style={{ display:'block', fontSize:12.5, fontWeight:700, color:'#374151', marginBottom:7, letterSpacing:'0.3px' }}>
+              <label htmlFor="bl-password" style={{ display:'block', fontSize:12.5, fontWeight:700, color:'#374151', marginBottom:7, letterSpacing:'0.3px' }}>
                 PASSWORD
               </label>
-              <input className="inp"
+              <input className="inp" id="bl-password" name="password"
                 type={showPw ? 'text' : 'password'} placeholder="••••••••"
                 value={form.password} onChange={e => setForm(f => ({...f, password: e.target.value}))}
                 autoComplete="current-password"
                 style={{ width:'100%', padding:'12px 46px 12px 14px', border:'2px solid #e2e8f0', borderRadius:10, fontSize:14, color:'#1e293b', background:'#f8fafc', outline:'none', fontFamily:'inherit', boxSizing:'border-box', transition:'all .15s' }}
               />
-              <button aria-label="Show or hide" type="button" onClick={() => setShowPw(s => !s)}
+              <button aria-label={showPw ? 'Hide password' : 'Show password'} aria-pressed={showPw} type="button" onClick={() => setShowPw(s => !s)}
                 style={{ position:'absolute', right:14, top:36, background:'none', border:'none', cursor:'pointer', color:'#94a3b8' }}>
                 {showPw ? <EyeOff size={18}/> : <Eye size={18}/>}
               </button>

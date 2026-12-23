@@ -136,7 +136,7 @@ export default function SchoolProfilePage() {
         </div>
       </div>
 
-      <div style={{ display:'grid', gridTemplateColumns:'1fr 320px', gap:16 }}>
+      <div className="stack-sm" style={{ display:'grid', gridTemplateColumns:'1fr 320px', gap:16 }}>
 
         {/* ── Left — Form ─────────────────── */}
         <div style={{ display:'flex', flexDirection:'column', gap:16 }}>
@@ -188,7 +188,7 @@ export default function SchoolProfilePage() {
             </div>
 
             {/* School name + tagline + motto */}
-            <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:12, marginBottom:18 }}>
+            <div className="stack-sm" style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:12, marginBottom:18 }}>
               {[
                 { label:'School Name *',    key:'name',    span:2, ph:'City Grammar School' },
                 { label:'Tagline / Slogan', key:'tagline', span:2, ph:'Quality Education for Every Child' },
@@ -240,7 +240,7 @@ export default function SchoolProfilePage() {
                 <p style={{ margin:0, fontSize:11, color:'#94a3b8' }}>Address, phone, email and website</p>
               </div>
             </div>
-            <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:12 }}>
+            <div className="stack-sm" style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:12 }}>
               {[
                 { label:'City',        key:'city',    span:1, ph:'Islamabad',              icon:<MapPin size={12}/> },
                 { label:'Phone',       key:'phone',   span:1, ph:'051-1234567',            icon:<Phone size={12}/> },
@@ -270,7 +270,7 @@ export default function SchoolProfilePage() {
                 <p style={{ margin:0, fontSize:11, color:'#94a3b8' }}>Current session, timezone and language</p>
               </div>
             </div>
-            <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap:12 }}>
+            <div className="stack-sm" style={{ display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap:12 }}>
               <div>
                 <label style={{ display:'flex',alignItems:'center',gap:5,fontSize:12,fontWeight:600,color:'#374151',marginBottom:5 }}>
                   <BookOpen size={12} color="#6366f1"/> Current Session

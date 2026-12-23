@@ -161,9 +161,9 @@ export default function VerifyEmailOTPPage() {
           <Mail size={36} color="#fff"/>
         </div>
 
-        <h2 style={{ fontSize:24, fontWeight:900, color:'#0F4C45', margin:'0 0 8px', letterSpacing:'-0.3px' }}>
+        <h1 style={{ fontSize:24, fontWeight:900, color:'#0F4C45', margin:'0 0 8px', letterSpacing:'-0.3px' }}>
           Verify Your Email
-        </h2>
+        </h1>
         <p style={{ color:'#6B7280', fontSize:14, marginBottom:20, lineHeight:1.6 }}>
           We sent a 6-digit code to{' '}
           <strong style={{ color:'#0F766E' }}>{maskEmail(email)}</strong>
@@ -176,7 +176,7 @@ export default function VerifyEmailOTPPage() {
             1. Check your <strong>Spam / Junk</strong> folder<br/>
             2. Search for "<strong>IlmForge</strong>" in your inbox<br/>
             3. Wait 1-2 minutes, then click <strong>Resend Code</strong><br/>
-            4. Or ask admin to check <strong>Render logs</strong> for the OTP
+            4. Still nothing? WhatsApp IlmForge support: <a href="https://wa.me/923465146609" target="_blank" rel="noreferrer" style={{ color:'#92400E', fontWeight:700 }}>0346-5146609</a>
           </div>
         </div>
 
@@ -227,6 +227,8 @@ export default function VerifyEmailOTPPage() {
               onPaste={handlePaste}
               maxLength={1}
               inputMode="numeric"
+              aria-label={`Code digit ${i + 1} of ${otp.length}`}
+              autoComplete={i === 0 ? 'one-time-code' : 'off'}
               style={{
                 width:54, height:62,
                 textAlign:'center', fontFamily:'monospace',

@@ -44,7 +44,7 @@ export default function AuditLogsPage() {
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <ShieldCheck size={20} />
-          <div style={{ fontSize: 22, fontWeight: 900 }}>Audit Logs and Governance</div>
+          <h1 style={{ margin: 0, fontSize: 22, fontWeight: 900 }}>Audit Logs and Governance</h1>
         </div>
         <div style={{ marginTop: 6, fontSize: 13, opacity: 0.9 }}>
           Full activity visibility for accountability, security review and compliance checks.

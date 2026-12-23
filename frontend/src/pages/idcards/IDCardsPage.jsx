@@ -309,7 +309,7 @@ export default function IDCardsPage() {
         </div>
       </div>
 
-      <div style={{ display:'grid', gridTemplateColumns:'290px 1fr', gap:16 }}>
+      <div className="stack-sm" style={{ display:'grid', gridTemplateColumns:'290px 1fr', gap:16 }}>
 
         {/* ═══ LEFT SETTINGS ═══ */}
         <div style={{ display:'flex', flexDirection:'column', gap:12 }}>

@@ -211,7 +211,7 @@ export default function StaffAppraisalsPage() {
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <Award size={20} />
-          <div style={{ fontSize: 22, fontWeight: 900 }}>Staff Appraisals</div>
+          <h1 style={{ margin: 0, fontSize: 22, fontWeight: 900 }}>Staff Appraisals</h1>
         </div>
         <div style={{ marginTop: 6, fontSize: 13, opacity: 0.92 }}>
           Evaluation setup, reports and increment-ready records for annual and term reviews.

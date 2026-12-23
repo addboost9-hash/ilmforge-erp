@@ -93,7 +93,7 @@ export default function PermissionsMatrixPage() {
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <ShieldCheck size={20} />
-          <div style={{ fontSize: 22, fontWeight: 900 }}>Permission Matrix</div>
+          <h1 style={{ margin: 0, fontSize: 22, fontWeight: 900 }}>Permission Matrix</h1>
         </div>
         <div style={{ marginTop: 6, fontSize: 13, opacity: 0.92 }}>
           Configure role-wise module action access across view, create, update, delete and export.

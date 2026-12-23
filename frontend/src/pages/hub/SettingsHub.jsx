@@ -3,7 +3,7 @@
  * Sidebar-nav layout with 4 category groups instead of horizontal tab strip.
  * All existing setting component integrations are preserved exactly.
  */
-import { lazy, Suspense, useState, useMemo } from 'react';
+import { lazy, Suspense, useState, useMemo, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   Settings, Palette, School, Globe, Mail, MessageSquare,
@@ -114,7 +114,14 @@ export default function SettingsHub() {
     [activeId]
   );
 
-  const go = (id) => { setParams({ tab: id }, { replace: false }); setSearchQ(''); };
+  const contentRef = useRef(null);
+  const go = (id) => {
+    setParams({ tab: id }, { replace: false }); setSearchQ('');
+    // On a phone the menu sits above the page it opens: bring that page into view.
+    if (window.matchMedia('(max-width: 768px)').matches) {
+      requestAnimationFrame(() => contentRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    }
+  };
 
   // Search filter
   const filteredGroups = useMemo(() => {
@@ -172,10 +179,10 @@ export default function SettingsHub() {
 
       {/* Main Layout: Sidebar + Content */}
       <div className="content-wrapper" style={{ paddingTop: 20 }}>
-        <div style={{ display: 'flex', gap: 20, alignItems: 'flex-start' }}>
+        <div className="side-layout" style={{ display: 'flex', gap: 20, alignItems: 'flex-start' }}>
 
           {/* LEFT SIDEBAR NAV */}
-          <aside style={{
+          <aside className="side-panel" style={{
             width: 240, flexShrink: 0,
             background: 'var(--card-bg)',
             borderRadius: 'var(--card-radius)',
@@ -266,7 +273,7 @@ export default function SettingsHub() {
           </aside>
 
           {/* RIGHT CONTENT AREA */}
-          <div style={{ flex: 1, minWidth: 0 }}>
+          <div ref={contentRef} style={{ flex: 1, minWidth: 0, scrollMarginTop: 12 }}>
             {/* Breadcrumb */}
             <div style={{
               display: 'flex', alignItems: 'center', gap: 6,

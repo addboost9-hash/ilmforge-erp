@@ -264,6 +264,7 @@ export default function SubjectsPage() {
             <p>No subjects found. Add your first subject above.</p>
           </div>
         ) : (
+          <div className="table-wrap">
           <table className="data-table">
             <thead>
               <tr>
@@ -398,6 +399,7 @@ export default function SubjectsPage() {
               ))}
             </tbody>
           </table>
+          </div>
         )}
       </div>
 

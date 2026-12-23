@@ -107,7 +107,7 @@ export default function FeatureMatrixPage() {
         color: '#fff',
         marginBottom: 16,
       }}>
-        <div style={{ fontSize: 22, fontWeight: 900 }}>Feature Matrix and Upgrade Control Center</div>
+        <h1 style={{ margin: 0, fontSize: 22, fontWeight: 900 }}>Feature Matrix and Upgrade Control Center</h1>
         <div style={{ marginTop: 6, fontSize: 13, opacity: 0.9 }}>
           Full benchmark alignment board for ERP, AI, support, governance and stakeholder portals.
         </div>

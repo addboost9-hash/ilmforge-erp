@@ -567,6 +567,13 @@ export default function StudentPortalPage() {
     return () => clearInterval(t);
   }, []);
 
+  // The floating voice mic sat on top of the bottom bar's last tab
+  // (Materials); this lifts it, and the chat button, above the bar.
+  useEffect(() => {
+    document.body.classList.add('has-bottom-nav');
+    return () => document.body.classList.remove('has-bottom-nav');
+  }, []);
+
   const schoolName = localStorage.getItem('registeredSchoolName') || 'IlmForge School';
   const logo       = localStorage.getItem('schoolLogoPreview');
   const rollNo = user?.rollNo || user?.username || '';
@@ -627,7 +634,12 @@ export default function StudentPortalPage() {
     enabled:   !!studentId,
     staleTime: 60_000,
   });
-  const attendPct = attendSummary?.percentage ?? attendSummary?.attendancePercent ?? student?.attendancePercent ?? null;
+  // The summary covers this month. With nothing marked yet it reports 0%,
+  // which showed a new student a red "Below required 75%" — show none instead.
+  const attendPct = attendSummary && attendSummary.total === 0
+    ? null
+    : (attendSummary?.percentage ?? attendSummary?.attendancePercent ?? student?.attendancePercent ?? null);
+  const ATTEND_MIN = 75; // the school-wide shortage line (backend /attendance/deficit default)
 
   const STATUS_MAP = { present: 'P', absent: 'A', leave: 'L', late: 'Lt' };
   const { data: attendHistory = [], isLoading: attendLoading } = useQuery({
@@ -704,21 +716,17 @@ export default function StudentPortalPage() {
       fontFamily: "'Inter', system-ui, sans-serif",
       paddingBottom: 72,
     }}>
-      {/* Messenger FAB */}
-      <a
-        href="/chat"
-        style={{
-          position: 'fixed', bottom: 80, right: 18, zIndex: 60,
-          width: 50, height: 50, borderRadius: '50%',
-          background: CYAN, color: '#fff',
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          boxShadow: `0 8px 24px ${CYAN}55`,
-          textDecoration: 'none', fontSize: 20,
-        }}
+      {/* Messenger FAB — /messenger is the chat screen portal users may open
+          (/chat is admin-only and sent them straight back here). */}
+      <Link
+        to="/messenger"
+        className="portal-chat-fab"
+        style={{ background: CYAN, boxShadow: `0 8px 24px ${CYAN}55` }}
         title="Messages"
+        aria-label="Messages"
       >
-        💬
-      </a>
+        <span aria-hidden="true">💬</span>
+      </Link>
 
       <ProfilePanel
         open={profileOpen}
@@ -865,9 +873,10 @@ export default function StudentPortalPage() {
                   label: 'Fee Due',
                   value: totalDue > 0 ? Rs(totalDue) : 'Nil',
                   color: '#fff',
-                  bg:    '#dd4b39',
+                  // Red only when something is owed: "Nil" on red read as a warning.
+                  bg:    totalDue > 0 ? '#dd4b39' : '#00a65a',
                   icon:  totalDue > 0 ? '⚠️' : '✔️',
-                  preset: 'stat-red',
+                  preset: totalDue > 0 ? 'stat-red' : 'stat-green',
                   onClick: () => setActiveTab('fees'),
                 },
                 {
@@ -1130,22 +1139,27 @@ export default function StudentPortalPage() {
               <div style={{ fontSize: 12.5, color: '#6B7280' }}>Monthly calendar and history</div>
             </div>
 
-            {attendPct != null && (
+            {attendPct != null ? (
               <div style={{
-                background: attendPct >= 70
+                background: attendPct >= ATTEND_MIN
                   ? 'linear-gradient(135deg,#15803D,#16A34A)'
                   : 'linear-gradient(135deg,#B91C1C,#DC2626)',
                 borderRadius: 14, padding: '16px 20px', marginBottom: 12,
                 color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
               }}>
                 <div>
-                  <div style={{ fontSize: 12, opacity: 0.8, marginBottom: 2 }}>Overall Attendance</div>
+                  <div style={{ fontSize: 12, opacity: 0.8, marginBottom: 2 }}>This month's attendance</div>
                   <div style={{ fontSize: 36, fontWeight: 900, lineHeight: 1 }}>{attendPct}%</div>
                   <div style={{ fontSize: 12, opacity: 0.75, marginTop: 4 }}>
-                    {attendPct >= 70 ? 'Good standing' : 'Below required 75% — attend more classes'}
+                    {attendPct >= ATTEND_MIN ? 'Good standing' : `Below the required ${ATTEND_MIN}% — attend more classes`}
                   </div>
                 </div>
-                <Calendar size={48} style={{ opacity: 0.25 }} />
+                <Calendar size={48} style={{ opacity: 0.25 }} aria-hidden="true" />
+              </div>
+            ) : attendSummary && (
+              <div style={{ ...card, display: 'flex', alignItems: 'center', gap: 12, color: '#475569', fontSize: 13 }}>
+                <Calendar size={22} color={NAVY} aria-hidden="true" />
+                No attendance has been marked for you this month yet.
               </div>
             )}
 

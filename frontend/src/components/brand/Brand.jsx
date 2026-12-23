@@ -30,6 +30,24 @@ const T = {
 };
 
 /* ════════════════════════════════════════════════════════
+   PAKISTAN FLAG — drawn, because Windows has no flag emoji: 🇵🇰 shows
+   there as the letters "PK" (dark, on the dark landing badges).
+   `size` is the width (px, or a CSS length such as '1.3em'); the flag is 3:2.
+════════════════════════════════════════════════════════ */
+export function PkFlag({ size = '1.3em', title = 'Pakistan', style }) {
+  return (
+    <svg viewBox="0 0 30 20" role="img" aria-label={title}
+      style={{ width: size, height: 'auto', aspectRatio: '3 / 2', display: 'inline-block', verticalAlign: '-0.12em', borderRadius: 2, flexShrink: 0, ...style }}>
+      <rect width="30" height="20" fill="#01411C" />
+      <rect width="7.5" height="20" fill="#fff" />
+      <circle cx="19.2" cy="10.6" r="5.6" fill="#fff" />
+      <circle cx="20.6" cy="9.2" r="4.9" fill="#01411C" />
+      <path d="M24.24 5.96L23.65 7.18L24.59 8.16L23.25 7.98L22.60 9.18L22.36 7.84L21.02 7.60L22.22 6.95L22.04 5.61L23.02 6.55Z" fill="#fff" />
+    </svg>
+  );
+}
+
+/* ════════════════════════════════════════════════════════
    ICON MARK — the book, the flame and the qalam nib (mark.mjs)
    The same drawing as the favicon, the installed app and the desktop
    app's icon. Used standalone: collapsed sidebar, portal headers.
@@ -146,7 +164,7 @@ export function IlmForgeLogo({
               fontFamily:    "'Inter','Source Sans Pro',sans-serif",
               lineHeight:    1,
             }}>
-              علم کو آسان بنائے &nbsp;🇵🇰
+              علم کو آسان بنائے&nbsp; <PkFlag size="1.4em" />
             </span>
           )}
         </div>
@@ -213,7 +231,7 @@ export function IlmForgeWordmark({
           textTransform:'uppercase',
           fontFamily:  "'Inter',sans-serif",
         }}>
-          علم کو آسان بنائے &nbsp;🇵🇰
+          علم کو آسان بنائے&nbsp; <PkFlag size="1.4em" />
         </span>
       )}
     </div>
@@ -269,7 +287,7 @@ export function IlmForgeBadge({ light = false, size = 'md' }) {
       }}>فورج</span>
 
       {/* PK flag */}
-      <span style={{ fontSize: fs - 2 }}>🇵🇰</span>
+      <PkFlag size={Math.round((fs - 2) * 1.3)} />
     </div>
   );
 }

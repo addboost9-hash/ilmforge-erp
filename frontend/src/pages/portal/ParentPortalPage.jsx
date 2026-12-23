@@ -3,7 +3,8 @@
  * Top header: dark navy #1B2F6E, stat-card classes, tab-btn/active pattern
  * Mobile-first max-width 800px layout
  */
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import useAuthStore from '../../store/auth.store';
 import api from '../../api/client';
@@ -99,6 +100,49 @@ const cardStyle = {
   overflow:'hidden',
   marginBottom:14,
 };
+
+/* The first-visit welcome. Its four boxes looked like buttons and did
+   nothing: each now opens its tab. Escape or a tap outside closes it. */
+const WELCOME_TABS = [
+  { label: '📋 Attendance', tab: 'attend' },
+  { label: '💰 Fee Status', tab: 'fees' },
+  { label: '📝 Results', tab: 'results' },
+  { label: '🏠 Apply Leave', tab: 'leave' },
+];
+function ParentWelcome({ onClose }) {
+  const mainBtn = useRef(null);
+  const close = useRef(onClose);
+  close.current = onClose;
+  useEffect(() => {
+    mainBtn.current?.focus();
+    const onKey = (e) => { if (e.key === 'Escape') close.current(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+  return (
+    <div style={{position:'fixed',inset:0,background:'rgba(15,23,42,0.5)',backdropFilter:'blur(8px)',zIndex:2000,display:'flex',alignItems:'center',justifyContent:'center',padding:20}}
+      onClick={() => onClose()}>
+      <div role="dialog" aria-modal="true" aria-labelledby="parent-welcome-title" style={{background:'rgba(255,255,255,0.95)',borderRadius:24,padding:36,maxWidth:420,textAlign:'center',animation:'scaleIn 0.3s ease-out',boxShadow:'0 20px 60px rgba(0,0,0,0.25)'}}
+        onClick={e => e.stopPropagation()}>
+        <div aria-hidden="true" style={{fontSize:64,marginBottom:12}}>👨‍👩‍👧</div>
+        <h2 id="parent-welcome-title" style={{fontSize:20,fontWeight:800,color:'#1B2F6E',margin:'0 0 8px'}}>Welcome to Parent Portal</h2>
+        <p style={{color:'#64748b',fontSize:13,lineHeight:1.7,margin:'0 0 20px'}}>Track your child's attendance, fees, and exam results — all in one place.</p>
+        <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8,marginBottom:20}}>
+          {WELCOME_TABS.map(f => (
+            <button type="button" key={f.tab} onClick={() => onClose(f.tab)}
+              style={{background:'#f8fafc',borderRadius:8,padding:'10px 10px',fontSize:12,fontWeight:600,color:'#1e3a5f',border:'1px solid #e2e8f0',cursor:'pointer',fontFamily:'inherit'}}>
+              {f.label}
+            </button>
+          ))}
+        </div>
+        <button ref={mainBtn} type="button" onClick={() => onClose()}
+          style={{background:'linear-gradient(135deg,#1B2F6E,#0073b7)',color:'white',border:'none',borderRadius:999,padding:'10px 28px',fontSize:13,fontWeight:700,cursor:'pointer'}}>
+          View My Child's Info →
+        </button>
+      </div>
+    </div>
+  );
+}
 
 /* ════════════════════════════════════════════════════════════
    MAIN COMPONENT
@@ -292,38 +336,17 @@ export default function ParentPortalPage() {
     <div style={{ minHeight:'100vh', background:'#F0F4F8', fontFamily:"'Inter',system-ui,sans-serif" }}>
 
       {/* ── Welcome Modal (first time) ── */}
-      {showWelcome && (
-        <div style={{position:'fixed',inset:0,background:'rgba(15,23,42,0.5)',backdropFilter:'blur(8px)',zIndex:2000,display:'flex',alignItems:'center',justifyContent:'center',padding:20}}
-          onClick={() => { localStorage.setItem('parent_portal_seen','1'); setShowWelcome(false); }}>
-          <div role="dialog" aria-modal="true" aria-labelledby="parent-welcome-title" style={{background:'rgba(255,255,255,0.95)',borderRadius:24,padding:36,maxWidth:420,textAlign:'center',animation:'scaleIn 0.3s ease-out',boxShadow:'0 20px 60px rgba(0,0,0,0.25)'}}
-            onClick={e => e.stopPropagation()}>
-            <div style={{fontSize:64,marginBottom:12}}>👨‍👩‍👧</div>
-            <h2 id="parent-welcome-title" style={{fontSize:20,fontWeight:800,color:'#1B2F6E',margin:'0 0 8px'}}>Welcome to Parent Portal</h2>
-            <p style={{color:'#64748b',fontSize:13,lineHeight:1.7,margin:'0 0 20px'}}>Track your child's attendance, fees, and exam results — all in one place.</p>
-            <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8,marginBottom:20}}>
-              {['📋 Attendance','💰 Fee Status','📝 Results','🏠 Apply Leave'].map(f => (
-                <div key={f} style={{background:'#f8fafc',borderRadius:8,padding:'8px 10px',fontSize:12,fontWeight:600,color:'#1e3a5f',border:'1px solid #e2e8f0'}}>{f}</div>
-              ))}
-            </div>
-            <button onClick={() => { localStorage.setItem('parent_portal_seen','1'); setShowWelcome(false); }}
-              style={{background:'linear-gradient(135deg,#1B2F6E,#0073b7)',color:'white',border:'none',borderRadius:999,padding:'10px 28px',fontSize:13,fontWeight:700,cursor:'pointer'}}>
-              View My Child's Info →
-            </button>
-          </div>
-        </div>
-      )}
+      {showWelcome && <ParentWelcome onClose={(tab) => {
+        localStorage.setItem('parent_portal_seen','1');
+        setShowWelcome(false);
+        if (tab) setActiveTab(tab);
+      }} />}
 
-      {/* Messenger FAB */}
-      <a href="/chat"
-        style={{
-          position:'fixed', bottom:22, right:22, zIndex:60,
-          width:52, height:52, borderRadius:'50%',
-          background:CYAN, color:'#fff',
-          display:'flex', alignItems:'center', justifyContent:'center',
-          boxShadow:`0 10px 26px ${CYAN}55`,
-          textDecoration:'none', fontSize:22,
-        }}
-        title="Messages">💬</a>
+      {/* Messenger FAB — /messenger is the chat screen portal users may open
+          (/chat is admin-only and sent them straight back here). */}
+      <Link to="/messenger" className="portal-chat-fab"
+        style={{ background:CYAN, boxShadow:`0 10px 26px ${CYAN}55` }}
+        title="Messages" aria-label="Messages"><span aria-hidden="true">💬</span></Link>
 
       {/* ── Top Header (dark navy) ── */}
       <div style={{ background:NAVY, padding:'12px 20px', display:'flex', alignItems:'center', gap:14 }}>
@@ -492,7 +515,8 @@ export default function ParentPortalPage() {
                 {/* Stat cards — stat-red / stat-green / stat-blue / stat-purple */}
                 <div style={{ display:'grid', gridTemplateColumns:'repeat(2,1fr)', gap:10, marginBottom:16 }}>
                   {[
-                    { label:'Due Amount',    value: Rs(totalDue),                                 preset:'red',    Icon:DollarSign },
+                    // Red only when something is owed: "Rs. 0" on red read as a warning.
+                    { label:'Due Amount',    value: totalDue > 0 ? Rs(totalDue) : 'Nil',          preset: totalDue > 0 ? 'red' : 'teal', Icon:DollarSign },
                     { label:'Paid Invoices', value: invoices.filter(i=>i.status==='paid').length, preset:'green',  Icon:CreditCard  },
                     { label:'Class',         value: child.class?.name||'—',                       preset:'blue',   Icon:BookOpen    },
                     { label:'Roll No',       value: child.rollNo||'—',                            preset:'purple', Icon:Award       },
@@ -763,6 +787,7 @@ export default function ParentPortalPage() {
                   </div>
                   <div className="card-body">
                     <input
+                      aria-label="Complaint subject"
                       placeholder="Subject (e.g. Bullying, Transport issue…)"
                       value={cSubject}
                       onChange={e => setCSubject(e.target.value)}
@@ -771,6 +796,7 @@ export default function ParentPortalPage() {
                       onBlur={e => e.target.style.borderColor='#E5E7EB'}
                     />
                     <textarea
+                      aria-label="Complaint details"
                       placeholder="Describe the issue in detail…"
                       value={cDesc}
                       onChange={e => setCDesc(e.target.value)}
@@ -1012,22 +1038,22 @@ function LeaveTab({ child, NAVY, CYAN }) {
         {submitted && <div style={{ background:'#DCFCE7', border:'1px solid #86EFAC', borderRadius:8, padding:'10px 14px', marginBottom:12, color:'#15803D', fontSize:13, fontWeight:600 }}>✅ Leave application submitted successfully! School will review it shortly.</div>}
         <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:12, marginBottom:12 }}>
           <div>
-            <label style={{ fontSize:12, fontWeight:600, color:'#64748B', display:'block', marginBottom:5 }}>Leave Type</label>
-            <select style={{ width:'100%', padding:'9px 12px', border:'1px solid #E2E8F0', borderRadius:8, fontSize:13, fontFamily:'inherit' }} value={form.leaveType} onChange={e => setForm({...form, leaveType:e.target.value})}>
+            <label htmlFor="pp-1" style={{ fontSize:12, fontWeight:600, color:'#64748B', display:'block', marginBottom:5 }}>Leave Type</label>
+            <select id="pp-1" style={{ width:'100%', padding:'9px 12px', border:'1px solid #E2E8F0', borderRadius:8, fontSize:13, fontFamily:'inherit' }} value={form.leaveType} onChange={e => setForm({...form, leaveType:e.target.value})}>
               {['Sick Leave','Family Emergency','Personal Work','Religious Holiday','Travel','Other'].map(t => <option key={t} value={t}>{t}</option>)}
             </select>
           </div>
           <div style={{ gridColumn:'1/-1' }}>
-            <label style={{ fontSize:12, fontWeight:600, color:'#64748B', display:'block', marginBottom:5 }}>Reason *</label>
-            <textarea style={{ width:'100%', padding:'9px 12px', border:'1px solid #E2E8F0', borderRadius:8, fontSize:13, fontFamily:'inherit', resize:'vertical', minHeight:60 }} placeholder="Brief reason for leave…" value={form.reason} onChange={e => setForm({...form, reason:e.target.value})} />
+            <label htmlFor="pp-2" style={{ fontSize:12, fontWeight:600, color:'#64748B', display:'block', marginBottom:5 }}>Reason *</label>
+            <textarea id="pp-2" style={{ width:'100%', padding:'9px 12px', border:'1px solid #E2E8F0', borderRadius:8, fontSize:13, fontFamily:'inherit', resize:'vertical', minHeight:60 }} placeholder="Brief reason for leave…" value={form.reason} onChange={e => setForm({...form, reason:e.target.value})} />
           </div>
           <div>
-            <label style={{ fontSize:12, fontWeight:600, color:'#64748B', display:'block', marginBottom:5 }}>From Date</label>
-            <input type="date" style={{ width:'100%', padding:'9px 12px', border:'1px solid #E2E8F0', borderRadius:8, fontSize:13 }} value={form.fromDate} onChange={e => setForm({...form, fromDate:e.target.value})} />
+            <label htmlFor="pp-3" style={{ fontSize:12, fontWeight:600, color:'#64748B', display:'block', marginBottom:5 }}>From Date</label>
+            <input id="pp-3" type="date" style={{ width:'100%', padding:'9px 12px', border:'1px solid #E2E8F0', borderRadius:8, fontSize:13 }} value={form.fromDate} onChange={e => setForm({...form, fromDate:e.target.value})} />
           </div>
           <div>
-            <label style={{ fontSize:12, fontWeight:600, color:'#64748B', display:'block', marginBottom:5 }}>To Date</label>
-            <input type="date" style={{ width:'100%', padding:'9px 12px', border:'1px solid #E2E8F0', borderRadius:8, fontSize:13 }} value={form.toDate} onChange={e => setForm({...form, toDate:e.target.value})} />
+            <label htmlFor="pp-4" style={{ fontSize:12, fontWeight:600, color:'#64748B', display:'block', marginBottom:5 }}>To Date</label>
+            <input id="pp-4" type="date" style={{ width:'100%', padding:'9px 12px', border:'1px solid #E2E8F0', borderRadius:8, fontSize:13 }} value={form.toDate} onChange={e => setForm({...form, toDate:e.target.value})} />
           </div>
         </div>
         <button onClick={() => apply.mutate()} disabled={apply.isPending}

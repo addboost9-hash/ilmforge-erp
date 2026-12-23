@@ -1,12 +1,12 @@
 import { Link } from 'react-router-dom';
-import { IlmForgeLogo, IlmForgeIcon, RoboBuddyMascot } from '../../components/brand/Brand';
+import { IlmForgeLogo, IlmForgeIcon, RoboBuddyMascot, PkFlag } from '../../components/brand/Brand';
 import { useState, useEffect, useRef } from 'react';
 import {
   GraduationCap, Users, DollarSign, BarChart3, Smartphone,
   Cloud, Building2, Shield, MessageSquare, CreditCard,
   Fingerprint, FileText, Bell, Zap, ChevronDown, ChevronUp,
   Play, Check, Star, ArrowRight, Phone, Mail, MapPin,
-  X, Facebook, Twitter, Linkedin, Instagram, Youtube
+  X
 } from 'lucide-react';
 
 /* ─────────────────────────────────────────────────────────
@@ -221,10 +221,23 @@ export default function LandingPage() {
           .cmp-hide-md { display:none !important; }
           .nav-links-desktop { display:none !important; }
         }
+        .nav-short { display:none; }
+        @media (max-width: 960px) {
+          .hero-ctas, .hero-checks { justify-content:center; }
+        }
         @media (max-width: 560px) {
           .price-grid, .foot-grid, .cmp-grid { grid-template-columns:1fr !important; }
           .hero-h1 { font-size:34px !important; }
           .sec-h2  { font-size:26px !important; }
+          .nav-long, .nav-tagline { display:none; }
+          .nav-short { display:inline; }
+          .nav-register { padding:9px 14px !important; margin-left:6px !important; }
+          .nav-signin { padding:8px 12px !important; }
+          .hero-ctas > a { flex:1 1 100%; justify-content:center; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .fade-up, .float-slow, .float-slower, .mesh-blob, .mesh-blob-2, .marquee-track, .btn-shine::after { animation:none !important; }
+          html { scroll-behavior:auto; }
         }
         html { scroll-behavior: smooth; }
       `}</style>
@@ -236,7 +249,7 @@ export default function LandingPage() {
             <IlmForgeLogo size={40} showText={false} />
             <div>
               <div style={{ fontSize:17,fontWeight:900,color:NAVY,letterSpacing:'-0.2px',lineHeight:1 }}>IlmForge</div>
-              <div style={{ fontSize:9.5,fontWeight:600,color:AMBER,letterSpacing:'0.3px' }}>Ilm Ko Asaan Banaye</div>
+              <div className="nav-tagline" style={{ fontSize:9.5,fontWeight:600,color:AMBER,letterSpacing:'0.3px' }}>Ilm Ko Asaan Banaye</div>
             </div>
           </div>
 
@@ -249,16 +262,25 @@ export default function LandingPage() {
                 </a>
               ))}
             </div>
-            <Link to="/register"
-              style={{ background:`linear-gradient(90deg,${NAVY},${BLUE})`,color:'#fff',padding:'9px 22px',borderRadius:9,fontSize:13.5,fontWeight:700,textDecoration:'none',boxShadow:'0 3px 12px rgba(27,47,110,0.3)',marginLeft:8,transition:'all .13s' }}
+            {/* A school already on IlmForge signs in from here: the only
+                sign-in link used to be at the very bottom of the page. */}
+            <Link to="/login" className="nav-signin"
+              style={{ fontSize:13.5,color:NAVY,textDecoration:'none',padding:'8px 14px',borderRadius:9,fontWeight:700,border:'1.5px solid #CBD5E1',marginLeft:8,whiteSpace:'nowrap' }}>
+              Sign in
+            </Link>
+            <Link to="/register" className="nav-register"
+              style={{ background:`linear-gradient(90deg,${NAVY},${BLUE})`,color:'#fff',padding:'9px 22px',borderRadius:9,fontSize:13.5,fontWeight:700,textDecoration:'none',boxShadow:'0 3px 12px rgba(27,47,110,0.3)',marginLeft:8,transition:'all .13s',whiteSpace:'nowrap' }}
               onMouseEnter={e=>{e.currentTarget.style.transform='translateY(-1px)';e.currentTarget.style.boxShadow='0 6px 18px rgba(27,47,110,0.4)';}}
               onMouseLeave={e=>{e.currentTarget.style.transform='';e.currentTarget.style.boxShadow='0 3px 12px rgba(27,47,110,0.3)';}}>
-              Register Your School →
+              <span className="nav-long">Register Your School →</span><span className="nav-short">Register</span>
             </Link>
           </div>
         </div>
       </nav>
 
+      {/* The page's own content, for screen readers' "skip to main" and for
+          search engines: the part that is not navigation or footer. */}
+      <main>
       {/* ── Hero ───────────────────────────────── */}
       <section style={{ background:`linear-gradient(145deg,${NAVY} 0%,#152449 40%,${BLUE} 100%)`, padding:'80px 5% 96px', position:'relative', overflow:'hidden' }}>
         <div className="mesh-blob" style={{ position:'absolute',width:540,height:540,top:-220,left:-200,background:'radial-gradient(circle,rgba(0,115,183,0.4),transparent 65%)',borderRadius:'50%',pointerEvents:'none',filter:'blur(4px)' }}/>
@@ -269,7 +291,7 @@ export default function LandingPage() {
           {/* Left — copy */}
           <div>
             <div style={{ display:'inline-flex',alignItems:'center',gap:8,background:'rgba(255,255,255,0.12)',border:'1px solid rgba(255,255,255,0.22)',borderRadius:99,padding:'6px 16px',marginBottom:22 }}>
-              <span style={{ fontSize:14 }}>🇵🇰</span>
+              <PkFlag size={18} />
               <span style={{ fontSize:12.5,color:'rgba(255,255,255,0.92)',fontWeight:600 }}>Made for Pakistani Schools</span>
             </div>
             <h1 className="hero-h1" style={{ fontSize:52,fontWeight:900,color:'#fff',lineHeight:1.1,marginBottom:16,letterSpacing:'-1px' }}>
@@ -277,12 +299,12 @@ export default function LandingPage() {
               <span style={{ color:AMBER }}>Made Simple.</span>
             </h1>
             <p style={{ fontSize:20,fontWeight:700,color:'#5EEAD4',marginBottom:14 }}>
-              Ilm Ko Asaan Banaye 🇵🇰
+              Ilm Ko Asaan Banaye <PkFlag size="1em" />
             </p>
             <p style={{ fontSize:16.5,color:'rgba(255,255,255,0.74)',maxWidth:520,lineHeight:1.7,marginBottom:34 }}>
               Admissions, fees, attendance, exams, staff & more — all in one powerful platform built for Pakistani schools.
             </p>
-            <div style={{ display:'flex',gap:12,flexWrap:'wrap' }}>
+            <div className="hero-ctas" style={{ display:'flex',gap:12,flexWrap:'wrap' }}>
               <Link to="/register" className="btn-shine"
                 style={{ background:`linear-gradient(135deg,${AMBER},#F59E0B)`,color:'#fff',padding:'14px 30px',borderRadius:11,fontSize:15.5,fontWeight:800,textDecoration:'none',display:'inline-flex',alignItems:'center',gap:8,boxShadow:'0 6px 22px rgba(217,119,6,0.42)',transition:'all .14s' }}
                 onMouseEnter={e=>{e.currentTarget.style.transform='translateY(-2px)';e.currentTarget.style.boxShadow='0 10px 30px rgba(217,119,6,0.5)';}}
@@ -296,7 +318,7 @@ export default function LandingPage() {
                 <Play size={16}/> See Features
               </a>
             </div>
-            <div style={{ display:'flex', gap:18, marginTop:28, flexWrap:'wrap' }}>
+            <div className="hero-checks" style={{ display:'flex', gap:18, marginTop:28, flexWrap:'wrap' }}>
               {['Free forever plan','No credit card needed','Setup in 5 minutes'].map(t => (
                 <div key={t} style={{ display:'flex', alignItems:'center', gap:6, fontSize:12.5, color:'rgba(255,255,255,0.6)' }}>
                   <Check size={14} color="#5EEAD4"/>{t}
@@ -699,7 +721,7 @@ export default function LandingPage() {
         <div className="mesh-blob" style={{ position:'absolute',width:420,height:420,top:-160,right:-120,background:'radial-gradient(circle,rgba(217,119,6,0.2),transparent 65%)',borderRadius:'50%',pointerEvents:'none' }}/>
         <Reveal style={{ maxWidth:640, margin:'0 auto', position:'relative' }}>
           <div style={{ display:'inline-flex', alignItems:'center', gap:8, background:'rgba(255,255,255,0.12)', border:'1px solid rgba(255,255,255,0.22)', borderRadius:99, padding:'6px 16px', marginBottom:18 }}>
-            <span style={{ fontSize:14 }}>🇵🇰</span>
+            <PkFlag size={18} />
             <span style={{ fontSize:12.5, color:'rgba(255,255,255,0.9)', fontWeight:600 }}>Made for Pakistani Schools</span>
           </div>
           <h2 className="sec-h2" style={{ fontSize:36, fontWeight:900, color:'#fff', marginBottom:12, letterSpacing:'-0.5px' }}>
@@ -723,6 +745,7 @@ export default function LandingPage() {
           </div>
         </Reveal>
       </section>
+      </main>
 
       {/* ── Footer ─────────────────────────────── */}
       <footer style={{ background:NAVY, padding:'52px 5% 24px' }}>
@@ -739,43 +762,37 @@ export default function LandingPage() {
               <p style={{ fontSize:12.5, color:'#94A3B8', lineHeight:1.7, maxWidth:240 }}>Pakistan's #1 School ERP platform. Trusted by 1,200+ schools nationwide. 🇵🇰</p>
               <div style={{ marginTop:16, display:'flex', flexDirection:'column', gap:7 }}>
                 <div style={{ display:'flex', alignItems:'center', gap:8, fontSize:12, color:'#A5B4CB' }}><MapPin size={13}/> Islamabad, Pakistan</div>
-                <div style={{ display:'flex', alignItems:'center', gap:8, fontSize:12, color:'#A5B4CB' }}><Phone size={13}/> +92 300 1234567</div>
-                <div style={{ display:'flex', alignItems:'center', gap:8, fontSize:12, color:'#A5B4CB' }}><Mail size={13}/> info@ilmforge.pk</div>
-              </div>
-              <div style={{ marginTop:18, display:'flex', gap:10 }}>
-                {[Facebook, Twitter, Linkedin, Instagram, Youtube].map((Ico, i) => (
-                  <a key={i} href="#" aria-label="social" style={{ width:34, height:34, borderRadius:9, background:'rgba(255,255,255,0.08)', display:'flex', alignItems:'center', justifyContent:'center', color:'#A5B4CB', transition:'all .14s' }}
-                    onMouseEnter={e=>{e.currentTarget.style.background=BLUE; e.currentTarget.style.color='#fff';}}
-                    onMouseLeave={e=>{e.currentTarget.style.background='rgba(255,255,255,0.08)'; e.currentTarget.style.color='#A5B4CB';}}>
-                    <Ico size={16}/>
-                  </a>
-                ))}
+                {/* The support number the app itself gives everywhere (it
+                    was a made-up +92 300 1234567 here). */}
+                <a href="https://wa.me/923465146609" target="_blank" rel="noreferrer" style={{ display:'flex', alignItems:'center', gap:8, fontSize:12, color:'#A5B4CB', textDecoration:'none' }}><Phone size={13} aria-hidden="true"/> 0346-5146609 (WhatsApp)</a>
+                <div style={{ display:'flex', alignItems:'center', gap:8, fontSize:12, color:'#A5B4CB' }}><Mail size={13} aria-hidden="true"/> info@ilmforge.pk</div>
               </div>
             </div>
             {[
               { title:'PRODUCT',   links:[['Features','#features'],['Reports','#reports'],['Pricing','#pricing'],['FAQ','#faq']] },
-              { title:'COMPANY',   links:[['About Us','#'],['Blog','#'],['Privacy Policy','#'],['Terms','#']] },
-              { title:'SECURITY',  links:[['256-bit SSL','#'],['AWS Hosted','#'],['99.9% Uptime','#'],['Daily Backups','#']] },
+              // Links that go somewhere. About, Blog, Privacy and Terms had no
+              // page behind them ("#" jumped to the top), so they are left out
+              // until those pages exist.
+              { title:'GET STARTED', links:[['Register your school','/register'],['Sign in','/login'],['Forgot password','/forgot-password'],['WhatsApp support','https://wa.me/923465146609']] },
+              { title:'SECURITY',  items:['256-bit SSL','AWS Hosted','99.9% Uptime','Daily Backups'] },
             ].map(col => (
               <div key={col.title}>
-                <div style={{ fontSize:10.5, fontWeight:700, letterSpacing:1.2, color:'#64748B', textTransform:'uppercase', marginBottom:14 }}>{col.title}</div>
+                <div style={{ fontSize:10.5, fontWeight:700, letterSpacing:1.2, color:'#94A3B8', textTransform:'uppercase', marginBottom:14 }}>{col.title}</div>
                 <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
-                  {col.links.map(([l,href]) => (
-                    <a key={l} href={href} style={{ fontSize:13, color:'#A5B4CB', textDecoration:'none', transition:'color 0.12s' }}
-                      onMouseEnter={e=>e.target.style.color='#5EEAD4'} onMouseLeave={e=>e.target.style.color='#A5B4CB'}>
-                      {l}
-                    </a>
-                  ))}
+                  {col.links?.map(([l,href]) => {
+                    const style = { fontSize:13, color:'#A5B4CB', textDecoration:'none', transition:'color 0.12s' };
+                    const hover = { onMouseEnter: e=>{ e.currentTarget.style.color='#5EEAD4'; }, onMouseLeave: e=>{ e.currentTarget.style.color='#A5B4CB'; } };
+                    if (href.startsWith('/')) return <Link key={l} to={href} style={style} {...hover}>{l}</Link>;
+                    const outside = href.startsWith('http');
+                    return <a key={l} href={href} style={style} {...hover} {...(outside && { target:'_blank', rel:'noreferrer' })}>{l}</a>;
+                  })}
+                  {col.items?.map((l) => <span key={l} style={{ fontSize:13, color:'#A5B4CB' }}>{l}</span>)}
                 </div>
               </div>
             ))}
           </div>
           <div style={{ paddingTop:20, display:'flex', justifyContent:'space-between', alignItems:'center', flexWrap:'wrap', gap:10 }}>
-            <span style={{ fontSize:12, color:'#64748B' }}>© 2026 IlmForge · Ilm Ko Asaan Banaye · Made in Pakistan 🇵🇰</span>
-            <div style={{ display:'flex', gap:16 }}>
-              <a href="#" style={{ fontSize:12, color:'#64748B', textDecoration:'none' }}>Privacy Policy</a>
-              <a href="#" style={{ fontSize:12, color:'#64748B', textDecoration:'none' }}>Terms of Service</a>
-            </div>
+            <span style={{ fontSize:12, color:'#94A3B8' }}>© {new Date().getFullYear()} IlmForge · Ilm Ko Asaan Banaye · Made in Pakistan <PkFlag size={16} /></span>
           </div>
         </div>
       </footer>

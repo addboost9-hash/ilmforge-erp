@@ -462,7 +462,10 @@ tbody tr:hover {
 }
 @media (max-width: 768px) {
   .ilm-page-header { flex-direction: column; gap: 12px; }
-  .ilm-pill-nav { overflow-x: auto; }
-  .ilm-pill-nav-item { padding: 7px 14px; font-size: 12px; }
+  /* fit-content made the strip as wide as its pills, so it pushed the page
+     sideways instead of scrolling; capped at the screen it scrolls. */
+  .ilm-pill-nav { overflow-x: auto; max-width: 100%; scrollbar-width: none; }
+  .ilm-pill-nav::-webkit-scrollbar { display: none; }
+  .ilm-pill-nav-item { padding: 7px 14px; font-size: 12px; flex-shrink: 0; white-space: nowrap; }
   .ilm-stat-value { font-size: 24px; }
 }

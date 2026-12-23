@@ -1,7 +1,14 @@
-import { useNavigate } from 'react-router-dom';
+import { useEffect } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import useAuthStore from '../store/auth.store';
 
 export default function NotFoundPage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const signedIn = useAuthStore((s) => s.isAuthenticated);
+  useEffect(() => { document.title = 'Page not found · IlmForge'; }, []);
+  // Opened straight from a wrong link there is nothing to go back to.
+  const back = () => (location.key === 'default' ? navigate(signedIn ? '/portal' : '/', { replace: true }) : navigate(-1));
 
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
@@ -98,15 +105,18 @@ export default function NotFoundPage() {
           }}
         >
           <button
+            type="button"
             className="btn-primary"
-            onClick={() => navigate(-1)}
+            onClick={back}
             style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
           >
             <span aria-hidden="true">&larr;</span> Go Back
           </button>
 
-          <a
-            href="/dashboard"
+          {/* Signed in: the person's own portal or the dashboard (by role).
+              Signed out: the home page, not a dashboard that asks to sign in. */}
+          <Link
+            to={signedIn ? '/portal' : '/'}
             style={{
               display: 'inline-flex',
               alignItems: 'center',
@@ -128,8 +138,8 @@ export default function NotFoundPage() {
               e.currentTarget.style.color = 'var(--navy, #0f172a)';
             }}
           >
-            Go to Dashboard
-          </a>
+            {signedIn ? 'Go to my home page' : 'Go to IlmForge home'}
+          </Link>
         </div>
       </div>
 
@@ -143,7 +153,7 @@ export default function NotFoundPage() {
           fontSize: '0.75rem',
         }}
       >
-        IlmForge v3.3 &mdash; School Management System
+        IlmForge &mdash; School Management System
       </div>
     </div>
   );

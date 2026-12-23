@@ -2,7 +2,7 @@
  * IlmForge — Teacher Portal  (Enterprise Theme)
  * Dark navy #1B2F6E sidebar + stat cards with enterprise color presets
  */
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, cloneElement } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -18,7 +18,7 @@ import {
   FolderOpen, Calendar, Bell, Key, Video, LogOut, ChevronRight,
   Save, Plus, Search, MessageSquare, Trash2, Printer, Download,
   CheckCircle2, XCircle, Clock, BarChart2, FileText, TrendingUp,
-  Send, Eye, RefreshCw,
+  Send, Eye, RefreshCw, Menu,
 } from 'lucide-react';
 import { printAttendanceSheet, printMarksSheet, exportToCSV } from '../../components/PortalUtils';
 
@@ -124,16 +124,31 @@ export default function TeacherPortalPage() {
     retry: false,
   });
 
+  // On a phone the menu is a drawer opened from the top bar: a menu always on
+  // screen left the page a column too narrow to read ("C L A S S ...").
+  const [menuOpen, setMenuOpen] = useState(false);
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') setMenuOpen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [menuOpen]);
+
   const handleNavClick = (id) => {
+    setMenuOpen(false);
     if (id === 'messenger') {
-      navigate('/chat');
+      // /chat is admin-only (it bounced teachers straight back here).
+      navigate('/messenger');
     } else {
       setActiveTab(id);
     }
   };
+  const current = NAV.find((n) => n.id === activeTab);
 
-  const SidebarComp = () => (
-    <aside style={{ width: 260, minHeight: '100vh', background: NAVY, display: 'flex', flexDirection: 'column', flexShrink: 0, position: 'sticky', top: 0, height: '100vh', overflowY: 'auto' }}>
+  // An element, not a component defined here: a component made anew on every
+  // render was mounted afresh each time, and the menu jumped back to its top.
+  const sidebar = (
+    <aside id="tp-menu" className={`tp-aside${menuOpen ? ' open' : ''}`} aria-label="Teacher portal menu" style={{ width: 260, minHeight: '100vh', background: NAVY, display: 'flex', flexDirection: 'column', flexShrink: 0, position: 'sticky', top: 0, height: '100vh', overflowY: 'auto' }}>
       {/* School branding */}
       <div style={{ padding: '22px 20px 18px', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 11, marginBottom: 14 }}>
@@ -163,7 +178,7 @@ export default function TeacherPortalPage() {
         {NAV.map(({ id, label, Icon }) => {
           const active = activeTab === id;
           return (
-            <button key={id} onClick={() => handleNavClick(id)}
+            <button key={id} onClick={() => handleNavClick(id)} aria-current={active ? 'page' : undefined}
               style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 11, padding: '10px 12px', borderRadius: 9, border: 'none', cursor: 'pointer', background: active ? CYAN : 'transparent', color: active ? '#fff' : 'rgba(255,255,255,0.65)', fontFamily: 'inherit', fontSize: 13.5, fontWeight: active ? 700 : 500, marginBottom: 2, transition: 'all .15s', textAlign: 'left' }}
               onMouseEnter={e => { if (!active) e.currentTarget.style.background = 'rgba(255,255,255,0.08)'; }}
               onMouseLeave={e => { if (!active) e.currentTarget.style.background = 'transparent'; }}>
@@ -210,9 +225,24 @@ export default function TeacherPortalPage() {
   };
 
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', background: '#F1F5F9', fontFamily: "'Inter',system-ui,sans-serif" }}>
-      <SidebarComp />
-      <main style={{ flex: 1, padding: '28px 28px', overflowY: 'auto', maxHeight: '100vh' }}>
+    <div className="tp-shell" style={{ display: 'flex', minHeight: '100vh', background: '#F1F5F9', fontFamily: "'Inter',system-ui,sans-serif" }}>
+      {/* Phone only (index.css .tp-*): the menu button and the page's name. */}
+      <div className="tp-topbar" style={{ background: NAVY, color: '#fff' }}>
+        <button type="button" className="tp-menu-btn" onClick={() => setMenuOpen(true)}
+          aria-label="Open menu" aria-expanded={menuOpen} aria-controls="tp-menu">
+          <Menu size={20} />
+        </button>
+        {logo
+          ? <img src={logo} alt="" style={{ width: 30, height: 30, borderRadius: 8, objectFit: 'cover' }} />
+          : <IlmForgeIcon size={30} light />}
+        <div style={{ minWidth: 0, flex: 1 }}>
+          <div style={{ fontWeight: 700, fontSize: 13.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{current?.label || 'Teacher Portal'}</div>
+          <div style={{ color: CYAN, fontSize: 11, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{schoolName} · Teacher Portal</div>
+        </div>
+      </div>
+      <div className={`tp-overlay${menuOpen ? ' open' : ''}`} onClick={() => setMenuOpen(false)} aria-hidden="true" />
+      {sidebar}
+      <main className="tp-main" style={{ flex: 1, minWidth: 0, padding: '28px 28px', overflowY: 'auto', maxHeight: '100vh' }}>
         {renderContent()}
       </main>
     </div>
@@ -262,13 +292,13 @@ function DashboardTab({ classes, exams, homeworkApi, setActiveTab, user }) {
         <div className="card card-body" style={{ background: '#fff', borderRadius: 14, border: '1px solid #E2E8F0', padding: '20px 22px' }}>
           <SectionTitle>Class Attendance Today</SectionTitle>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <select value={quickClass} onChange={e => { setQuickClass(e.target.value); setQuickSection(''); }}
+            <select aria-label="Class" value={quickClass} onChange={e => { setQuickClass(e.target.value); setQuickSection(''); }}
               style={{ padding: '9px 12px', border: '1.5px solid #E2E8F0', borderRadius: 8, fontSize: 13, fontFamily: 'inherit', background: '#F8FAFC', color: NAVY, outline: 'none' }}>
               <option value="">Select Class</option>
               {classes.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
             {sections.length > 0 && (
-              <select value={quickSection} onChange={e => setQuickSection(e.target.value)}
+              <select aria-label="Section" value={quickSection} onChange={e => setQuickSection(e.target.value)}
                 style={{ padding: '9px 12px', border: '1.5px solid #E2E8F0', borderRadius: 8, fontSize: 13, fontFamily: 'inherit', background: '#F8FAFC', color: NAVY, outline: 'none' }}>
                 <option value="">All Sections</option>
                 {sections.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
@@ -357,10 +387,10 @@ function StudentsTab({ classes }) {
       <div style={{ display: 'flex', gap: 12, marginBottom: 16, flexWrap: 'wrap' }}>
         <div style={{ position: 'relative', flex: '1 1 220px' }}>
           <Search size={15} style={{ position: 'absolute', left: 11, top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }} />
-          <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search by name…"
+          <input type="search" aria-label="Search students by name" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search by name…"
             style={{ width: '100%', padding: '9px 12px 9px 34px', border: '1.5px solid #E2E8F0', borderRadius: 9, fontSize: 13, fontFamily: 'inherit', background: '#fff', color: NAVY, outline: 'none', boxSizing: 'border-box' }} />
         </div>
-        <select value={filterClass} onChange={e => setFilterClass(e.target.value)}
+        <select aria-label="Filter by class" value={filterClass} onChange={e => setFilterClass(e.target.value)}
           style={{ padding: '9px 14px', border: '1.5px solid #E2E8F0', borderRadius: 9, fontSize: 13, fontFamily: 'inherit', background: '#fff', color: NAVY, outline: 'none' }}>
           <option value="">All Classes</option>
           {classes.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -486,8 +516,8 @@ function AttendanceTab({ classes }) {
             { label: 'Date', content: <input type="date" value={date} onChange={e => setDate(e.target.value)} style={{ ...inputStyle, boxSizing: 'border-box' }} /> },
           ].map(({ label, content }) => (
             <div key={label} style={{ flex: '0 0 150px' }}>
-              <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#64748B', marginBottom: 5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>{label}</label>
-              {content}
+              <label htmlFor={`tp-att-${label}`} style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#64748B', marginBottom: 5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>{label}</label>
+              {cloneElement(content, { id: `tp-att-${label}` })}
             </div>
           ))}
           <button onClick={loadStudents} disabled={!classId || loading}
@@ -640,16 +670,16 @@ function MarksTab({ classes, exams }) {
       <div className="card card-body" style={{ background: '#fff', borderRadius: 14, border: '1px solid #E2E8F0', padding: '20px 22px', marginBottom: 16 }}>
         <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'flex-end' }}>
           <div style={{ flex: '1 1 200px' }}>
-            <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#64748B', marginBottom: 5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Select Exam</label>
-            <select value={selectedExam} onChange={e => { setSelectedExam(e.target.value); setClassId(''); setSelectedSubject(''); }} style={sel}>
+            <label htmlFor="tp-1" style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#64748B', marginBottom: 5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Select Exam</label>
+            <select id="tp-1" value={selectedExam} onChange={e => { setSelectedExam(e.target.value); setClassId(''); setSelectedSubject(''); }} style={sel}>
               <option value="">-- Select Exam --</option>
               {exams.map(e => <option key={e.id} value={e.id}>{e.name || e.title}{e.class?.name ? ` (${e.class.name})` : ''}</option>)}
             </select>
           </div>
           {selectedExam && !exam?.classId && (
             <div style={{ flex: '1 1 160px' }}>
-              <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#64748B', marginBottom: 5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Class</label>
-              <select value={classId} onChange={e => setClassId(e.target.value)} style={sel}>
+              <label htmlFor="tp-2" style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#64748B', marginBottom: 5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Class</label>
+              <select id="tp-2" value={classId} onChange={e => setClassId(e.target.value)} style={sel}>
                 <option value="">Select Class</option>
                 {classes.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
@@ -657,16 +687,16 @@ function MarksTab({ classes, exams }) {
           )}
           {activeClassId && (
             <div style={{ flex: '1 1 180px' }}>
-              <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#64748B', marginBottom: 5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Subject</label>
-              <select value={selectedSubject} onChange={e => setSelectedSubject(e.target.value)} style={sel}>
+              <label htmlFor="tp-3" style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#64748B', marginBottom: 5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Subject</label>
+              <select id="tp-3" value={selectedSubject} onChange={e => setSelectedSubject(e.target.value)} style={sel}>
                 <option value="">-- Select Subject --</option>
                 {subjects.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
               </select>
             </div>
           )}
           <div style={{ flex: '0 0 120px' }}>
-            <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#64748B', marginBottom: 5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Total Marks</label>
-            <input type="number" value={totalDefault} onChange={e => setTotalDefault(parseInt(e.target.value) || 100)} style={{ ...sel, boxSizing: 'border-box' }} />
+            <label htmlFor="tp-4" style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#64748B', marginBottom: 5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Total Marks</label>
+            <input id="tp-4" type="number" value={totalDefault} onChange={e => setTotalDefault(parseInt(e.target.value) || 100)} style={{ ...sel, boxSizing: 'border-box' }} />
           </div>
         </div>
         {selectedExam && activeClassId && !selectedSubject && (
@@ -819,8 +849,8 @@ function HomeworkTab({ classes, homeworkApi, user }) {
 
           {/* Class */}
           <div style={{ marginBottom: 12 }}>
-            <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#64748B', marginBottom: 5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Class *</label>
-            <select value={form.classId} onChange={e => setForm(p => ({ ...p, classId: e.target.value, section: '', subject: '' }))} style={iStyle}>
+            <label htmlFor="tp-5" style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#64748B', marginBottom: 5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Class *</label>
+            <select id="tp-5" value={form.classId} onChange={e => setForm(p => ({ ...p, classId: e.target.value, section: '', subject: '' }))} style={iStyle}>
               <option value="">Select Class</option>
               {classes.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
@@ -829,8 +859,8 @@ function HomeworkTab({ classes, homeworkApi, user }) {
           {/* Section */}
           {sections.length > 0 && (
             <div style={{ marginBottom: 12 }}>
-              <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#64748B', marginBottom: 5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Section</label>
-              <select value={form.section} onChange={e => setForm(p => ({ ...p, section: e.target.value }))} style={iStyle}>
+              <label htmlFor="tp-6" style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#64748B', marginBottom: 5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Section</label>
+              <select id="tp-6" value={form.section} onChange={e => setForm(p => ({ ...p, section: e.target.value }))} style={iStyle}>
                 <option value="">All Sections</option>
                 {sections.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
               </select>
@@ -839,8 +869,8 @@ function HomeworkTab({ classes, homeworkApi, user }) {
 
           {/* Subject */}
           <div style={{ marginBottom: 12 }}>
-            <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#64748B', marginBottom: 5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Subject</label>
-            <select value={form.subject} onChange={e => setForm(p => ({ ...p, subject: e.target.value }))} style={iStyle} disabled={!form.classId}>
+            <label htmlFor="tp-7" style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#64748B', marginBottom: 5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Subject</label>
+            <select id="tp-7" value={form.subject} onChange={e => setForm(p => ({ ...p, subject: e.target.value }))} style={iStyle} disabled={!form.classId}>
               <option value="">Select Subject</option>
               {subjects.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select>
@@ -848,14 +878,14 @@ function HomeworkTab({ classes, homeworkApi, user }) {
 
           {/* Due Date */}
           <div style={{ marginBottom: 12 }}>
-            <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#64748B', marginBottom: 5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Due Date *</label>
-            <input type="date" value={form.dueDate} onChange={e => setForm(p => ({ ...p, dueDate: e.target.value }))} style={{ ...iStyle, boxSizing: 'border-box' }} />
+            <label htmlFor="tp-8" style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#64748B', marginBottom: 5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Due Date *</label>
+            <input id="tp-8" type="date" value={form.dueDate} onChange={e => setForm(p => ({ ...p, dueDate: e.target.value }))} style={{ ...iStyle, boxSizing: 'border-box' }} />
           </div>
 
           {/* Description */}
           <div style={{ marginBottom: 14 }}>
-            <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#64748B', marginBottom: 5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Homework Description *</label>
-            <textarea value={form.description} onChange={e => setForm(p => ({ ...p, description: e.target.value }))} rows={4}
+            <label htmlFor="tp-9" style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#64748B', marginBottom: 5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Homework Description *</label>
+            <textarea id="tp-9" value={form.description} onChange={e => setForm(p => ({ ...p, description: e.target.value }))} rows={4}
               placeholder="Describe the homework task in detail…"
               style={{ ...iStyle, resize: 'vertical', boxSizing: 'border-box' }} />
           </div>
@@ -1110,27 +1140,27 @@ function LessonPlansTab({ classes, user }) {
           <div style={{ fontWeight: 700, fontSize: 15, color: NAVY, marginBottom: 16 }}>Create New Lesson Plan</div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12, marginBottom: 12 }}>
             <div>
-              <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#64748B', marginBottom: 5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Class *</label>
-              <select value={form.classId} onChange={e => setForm(p => ({ ...p, classId: e.target.value, subject: '' }))} style={iStyle}>
+              <label htmlFor="tp-10" style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#64748B', marginBottom: 5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Class *</label>
+              <select id="tp-10" value={form.classId} onChange={e => setForm(p => ({ ...p, classId: e.target.value, subject: '' }))} style={iStyle}>
                 <option value="">Select Class</option>
                 {classes.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
             </div>
             <div>
-              <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#64748B', marginBottom: 5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Subject</label>
-              <select value={form.subject} onChange={e => setForm(p => ({ ...p, subject: e.target.value }))} style={iStyle} disabled={!form.classId}>
+              <label htmlFor="tp-11" style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#64748B', marginBottom: 5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Subject</label>
+              <select id="tp-11" value={form.subject} onChange={e => setForm(p => ({ ...p, subject: e.target.value }))} style={iStyle} disabled={!form.classId}>
                 <option value="">Select Subject</option>
                 {subjects.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
               </select>
             </div>
             <div>
-              <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#64748B', marginBottom: 5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Week</label>
-              <input type="text" value={form.week} onChange={e => setForm(p => ({ ...p, week: e.target.value }))} placeholder="e.g. Week 3 / Oct 7–11" style={iStyle} />
+              <label htmlFor="tp-12" style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#64748B', marginBottom: 5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Week</label>
+              <input id="tp-12" type="text" value={form.week} onChange={e => setForm(p => ({ ...p, week: e.target.value }))} placeholder="e.g. Week 3 / Oct 7–11" style={iStyle} />
             </div>
           </div>
           <div style={{ marginBottom: 12 }}>
-            <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#64748B', marginBottom: 5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Unit / Topic Title *</label>
-            <input type="text" value={form.unit} onChange={e => setForm(p => ({ ...p, unit: e.target.value }))} placeholder="e.g. Chapter 4 – Photosynthesis" style={iStyle} />
+            <label htmlFor="tp-13" style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#64748B', marginBottom: 5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Unit / Topic Title *</label>
+            <input id="tp-13" type="text" value={form.unit} onChange={e => setForm(p => ({ ...p, unit: e.target.value }))} placeholder="e.g. Chapter 4 – Photosynthesis" style={iStyle} />
           </div>
           {[
             { key: 'objectives', label: 'Learning Objectives', placeholder: 'What students will learn by the end of the lesson…' },
@@ -1139,8 +1169,8 @@ function LessonPlansTab({ classes, user }) {
             { key: 'assessment', label: 'Assessment',          placeholder: 'How will learning be assessed…' },
           ].map(f => (
             <div key={f.key} style={{ marginBottom: 12 }}>
-              <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#64748B', marginBottom: 5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>{f.label}</label>
-              <textarea value={form[f.key]} onChange={e => setForm(p => ({ ...p, [f.key]: e.target.value }))} rows={2} placeholder={f.placeholder} style={{ ...iStyle, resize: 'vertical' }} />
+              <label htmlFor={`tp-14-${f.key}`} style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#64748B', marginBottom: 5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>{f.label}</label>
+              <textarea id={`tp-14-${f.key}`} value={form[f.key]} onChange={e => setForm(p => ({ ...p, [f.key]: e.target.value }))} rows={2} placeholder={f.placeholder} style={{ ...iStyle, resize: 'vertical' }} />
             </div>
           ))}
           <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', marginTop: 8 }}>
@@ -1289,16 +1319,16 @@ function ClassReportTab({ classes, exams, user }) {
       {/* Class / Section selector */}
       <div className="card" style={{ background: '#fff', borderRadius: 14, border: '1px solid #E2E8F0', padding: '18px 22px', marginBottom: 20, display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'flex-end' }}>
         <div style={{ flex: '0 0 200px' }}>
-          <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#64748B', marginBottom: 5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Class</label>
-          <select value={classId} onChange={e => { setClassId(e.target.value); setSectionId(''); }} style={iStyle}>
+          <label htmlFor="tp-15" style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#64748B', marginBottom: 5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Class</label>
+          <select id="tp-15" value={classId} onChange={e => { setClassId(e.target.value); setSectionId(''); }} style={iStyle}>
             <option value="">Select Class</option>
             {classes.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
         </div>
         {sections.length > 0 && (
           <div style={{ flex: '0 0 160px' }}>
-            <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#64748B', marginBottom: 5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Section</label>
-            <select value={sectionId} onChange={e => setSectionId(e.target.value)} style={iStyle}>
+            <label htmlFor="tp-16" style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#64748B', marginBottom: 5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Section</label>
+            <select id="tp-16" value={sectionId} onChange={e => setSectionId(e.target.value)} style={iStyle}>
               <option value="">All Sections</option>
               {sections.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select>
@@ -1514,16 +1544,16 @@ function MaterialsTab({ classes }) {
             <span style={{ fontWeight: 700, fontSize: 14, color: NAVY }}>Add Material</span>
           </div>
           <div style={{ marginBottom: 12 }}>
-            <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#64748B', marginBottom: 5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Class</label>
-            <select value={selectedClass} onChange={e => { setSelectedClass(e.target.value); setForm(p => ({ ...p, subjectId: '' })); }} style={iStyle}>
+            <label htmlFor="tp-17" style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#64748B', marginBottom: 5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Class</label>
+            <select id="tp-17" value={selectedClass} onChange={e => { setSelectedClass(e.target.value); setForm(p => ({ ...p, subjectId: '' })); }} style={iStyle}>
               <option value="">All Classes</option>
               {classes.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
           </div>
           {selectedClass && (
             <div style={{ marginBottom: 12 }}>
-              <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#64748B', marginBottom: 5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Subject</label>
-              <select value={form.subjectId} onChange={e => setForm(p => ({ ...p, subjectId: e.target.value }))} style={iStyle}>
+              <label htmlFor="tp-18" style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#64748B', marginBottom: 5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Subject</label>
+              <select id="tp-18" value={form.subjectId} onChange={e => setForm(p => ({ ...p, subjectId: e.target.value }))} style={iStyle}>
                 <option value="">Select Subject (optional)</option>
                 {subjects.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
               </select>
@@ -1534,13 +1564,13 @@ function MaterialsTab({ classes }) {
             { label: 'File URL / Link', key: 'fileUrl', type: 'url', placeholder: 'https://…' },
           ].map(f => (
             <div key={f.key} style={{ marginBottom: 12 }}>
-              <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#64748B', marginBottom: 5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>{f.label}</label>
-              <input type={f.type} value={form[f.key]} onChange={e => setForm(p => ({ ...p, [f.key]: e.target.value }))} placeholder={f.placeholder} style={iStyle} />
+              <label htmlFor={`tp-19-${f.key}`} style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#64748B', marginBottom: 5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>{f.label}</label>
+              <input id={`tp-19-${f.key}`} type={f.type} value={form[f.key]} onChange={e => setForm(p => ({ ...p, [f.key]: e.target.value }))} placeholder={f.placeholder} style={iStyle} />
             </div>
           ))}
           <div style={{ marginBottom: 14 }}>
-            <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#64748B', marginBottom: 5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>File Type</label>
-            <select value={form.fileType} onChange={e => setForm(p => ({ ...p, fileType: e.target.value }))} style={iStyle}>
+            <label htmlFor="tp-20" style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#64748B', marginBottom: 5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>File Type</label>
+            <select id="tp-20" value={form.fileType} onChange={e => setForm(p => ({ ...p, fileType: e.target.value }))} style={iStyle}>
               {['PDF', 'Video', 'Link'].map(t => <option key={t} value={t}>{t}</option>)}
             </select>
           </div>
@@ -1630,20 +1660,20 @@ function LeaveTab() {
             <span style={{ fontWeight: 700, fontSize: 14, color: NAVY }}>Apply for Leave</span>
           </div>
           <div style={{ marginBottom: 12 }}>
-            <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#64748B', marginBottom: 5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Leave Type</label>
-            <select value={form.type} onChange={e => setForm(p => ({ ...p, type: e.target.value }))} style={iStyle}>
+            <label htmlFor="tp-21" style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#64748B', marginBottom: 5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Leave Type</label>
+            <select id="tp-21" value={form.type} onChange={e => setForm(p => ({ ...p, type: e.target.value }))} style={iStyle}>
               {['Sick', 'Casual', 'Annual', 'Emergency', 'Maternity', 'Other'].map(t => <option key={t} value={t}>{t}</option>)}
             </select>
           </div>
           {[{ label: 'From Date', key: 'fromDate' }, { label: 'To Date', key: 'toDate' }].map(f => (
             <div key={f.key} style={{ marginBottom: 12 }}>
-              <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#64748B', marginBottom: 5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>{f.label}</label>
-              <input type="date" value={form[f.key]} onChange={e => setForm(p => ({ ...p, [f.key]: e.target.value }))} style={iStyle} />
+              <label htmlFor={`tp-22-${f.key}`} style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#64748B', marginBottom: 5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>{f.label}</label>
+              <input id={`tp-22-${f.key}`} type="date" value={form[f.key]} onChange={e => setForm(p => ({ ...p, [f.key]: e.target.value }))} style={iStyle} />
             </div>
           ))}
           <div style={{ marginBottom: 14 }}>
-            <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#64748B', marginBottom: 5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Reason</label>
-            <textarea value={form.reason} onChange={e => setForm(p => ({ ...p, reason: e.target.value }))} rows={4}
+            <label htmlFor="tp-23" style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#64748B', marginBottom: 5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Reason</label>
+            <textarea id="tp-23" value={form.reason} onChange={e => setForm(p => ({ ...p, reason: e.target.value }))} rows={4}
               placeholder="Briefly describe the reason for leave…" style={{ ...iStyle, resize: 'vertical' }} />
           </div>
           <button onClick={() => applyMut.mutate()} disabled={!form.reason || applyMut.isPending}
@@ -1711,17 +1741,17 @@ function NoticeboardTab({ notices }) {
         <div className="card" style={{ background:'#fff', borderRadius:14, border:'1px solid #E2E8F0', padding:'18px 22px', marginBottom:16 }}>
           <div style={{ fontWeight:700, fontSize:14, color:NAVY, marginBottom:12 }}>Post New Notice</div>
           <div className="form-group">
-            <label className="form-label">Title *</label>
-            <input className="form-input" value={form.title} onChange={e=>setForm({...form,title:e.target.value})} placeholder="Notice title…" />
+            <label htmlFor="tp-24" className="form-label">Title *</label>
+            <input id="tp-24" className="form-input" value={form.title} onChange={e=>setForm({...form,title:e.target.value})} placeholder="Notice title…" />
           </div>
           <div className="form-group">
-            <label className="form-label">Message *</label>
-            <textarea className="form-input" rows={3} value={form.message} onChange={e=>setForm({...form,message:e.target.value})} placeholder="Notice details…" />
+            <label htmlFor="tp-25" className="form-label">Message *</label>
+            <textarea id="tp-25" className="form-input" rows={3} value={form.message} onChange={e=>setForm({...form,message:e.target.value})} placeholder="Notice details…" />
           </div>
           <div style={{ display:'flex', gap:8, alignItems:'center', marginTop:8 }}>
-            <label className="form-label" style={{ margin:0 }}>Priority:</label>
+            <span id="tp-notice-priority" className="form-label" style={{ margin:0 }}>Priority:</span>
             {['normal','high','urgent'].map(p => (
-              <button key={p} onClick={() => setForm({...form,priority:p})}
+              <button key={p} type="button" aria-pressed={form.priority===p} aria-describedby="tp-notice-priority" onClick={() => setForm({...form,priority:p})}
                 style={{ padding:'5px 12px', borderRadius:6, border:`2px solid ${form.priority===p?PRIORITY_COLORS[p]:'#e2e8f0'}`, background:form.priority===p?PRIORITY_COLORS[p]+'12':'white', color:form.priority===p?PRIORITY_COLORS[p]:'#64748b', fontWeight:600, fontSize:12, cursor:'pointer', textTransform:'capitalize' }}>
                 {p}
               </button>
@@ -1810,8 +1840,8 @@ function ResultPublishTab({ classes, exams }) {
 
       {/* Exam selector */}
       <div className="card" style={{ background:'#fff', borderRadius:14, border:'1px solid #E2E8F0', padding:'20px 22px', marginBottom:16 }}>
-        <label style={{ display:'block', fontSize:12, fontWeight:600, color:'#64748B', marginBottom:6, textTransform:'uppercase', letterSpacing:'0.04em' }}>Select Exam to Publish</label>
-        <select value={selectedExam} onChange={e => setSelectedExam(e.target.value)} style={inputStyle}>
+        <label htmlFor="tp-26" style={{ display:'block', fontSize:12, fontWeight:600, color:'#64748B', marginBottom:6, textTransform:'uppercase', letterSpacing:'0.04em' }}>Select Exam to Publish</label>
+        <select id="tp-26" value={selectedExam} onChange={e => setSelectedExam(e.target.value)} style={inputStyle}>
           <option value="">-- Select an Exam --</option>
           {(exams||[]).map(e => (
             <option key={e.id} value={e.id}>{e.name || e.title} {e.isPublished ? '✅ Published' : '⏳ Not Published'}</option>
@@ -1894,8 +1924,8 @@ function PasswordTab() {
         )}
         {[{ label: 'Current Password', key: 'current' }, { label: 'New Password', key: 'password' }, { label: 'Confirm Password', key: 'confirm' }].map(f => (
           <div key={f.key} style={{ marginBottom: 16 }}>
-            <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#64748B', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.04em' }}>{f.label}</label>
-            <input type="password" value={form[f.key]} onChange={e => { setForm(p => ({ ...p, [f.key]: e.target.value })); setMsg(null); }}
+            <label htmlFor={`tp-27-${f.key}`} style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#64748B', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.04em' }}>{f.label}</label>
+            <input id={`tp-27-${f.key}`} type="password" autoComplete={f.key === 'current' ? 'current-password' : 'new-password'} value={form[f.key]} onChange={e => { setForm(p => ({ ...p, [f.key]: e.target.value })); setMsg(null); }}
               placeholder={`Enter ${f.label.toLowerCase()}`} style={iStyle} />
           </div>
         ))}

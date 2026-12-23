@@ -39,7 +39,7 @@ export default function HeadOfficeSupportPage() {
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <LifeBuoy size={20} />
-          <div style={{ fontSize: 22, fontWeight: 900 }}>Head Office Support Center</div>
+          <h1 style={{ margin: 0, fontSize: 22, fontWeight: 900 }}>Head Office Support Center</h1>
         </div>
         <div style={{ marginTop: 6, fontSize: 13, opacity: 0.9 }}>
           Escalations, support channels, and complaint resolution monitoring in one workspace.

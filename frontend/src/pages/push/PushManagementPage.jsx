@@ -81,7 +81,7 @@ export default function PushManagementPage() {
             <BellRing size={18} color="#B91C1C" />
           </div>
           <div>
-            <div style={{ fontWeight: 800, color: '#0F172A', fontSize: 18 }}>Push Management</div>
+            <h1 style={{ margin: 0, fontWeight: 800, color: '#0F172A', fontSize: 18 }}>Push Management</h1>
             <div style={{ color: '#64748B', fontSize: 12 }}>Device tokens, direct push, and broadcast push</div>
           </div>
         </div>
@@ -90,10 +90,10 @@ export default function PushManagementPage() {
         </button>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 12 }}>
+      <div className="stack-sm" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 12 }}>
         <section style={card}>
           <div style={title}>Register Device Token</div>
-          <div style={grid4}>
+          <div className="pair-sm" style={grid4}>
             <input value={tokenForm.token} onChange={(e) => setTokenForm((p) => ({ ...p, token: e.target.value }))} placeholder="Token" style={inputStyle} />
             <select value={tokenForm.platform} onChange={(e) => setTokenForm((p) => ({ ...p, platform: e.target.value }))} style={inputStyle}>
               <option value="web">web</option>
@@ -117,7 +117,7 @@ export default function PushManagementPage() {
 
         <section style={card}>
           <div style={title}>Send Direct Push</div>
-          <div style={grid3}>
+          <div className="stack-sm" style={grid3}>
             <input value={sendForm.userIds} onChange={(e) => setSendForm((p) => ({ ...p, userIds: e.target.value }))} placeholder="User IDs (comma)" style={inputStyle} />
             <input value={sendForm.title} onChange={(e) => setSendForm((p) => ({ ...p, title: e.target.value }))} placeholder="Title" style={inputStyle} />
             <input value={sendForm.body} onChange={(e) => setSendForm((p) => ({ ...p, body: e.target.value }))} placeholder="Body" style={inputStyle} />
@@ -137,7 +137,7 @@ export default function PushManagementPage() {
 
       <section style={{ ...card, marginBottom: 12 }}>
         <div style={title}>Broadcast Push</div>
-        <div style={grid4}>
+        <div className="pair-sm" style={grid4}>
           <input value={broadcastForm.title} onChange={(e) => setBroadcastForm((p) => ({ ...p, title: e.target.value }))} placeholder="Title" style={inputStyle} />
           <input value={broadcastForm.body} onChange={(e) => setBroadcastForm((p) => ({ ...p, body: e.target.value }))} placeholder="Body" style={inputStyle} />
           <select value={broadcastForm.role} onChange={(e) => setBroadcastForm((p) => ({ ...p, role: e.target.value }))} style={inputStyle}>

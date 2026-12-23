@@ -4,7 +4,7 @@
  */
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import NotificationBell from '../components/NotificationBell';
-import { IlmForgeIcon } from '../components/brand/Brand';
+import { IlmForgeIcon, PkFlag } from '../components/brand/Brand';
 import PageLoader from '../components/PageLoader';
 import { PageErrorBoundary } from '../components/ErrorBoundary';
 import { Outlet, NavLink, useNavigate, useLocation, Link } from 'react-router-dom';
@@ -16,7 +16,7 @@ import { LogOut, Menu, ChevronRight, Search, X, Calendar } from 'lucide-react';
 import LicenseBanner from '../components/license/LicenseBanner';
 import VoiceMicButton from '../voice/VoiceMicButton';
 /* Sidebar pages, search index and access rules */
-import { NAV, MODULE_INDEX, canAccessItem, activeLink } from './navigation';
+import { NAV, MODULE_INDEX, canAccessItem, activeLink, pageTitle } from './navigation';
 
 /* ═══════════════════════════════════════════════════
    LANGUAGE TOGGLE COMPONENT
@@ -563,14 +563,17 @@ export default function AdminLayout() {
   const segLabel = (seg) => (/^\d+$/.test(seg)
     ? (pathSegments[0] === 'students' ? 'Student record' : 'Details')
     : ROUTE_LABELS[seg] || seg.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase()));
-  const pageLabel = (/^\d+$/.test(lastSegment) && segLabel(lastSegment))
+  // The page's own name first (the sidebar's, the search list's, or a set
+  // one); the last word of the address only for a page none of them names.
+  const pageLabel = pageTitle(location.pathname)
+    || (/^\d+$/.test(lastSegment) && segLabel(lastSegment))
     || ROUTE_LABELS[lastSegment]
     || pageMap[location.pathname]
     || segLabel(lastSegment)
     || 'Dashboard';
 
-  /* ── Full breadcrumb segments (max 3 levels) ── */
-  const breadcrumbSegments = pathSegments.slice(0, 3).map(segLabel);
+  /* ── Full breadcrumb segments (max 3 levels), ending with the page's name ── */
+  const breadcrumbSegments = [...pathSegments.slice(0, Math.min(pathSegments.length, 3) - 1).map(segLabel), pageLabel];
 
   /* Browser tab title: the page's own name */
   useEffect(() => { document.title = `${pageLabel} — IlmForge`; }, [pageLabel]);
@@ -601,6 +604,10 @@ export default function AdminLayout() {
           }}
         />
       )}
+
+      {/* Keyboard users jump past the long menu to the page itself. Hidden
+          until it has the keyboard focus (index.css .skip-link). */}
+      <a href="#main-content" className="skip-link">Skip to main content</a>
 
       {/* ════════ SIDEBAR ════════ */}
       <aside
@@ -803,7 +810,8 @@ export default function AdminLayout() {
               borderTop:'1px solid rgba(255,255,255,0.06)',
               fontSize:9, color:'rgba(255,255,255,0.25)', letterSpacing:0.5,
             }}>
-              IlmForge v3.3 • Pakistan 🇵🇰
+              {/* No version number: a fixed "v3.3" stayed behind every release. */}
+              IlmForge • Pakistan <PkFlag size={13} />
             </div>
           )}
         </div>
@@ -1202,7 +1210,7 @@ export default function AdminLayout() {
         </header>
 
         {/* Page content */}
-        <main style={{ flex: 1, overflowY: 'auto' }}>
+        <main id="main-content" tabIndex={-1} style={{ flex: 1, overflowY: 'auto', outline: 'none' }}>
           <LicenseBanner />
           {/* A page opened for the first time downloads here; the sidebar
               and header stay on screen. */}
@@ -1259,7 +1267,7 @@ export default function AdminLayout() {
                 : <IlmForgeIcon size={44} light style={{ marginBottom: 8 }} />
               }
               <div style={{ color: 'white', fontWeight: 800, fontSize: 15 }}>{school?.name || 'IlmForge School'}</div>
-              <div style={{ color: 'rgba(255,255,255,0.7)', fontSize: 11, marginTop: 2 }}>Ilm Ko Asaan Banaye 🇵🇰</div>
+              <div style={{ color: 'rgba(255,255,255,0.7)', fontSize: 11, marginTop: 2 }}>Ilm Ko Asaan Banaye <PkFlag size={14} /></div>
             </div>
 
             {/* Content */}

@@ -61,6 +61,8 @@
 .ilm-mic--float:hover { color: #fff; background: linear-gradient(135deg, #22398a, #0a84cc); }
 .ilm-mic--float .ilm-mic__ring { border-radius: 50%; }
 .ilm-mic--float .ilm-mic__dot { top: 8px; right: 8px; }
+/* Above a page's fixed bottom bar (student portal) rather than on its last tab. */
+.has-bottom-nav .ilm-mic--float { bottom: calc(78px + env(safe-area-inset-bottom, 0px)); }
 
 @media (prefers-reduced-motion: reduce) { .ilm-mic__ring { animation: none; } }
 @media print { .ilm-mic { display: none !important; } }

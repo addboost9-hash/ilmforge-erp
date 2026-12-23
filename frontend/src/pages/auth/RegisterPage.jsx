@@ -153,7 +153,7 @@ export default function RegisterPage() {
           <div style={{ fontSize:11.5, color:'#64748B', marginTop:6 }}>Create your school account</div>
         </div>
 
-        <h2 style={{ fontSize:21, fontWeight:800, color:'#1E3A5F', marginBottom:4 }}>Register Your School</h2>
+        <h1 style={{ fontSize:21, fontWeight:800, color:'#1E3A5F', marginBottom:4 }}>Register Your School</h1>
         <p style={{ color:'#64748B', fontSize:13, marginBottom:20, lineHeight:1.6 }}>
           Your login password will be <strong>auto-generated</strong> and sent to your email address immediately after registration.
         </p>
@@ -202,26 +202,27 @@ export default function RegisterPage() {
 
           {/* Fields */}
           <div className="form-group">
-            <label className="form-label">School Name *</label>
-            <input className="form-input" placeholder="e.g. City Grammar School Rawalpindi"
+            <label className="form-label" htmlFor="reg-school">School Name *</label>
+            <input id="reg-school" name="organization" autoComplete="organization" className="form-input" placeholder="e.g. City Grammar School Rawalpindi"
               value={form.schoolName} onChange={e=>setForm({...form,schoolName:e.target.value})}/>
           </div>
 
           <div className="form-group">
-            <label className="form-label">Your Full Name *</label>
-            <input className="form-input" placeholder="Muhammad Ali Khan"
+            <label className="form-label" htmlFor="reg-name">Your Full Name *</label>
+            <input id="reg-name" name="name" autoComplete="name" className="form-input" placeholder="Muhammad Ali Khan"
               value={form.name} onChange={e=>setForm({...form,name:e.target.value})}/>
           </div>
 
-          <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:12 }}>
+          {/* Side by side on a wide screen, one under the other on a phone. */}
+          <div className="grid-2" style={{ gap:12 }}>
             <div className="form-group">
-              <label className="form-label">Email Address *</label>
+              <label className="form-label" htmlFor="reg-email">Email Address *</label>
               <div style={{ position:'relative' }}>
-                <input className="form-input" type="email" placeholder="admin@school.com"
+                <input id="reg-email" name="email" autoComplete="email" autoCapitalize="none" spellCheck={false} className="form-input" type="email" placeholder="admin@school.com"
                   value={form.email}
                   onChange={e => { setForm({ ...form, email: e.target.value }); if (emailError) setEmailError(''); }}
                   style={{ paddingLeft:32 }}/>
-                <Mail size={13} style={{ position:'absolute',left:10,top:'50%',transform:'translateY(-50%)',color:'#94A3B8' }}/>
+                <Mail size={13} aria-hidden="true" style={{ position:'absolute',left:10,top:'50%',transform:'translateY(-50%)',color:'#94A3B8',zIndex:2,pointerEvents:'none' }}/>
               </div>
               <div style={{ fontSize:10.5,color:'#0D9488',fontWeight:600,marginTop:3 }}>
                 Your OTP + password will be sent here
@@ -233,11 +234,11 @@ export default function RegisterPage() {
               )}
             </div>
             <div className="form-group">
-              <label className="form-label">Phone Number *</label>
+              <label className="form-label" htmlFor="reg-phone">Phone Number *</label>
               <div style={{ position:'relative' }}>
-                <input className="form-input" placeholder="03XXXXXXXXX"
+                <input id="reg-phone" name="tel" type="tel" inputMode="tel" autoComplete="tel" className="form-input" placeholder="03XXXXXXXXX"
                   value={form.phone} onChange={e=>setForm({...form,phone:e.target.value})} style={{ paddingLeft:32 }}/>
-                <Phone size={13} style={{ position:'absolute',left:10,top:'50%',transform:'translateY(-50%)',color:'#94A3B8' }}/>
+                <Phone size={13} aria-hidden="true" style={{ position:'absolute',left:10,top:'50%',transform:'translateY(-50%)',color:'#94A3B8',zIndex:2,pointerEvents:'none' }}/>
               </div>
               <div style={{ fontSize:10.5,color:'#64748B',marginTop:3 }}>Used for account recovery</div>
             </div>
@@ -245,22 +246,24 @@ export default function RegisterPage() {
 
           {/* Plan */}
           <div className="form-group">
-            <label className="form-label">Select Plan</label>
-            <div style={{ display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:8 }}>
+            <div className="form-label" id="reg-plan-label">Select Plan</div>
+            {/* Buttons, so a plan can be chosen with the keyboard too. */}
+            <div className="reg-plans" role="group" aria-labelledby="reg-plan-label">
               {PLANS.map(p => (
-                <div key={p.val} onClick={() => setForm({...form,plan:p.val})}
-                  style={{ border:`2px solid ${form.plan===p.val?p.color:'#E8EDF3'}`, borderRadius:9, padding:'8px 10px', cursor:'pointer', background:form.plan===p.val?p.color+'10':'#FAFAFA', textAlign:'center', transition:'all 0.12s' }}>
+                <button type="button" key={p.val} aria-pressed={form.plan===p.val} onClick={() => setForm({...form,plan:p.val})}
+                  style={{ font:'inherit', width:'100%', border:`2px solid ${form.plan===p.val?p.color:'#E8EDF3'}`, borderRadius:9, padding:'8px 10px', cursor:'pointer', background:form.plan===p.val?p.color+'10':'#FAFAFA', textAlign:'center', transition:'all 0.12s' }}>
                   {form.plan===p.val && <CheckCircle size={13} color={p.color} style={{ display:'block',margin:'0 auto 3px' }}/>}
                   <div style={{ fontWeight:700, fontSize:12, color:form.plan===p.val?p.color:'#1E3A5F' }}>{p.label}</div>
                   <div style={{ fontSize:10.5, color:'#64748B', marginTop:1 }}>{p.desc}</div>
-                </div>
+                </button>
               ))}
             </div>
           </div>
 
           {/* Terms */}
           <p style={{ fontSize:12, color:'#94A3B8', marginBottom:14, lineHeight:1.6 }}>
-            By registering you agree to our <a href="#" style={{ color:'#0D9488' }}>Terms of Service</a> and <a href="#" style={{ color:'#0D9488' }}>Privacy Policy</a>.
+            {/* No pages behind these yet: plain words, not links that jump to the top. */}
+            By registering you agree to our Terms of Service and Privacy Policy.
           </p>
 
           <button type="submit" className="btn btn-teal btn-lg"

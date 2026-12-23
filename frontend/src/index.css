@@ -619,7 +619,12 @@ body {
 }
 .hub-title { font-size: 22px; font-weight: 700; color: var(--text-primary); display: flex; align-items: center; gap: 10px; }
 .hub-subtitle { font-size: 13px; color: var(--text-muted); margin-top: 3px; }
-.hub-actions { display: flex; gap: 8px; }
+.hub-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+/* On a phone the hub's buttons go under its title instead of off the screen. */
+@media (max-width: 640px) {
+  .hub-header { flex-wrap: wrap; gap: 12px; padding: 16px; }
+  .hub-actions > * { flex: 1 1 auto; }
+}
 .hub-content { animation: hubFadeIn .25s ease; }
 .hub-content > div { max-width: 100% !important; }
 
@@ -911,6 +916,90 @@ input, select, textarea { background: #ffffff; }
   .grid-2, .grid-3, .grid-4, .grid-6 { grid-template-columns: 1fr; }
 }
 @media (max-width: 640px) { .grid-4, .grid-3, .grid-2 { grid-template-columns: 1fr; } }
+/* "Skip to main content": off screen until a keyboard user tabs to it. */
+.skip-link {
+  position: fixed; left: 12px; top: -60px; z-index: 10000;
+  background: #1B2F6E; color: #fff; padding: 10px 16px; border-radius: 8px;
+  font-weight: 700; font-size: 14px; text-decoration: none;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.25); transition: top .15s;
+}
+.skip-link:focus { top: 12px; outline: 3px solid #5EEAD4; outline-offset: 2px; }
+
+/* Teacher Portal on a phone: the menu becomes a drawer opened from a top
+   bar, the page gets the whole width, and side-by-side boxes stack. */
+.tp-topbar, .tp-overlay { display: none; }
+@media (max-width: 900px) {
+  .tp-shell { flex-direction: column; }
+  .tp-topbar {
+    display: flex; align-items: center; gap: 10px;
+    position: sticky; top: 0; z-index: 900;
+    padding: 10px 14px; padding-top: calc(10px + env(safe-area-inset-top, 0px));
+    box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+  }
+  .tp-menu-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 40px; height: 40px; flex-shrink: 0; border-radius: 10px;
+    background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2);
+    color: #fff; cursor: pointer;
+  }
+  .tp-aside {
+    position: fixed !important; left: 0; top: 0; bottom: 0; z-index: 1001;
+    transform: translateX(-105%); transition: transform .22s ease;
+    box-shadow: 0 0 40px rgba(0,0,0,0.35);
+  }
+  .tp-aside.open { transform: none; }
+  .tp-overlay.open { display: block; position: fixed; inset: 0; z-index: 1000; background: rgba(15,23,42,0.45); }
+  .tp-main { padding: 16px !important; max-height: none !important; overflow: visible !important; }
+}
+@media (max-width: 640px) {
+  .tp-main [style*="grid-template-columns: repeat(4"],
+  .tp-main [style*="grid-template-columns: repeat(3"] { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .tp-main [style*="grid-template-columns: 1fr 1fr"],
+  .tp-main [style*="grid-template-columns: 320px 1fr"],
+  .tp-main [style*="grid-template-columns: 340px 1fr"],
+  .tp-main [style*="grid-template-columns: 1fr 120px 120px"] { grid-template-columns: minmax(0, 1fr) !important; }
+}
+@media (prefers-reduced-motion: reduce) { .tp-aside { transition: none; } }
+
+/* For grids laid out inline (style={{ gridTemplateColumns }}): on a phone
+   .stack-sm puts the cells one under another, .pair-sm two across. The
+   !important is what lets a class beat the inline style. */
+@media (max-width: 640px) {
+  .stack-sm { grid-template-columns: minmax(0, 1fr) !important; }
+  .pair-sm { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .stack-sm > *, .pair-sm > * { min-width: 0; }
+  /* A cell set to "span 2" would add a hidden second column again. */
+  .stack-sm > * { grid-column: 1 / -1 !important; }
+  .stack-sm > :is(input, select, textarea, button),
+  .pair-sm > :is(input, select, textarea, button) { width: 100%; box-sizing: border-box; }
+}
+
+/* A page with a fixed-width side panel beside its content (Settings Hub's
+   menu, Students Hub's quick actions, the Events detail panel). On a phone
+   the panel left the content about 30px wide; there they stack instead. */
+@media (max-width: 768px) {
+  .side-layout { flex-direction: column !important; align-items: stretch !important; overflow: visible !important; }
+  .side-layout > * { width: auto !important; max-width: 100%; min-width: 0; position: static !important; border-left: none !important; }
+  .side-layout > .side-panel { max-height: 320px; overflow-y: auto; }
+}
+
+/* The plan choice on Register: four across, two across on a phone. */
+.reg-plans { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+@media (max-width: 480px) { .reg-plans { grid-template-columns: repeat(2, 1fr); } }
+
+/* Parent / student portals' chat button. It stacks above the floating voice
+   mic (bottom-right, 54px) instead of hiding under it, and above the student
+   portal's bottom bar (body.has-bottom-nav). */
+.portal-chat-fab {
+  position: fixed; right: 22px; z-index: 60;
+  bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+  width: 50px; height: 50px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  color: #fff; text-decoration: none; font-size: 21px;
+}
+.portal-chat-fab:focus-visible { outline: 3px solid #1B2F6E; outline-offset: 3px; }
+.has-bottom-nav .portal-chat-fab { bottom: calc(146px + env(safe-area-inset-bottom, 0px)); }
+@media print { .portal-chat-fab { display: none !important; } }
 
 /* --- RECHARTS POLISH --- */
 .recharts-default-tooltip {
@@ -967,9 +1056,10 @@ input, select, textarea { background: #ffffff; }
 .text-danger   { color: var(--stat-red) !important; }
 .text-warning  { color: var(--stat-yellow) !important; }
 .text-info     { color: var(--stat-cyan) !important; }
-.flex          { display: flex; }
-.items-center  { align-items: center; }
-.justify-between { justify-content: space-between; }
+/* flex, items-center, justify-between, mt-auto, w-full, font-bold and
+   font-semibold are left to Tailwind (same values). Restated here, after
+   Tailwind's utilities, they beat its responsive ones: "hidden md:flex" never
+   hid (Messenger showed both panes on a phone) and "w-full md:w-80" stayed full. */
 .gap-2  { gap: 8px; }
 .gap-3  { gap: 12px; }
 .gap-4  { gap: 16px; }
@@ -977,10 +1067,6 @@ input, select, textarea { background: #ffffff; }
 .p-5    { padding: 20px; }
 .mb-4   { margin-bottom: 16px; }
 .mb-5   { margin-bottom: 20px; }
-.mt-auto { margin-top: auto; }
-.w-full { width: 100%; }
-.font-bold     { font-weight: 700; }
-.font-semibold { font-weight: 600; }
 .text-sm  { font-size: 12px; }
 .text-lg  { font-size: 16px; }
 .text-xl  { font-size: 20px; }
@@ -1820,8 +1906,10 @@ body.lang-ur .metric-value { font-family: 'Noto Nastaliq Urdu', serif; }
   min-width: 0;
 }
 
-/* Wide tables scroll inside their own box instead of widening the page. */
+/* Wide tables scroll inside their own box instead of widening the page.
+   (.table-wrapper is the name the loans page uses; it had no rule.) */
 .table-wrap,
+.table-wrapper,
 .table-responsive {
   overflow-x: auto;
   max-width: 100%;

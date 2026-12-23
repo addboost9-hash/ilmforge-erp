@@ -87,7 +87,7 @@ export default function PaymentTransactionsPage() {
             <CreditCard size={18} color="#1D4ED8" />
           </div>
           <div>
-            <div style={{ fontWeight: 800, color: '#0F172A', fontSize: 18 }}>Payment Transactions</div>
+            <h1 style={{ margin: 0, fontWeight: 800, color: '#0F172A', fontSize: 18 }}>Payment Transactions</h1>
             <div style={{ color: '#64748B', fontSize: 12 }}>Initiate and reconcile transaction events</div>
           </div>
         </div>
@@ -96,7 +96,7 @@ export default function PaymentTransactionsPage() {
         </button>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0,1fr))', gap: 10, marginBottom: 14 }}>
+      <div className="pair-sm" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0,1fr))', gap: 10, marginBottom: 14 }}>
         {[
           { key: 'pending', label: 'Pending', color: '#B45309', bg: '#FEF3C7' },
           { key: 'paid', label: 'Paid', color: '#15803D', bg: '#DCFCE7' },
@@ -113,7 +113,7 @@ export default function PaymentTransactionsPage() {
 
       <div style={{ ...card, marginBottom: 14 }}>
         <div style={{ fontWeight: 700, marginBottom: 10, color: '#0F172A' }}>Initiate Transaction</div>
-        <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr 1fr 1fr 1.5fr auto', gap: 8 }}>
+        <div className="pair-sm" style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr 1fr 1fr 1.5fr auto', gap: 8 }}>
           <input value={form.amount} onChange={(e) => setForm((p) => ({ ...p, amount: e.target.value }))} placeholder="Amount" type="number" style={inputStyle} />
           <select value={form.method} onChange={(e) => setForm((p) => ({ ...p, method: e.target.value }))} style={inputStyle}>
             <option value="online">online</option>

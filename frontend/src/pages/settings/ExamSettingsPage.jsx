@@ -120,7 +120,7 @@ export default function ExamSettingsPage() {
             <Save size={14}/> Save Settings
           </button>
         </div>
-        <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:16 }}>
+        <div className="stack-sm" style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:16 }}>
           <SkeletonCard height={180} span={2} />
           <SkeletonCard height={200} />
           <SkeletonCard height={200} />
@@ -149,7 +149,7 @@ export default function ExamSettingsPage() {
         </button>
       </div>
 
-      <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:16 }}>
+      <div className="stack-sm" style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:16 }}>
 
         {/* Admit Card Instructions */}
         <div className="card" style={{ gridColumn:'span 2' }}>
