@@ -171,19 +171,19 @@ export default function ExpensesPage() {
 
             {showCatForm && (
               <div style={{display:'flex', gap:6, marginBottom:12}}>
-                <input className="form-input" placeholder="New category name" value={newCat} onChange={e=>setNewCat(e.target.value)} style={{flex:1}}/>
+                <input aria-label="New category name" className="form-input" placeholder="New category name" value={newCat} onChange={e=>setNewCat(e.target.value)} style={{flex:1}}/>
                 <button className="btn btn-teal btn-sm" onClick={() => addCat.mutate()} disabled={!newCat.trim() || addCat.isPending}>Add</button>
               </div>
             )}
 
             <div className="form-group">
-              <label className="form-label">Amount (Rs.) *</label>
-              <input className="form-input" type="number" min="0" step="any" inputMode="decimal" placeholder="e.g. 5000" value={form.amount} onChange={e=>setForm({...form,amount:e.target.value})}/>
+              <label htmlFor="exp-amount" className="form-label">Amount (Rs.) *</label>
+              <input id="exp-amount" className="form-input" type="number" min="0" step="any" inputMode="decimal" placeholder="e.g. 5000" value={form.amount} onChange={e=>setForm({...form,amount:e.target.value})}/>
             </div>
 
             <div className="form-group">
-              <label className="form-label">Description</label>
-              <input className="form-input" placeholder="Electricity bill, repair work, etc." value={form.description} onChange={e=>setForm({...form,description:e.target.value})}/>
+              <label htmlFor="exp-description" className="form-label">Description</label>
+              <input id="exp-description" className="form-input" placeholder="Electricity bill, repair work, etc." value={form.description} onChange={e=>setForm({...form,description:e.target.value})}/>
             </div>
 
             <div className="form-group">

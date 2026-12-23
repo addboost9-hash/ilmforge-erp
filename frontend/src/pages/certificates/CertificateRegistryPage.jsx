@@ -31,9 +31,9 @@ export default function CertificateRegistryPage() {
         <div className="card-body" style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
           <div style={{ flex: '1 1 200px', position: 'relative' }}>
             <Search size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
-            <input className="form-input" style={{ paddingLeft: 32 }} placeholder="Search by name or roll no…" value={search} onChange={e => setSearch(e.target.value)} />
+            <input aria-label="Search certificates by student name or roll no" className="form-input" style={{ paddingLeft: 32 }} placeholder="Search by name or roll no…" value={search} onChange={e => setSearch(e.target.value)} />
           </div>
-          <select className="form-select" style={{ flex: '0 0 220px' }} value={type} onChange={e => setType(e.target.value)}>
+          <select aria-label="Certificate type" className="form-select" style={{ flex: '0 0 220px' }} value={type} onChange={e => setType(e.target.value)}>
             <option value="">All Types</option>
             {TYPES.map(t => <option key={t} value={t}>{t}</option>)}
           </select>

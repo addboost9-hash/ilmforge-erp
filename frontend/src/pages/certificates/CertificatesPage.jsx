@@ -399,8 +399,8 @@ function CharacterFields({ fields, onChange }) {
       </div>
       <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:10 }}>
         <div>
-          <label style={{ fontSize:11.5, fontWeight:600, color:'#374151', display:'block', marginBottom:4 }}>Character Rating</label>
-          <select className="form-select" style={{ height:34, fontSize:12.5 }}
+          <label style={{ fontSize:11.5, fontWeight:600, color:'#374151', display:'block', marginBottom:4 }} htmlFor="cert-ch-rating">Character Rating</label>
+          <select id="cert-ch-rating" className="form-select" style={{ height:34, fontSize:12.5 }}
             value={fields.character}
             onChange={e => onChange({ ...fields, character: e.target.value })}>
             <option>Excellent</option>
@@ -409,24 +409,24 @@ function CharacterFields({ fields, onChange }) {
           </select>
         </div>
         <div>
-          <label style={{ fontSize:11.5, fontWeight:600, color:'#374151', display:'block', marginBottom:4 }}>Academic Session</label>
-          <input className="form-input" style={{ fontSize:12.5 }}
+          <label style={{ fontSize:11.5, fontWeight:600, color:'#374151', display:'block', marginBottom:4 }} htmlFor="cert-ch-session">Academic Session</label>
+          <input id="cert-ch-session" className="form-input" style={{ fontSize:12.5 }}
             placeholder={`${year - 1}-${year}`}
             value={fields.session}
             onChange={e => onChange({ ...fields, session: e.target.value })}
           />
         </div>
         <div>
-          <label style={{ fontSize:11.5, fontWeight:600, color:'#374151', display:'block', marginBottom:4 }}>Reason for Leaving</label>
-          <input className="form-input" style={{ fontSize:12.5 }}
+          <label style={{ fontSize:11.5, fontWeight:600, color:'#374151', display:'block', marginBottom:4 }} htmlFor="cert-ch-reason">Reason for Leaving</label>
+          <input id="cert-ch-reason" className="form-input" style={{ fontSize:12.5 }}
             placeholder="completion of studies"
             value={fields.reason}
             onChange={e => onChange({ ...fields, reason: e.target.value })}
           />
         </div>
         <div>
-          <label style={{ fontSize:11.5, fontWeight:600, color:'#374151', display:'block', marginBottom:4 }}>School GR Number</label>
-          <input className="form-input" style={{ fontSize:12.5 }}
+          <label style={{ fontSize:11.5, fontWeight:600, color:'#374151', display:'block', marginBottom:4 }} htmlFor="cert-ch-gr">School GR Number</label>
+          <input id="cert-ch-gr" className="form-input" style={{ fontSize:12.5 }}
             placeholder="GR-XXXX"
             value={fields.grNumber}
             onChange={e => onChange({ ...fields, grNumber: e.target.value })}
@@ -448,22 +448,22 @@ function ExperienceFields({ fields, onChange }) {
       </div>
       <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:10 }}>
         <div>
-          <label style={{ fontSize:11.5, fontWeight:600, color:'#374151', display:'block', marginBottom:4 }}>Joining Date</label>
-          <input type="date" className="form-input" style={{ fontSize:12.5 }}
+          <label style={{ fontSize:11.5, fontWeight:600, color:'#374151', display:'block', marginBottom:4 }} htmlFor="cert-ex-join">Joining Date</label>
+          <input id="cert-ex-join" type="date" className="form-input" style={{ fontSize:12.5 }}
             value={fields.joinDate}
             onChange={e => onChange({ ...fields, joinDate: e.target.value })}
           />
         </div>
         <div>
-          <label style={{ fontSize:11.5, fontWeight:600, color:'#374151', display:'block', marginBottom:4 }}>Leaving Date</label>
-          <input type="date" className="form-input" style={{ fontSize:12.5 }}
+          <label style={{ fontSize:11.5, fontWeight:600, color:'#374151', display:'block', marginBottom:4 }} htmlFor="cert-ex-leave">Leaving Date</label>
+          <input id="cert-ex-leave" type="date" className="form-input" style={{ fontSize:12.5 }}
             value={fields.leaveDate}
             onChange={e => onChange({ ...fields, leaveDate: e.target.value })}
           />
         </div>
         <div>
-          <label style={{ fontSize:11.5, fontWeight:600, color:'#374151', display:'block', marginBottom:4 }}>Conduct / Performance</label>
-          <select className="form-select" style={{ height:34, fontSize:12.5 }}
+          <label style={{ fontSize:11.5, fontWeight:600, color:'#374151', display:'block', marginBottom:4 }} htmlFor="cert-ex-conduct">Conduct / Performance</label>
+          <select id="cert-ex-conduct" className="form-select" style={{ height:34, fontSize:12.5 }}
             value={fields.expConduct}
             onChange={e => onChange({ ...fields, expConduct: e.target.value })}>
             <option>Excellent</option>
@@ -472,8 +472,8 @@ function ExperienceFields({ fields, onChange }) {
           </select>
         </div>
         <div>
-          <label style={{ fontSize:11.5, fontWeight:600, color:'#374151', display:'block', marginBottom:4 }}>Reason for Leaving</label>
-          <input className="form-input" style={{ fontSize:12.5 }}
+          <label style={{ fontSize:11.5, fontWeight:600, color:'#374151', display:'block', marginBottom:4 }} htmlFor="cert-ex-reason">Reason for Leaving</label>
+          <input id="cert-ex-reason" className="form-input" style={{ fontSize:12.5 }}
             placeholder="personal reasons"
             value={fields.expReason}
             onChange={e => onChange({ ...fields, expReason: e.target.value })}
@@ -736,6 +736,7 @@ export default function CertificatesPage() {
               <div style={{ position:'relative', flex:1 }}>
                 <Search size={13} style={{ position:'absolute', left:10, top:'50%', transform:'translateY(-50%)', color:'#9CA3AF' }}/>
                 <input
+                  aria-label={forStaff ? 'Search staff' : 'Search students'}
                   className="form-input"
                   style={{ paddingLeft:30 }}
                   placeholder={`Search ${forStaff ? 'staff' : 'student'} by name, roll no...`}

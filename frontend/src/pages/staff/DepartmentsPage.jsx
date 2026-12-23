@@ -9,6 +9,7 @@
 import { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
+import { confirmAction } from '../../components/ui/dialogs';
 import api from '../../api/client';
 import { Plus, Building2, Trash2, Pencil, Check, X, Users, UserPlus, UserMinus, Search } from 'lucide-react';
 
@@ -60,8 +61,8 @@ export default function DepartmentsPage() {
     rename.mutate({ id, name: editName.trim() });
   };
 
-  const confirmRemove = (dept) => {
-    if (!window.confirm(`Delete the "${dept.name}" department?`)) return;
+  const confirmRemove = async (dept) => {
+    if (!(await confirmAction({ title: `Delete the "${dept.name}" department?`, message: 'This cannot be undone.', confirmLabel: 'Delete', danger: true }))) return;
     remove.mutate(dept.id);
   };
 

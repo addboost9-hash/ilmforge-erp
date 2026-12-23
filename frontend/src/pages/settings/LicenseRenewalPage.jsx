@@ -79,10 +79,11 @@ export default function LicenseRenewalPage() {
           </p>
 
           <div style={{ marginBottom: 16 }}>
-            <label style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 6 }}>
+            <label htmlFor="lic-key" style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 6 }}>
               New License Key
             </label>
             <input
+              id="lic-key"
               value={key}
               onChange={e => setKey(e.target.value.toUpperCase())}
               placeholder="ILM-XXXX-XXXX-XXXXXXXXXXXX"
@@ -95,10 +96,11 @@ export default function LicenseRenewalPage() {
           </div>
 
           <div style={{ marginBottom: 20 }}>
-            <label style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 6 }}>
+            <label htmlFor="lic-expiry" style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 6 }}>
               New Expiry Date
             </label>
             <input
+              id="lic-expiry"
               type="date"
               value={expiry}
               onChange={e => setExpiry(e.target.value)}

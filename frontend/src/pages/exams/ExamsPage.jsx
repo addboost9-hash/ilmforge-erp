@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import api from '../../api/client';
+import { confirmAction } from '../../components/ui/dialogs';
 import { Plus, ClipboardList, BarChart2, X, ChevronDown, ChevronUp, Pencil, Trash2 } from 'lucide-react';
 import EmptyState from '../../components/ui/EmptyState';
 
@@ -374,7 +375,7 @@ export default function ExamsPage() {
                             className="btn btn-sm"
                             aria-label={`Delete ${e.title}`}
                             style={{ background: '#DC2626', color: '#fff', border: 'none', padding: '4px 10px', fontSize: 12 }}
-                            onClick={() => { if (window.confirm('Delete this exam?')) del.mutate(e.id); }}
+                            onClick={async () => { if (await confirmAction({ title: `Delete ${e.title || 'this exam'}?`, message: 'This cannot be undone.', confirmLabel: 'Delete', danger: true })) del.mutate(e.id); }}
                           >
                             <Trash2 size={11} />
                           </button>

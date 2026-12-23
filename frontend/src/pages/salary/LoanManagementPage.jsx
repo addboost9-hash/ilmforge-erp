@@ -2,6 +2,7 @@ import { useState, Fragment } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import api from '../../api/client';
+import { confirmAction } from '../../components/ui/dialogs';
 import { CreditCard, Plus, CheckCircle, X, Printer, DollarSign } from 'lucide-react';
 
 const money = v => 'Rs. ' + Number(v || 0).toLocaleString();
@@ -124,8 +125,8 @@ export default function LoanManagementPage() {
 
   const handleMarkPayment = id => payInstallment.mutate(id);
 
-  const handleDelete = id => {
-    if (!window.confirm('Delete this loan record?')) return;
+  const handleDelete = async id => {
+    if (!(await confirmAction({ title: 'Delete this loan record?', message: 'This cannot be undone.', confirmLabel: 'Delete', danger: true }))) return;
     removeLoan.mutate(id, {
       onSuccess: () => { if (expandedPayments === id) setExpandedPayments(null); },
     });

@@ -91,16 +91,16 @@ export default function ProfilePage() {
               </div>
               <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:14 }}>
                 <div className="form-group">
-                  <label className="form-label">Full Name</label>
-                  <input className="form-input" value={form.name} readOnly disabled placeholder="Your full name"/>
+                  <label className="form-label" htmlFor="prof-name">Full Name</label>
+                  <input id="prof-name" className="form-input" value={form.name} readOnly disabled placeholder="Your full name"/>
                 </div>
                 <div className="form-group">
-                  <label className="form-label">Email Address</label>
-                  <input className="form-input" type="email" value={form.email} readOnly disabled placeholder="email@example.com"/>
+                  <label className="form-label" htmlFor="prof-email">Email Address</label>
+                  <input id="prof-email" className="form-input" type="email" value={form.email} readOnly disabled placeholder="email@example.com"/>
                 </div>
                 <div className="form-group">
-                  <label className="form-label">Phone Number</label>
-                  <input className="form-input" value={form.phone} readOnly disabled placeholder="03001234567"/>
+                  <label className="form-label" htmlFor="prof-phone">Phone Number</label>
+                  <input id="prof-phone" className="form-input" value={form.phone} readOnly disabled placeholder="03001234567"/>
                 </div>
               </div>
             </div>
@@ -116,8 +116,8 @@ export default function ProfilePage() {
                   { key:'confirmPassword', label:'Confirm New Password', field:'con' },
                 ].map(f => (
                   <div key={f.key} className="form-group" style={{ position:'relative' }}>
-                    <label className="form-label">{f.label}</label>
-                    <input className="form-input" type={showPw[f.field]?'text':'password'} placeholder="••••••••"
+                    <label className="form-label" htmlFor={`prof-${f.key}`}>{f.label}</label>
+                    <input id={`prof-${f.key}`} className="form-input" type={showPw[f.field]?'text':'password'} placeholder="••••••••"
                       value={pwForm[f.key]} onChange={e=>setPwForm({...pwForm,[f.key]:e.target.value})}
                       style={{ paddingRight:40 }}/>
                     <button aria-label="Show or hide" type="button" onClick={()=>setShowPw(s=>({...s,[f.field]:!s[f.field]}))}

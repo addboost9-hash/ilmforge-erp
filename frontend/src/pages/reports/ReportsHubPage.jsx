@@ -300,7 +300,7 @@ export default function ReportsHubPage() {
         <div className="card-body" style={{ display:'flex', gap:12, flexWrap:'wrap' }}>
           <div style={{ position:'relative', flex:'1 1 260px' }}>
             <Search size={14} style={{ position:'absolute', left:10, top:'50%', transform:'translateY(-50%)', color:'#94a3b8' }}/>
-            <input className="form-input" style={{ paddingLeft:32 }} placeholder={`Search ${totalReports}+ reports…`}
+            <input aria-label="Search reports" className="form-input" style={{ paddingLeft:32 }} placeholder={`Search ${totalReports}+ reports…`}
               value={search} onChange={e => setSearch(e.target.value)} />
           </div>
           <div style={{ display:'flex', gap:6, flexWrap:'wrap' }}>

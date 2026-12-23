@@ -42,9 +42,9 @@ export default function LeaveBalancePage() {
         <div className="card-body" style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
           <div style={{ flex: '1 1 200px', position: 'relative' }}>
             <Search size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
-            <input className="form-input" style={{ paddingLeft: 32 }} placeholder="Search staff…" value={search} onChange={e => setSearch(e.target.value)} />
+            <input className="form-input" aria-label="Search staff" style={{ paddingLeft: 32 }} placeholder="Search staff…" value={search} onChange={e => setSearch(e.target.value)} />
           </div>
-          <select className="form-select" style={{ flex: '0 0 120px' }} value={year} onChange={e => setYear(+e.target.value)}>
+          <select className="form-select" aria-label="Year" style={{ flex: '0 0 120px' }} value={year} onChange={e => setYear(+e.target.value)}>
             {years.map(y => <option key={y} value={y}>{y}</option>)}
           </select>
         </div>

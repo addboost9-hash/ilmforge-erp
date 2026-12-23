@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
+import { confirmAction } from '../../components/ui/dialogs';
 import api from '../../api/client';
 import { Plus, Settings, Trash2, Edit2, X } from 'lucide-react';
 import useFeeTypes from '../../hooks/useFeeTypes';
@@ -86,16 +87,16 @@ export default function FeeStructurePage() {
           </div>
 
           <div className="form-group">
-            <label className="form-label">Fee Title</label>
-            <input className="form-input" list="fee-type-names" value={form.feeTitle} onChange={e=>setForm({...form,feeTitle:e.target.value})} placeholder="Monthly Fee"/>
+            <label htmlFor="fs-fee-title" className="form-label">Fee Title</label>
+            <input id="fs-fee-title" className="form-input" list="fee-type-names" value={form.feeTitle} onChange={e=>setForm({...form,feeTitle:e.target.value})} placeholder="Monthly Fee"/>
             <datalist id="fee-type-names">
               {['Monthly Fee', ...feeTypes.map(t => t.name)].filter((n, i, a) => a.indexOf(n) === i).map(n => <option key={n} value={n} />)}
             </datalist>
           </div>
 
           <div className="form-group">
-            <label className="form-label">Amount (Rs.) *</label>
-            <input className="form-input" type="number" min="1" value={form.amount} onChange={e=>setForm({...form,amount:e.target.value})} placeholder="e.g. 3500"/>
+            <label htmlFor="fs-amount" className="form-label">Amount (Rs.) *</label>
+            <input id="fs-amount" className="form-input" type="number" min="1" value={form.amount} onChange={e=>setForm({...form,amount:e.target.value})} placeholder="e.g. 3500"/>
           </div>
 
           <div style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap:10}}>
@@ -149,7 +150,7 @@ export default function FeeStructurePage() {
                       <td style={{textAlign:'center', whiteSpace:'nowrap'}}>
                         <button className="btn btn-outline btn-sm" style={{padding:'3px 8px', marginRight:6}} title="Change" onClick={() => startEdit(f)}><Edit2 size={13}/></button>
                         <button className="btn btn-outline btn-sm" style={{padding:'3px 8px', color:'#DC2626', borderColor:'#FECACA'}} title="Remove" disabled={remove.isPending}
-                          onClick={() => { if (window.confirm(`Remove "${f.feeTitle}" for ${f.class?.name || 'this class'}? Bills already made are not changed.`)) remove.mutate(f.id); }}>
+                          onClick={async () => { if (await confirmAction({ title: `Remove "${f.feeTitle}" for ${f.class?.name || 'this class'}?`, message: 'Bills already made are not changed.', confirmLabel: 'Remove', danger: true })) remove.mutate(f.id); }}>
                           <Trash2 size={13}/>
                         </button>
                       </td>

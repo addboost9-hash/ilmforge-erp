@@ -15,6 +15,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import api from '../../api/client';
+import { confirmAction } from '../../components/ui/dialogs';
 import { Save, ArrowLeft, Trophy } from 'lucide-react';
 
 const NAVY = '#1B2F6E';
@@ -179,9 +180,10 @@ export default function ExamMarksPage() {
       <div className="card" style={{ padding: 14, marginBottom: 14, display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'flex-end' }}>
         <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, fontWeight: 600, color: '#374151', flex: '1 1 200px' }}>
           Class
-          <select className="form-select" aria-label="Class" value={classId} onChange={(e) => {
-            if (changed.length && !window.confirm('Leave this class without saving the changes?')) return;
-            setPick({ classId: e.target.value, sectionId: '' });
+          <select className="form-select" aria-label="Class" value={classId} onChange={async (e) => {
+            const next = e.target.value;
+            if (changed.length && !(await confirmAction({ title: 'Leave this class without saving?', message: `${changed.length} change${changed.length === 1 ? '' : 's'} to the marks ${changed.length === 1 ? 'is' : 'are'} not saved.`, confirmLabel: 'Discard changes', cancelLabel: 'Keep editing', danger: true }))) return;
+            setPick({ classId: next, sectionId: '' });
           }}>
             <option value="">Choose class…</option>
             {forClasses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}

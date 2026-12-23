@@ -162,8 +162,9 @@ export default function SubjectsPage() {
               />
             </div>
             <div>
-              <label className="form-label">Code</label>
+              <label className="form-label" htmlFor="subject-code">Code</label>
               <input
+                id="subject-code"
                 className="form-input"
                 type="text"
                 placeholder="e.g. MTH"
@@ -284,6 +285,7 @@ export default function SubjectsPage() {
                       <td>{index + 1}</td>
                       <td>
                         <input
+                          aria-label="Subject name"
                           className="form-input"
                           style={{ minWidth: '140px' }}
                           value={editForm.name}
@@ -292,6 +294,7 @@ export default function SubjectsPage() {
                       </td>
                       <td>
                         <input
+                          aria-label="Subject code"
                           className="form-input"
                           style={{ maxWidth: '80px' }}
                           value={editForm.code}
@@ -301,6 +304,7 @@ export default function SubjectsPage() {
                       </td>
                       <td>
                         <select
+                          aria-label="Class"
                           className="form-select"
                           style={{ minWidth: '120px' }}
                           value={editForm.classId}

@@ -200,7 +200,7 @@ export default function StaffFormPage() {
     <div className="page-content fade-in">
       {/* Page header */}
       <div style={{ display:'flex', alignItems:'center', gap:12, marginBottom:20 }}>
-        <Link to="/staff" className="btn btn-outline btn-sm btn-icon"><ArrowLeft size={15}/></Link>
+        <Link to="/staff" className="btn btn-outline btn-sm btn-icon" aria-label="Back to the staff list" title="Back to the staff list"><ArrowLeft size={15} aria-hidden="true"/></Link>
         <div>
           <h1 className="page-title">{isEdit ? 'Edit Staff Member' : 'Add New Staff Member'}</h1>
           <p style={{ color:'#64748B', fontSize:13, marginTop:2 }}>Teacher, accountant, or support staff</p>
@@ -277,16 +277,16 @@ export default function StaffFormPage() {
       >
         <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(200px,1fr))', gap:14 }}>
           <div className="form-group">
-            <label className="form-label">Full Name *</label>
-            <input className="form-input" placeholder="Muhammad Ali Khan" value={form.name} onChange={set('name')}/>
+            <label htmlFor="sf-name" className="form-label">Full Name *</label>
+            <input id="sf-name" className="form-input" placeholder="Muhammad Ali Khan" value={form.name} onChange={set('name')}/>
           </div>
           <div className="form-group">
-            <label className="form-label">Phone Number {!form.email && <span style={{ color:'#94A3B8', fontWeight:400 }}>(or email below)</span>}</label>
-            <input className="form-input" placeholder="03001234567" value={form.phone} onChange={set('phone')}/>
+            <label htmlFor="sf-phone" className="form-label">Phone Number {!form.email && <span style={{ color:'#94A3B8', fontWeight:400 }}>(or email below)</span>}</label>
+            <input id="sf-phone" className="form-input" placeholder="03001234567" value={form.phone} onChange={set('phone')}/>
           </div>
           <div className="form-group">
-            <label className="form-label">CNIC</label>
-            <input className="form-input" placeholder="3520100000000" value={form.cnic} onChange={set('cnic')}/>
+            <label htmlFor="sf-cnic" className="form-label">CNIC</label>
+            <input id="sf-cnic" className="form-input" placeholder="3520100000000" value={form.cnic} onChange={set('cnic')}/>
           </div>
           <div className="form-group">
             <label className="form-label">Date of Birth</label>
@@ -312,13 +312,13 @@ export default function StaffFormPage() {
       >
         <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(200px,1fr))', gap:14 }}>
           <div className="form-group">
-            <label className="form-label" style={{ display:'flex', alignItems:'center', justifyContent:'space-between' }}>
+            <label htmlFor="sf-designation" className="form-label" style={{ display:'flex', alignItems:'center', justifyContent:'space-between' }}>
               Designation
               <span style={{ fontSize:11, background:'#F0FDFA', color:'#0F766E', padding:'2px 8px', borderRadius:99, fontWeight:700, fontFamily:'monospace', border:'1px solid #CCFBF1' }}>
                 <Hash size={10} style={{ display:'inline', marginRight:3, verticalAlign:'middle' }}/>{empCodePreview}
               </span>
             </label>
-            <input className="form-input" placeholder="Teacher, Principal, etc." value={form.designation} onChange={set('designation')}/>
+            <input id="sf-designation" className="form-input" placeholder="Teacher, Principal, etc." value={form.designation} onChange={set('designation')}/>
           </div>
           {/* Designation is a free-text label; this decides the actual login
               permissions. Every staff account used to be created as a teacher,
@@ -372,8 +372,8 @@ export default function StaffFormPage() {
             <input aria-label="Joining Date" className="form-input" type="date" value={form.joiningDate} onChange={set('joiningDate')}/>
           </div>
           <div className="form-group">
-            <label className="form-label">Basic Salary (Rs.)</label>
-            <input className="form-input" type="number" placeholder="25000" value={form.basicSalary} onChange={set('basicSalary')}/>
+            <label htmlFor="sf-salary" className="form-label">Basic Salary (Rs.)</label>
+            <input id="sf-salary" className="form-input" type="number" placeholder="25000" value={form.basicSalary} onChange={set('basicSalary')}/>
           </div>
           <div className="form-group">
             <label className="form-label">Salary Type</label>
@@ -415,8 +415,8 @@ export default function StaffFormPage() {
       >
         {isEdit ? (
           <div className="form-group" style={{ margin: 0, maxWidth: 320 }}>
-            <label className="form-label">Email Address</label>
-            <input className="form-input" type="email" placeholder="teacher@school.com" value={form.email} onChange={set('email')}/>
+            <label htmlFor="sf-email" className="form-label">Email Address</label>
+            <input id="sf-email" className="form-input" type="email" placeholder="teacher@school.com" value={form.email} onChange={set('email')}/>
           </div>
         ) : (
           <>
@@ -429,6 +429,9 @@ export default function StaffFormPage() {
             }}>
               <button
                 type="button"
+                role="switch"
+                aria-checked={createAccount}
+                aria-label="Create portal account"
                 onClick={() => setCreateAccount(v => !v)}
                 style={{
                   width: 40, height: 22, borderRadius: 99, border: 'none', cursor: 'pointer',
@@ -453,8 +456,8 @@ export default function StaffFormPage() {
             {createAccount && (
               <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(200px,1fr))', gap:14 }}>
                 <div className="form-group" style={{ margin:0 }}>
-                  <label className="form-label">Email Address</label>
-                  <input className="form-input" type="email" placeholder="teacher@school.com" value={form.email} onChange={set('email')}/>
+                  <label htmlFor="sf-email" className="form-label">Email Address</label>
+                  <input id="sf-email" className="form-input" type="email" placeholder="teacher@school.com" value={form.email} onChange={set('email')}/>
                 </div>
                 <div className="form-group" style={{ margin:0 }}>
                   <label className="form-label">Temporary Password</label>

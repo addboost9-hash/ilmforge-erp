@@ -611,6 +611,7 @@ export default function TimetablePage() {
                         <td style={{ padding: '6px 8px' }}>
                           <input
                             type="time"
+                            aria-label={`Period ${idx + 1} start time`}
                             value={p.startTime}
                             onChange={e => updatePeriod(idx, 'startTime', e.target.value)}
                             style={{
@@ -625,6 +626,7 @@ export default function TimetablePage() {
                         <td style={{ padding: '6px 8px' }}>
                           <input
                             type="time"
+                            aria-label={`Period ${idx + 1} end time`}
                             value={p.endTime}
                             onChange={e => updatePeriod(idx, 'endTime', e.target.value)}
                             style={{
@@ -639,6 +641,7 @@ export default function TimetablePage() {
                         <td style={{ padding: '6px 8px' }}>
                           <input
                             type="text"
+                            aria-label={`Period ${idx + 1} subject`}
                             value={p.subject}
                             onChange={e => updatePeriod(idx, 'subject', e.target.value)}
                             placeholder="Subject"
@@ -654,6 +657,7 @@ export default function TimetablePage() {
                         <td style={{ padding: '6px 8px' }}>
                           <input
                             type="text"
+                            aria-label={`Period ${idx + 1} teacher`}
                             value={p.teacherName}
                             onChange={e => updatePeriod(idx, 'teacherName', e.target.value)}
                             placeholder="Teacher"
@@ -667,7 +671,7 @@ export default function TimetablePage() {
                         </td>
                         {/* Delete */}
                         <td style={{ padding: '6px 8px', textAlign: 'center' }}>
-                          <button aria-label="Delete"
+                          <button aria-label={`Delete period ${idx + 1}`}
                             onClick={() => deletePeriodRow(idx)}
                             disabled={deletingIds.has(p.id)}
                             style={{

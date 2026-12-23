@@ -82,6 +82,7 @@ export default function BackupPage() {
 
   return (
     <div className="space-y-4 max-w-2xl">
+      <h1 className="sr-only">Backup and restore</h1>
       {isDesktop && (
         <div className="bg-teal-50 border border-teal-200 rounded-2xl p-5 flex items-start gap-3">
           <Monitor className="w-5 h-5 text-teal-700 mt-0.5 shrink-0" aria-hidden="true" />
@@ -132,7 +133,7 @@ export default function BackupPage() {
 
       <div className="bg-white rounded-2xl border border-slate-200 p-5">
         <h4 className="text-xs font-bold text-slate-500 uppercase mb-3">Restore Backup</h4>
-        <input type="file" accept="application/json,.json" onChange={onFileChange} className="block w-full text-sm mb-3" />
+        <input type="file" accept="application/json,.json" aria-label="Backup file to restore (.json)" onChange={onFileChange} className="block w-full text-sm mb-3" />
         <div className="flex flex-wrap gap-4 mb-3 text-xs text-slate-600">
           <label className="inline-flex items-center gap-2">
             <input type="checkbox" checked={useClasses} onChange={e => setUseClasses(e.target.checked)} />

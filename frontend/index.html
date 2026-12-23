@@ -89,12 +89,17 @@
     <!-- Performance -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <!-- Dashboard type: Bricolage Grotesque headings, IBM Plex Sans body -->
-    <!-- Loaded without holding up the first paint; text shows in the
-         system font for a moment, then swaps. -->
-    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'" />
-    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" /></noscript>
+    <!-- The app's type: Source Sans Pro body, Poppins headings, Inter in
+         tables and forms; Noto Nastaliq for Urdu (its files download only
+         when Urdu text is on screen). Loaded here, without holding up the
+         first paint: they used to be @import-ed from index.css, which made
+         the browser wait for the CSS, then the font list, then the fonts,
+         before drawing anything. Text shows in the system font for a
+         moment, then swaps. -->
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..900&amp;family=Poppins:wght@400;500;600;700;800;900&amp;family=Source+Sans+Pro:wght@400;600;700&amp;display=swap" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..900&amp;family=Poppins:wght@400;500;600;700;800;900&amp;family=Source+Sans+Pro:wght@400;600;700&amp;display=swap" media="print" onload="this.media='all'" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;700&amp;display=swap" media="print" onload="this.media='all'" />
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..900&amp;family=Poppins:wght@400;500;600;700;800;900&amp;family=Source+Sans+Pro:wght@400;600;700&amp;display=swap" /><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;700&amp;display=swap" /></noscript>
     <!-- The API: connect early, signed-in pages call it straight away -->
     <link rel="preconnect" href="https://ilmforge-erp.onrender.com" crossorigin />
 

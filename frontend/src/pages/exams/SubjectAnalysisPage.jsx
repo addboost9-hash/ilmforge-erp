@@ -139,7 +139,7 @@ export default function SubjectAnalysisPage() {
   return (
     <div className="page-content fade-in">
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20 }}>
-        <Link to="/exams" className="btn btn-outline btn-sm btn-icon"><ArrowLeft size={15} /></Link>
+        <Link to="/exams" className="btn btn-outline btn-sm btn-icon" aria-label="Back to exams" title="Back to exams"><ArrowLeft size={15} aria-hidden="true" /></Link>
         <div style={{ flex: 1 }}>
           <h1 className="page-title">Subject-wise Analysis</h1>
           <p style={{ color: '#64748B', fontSize: 13, marginTop: 2 }}>Performance breakdown by subject for selected exam</p>
@@ -169,9 +169,9 @@ export default function SubjectAnalysisPage() {
       <div className="card" style={{ padding: 16, marginBottom: 16 }}>
         <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
           <div style={{ flex: '1 1 150px' }}>
-            <label style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 4 }}>Session</label>
+            <label htmlFor="sa-session" style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 4 }}>Session</label>
             <div style={{ position: 'relative' }}>
-              <select className="form-select" value={sessionId} onChange={e => { setSessionId(e.target.value); setExamId(''); }}>
+              <select id="sa-session" className="form-select" value={sessionId} onChange={e => { setSessionId(e.target.value); setExamId(''); }}>
                 <option value="">All Sessions</option>
                 {sessions.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
               </select>
@@ -179,9 +179,9 @@ export default function SubjectAnalysisPage() {
             </div>
           </div>
           <div style={{ flex: '1 1 150px' }}>
-            <label style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 4 }}>Class</label>
+            <label htmlFor="sa-class" style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 4 }}>Class</label>
             <div style={{ position: 'relative' }}>
-              <select className="form-select" value={classId} onChange={e => { setClassId(e.target.value); setExamId(''); }}>
+              <select id="sa-class" className="form-select" value={classId} onChange={e => { setClassId(e.target.value); setExamId(''); }}>
                 <option value="">All Classes</option>
                 {classes.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
@@ -189,9 +189,9 @@ export default function SubjectAnalysisPage() {
             </div>
           </div>
           <div style={{ flex: '2 1 220px' }}>
-            <label style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 4 }}>Exam</label>
+            <label htmlFor="sa-exam" style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 4 }}>Exam</label>
             <div style={{ position: 'relative' }}>
-              <select className="form-select" value={examId} onChange={e => setExamId(e.target.value)}>
+              <select id="sa-exam" className="form-select" value={examId} onChange={e => setExamId(e.target.value)}>
                 <option value="">Select Exam</option>
                 {filteredExams.map(e => (
                   <option key={e.id} value={e.id}>

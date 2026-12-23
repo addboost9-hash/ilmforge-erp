@@ -3,7 +3,7 @@
  * class or name, the imported-students list): see what is missing, add or
  * change the photo, edit the record, open the profile, delete a wrong entry.
  */
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
@@ -38,6 +38,16 @@ export function MissingBadge({ student }) {
 
 function DeleteDialog({ student, onClose, onDeleted }) {
   const qc = useQueryClient();
+  // Starts on Cancel (Enter must not delete by accident); Escape closes.
+  const cancelRef = useRef(null);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+  useEffect(() => {
+    cancelRef.current?.focus();
+    const onKey = (e) => { if (e.key === 'Escape') closeRef.current(); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
   const del = useMutation({
     mutationFn: () => api.delete(`/students/${student.id}`),
     onSuccess: (r) => {
@@ -67,14 +77,13 @@ function DeleteDialog({ student, onClose, onDeleted }) {
           If the student has <strong>left the school</strong>, mark them as left instead: their fee and attendance history stays.
         </p>
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
-          <button type="button" className="btn btn-outline" onClick={onClose}>Cancel</button>
+          <button ref={cancelRef} type="button" className="btn btn-outline" onClick={onClose}>Cancel</button>
           {student.status !== 'inactive' && (
             <button type="button" className="btn btn-outline" disabled={markLeft.isPending} onClick={() => markLeft.mutate()}>
               {markLeft.isPending ? 'Saving…' : 'Mark as left school'}
             </button>
           )}
-          <button type="button" className="btn" disabled={del.isPending} onClick={() => del.mutate()}
-            style={{ background: '#DC2626', color: '#fff', border: 0 }}>
+          <button type="button" className="btn btn-danger" disabled={del.isPending} onClick={() => del.mutate()}>
             <Trash2 size={14} /> {del.isPending ? 'Deleting…' : 'Delete record'}
           </button>
         </div>
@@ -86,19 +95,20 @@ function DeleteDialog({ student, onClose, onDeleted }) {
 export default function StudentRowActions({ student, onChanged, compact = false }) {
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const btn = { display: 'inline-flex', alignItems: 'center', gap: 4, padding: compact ? '4px 8px' : '4px 10px', fontSize: 12, borderRadius: 6, cursor: 'pointer', fontWeight: 600, textDecoration: 'none' };
+  // 32px square at least: these sit in table rows and are tapped on phones.
+  const btn = { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 4, minHeight: 32, minWidth: 32, padding: compact ? '4px 8px' : '4px 10px', fontSize: 12, borderRadius: 7, cursor: 'pointer', fontWeight: 600, textDecoration: 'none' };
   return (
     <span style={{ display: 'inline-flex', gap: 5, flexWrap: 'wrap' }}>
       <Link to={`/students/${student.id}`} style={{ ...btn, border: '1px solid #CBD5E1', color: '#334155', background: '#fff' }} aria-label={`View ${student.name}`}>
-        <Eye size={13} />{!compact && ' View'}
+        <Eye size={13} aria-hidden="true" />{!compact && ' View'}
       </Link>
       {/* Edit opens the full admission form with the record filled in;
           Quick edit is the short pop-up form for a small fix. */}
       <Link to={`/students/${student.id}/edit`} style={{ ...btn, border: '1px solid #0D9488', color: '#0F766E', background: '#F0FDFA' }} aria-label={`Edit ${student.name}`} title="Edit in the admission form">
-        <Pencil size={13} />{!compact && ' Edit'}
+        <Pencil size={13} aria-hidden="true" />{!compact && ' Edit'}
       </Link>
       <button type="button" onClick={() => setEditing(true)} style={{ ...btn, border: '1px solid #CBD5E1', color: '#334155', background: '#fff' }} aria-label={`Quick edit ${student.name}`} title="Quick edit">
-        <Zap size={13} />
+        <Zap size={13} aria-hidden="true" />
       </button>
       <button type="button" onClick={() => setDeleting(true)} style={{ ...btn, border: '1px solid #FECACA', color: '#B91C1C', background: '#fff' }} aria-label={`Delete ${student.name}`}>
         <Trash2 size={13} />

@@ -114,17 +114,17 @@ export default function PaymentTransactionsPage() {
       <div style={{ ...card, marginBottom: 14 }}>
         <div style={{ fontWeight: 700, marginBottom: 10, color: '#0F172A' }}>Initiate Transaction</div>
         <div className="pair-sm" style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr 1fr 1fr 1.5fr auto', gap: 8 }}>
-          <input value={form.amount} onChange={(e) => setForm((p) => ({ ...p, amount: e.target.value }))} placeholder="Amount" type="number" style={inputStyle} />
-          <select value={form.method} onChange={(e) => setForm((p) => ({ ...p, method: e.target.value }))} style={inputStyle}>
+          <input aria-label="Amount" value={form.amount} onChange={(e) => setForm((p) => ({ ...p, amount: e.target.value }))} placeholder="Amount" type="number" style={inputStyle} />
+          <select aria-label="Payment method" value={form.method} onChange={(e) => setForm((p) => ({ ...p, method: e.target.value }))} style={inputStyle}>
             <option value="online">online</option>
             <option value="cash">cash</option>
             <option value="card">card</option>
             <option value="wallet">wallet</option>
             <option value="bank">bank</option>
           </select>
-          <input value={form.provider} onChange={(e) => setForm((p) => ({ ...p, provider: e.target.value }))} placeholder="Provider" style={inputStyle} />
-          <input value={form.channel} onChange={(e) => setForm((p) => ({ ...p, channel: e.target.value }))} placeholder="Channel" style={inputStyle} />
-          <input value={form.notes} onChange={(e) => setForm((p) => ({ ...p, notes: e.target.value }))} placeholder="Notes" style={inputStyle} />
+          <input aria-label="Provider" value={form.provider} onChange={(e) => setForm((p) => ({ ...p, provider: e.target.value }))} placeholder="Provider" style={inputStyle} />
+          <input aria-label="Channel" value={form.channel} onChange={(e) => setForm((p) => ({ ...p, channel: e.target.value }))} placeholder="Channel" style={inputStyle} />
+          <input aria-label="Notes" value={form.notes} onChange={(e) => setForm((p) => ({ ...p, notes: e.target.value }))} placeholder="Notes" style={inputStyle} />
           <button
             onClick={() => {
               if (!form.amount || parseInt(form.amount, 10) <= 0) return toast.error('Enter valid amount.');
@@ -142,14 +142,14 @@ export default function PaymentTransactionsPage() {
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
           <div style={{ fontWeight: 700, color: '#0F172A' }}>Transactions</div>
           <div style={{ display: 'flex', gap: 8 }}>
-            <select value={filters.status} onChange={(e) => setFilters((p) => ({ ...p, status: e.target.value }))} style={smallSelect}>
+            <select aria-label="Filter by status" value={filters.status} onChange={(e) => setFilters((p) => ({ ...p, status: e.target.value }))} style={smallSelect}>
               <option value="">All Status</option>
               <option value="pending">pending</option>
               <option value="paid">paid</option>
               <option value="failed">failed</option>
               <option value="refunded">refunded</option>
             </select>
-            <select value={filters.method} onChange={(e) => setFilters((p) => ({ ...p, method: e.target.value }))} style={smallSelect}>
+            <select aria-label="Filter by method" value={filters.method} onChange={(e) => setFilters((p) => ({ ...p, method: e.target.value }))} style={smallSelect}>
               <option value="">All Methods</option>
               <option value="online">online</option>
               <option value="cash">cash</option>

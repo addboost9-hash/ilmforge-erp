@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import api from '../../api/client';
+import { confirmAction } from '../../components/ui/dialogs';
 import { Tag, UserPlus, Search, Trash2, Plus, X, CheckCircle, DollarSign } from 'lucide-react';
 
 const money = v => 'Rs. ' + Number(v||0).toLocaleString();
@@ -176,7 +177,7 @@ export default function DiscountedStudentsPage() {
                   <button
                     className="btn btn-sm"
                     style={{ background:'#FEF2F2', border:'1px solid #FECACA', color:'#B91C1C', display:'flex', alignItems:'center', gap:4 }}
-                    onClick={() => { if (window.confirm('Remove this discount?')) { removeMut.mutate(d.id); } }}
+                    onClick={async () => { if (await confirmAction({ title: `Remove the discount for ${d.studentName}?`, message: 'Their fee will no longer be reduced by this discount.', confirmLabel: 'Remove discount', danger: true })) { removeMut.mutate(d.id); } }}
                     disabled={removeMut.isPending}
                     title="Remove Discount"
                   >
@@ -218,10 +219,11 @@ export default function DiscountedStudentsPage() {
             <div className="modal-body" style={{ display:'flex', flexDirection:'column', gap:14 }}>
               {/* Student search */}
               <div className="form-group" style={{ margin:0 }}>
-                <label className="form-label">Search Student *</label>
+                <label htmlFor="disc-student" className="form-label">Search Student *</label>
                 <div style={{ position:'relative' }}>
                   <Search size={13} style={{ position:'absolute', left:10, top:'50%', transform:'translateY(-50%)', color:'#94A3B8' }} />
                   <input
+                    id="disc-student"
                     className="form-input"
                     style={{ paddingLeft:32, fontSize:13 }}
                     placeholder="Type name or roll number..."
@@ -233,16 +235,19 @@ export default function DiscountedStudentsPage() {
                   <div style={{ border:'1px solid #E5E7EB', borderRadius:8, marginTop:4, maxHeight:160, overflowY:'auto', background:'#fff', boxShadow:'0 4px 12px rgba(0,0,0,0.08)' }}>
                     {searching && <div style={{ padding:'10px 14px', fontSize:13, color:'#94A3B8' }}>Searching...</div>}
                     {(results||[]).map(s => (
-                      <div
+                      <button
+                        type="button"
                         key={s.id}
                         onClick={() => { setSelectedStudent(s); setStudentSearch(s.name); }}
-                        style={{ padding:'9px 14px', cursor:'pointer', borderBottom:'1px solid #F1F5F9', fontSize:13, background:'#fff' }}
+                        style={{ display:'block', width:'100%', textAlign:'left', font:'inherit', border:0, padding:'9px 14px', cursor:'pointer', borderBottom:'1px solid #F1F5F9', fontSize:13, background:'#fff' }}
                         onMouseEnter={e => e.currentTarget.style.background = '#F0FDF9'}
                         onMouseLeave={e => e.currentTarget.style.background = '#fff'}
+                        onFocus={e => e.currentTarget.style.background = '#F0FDF9'}
+                        onBlur={e => e.currentTarget.style.background = '#fff'}
                       >
                         <strong>{s.name}</strong>
                         <span style={{ color:'#6B7280', fontSize:11 }}> · {s.rollNo} · {s.class?.name}</span>
-                      </div>
+                      </button>
                     ))}
                     {!searching && !(results||[]).length && (
                       <div style={{ padding:'10px 14px', fontSize:13, color:'#94A3B8' }}>No students found</div>
@@ -282,12 +287,13 @@ export default function DiscountedStudentsPage() {
 
               {/* Discount Value */}
               <div className="form-group" style={{ margin:0 }}>
-                <label className="form-label">
+                <label htmlFor="disc-value" className="form-label">
                   {form.discountType === 'Percentage' ? 'Discount Percentage (%) *' : 'Discount Amount (Rs.) *'}
                 </label>
                 <div style={{ position:'relative' }}>
                   <DollarSign size={13} style={{ position:'absolute', left:10, top:'50%', transform:'translateY(-50%)', color:'#94A3B8' }} />
                   <input
+                    id="disc-value"
                     className="form-input"
                     style={{ paddingLeft:32, fontSize:13 }}
                     type="number"
@@ -306,8 +312,9 @@ export default function DiscountedStudentsPage() {
 
               {/* Reason */}
               <div className="form-group" style={{ margin:0 }}>
-                <label className="form-label">Reason for Discount *</label>
+                <label htmlFor="disc-reason" className="form-label">Reason for Discount *</label>
                 <textarea
+                  id="disc-reason"
                   className="form-input"
                   rows={2}
                   style={{ resize:'vertical', fontSize:13 }}

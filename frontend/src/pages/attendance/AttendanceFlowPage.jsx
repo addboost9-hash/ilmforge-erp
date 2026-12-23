@@ -180,10 +180,10 @@ export default function AttendanceFlowPage() {
       {step === 1 && (
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-5">
           <div>
-            <label className="block text-xs font-bold text-slate-600 uppercase tracking-wide mb-2">
+            <label htmlFor="attf-date" className="block text-xs font-bold text-slate-600 uppercase tracking-wide mb-2">
               <CalendarDays className="w-3.5 h-3.5 inline mr-1" /> Date
             </label>
-            <input type="date" value={date} max={todayStr()} onChange={e => setDate(e.target.value)}
+            <input id="attf-date" type="date" value={date} max={todayStr()} onChange={e => setDate(e.target.value)}
               className="w-full sm:w-64 px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500 outline-none" />
           </div>
           <div>

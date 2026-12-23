@@ -11,6 +11,7 @@ import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import api from '../../api/client';
+import { confirmAction } from '../../components/ui/dialogs';
 import { PencilLine, Trophy, FileSpreadsheet, ListOrdered, AlertTriangle, Send, EyeOff, BarChart3, Layers } from 'lucide-react';
 
 const NAVY = '#1B2F6E';
@@ -183,7 +184,7 @@ export function ResultsOverviewTab({ initialExamId } = {}) {
           </div>
           {exam.isPublished
             ? <button type="button" className="btn btn-outline" disabled={publish.isPending} onClick={() => publish.mutate(false)}><EyeOff size={14} /> Hide again</button>
-            : <button type="button" className="btn btn-teal" disabled={publish.isPending} onClick={() => { if (window.confirm(`Publish "${exam.title}" to parents and students?`)) publish.mutate(true); }}><Send size={14} /> Publish result</button>}
+            : <button type="button" className="btn btn-teal" disabled={publish.isPending} onClick={async () => { if (await confirmAction({ title: `Publish "${exam.title}" to parents and students?`, message: 'They will see this exam\'s result in their portal. You can hide it again later.', confirmLabel: 'Publish result' })) publish.mutate(true); }}><Send size={14} /> Publish result</button>}
         </div>
       )}
 

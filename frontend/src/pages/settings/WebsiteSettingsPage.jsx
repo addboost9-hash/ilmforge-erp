@@ -79,12 +79,15 @@ export default function WebsiteSettingsPage() {
     onError: err => toast.error(err.response?.data?.message || 'Failed to save website settings'),
   });
 
+  // Called as F({...}), not used as <F/>: a component made inside the page
+  // is a new component on every render, so React replaced the field after
+  // each keystroke and the cursor left the box after every letter.
   const F = ({ label, k, type='text', ph='', rows, tip }) => (
     <div className="form-group">
-      <label className="form-label">{label}</label>
+      <label className="form-label" htmlFor={`ws-${k}`}>{label}</label>
       {rows
-        ? <textarea className="form-input form-textarea" rows={rows} placeholder={ph} value={form[k]} onChange={e=>set(k,e.target.value)}/>
-        : <input className="form-input" type={type} placeholder={ph} value={form[k]} onChange={e=>set(k,e.target.value)}/>
+        ? <textarea id={`ws-${k}`} className="form-input form-textarea" rows={rows} placeholder={ph} value={form[k]} onChange={e=>set(k,e.target.value)}/>
+        : <input id={`ws-${k}`} className="form-input" type={type} placeholder={ph} value={form[k]} onChange={e=>set(k,e.target.value)}/>
       }
       {tip && <p style={{ fontSize:11.5, color:'#3B82F6', marginTop:3 }}>{tip}</p>}
     </div>
@@ -125,21 +128,21 @@ export default function WebsiteSettingsPage() {
                 <option>No</option><option>Yes</option>
               </select>
             </div>
-            <F label="School Timing" k="schoolTiming" ph="08:00 AM - 02:00 PM, Mon - Sat"/>
-            <F label="School Email" k="schoolEmail" type="email" ph="school@example.com"/>
-            <F label="Contact Number" k="contactNumber" ph="03001234567"/>
-            <F label="Twitter Link" k="twitterLink" ph="https://twitter.com/yourschool"/>
-            <F label="Facebook Page" k="facebookPage" ph="https://facebook.com/yourschool"/>
+            {F({ label: "School Timing", k: "schoolTiming", ph: "08:00 AM - 02:00 PM, Mon - Sat" })}
+            {F({ label: "School Email", k: "schoolEmail", type: "email", ph: "school@example.com" })}
+            {F({ label: "Contact Number", k: "contactNumber", ph: "03001234567" })}
+            {F({ label: "Twitter Link", k: "twitterLink", ph: "https://twitter.com/yourschool" })}
+            {F({ label: "Facebook Page", k: "facebookPage", ph: "https://facebook.com/yourschool" })}
             <div style={{ gridColumn:'span 2' }}>
-              <F label="About Us" k="aboutUs" rows={4} ph="Describe your school..."/>
+              {F({ label: "About Us", k: "aboutUs", rows: 4, ph: "Describe your school..." })}
             </div>
             <div style={{ gridColumn:'span 2' }}>
-              <F label="Welcome Text" k="welcomeText" rows={3}/>
+              {F({ label: "Welcome Text", k: "welcomeText", rows: 3 })}
             </div>
-            <F label="Slider Title" k="sliderTitle" ph="For Every Child"/>
-            <F label="Slider Sub Title" k="sliderSubTitle" ph="Quality Education"/>
+            {F({ label: "Slider Title", k: "sliderTitle", ph: "For Every Child" })}
+            {F({ label: "Slider Sub Title", k: "sliderSubTitle", ph: "Quality Education" })}
             <div style={{ gridColumn:'span 2' }}>
-              <F label="Slider Details" k="sliderDetails" rows={2}/>
+              {F({ label: "Slider Details", k: "sliderDetails", rows: 2 })}
             </div>
           </div>
         </div>
@@ -157,8 +160,8 @@ export default function WebsiteSettingsPage() {
             <div key={f.n} className="card">
               <div style={{ fontSize:13, fontWeight:700, color:'#0F766E', marginBottom:12 }}>Welcome Feature {f.n}</div>
               <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:12 }}>
-                <F label="Title" k={f.tK} ph="Feature Title"/>
-                <F label="Details" k={f.dK} ph="Feature description..."/>
+                {F({ label: "Title", k: f.tK, ph: "Feature Title" })}
+                {F({ label: "Details", k: f.dK, ph: "Feature description..." })}
               </div>
             </div>
           ))}
@@ -169,24 +172,24 @@ export default function WebsiteSettingsPage() {
       {activeTab==='about' && (
         <div className="card">
           <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:14 }}>
-            <div style={{ gridColumn:'span 2' }}><F label="About School" k="aboutSchool" rows={3}/></div>
-            <F label="Classes Text" k="classesText" ph="Our popular classes and fees"/>
-            <F label="Facilities Text" k="facilitiesText" rows={2}/>
+            <div style={{ gridColumn:'span 2' }}>{F({ label: "About School", k: "aboutSchool", rows: 3 })}</div>
+            {F({ label: "Classes Text", k: "classesText", ph: "Our popular classes and fees" })}
+            {F({ label: "Facilities Text", k: "facilitiesText", rows: 2 })}
             {[
               {n:1,tK:'fac1Title',dK:'fac1Text',ph:'Science Labs'},
               {n:2,tK:'fac2Title',dK:'fac2Text',ph:'ICT Lab'},
               {n:3,tK:'fac3Title',dK:'fac3Text',ph:'Library'},
             ].map(f=>(
               <div key={f.n} style={{ gridColumn:'span 2', display:'grid', gridTemplateColumns:'1fr 2fr', gap:12, padding:'12px', background:'#F9FAFB', borderRadius:8 }}>
-                <div><div style={{ fontSize:11.5,fontWeight:700,color:'#6B7280',marginBottom:6 }}>Facility {f.n}</div><F label="Title" k={f.tK} ph={f.ph}/></div>
-                <F label="Details" k={f.dK} rows={3}/>
+                <div><div style={{ fontSize:11.5,fontWeight:700,color:'#6B7280',marginBottom:6 }}>Facility {f.n}</div>{F({ label: "Title", k: f.tK, ph: f.ph })}</div>
+                {F({ label: "Details", k: f.dK, rows: 3 })}
               </div>
             ))}
             <div style={{ display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:12, gridColumn:'span 2', padding:'14px', background:'#F0FDFA', borderRadius:9, border:'1px solid #CCFBF1' }}>
               {[['Students Enrolled','studentsEnrolled'],['Classes Completed','classesCompleted'],['Awards Won','awardsWon'],['Courses Completed','coursesCompleted']].map(([l,k])=>(
                 <div key={k}>
-                  <label className="form-label">{l}</label>
-                  <input className="form-input" type="number" value={form[k]} onChange={e=>set(k,e.target.value)}/>
+                  <label className="form-label" htmlFor={`ws-stat-${k}`}>{l}</label>
+                  <input id={`ws-stat-${k}`} className="form-input" type="number" value={form[k]} onChange={e=>set(k,e.target.value)}/>
                 </div>
               ))}
             </div>
@@ -198,8 +201,8 @@ export default function WebsiteSettingsPage() {
       {activeTab==='gallery' && (
         <div style={{ display:'flex', flexDirection:'column', gap:14 }}>
           <div className="card">
-            <div className="form-group"><F label="Gallery Section Text" k="galleryText" rows={2}/></div>
-            <div className="form-group"><F label="Noticeboard Text" k="noticeboardText" rows={2}/></div>
+            <div className="form-group">{F({ label: "Gallery Section Text", k: "galleryText", rows: 2 })}</div>
+            <div className="form-group">{F({ label: "Noticeboard Text", k: "noticeboardText", rows: 2 })}</div>
           </div>
           <div className="card">
             <div style={{ fontSize:13, fontWeight:700, color:'#111827', marginBottom:14 }}>Upload Slider Background Image</div>
@@ -238,9 +241,9 @@ export default function WebsiteSettingsPage() {
       {/* ── Principal Tab ── */}
       {activeTab==='principal' && (
         <div className="card">
-          <F label="Principal Message Title" k="principalTitle" ph="Our teachers work together to build a curriculum"/>
-          <F label="Principal Message" k="principalMessage" rows={5}/>
-          <F label="Google Map Embed URL" k="googleMapEmbed" ph="https://www.google.com/maps/embed?pb=..."/>
+          {F({ label: "Principal Message Title", k: "principalTitle", ph: "Our teachers work together to build a curriculum" })}
+          {F({ label: "Principal Message", k: "principalMessage", rows: 5 })}
+          {F({ label: "Google Map Embed URL", k: "googleMapEmbed", ph: "https://www.google.com/maps/embed?pb=..." })}
           {form.googleMapEmbed && (
             <div style={{ marginTop:12, borderRadius:9, overflow:'hidden', border:'1px solid #E5E7EB' }}>
               <iframe src={form.googleMapEmbed} width="100%" height="200" style={{ border:0 }} allowFullScreen loading="lazy"/>
@@ -255,20 +258,20 @@ export default function WebsiteSettingsPage() {
           <div className="card">
             <div style={{ fontSize:13, fontWeight:700, color:'#111827', marginBottom:14 }}>Site Colors</div>
             <div className="form-group">
-              <label className="form-label">Primary Color</label>
+              <label className="form-label" htmlFor="ws-primary-color">Primary Color</label>
               <div style={{ display:'flex', gap:8, alignItems:'center' }}>
-                <input type="color" value={form.primaryColor} onChange={e=>set('primaryColor',e.target.value)}
+                <input id="ws-primary-color" type="color" value={form.primaryColor} onChange={e=>set('primaryColor',e.target.value)}
                   style={{ width:40,height:34,border:'1px solid #E5E7EB',borderRadius:7,cursor:'pointer' }}/>
-                <input className="form-input" value={form.primaryColor} onChange={e=>set('primaryColor',e.target.value)} style={{ flex:1,fontFamily:'monospace' }}/>
+                <input aria-label="Primary color code" className="form-input" value={form.primaryColor} onChange={e=>set('primaryColor',e.target.value)} style={{ flex:1,fontFamily:'monospace' }}/>
                 <div style={{ width:32,height:32,borderRadius:7,background:form.primaryColor,flexShrink:0 }}/>
               </div>
             </div>
             <div className="form-group">
-              <label className="form-label">Secondary Color</label>
+              <label className="form-label" htmlFor="ws-secondary-color">Secondary Color</label>
               <div style={{ display:'flex', gap:8, alignItems:'center' }}>
-                <input type="color" value={form.secondaryColor} onChange={e=>set('secondaryColor',e.target.value)}
+                <input id="ws-secondary-color" type="color" value={form.secondaryColor} onChange={e=>set('secondaryColor',e.target.value)}
                   style={{ width:40,height:34,border:'1px solid #E5E7EB',borderRadius:7,cursor:'pointer' }}/>
-                <input className="form-input" value={form.secondaryColor} onChange={e=>set('secondaryColor',e.target.value)} style={{ flex:1,fontFamily:'monospace' }}/>
+                <input aria-label="Secondary color code" className="form-input" value={form.secondaryColor} onChange={e=>set('secondaryColor',e.target.value)} style={{ flex:1,fontFamily:'monospace' }}/>
                 <div style={{ width:32,height:32,borderRadius:7,background:form.secondaryColor,flexShrink:0 }}/>
               </div>
             </div>

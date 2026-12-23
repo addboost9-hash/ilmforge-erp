@@ -277,8 +277,8 @@ export default function AdminDashboard() {
                 <span className="d-updated d-no-print" style={{ marginLeft: 10 }}>
                   · updated {updated}
                   <button type="button" onClick={() => { refetch(); anRefetch(); }} aria-label="Refresh dashboard"
-                    style={{ background: 'none', border: 0, color: 'inherit', cursor: 'pointer', padding: 0, display: 'inline-flex', marginLeft: 4 }}>
-                    <RefreshCw size={13} className={isFetching ? 'd-spin' : ''} />
+                    style={{ background: 'none', border: 0, color: 'inherit', cursor: 'pointer', padding: 6, margin: '-6px -6px -6px -2px', borderRadius: 6, display: 'inline-flex' }}>
+                    <RefreshCw size={13} aria-hidden="true" className={isFetching ? 'd-spin' : ''} />
                   </button>
                 </span>
               )}

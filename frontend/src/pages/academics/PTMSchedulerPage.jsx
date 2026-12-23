@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import api from '../../api/client';
+import { confirmAction } from '../../components/ui/dialogs';
 
 /* ────────────────────────────────────────────────────────────
    Utilities
@@ -89,8 +90,8 @@ function CreatePTMModal({ onClose, onCreated }) {
           {error && <div className="alert alert-danger" style={{ marginBottom: 16 }}>{error}</div>}
           <div className="grid-2">
             <div className="form-group">
-              <label className="form-label">Title *</label>
-              <input className="form-control" placeholder="e.g. Term 1 PTM" value={form.title}
+              <label htmlFor="ptm-title" className="form-label">Title *</label>
+              <input id="ptm-title" className="form-control" placeholder="e.g. Term 1 PTM" value={form.title}
                 onChange={(e) => setForm({ ...form, title: e.target.value })} />
             </div>
             <div className="form-group">
@@ -109,8 +110,8 @@ function CreatePTMModal({ onClose, onCreated }) {
                 onChange={(e) => setForm({ ...form, endTime: e.target.value })} />
             </div>
             <div className="form-group">
-              <label className="form-label">Venue</label>
-              <input className="form-control" placeholder="School Hall, Room 4..." value={form.venue}
+              <label htmlFor="ptm-venue" className="form-label">Venue</label>
+              <input id="ptm-venue" className="form-control" placeholder="School Hall, Room 4..." value={form.venue}
                 onChange={(e) => setForm({ ...form, venue: e.target.value })} />
             </div>
             <div className="form-group">
@@ -195,8 +196,8 @@ function BookSlotModal({ slot, eventId, onClose, onBooked }) {
             </select>
           </div>
           <div className="form-group">
-            <label className="form-label">Notes (optional)</label>
-            <textarea className="form-textarea" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)}
+            <label htmlFor="ptm-book-notes" className="form-label">Notes (optional)</label>
+            <textarea id="ptm-book-notes" className="form-textarea" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)}
               placeholder="Any special message to the teacher..." />
           </div>
         </div>
@@ -364,7 +365,7 @@ function SlotManagementTab({ role }) {
   useEffect(() => { loadSlots(selectedEventId); }, [selectedEventId, loadSlots]);
 
   const cancelBooking = async (bookingId) => {
-    if (!window.confirm('Cancel this booking?')) return;
+    if (!(await confirmAction('Cancel this booking?'))) return;
     setCancelling(bookingId);
     try {
       await api.delete(`/ptm/bookings/${bookingId}`);
@@ -376,10 +377,6 @@ function SlotManagementTab({ role }) {
       setCancelling(null);
       setTimeout(() => setMsg(''), 3000);
     }
-  };
-
-  const handleSendSMS = () => {
-    alert('SMS feature: This would integrate with your SMS gateway to notify all booked parents of their slot times.');
   };
 
   const handlePrint = () => { window.print(); };
@@ -403,9 +400,8 @@ function SlotManagementTab({ role }) {
           <div className="page-subtitle">View and manage PTM time slots</div>
         </div>
         <div className="flex gap-2">
-          <button className="btn btn-warning" onClick={handleSendSMS}>
-            Send SMS to Parents
-          </button>
+          {/* No "Send SMS to Parents" here: nothing on the server sends PTM
+              messages, and the button only said it "would" send them. */}
           <button className="btn btn-secondary no-print" onClick={handlePrint}>
             Print Schedule
           </button>
@@ -564,7 +560,7 @@ function MyBookingsTab({ role }) {
   useEffect(() => { loadSlots(selectedEventId); }, [selectedEventId, loadSlots]);
 
   const cancelBooking = async (bookingId) => {
-    if (!window.confirm('Cancel your booking for this slot?')) return;
+    if (!(await confirmAction('Cancel your booking for this slot?'))) return;
     setCancelling(bookingId);
     try {
       await api.delete(`/ptm/bookings/${bookingId}`);
@@ -774,9 +770,9 @@ export default function PTMSchedulerPage() {
       {/* Page header */}
       <div className="hub-header">
         <div>
-          <div className="hub-title">
+          <h1 className="hub-title">
             <span>Parent-Teacher Meeting (PTM)</span>
-          </div>
+          </h1>
           <div className="hub-subtitle">Schedule, manage, and track parent-teacher meetings</div>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>

@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 import api from '../../api/client';
 import { UserPlus, Edit, Users, UserMinus, LayoutGrid, Table, X, GraduationCap, ShieldCheck, Activity, Search, Building2 } from 'lucide-react';
 import EmptyState from '../../components/ui/EmptyState';
+import { confirmAction } from '../../components/ui/dialogs';
 import { SkeletonRows, SkeletonCard } from '../../components/Skeleton';
 
 const money = v => 'Rs. ' + ((v||0)/100).toLocaleString();
@@ -197,8 +198,8 @@ export default function StaffPage() {
     onError: (err) => toast.error(err.response?.data?.message || 'Failed to offboard'),
   });
 
-  const confirmOffboard = (s) => {
-    if (!window.confirm(`Offboard ${s.name}? Their login will be disabled and they'll be removed from staff lists. Payroll and attendance history is kept.`)) return;
+  const confirmOffboard = async (s) => {
+    if (!(await confirmAction({ title: `Offboard ${s.name}?`, message: "Their login will be disabled and they'll be removed from staff lists. Payroll and attendance history is kept.", confirmLabel: 'Offboard', danger: true }))) return;
     offboard.mutate(s.id);
   };
 

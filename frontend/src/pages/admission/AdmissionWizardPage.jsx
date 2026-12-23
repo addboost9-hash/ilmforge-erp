@@ -8,7 +8,7 @@
  *   Step 4: Parent Info
  *   Step 5: Review & Confirm
  */
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, useId, Children, cloneElement, isValidElement } from 'react';
 import { useNavigate, useLocation, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
@@ -1380,6 +1380,7 @@ export default function AdmissionWizardPage() {
                             {row.head === 'Tuition Fee' && !row.amount ? (
                               <input
                                 type="number"
+                                aria-label="Tuition Fee amount (Rs)"
                                 className="w-28 text-right px-2 py-1 rounded border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500"
                                 value={form.monthlyFee}
                                 onChange={e => set('monthlyFee', e.target.value)}
@@ -1392,6 +1393,7 @@ export default function AdmissionWizardPage() {
                           <td className="px-4 py-2.5 text-right">
                             <input
                               type="number"
+                              aria-label={`${row.head} discount (Rs)`}
                               className="w-24 text-right px-2 py-1 rounded border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500"
                               value={form.feeDiscounts[row.head]}
                               onChange={e => setDiscount(row.head, e.target.value)}
@@ -1613,14 +1615,24 @@ export default function AdmissionWizardPage() {
 }
 
 /* ── Small components ── */
+const FIELD_CONTROLS = ['input', 'select', 'textarea'];
 function Field({ label, error, children, full, note }) {
+  // Tie the label to the first input/select/textarea inside, so screen
+  // readers and voice control ("click Father Name") can find the field.
+  const autoId = useId();
+  let controlId;
+  const kids = Children.map(children, (c) => {
+    if (controlId || !isValidElement(c) || !FIELD_CONTROLS.includes(c.type)) return c;
+    controlId = c.props.id || autoId;
+    return c.props.id ? c : cloneElement(c, { id: autoId });
+  });
   return (
     <div className={full ? 'sm:col-span-2' : ''}>
-      <label className={labelCls}>
+      <label className={labelCls} htmlFor={controlId}>
         {label}
         {note && <span className="ml-1 text-slate-400 normal-case font-normal">({note})</span>}
       </label>
-      {children}
+      {kids}
       {error && <p className="text-[11px] text-red-500 mt-1 flex items-center gap-1"><AlertCircle className="w-3 h-3" />{error}</p>}
     </div>
   );

@@ -8,7 +8,7 @@ import { useQuery, useMutation } from '@tanstack/react-query';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
 import useAuthStore from '../../store/auth.store';
-import { Save, Globe, Palette, Layout, Image, Monitor, CheckCircle, Eye, Smartphone } from 'lucide-react';
+import { Save, Globe, Palette, Layout, Monitor, CheckCircle, Eye, Smartphone } from 'lucide-react';
 
 /* ─── Color Presets ─────────────────────────────────── */
 const COLOR_THEMES = [
@@ -152,7 +152,8 @@ export default function WebsiteManagementPage() {
     { id:'layout',    label:'🖼️ Layout' },
     { id:'about',     label:'ℹ️ About Content' },
     { id:'facilities',label:'🏫 Facilities' },
-    { id:'gallery',   label:'🖼️ Gallery' },
+    // No Gallery tab: nothing stored the photos and the public page has no
+    // gallery, so choosing one threw an error and "Upload All" did nothing.
   ];
 
   // Live preview dimensions
@@ -279,8 +280,8 @@ export default function WebsiteManagementPage() {
                     ['Address', 'address', 'Lahore, Pakistan'],
                   ].map(([label, key, ph]) => (
                     <div key={key} className="form-group" style={key==='address'?{gridColumn:'1/-1'}:{}}>
-                      <label className="form-label">{label}</label>
-                      <input className="form-input" placeholder={ph} {...f(key)} />
+                      <label className="form-label" htmlFor={`wm-${key}`}>{label}</label>
+                      <input id={`wm-${key}`} className="form-input" placeholder={ph} {...f(key)} />
                     </div>
                   ))}
                   <div className="form-group">
@@ -316,20 +317,20 @@ export default function WebsiteManagementPage() {
                   {/* Custom color */}
                   <div style={{ display:'flex', gap:12, alignItems:'center', padding:'12px 14px', background:'#f8f9fa', borderRadius:8 }}>
                     <div>
-                      <label className="form-label">Custom Primary Color</label>
+                      <label className="form-label" htmlFor="wm-theme-color">Custom Primary Color</label>
                       <div style={{ display:'flex', gap:8, alignItems:'center', marginTop:4 }}>
-                        <input type="color" value={form.themeColor} onChange={e => setForm(f => ({ ...f, themeColor: e.target.value }))}
+                        <input id="wm-theme-color" type="color" value={form.themeColor} onChange={e => setForm(f => ({ ...f, themeColor: e.target.value }))}
                           style={{ width:44, height:36, borderRadius:6, border:'1px solid #e2e8f0', cursor:'pointer', padding:2 }}/>
-                        <input className="form-input" value={form.themeColor} onChange={e => setForm(f => ({ ...f, themeColor: e.target.value }))}
+                        <input aria-label="Custom primary color code" className="form-input" value={form.themeColor} onChange={e => setForm(f => ({ ...f, themeColor: e.target.value }))}
                           placeholder="#1B2F6E" style={{ width:110 }}/>
                       </div>
                     </div>
                     <div>
-                      <label className="form-label">Accent Color</label>
+                      <label className="form-label" htmlFor="wm-accent-color">Accent Color</label>
                       <div style={{ display:'flex', gap:8, alignItems:'center', marginTop:4 }}>
-                        <input type="color" value={form.accentColor || form.themeColor} onChange={e => setForm(f => ({ ...f, accentColor: e.target.value }))}
+                        <input id="wm-accent-color" type="color" value={form.accentColor || form.themeColor} onChange={e => setForm(f => ({ ...f, accentColor: e.target.value }))}
                           style={{ width:44, height:36, borderRadius:6, border:'1px solid #e2e8f0', cursor:'pointer', padding:2 }}/>
-                        <input className="form-input" value={form.accentColor || ''} onChange={e => setForm(f => ({ ...f, accentColor: e.target.value }))}
+                        <input aria-label="Accent color code" className="form-input" value={form.accentColor || ''} onChange={e => setForm(f => ({ ...f, accentColor: e.target.value }))}
                           placeholder="#0073b7" style={{ width:110 }}/>
                       </div>
                     </div>
@@ -415,8 +416,8 @@ export default function WebsiteManagementPage() {
               <div className="card-body">
                 <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:14 }}>
                   <div className="form-group" style={{ gridColumn:'1/-1' }}>
-                    <label className="form-label">Classes/About Text</label>
-                    <textarea className="form-input" rows={3} placeholder="Describe your school…" {...f('classesText')} />
+                    <label className="form-label" htmlFor="wm-classesText">Classes/About Text</label>
+                    <textarea id="wm-classesText" className="form-input" rows={3} placeholder="Describe your school…" {...f('classesText')} />
                   </div>
                   {[
                     ['Students Enrolled', 'studentsEnrolled', '1200'],
@@ -425,8 +426,8 @@ export default function WebsiteManagementPage() {
                     ['Courses Completed', 'coursesCompleted', '36'],
                   ].map(([label, key, ph]) => (
                     <div key={key} className="form-group">
-                      <label className="form-label">{label}</label>
-                      <input className="form-input" type="number" placeholder={ph} {...f(key)} />
+                      <label className="form-label" htmlFor={`wm-stat-${key}`}>{label}</label>
+                      <input id={`wm-stat-${key}`} className="form-input" type="number" placeholder={ph} {...f(key)} />
                     </div>
                   ))}
                   <div className="form-group" style={{ gridColumn:'1/-1' }}>
@@ -451,8 +452,8 @@ export default function WebsiteManagementPage() {
                   <div key={n} style={{ marginBottom:16, padding:'14px', border:'1px solid #e2e8f0', borderRadius:8 }}>
                     <div style={{ fontWeight:700, fontSize:13, color:'#1e3a5f', marginBottom:8 }}>Facility {n}</div>
                     <div className="form-group">
-                      <label className="form-label">Title</label>
-                      <input className="form-input" placeholder={ph} {...f(`fac${n}Title`)} />
+                      <label className="form-label" htmlFor={`wm-fac${n}-title`}>Title</label>
+                      <input id={`wm-fac${n}-title`} className="form-input" placeholder={ph} {...f(`fac${n}Title`)} />
                     </div>
                     <div className="form-group">
                       <label className="form-label">Description</label>
@@ -464,31 +465,6 @@ export default function WebsiteManagementPage() {
             </div>
           )}
 
-          {/* Gallery */}
-          {activeTab==='gallery' && (
-            <div className="card">
-              <div className="card-header">
-                <h3>Photo Gallery</h3>
-                <span style={{ fontSize:12, color:'#94a3b8' }}>Click to add photos</span>
-              </div>
-              <div className="card-body">
-                <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill,minmax(160px,1fr))', gap:12 }}>
-                  {Array.from({length:6}).map((_,i) => (
-                    <label key={i} style={{ display:'block', cursor:'pointer' }}>
-                      <div style={{ height:120, borderRadius:8, border:'2px dashed #e2e8f0', display:'flex', alignItems:'center', justifyContent:'center', background:'#f8f9fa', fontSize:11.5, color:'#94a3b8', flexDirection:'column', gap:4, transition:'all .15s' }}
-                        onMouseEnter={e => { e.currentTarget.style.borderColor = form.themeColor; e.currentTarget.style.background = form.themeColor+'08'; }}
-                        onMouseLeave={e => { e.currentTarget.style.borderColor = '#e2e8f0'; e.currentTarget.style.background = '#f8f9fa'; }}>
-                        <Image size={24} color="#cbd5e1"/>
-                        Click to select
-                      </div>
-                      <input type="file" accept="image/*" style={{ display:'none' }} onChange={() => toast.info('Photo selected — save to apply')} />
-                    </label>
-                  ))}
-                </div>
-                <button className="btn btn-primary btn-sm" style={{ marginTop:14 }}><Image size={13}/> Upload All Photos</button>
-              </div>
-            </div>
-          )}
         </div>
       </div>
     </div>

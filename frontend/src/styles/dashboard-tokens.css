@@ -493,7 +493,9 @@
 .ilm-dash .d-list-act:hover { background: var(--d-primary-soft); }
 .ilm-dash .d-list-more { color: var(--d-muted); font-size: 12px; justify-content: center; }
 .ilm-dash .d-empty-line { font-size: 13px; color: var(--d-muted); padding: 14px 0; text-align: center; }
-.ilm-dash .d-link { font-size: 12.5px; font-weight: 700; color: var(--d-primary-2); text-decoration: none; white-space: nowrap; }
+/* Padding with an equal negative margin: a finger-sized target (24px+)
+   without moving the card's heading. */
+.ilm-dash .d-link { font-size: 12.5px; font-weight: 700; color: var(--d-primary-2); text-decoration: none; white-space: nowrap; display: inline-block; padding: 5px 2px; margin: -5px -2px; border-radius: 6px; }
 .ilm-dash .d-link:hover { text-decoration: underline; }
 .ilm-dash .d-muted { color: var(--d-muted); font-size: 12px; }
 

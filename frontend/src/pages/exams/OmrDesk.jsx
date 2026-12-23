@@ -24,6 +24,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import api from '../../api/client';
 import { printHTML } from '../../utils/print';
+import { confirmAction } from '../../components/ui/dialogs';
 import { sheetLayout, scoreAnswers, studentsWithRoll } from './omrSheet';
 import { toGray, readSheet, onPicture } from './omrRead';
 import { printOmrSheets } from './omrPrint';
@@ -74,8 +75,14 @@ export default function OmrDesk({ paperId, school = {}, onClose }) {
   useEffect(() => { if (data && step === null) setStep(data.sheets.length ? 'results' : 'print'); }, [data, step]);
   const refresh = () => qc.invalidateQueries({ queryKey: ['omr', paperId] });
   const paper = data?.paper || {};
-  const close = () => {
-    if (items.some((i) => ['check', 'who', 'again'].includes(i.status)) && !window.confirm('Some sheets are waiting for a look and are not saved. Close anyway?')) return;
+  const close = async () => {
+    if (items.some((i) => ['check', 'who', 'again'].includes(i.status)) && !(await confirmAction({
+      title: 'Close without saving these sheets?',
+      message: 'Some sheets are waiting for a look and are not saved.',
+      confirmLabel: 'Close anyway',
+      cancelLabel: 'Keep checking',
+      danger: true,
+    }))) return;
     onClose();
   };
 
@@ -492,7 +499,7 @@ function ResultsStep({ data, questions, sheets, paperId, school, onRefresh, onEd
     } catch (e) { toast.error(e.response?.data?.message || 'Could not save.'); } finally { setBusy(null); }
   };
   const remove = async (s) => {
-    if (!window.confirm(`Remove ${s.name}'s answer sheet?`)) return;
+    if (!(await confirmAction({ title: `Remove ${s.name}'s answer sheet?`, confirmLabel: 'Remove', danger: true }))) return;
     try { await api.delete(`/papers/${paperId}/omr/${s.id}`); toast.success('Sheet removed.'); onRefresh(); } catch (e) { toast.error(e.response?.data?.message || 'Could not remove.'); }
   };
 

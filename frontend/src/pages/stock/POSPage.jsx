@@ -106,7 +106,7 @@ export default function POSPage() {
             <ShoppingCart size={20} color="white"/>
           </div>
           <div>
-            <div style={{ fontWeight:800, fontSize:16, color:'white' }}>Point of Sale</div>
+            <h1 style={{ fontWeight:800, fontSize:16, color:'white' }}>Point of Sale</h1>
             <div style={{ fontSize:11.5, color:'rgba(255,255,255,.75)' }}>Canteen & school shop cashier screen</div>
           </div>
         </div>
@@ -126,6 +126,7 @@ export default function POSPage() {
             <div style={{ position:'relative', flex:'1 1 200px' }}>
               <Search size={14} style={{ position:'absolute', left:11, top:'50%', transform:'translateY(-50%)', color:'#94a3b8' }}/>
               <input
+                aria-label="Search products"
                 style={{ width:'100%', paddingLeft:34, paddingRight:12, height:38, borderRadius:9, border:'1.5px solid #d1fae5', background:'white', fontSize:13, outline:'none', boxSizing:'border-box' }}
                 placeholder="Search product…"
                 value={search}
@@ -133,6 +134,7 @@ export default function POSPage() {
               />
             </div>
             <select
+              aria-label="Filter by category"
               style={{ flex:'0 0 160px', height:38, borderRadius:9, border:'1.5px solid #d1fae5', background:'white', fontSize:13, paddingLeft:10, outline:'none' }}
               value={catFilter}
               onChange={e => setCat(e.target.value)}

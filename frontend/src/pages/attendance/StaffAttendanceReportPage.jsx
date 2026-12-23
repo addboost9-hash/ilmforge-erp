@@ -41,10 +41,10 @@ export default function StaffAttendanceReportPage() {
 
       <div className="card" style={{ marginBottom: 16 }}>
         <div className="card-body" style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-          <select className="form-select" style={{ flex: '0 0 160px' }} value={month} onChange={e => setMonth(+e.target.value)}>
+          <select aria-label="Month" className="form-select" style={{ flex: '0 0 160px' }} value={month} onChange={e => setMonth(+e.target.value)}>
             {MONTHS.map((m, i) => <option key={i} value={i + 1}>{m}</option>)}
           </select>
-          <select className="form-select" style={{ flex: '0 0 120px' }} value={year} onChange={e => setYear(+e.target.value)}>
+          <select aria-label="Year" className="form-select" style={{ flex: '0 0 120px' }} value={year} onChange={e => setYear(+e.target.value)}>
             {years.map(y => <option key={y} value={y}>{y}</option>)}
           </select>
           {departments.length > 0 && (

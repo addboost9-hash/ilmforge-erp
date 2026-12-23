@@ -291,9 +291,9 @@ export default function BISEResultCardPage() {
       <div className="card" style={{ marginBottom: 16 }}>
         <div className="card-body" style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'flex-end' }}>
           <div style={{ flex: '1 1 240px', position: 'relative' }}>
-            <label className="form-label">Search Student</label>
+            <label htmlFor="bise-search" className="form-label">Search Student</label>
             <Search size={14} style={{ position: 'absolute', left: 10, top: 34, color: '#94a3b8' }} />
-            <input className="form-input" style={{ paddingLeft: 32 }} placeholder="Name or roll number…"
+            <input id="bise-search" className="form-input" style={{ paddingLeft: 32 }} placeholder="Name or roll number…"
               value={search} onChange={e => { setSearch(e.target.value); setStudentId(null); setStudent(null); }} />
             {students.length > 0 && !studentId && search.length >= 2 && (
               <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, background: 'white', border: '1px solid #e2e8f0', borderRadius: 8, boxShadow: '0 4px 12px rgba(0,0,0,0.1)', zIndex: 100 }}>
@@ -315,8 +315,8 @@ export default function BISEResultCardPage() {
             </select>
           </div>
           <div style={{ flex: '1 1 200px' }}>
-            <label className="form-label">Teacher Remarks</label>
-            <input className="form-input" value={remark} onChange={e => setRemark(e.target.value)} placeholder="Class teacher remarks (optional)" />
+            <label htmlFor="bise-remarks" className="form-label">Teacher Remarks</label>
+            <input id="bise-remarks" className="form-input" value={remark} onChange={e => setRemark(e.target.value)} placeholder="Class teacher remarks (optional)" />
           </div>
         </div>
       </div>

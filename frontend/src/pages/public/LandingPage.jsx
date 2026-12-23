@@ -759,7 +759,7 @@ export default function LandingPage() {
                   <div style={{ fontSize:9.5,color:AMBER,fontWeight:600 }}>Ilm Ko Asaan Banaye</div>
                 </div>
               </div>
-              <p style={{ fontSize:12.5, color:'#94A3B8', lineHeight:1.7, maxWidth:240 }}>Pakistan's #1 School ERP platform. Trusted by 1,200+ schools nationwide. 🇵🇰</p>
+              <p style={{ fontSize:12.5, color:'#94A3B8', lineHeight:1.7, maxWidth:240 }}>Pakistan's #1 School ERP platform. Trusted by 1,200+ schools nationwide. <PkFlag size={14} style={{ verticalAlign: '-2px' }} /></p>
               <div style={{ marginTop:16, display:'flex', flexDirection:'column', gap:7 }}>
                 <div style={{ display:'flex', alignItems:'center', gap:8, fontSize:12, color:'#A5B4CB' }}><MapPin size={13}/> Islamabad, Pakistan</div>
                 {/* The support number the app itself gives everywhere (it

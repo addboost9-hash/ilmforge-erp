@@ -13,6 +13,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import api from '../../api/client';
+import { confirmAction } from '../../components/ui/dialogs';
 import { printHTML } from '../../utils/print';
 import { kitCss, docColor, letterhead, titleRibbon, watermark as kitWatermark, fields, signatures, footer as kitFooter, docHTML, longDate, todayLong, esc as kesc, GOLD } from '../../utils/printKit';
 import { examMatchesTerm, MAX_TERMS } from '../../utils/terms';
@@ -115,7 +116,7 @@ function ClassMultiSelect({ classes = [], selectedClasses, onChange }) {
           boxShadow: '0 8px 24px rgba(0,0,0,0.12)', marginTop: 4,
         }}>
           <div style={{ padding: '8px 10px', borderBottom: '1px solid #F3F4F6' }}>
-            <input
+            <input aria-label="Search classes"
               autoFocus
               value={search}
               onChange={e => setSearch(e.target.value)}
@@ -201,8 +202,8 @@ function ExamModal({ classes = [], initial = null, defaultTerm = '1st', onClose,
             <ClassMultiSelect classes={classes} selectedClasses={form.selectedClasses} onChange={sc => setForm(f => ({ ...f, selectedClasses: sc }))} />
           </div>
           <div>
-            <label style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Exam Name *</label>
-            <input
+            <label htmlFor="ex-exam-name" style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Exam Name *</label>
+            <input id="ex-exam-name"
               className="form-input"
               placeholder="e.g. 1st Term Exam 2025"
               value={form.title}
@@ -216,13 +217,13 @@ function ExamModal({ classes = [], initial = null, defaultTerm = '1st', onClose,
             </select>
           </div>
           <div>
-            <label style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>From</label>
-            <input className="form-input" type="date" value={form.dateStart} onChange={e => setForm(f => ({ ...f, dateStart: e.target.value }))} />
+            <label htmlFor="ex-exam-from" style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>From</label>
+            <input id="ex-exam-from" className="form-input" type="date" value={form.dateStart} onChange={e => setForm(f => ({ ...f, dateStart: e.target.value }))} />
           </div>
         </div>
         <div style={{ marginBottom: 14 }}>
-          <label style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>To</label>
-          <input className="form-input" type="date" value={form.dateEnd} onChange={e => setForm(f => ({ ...f, dateEnd: e.target.value }))} />
+          <label htmlFor="ex-exam-to" style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>To</label>
+          <input id="ex-exam-to" className="form-input" type="date" value={form.dateEnd} onChange={e => setForm(f => ({ ...f, dateEnd: e.target.value }))} />
         </div>
 
         <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', marginTop: 20 }}>
@@ -317,7 +318,7 @@ function TermsControl({ terms, onChanged }) {
   const n = terms.length;
   const last = terms[n - 1];
   const change = async (count) => {
-    if (count < n && !window.confirm(`Remove the ${last.label}? Its tab goes from every exam page.`)) return;
+    if (count < n && !(await confirmAction({ title: `Remove the ${last.label}?`, message: 'Its tab goes from every exam page.', confirmLabel: 'Remove', danger: true }))) return;
     setBusy(true);
     try {
       const { data } = await api.put('/exams/terms', { termsCount: count });
@@ -480,7 +481,7 @@ function ExamSetupTab({ onGo }) {
                         <td>
                           <button aria-label="Delete"
                             style={{ background: '#DC2626', color: '#fff', border: 'none', borderRadius: 5, padding: '4px 8px', fontSize: 12, cursor: 'pointer', display: 'inline-flex', alignItems: 'center' }}
-                            onClick={() => { if (window.confirm('Delete this exam?')) del.mutate(e.id); }}
+                            onClick={async () => { if (await confirmAction({ title: 'Delete this exam?', message: 'This cannot be undone.', confirmLabel: 'Delete', danger: true })) del.mutate(e.id); }}
                           >
                             <Trash2 size={11} />
                           </button>
@@ -635,7 +636,7 @@ function DateSheetTab({ initialExamId = '', onGo }) {
 
   const clearRow = async (row) => {
     if (!row.entries.length) return;
-    if (!window.confirm(`Remove all ${row.entries.length} scheduled paper(s) of ${row.className}${row.sectionName ? ' — ' + row.sectionName : ''}?`)) return;
+    if (!(await confirmAction({ title: `Remove all ${row.entries.length} scheduled paper(s) of ${row.className}${row.sectionName ? ' — ' + row.sectionName : ''}?`, message: 'They are taken off the date sheet and the roll number slips.', confirmLabel: 'Remove', danger: true }))) return;
     try {
       for (const e of row.entries) await api.delete(`/exams/datesheet/${e.id}`);
       toast.success('Date sheet cleared.');
@@ -767,7 +768,7 @@ function DateSheetEditModal({ examId, exam, datesheet, row, onClose, onSaved }) 
   const rows = datesheet.filter(r => r.classId === row.classId);
   const cls = { id: row.classId, name: row.className, sections: rows.filter(r => r.sectionId).map(r => ({ id: r.sectionId, name: r.sectionName })) };
   const entriesOf = useCallback((sid) => rows.find(r => (r.sectionId || null) === (sid || null))?.entries || [], [rows]);
-  const close = () => { if (!dirty || window.confirm('Your changes to these papers are not saved. Close anyway?')) onClose(); };
+  const close = async () => { if (!dirty || (await confirmAction({ title: 'Close without saving?', message: 'Your changes to these papers are not saved.', confirmLabel: 'Discard changes', cancelLabel: 'Keep editing', danger: true }))) onClose(); };
   React.useEffect(() => {
     const onKey = (e) => { if (e.key === 'Escape') close(); };
     window.addEventListener('keydown', onKey);
@@ -929,13 +930,13 @@ function ResultsTab() {
                           {editingGradeIdx === idx ? (
                             <>
                               <td style={{ padding: '6px 8px' }}>
-                                <input value={editingGrade.grade} onChange={e => setEditingGrade(p => ({ ...p, grade: e.target.value }))} className="form-input" style={{ width: 60, padding: '4px 8px', fontSize: 13 }} />
+                                <input aria-label={`Grade ${idx + 1}`} value={editingGrade.grade} onChange={e => setEditingGrade(p => ({ ...p, grade: e.target.value }))} className="form-input" style={{ width: 60, padding: '4px 8px', fontSize: 13 }} />
                               </td>
                               <td style={{ padding: '6px 8px' }}>
-                                <input type="number" min="0" max="100" value={editingGrade.minPercent} onChange={e => setEditingGrade(p => ({ ...p, minPercent: e.target.value }))} className="form-input" style={{ width: 70, padding: '4px 8px', fontSize: 13 }} />
+                                <input aria-label={`Grade ${idx + 1} minimum percentage`} type="number" min="0" max="100" value={editingGrade.minPercent} onChange={e => setEditingGrade(p => ({ ...p, minPercent: e.target.value }))} className="form-input" style={{ width: 70, padding: '4px 8px', fontSize: 13 }} />
                               </td>
                               <td style={{ padding: '6px 8px' }}>
-                                <input value={editingGrade.comment} onChange={e => setEditingGrade(p => ({ ...p, comment: e.target.value }))} className="form-input" style={{ width: '100%', minWidth: 180, padding: '4px 8px', fontSize: 13 }} />
+                                <input aria-label={`Grade ${idx + 1} comment`} value={editingGrade.comment} onChange={e => setEditingGrade(p => ({ ...p, comment: e.target.value }))} className="form-input" style={{ width: '100%', minWidth: 180, padding: '4px 8px', fontSize: 13 }} />
                               </td>
                               <td style={{ padding: '6px 8px' }}>
                                 <div style={{ display: 'flex', gap: 6 }}>
@@ -999,10 +1000,10 @@ function ResultsTab() {
                       <tr key={idx} style={{ borderBottom: '1px solid #F1F5F9' }}>
                         <td style={{ padding: '8px 12px', color: '#94A3B8' }}>{idx + 1}</td>
                         <td style={{ padding: '6px 8px' }}>
-                          <input value={sig.name} onChange={e => handleChange({ signatures: config.signatures.map((s, i) => i === idx ? { ...s, name: e.target.value } : s) })} className="form-input" style={{ width: '100%', padding: '4px 8px', fontSize: 13 }} />
+                          <input aria-label={`Signatory ${idx + 1} name`} value={sig.name} onChange={e => handleChange({ signatures: config.signatures.map((s, i) => i === idx ? { ...s, name: e.target.value } : s) })} className="form-input" style={{ width: '100%', padding: '4px 8px', fontSize: 13 }} />
                         </td>
                         <td style={{ padding: '6px 8px' }}>
-                          <input value={sig.designation} onChange={e => handleChange({ signatures: config.signatures.map((s, i) => i === idx ? { ...s, designation: e.target.value } : s) })} className="form-input" style={{ width: '100%', padding: '4px 8px', fontSize: 13 }} />
+                          <input aria-label={`Signatory ${idx + 1} designation`} value={sig.designation} onChange={e => handleChange({ signatures: config.signatures.map((s, i) => i === idx ? { ...s, designation: e.target.value } : s) })} className="form-input" style={{ width: '100%', padding: '4px 8px', fontSize: 13 }} />
                         </td>
                         <td style={{ padding: '8px 12px', color: '#94A3B8', fontSize: 12 }}>
                           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>

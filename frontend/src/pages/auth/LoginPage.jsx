@@ -146,7 +146,7 @@ export default function LoginPage() {
 
         <div style={{ position: 'relative' }}>
           {schoolLogo
-            ? <img src={schoolLogo} alt="School" style={{ width: 64, height: 64, borderRadius: '50%', objectFit: 'cover', border: '3px solid rgba(255,255,255,0.85)', boxShadow: '0 8px 22px rgba(0,0,0,0.3)', marginBottom: 16 }} />
+            ? <img src={schoolLogo} alt={schoolName ? `${schoolName} logo` : 'School logo'} width="64" height="64" style={{ width: 64, height: 64, borderRadius: '50%', objectFit: 'cover', border: '3px solid rgba(255,255,255,0.85)', boxShadow: '0 8px 22px rgba(0,0,0,0.3)', marginBottom: 16 }} />
             : <IlmForgeLogo size="lg" light />}
         </div>
 

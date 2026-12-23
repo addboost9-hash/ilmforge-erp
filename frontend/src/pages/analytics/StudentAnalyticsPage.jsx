@@ -301,16 +301,18 @@ export default function StudentAnalyticsPage() {
         </div>
         {/* Date range filter */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <label style={{ color: 'rgba(255,255,255,0.8)', fontSize: 12, fontWeight: 600 }}>From</label>
+          <label htmlFor="sa-date-from" style={{ color: 'rgba(255,255,255,0.8)', fontSize: 12, fontWeight: 600 }}>From</label>
           <input
+            id="sa-date-from"
             type="date"
             value={dateFrom}
             max={dateTo}
             onChange={e => setDateFrom(e.target.value)}
             style={{ padding: '5px 10px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.3)', background: 'rgba(255,255,255,0.15)', color: '#fff', fontSize: 12, outline: 'none', colorScheme: 'dark' }}
           />
-          <label style={{ color: 'rgba(255,255,255,0.8)', fontSize: 12, fontWeight: 600 }}>To</label>
+          <label htmlFor="sa-date-to" style={{ color: 'rgba(255,255,255,0.8)', fontSize: 12, fontWeight: 600 }}>To</label>
           <input
+            id="sa-date-to"
             type="date"
             value={dateTo}
             min={dateFrom}

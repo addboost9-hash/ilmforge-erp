@@ -2,6 +2,13 @@ import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
+import { confirmAction } from '../../components/ui/dialogs';
+import { esc } from '../../utils/printKit';
+
+// Text typed by staff goes into the print page as text, never as HTML: the
+// page opens on this site, so markup in a plan could act as the person
+// printing it. Line breaks are kept.
+const txt = (v) => esc(v).replace(/\n/g, '<br>');
 
 const NAVY = '#1B2F6E';
 const LIGHT_BG = '#f0f4ff';
@@ -24,20 +31,21 @@ function printPlan(plan, planData, schoolName) {
     { label: 'Resources', val: planData.resources || '-' },
   ];
 
-  const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${plan.title}</title>
+  const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${esc(plan.title)}</title>
   <style>body{font-family:Arial,sans-serif;margin:30px;color:#1a1a1a}h1{color:#1B2F6E;text-align:center}
   table{width:100%;border-collapse:collapse}td{border:1px solid #d1d5db;padding:10px 14px;vertical-align:top}
   td:first-child{width:160px;font-weight:700;background:#f0f4ff;color:#1B2F6E}
   @media print{button{display:none}}</style></head>
   <body>
-    <h1>${schoolName || 'School'}</h1>
-    <h2 style="text-align:center;color:#374151">${plan.title}</h2>
-    <p style="text-align:center;color:#6b7280">Class: ${plan.className || '-'} | Subject: ${plan.subjectName || '-'}</p>
-    <table>${rows.map(r => `<tr><td>${r.label}</td><td>${r.val}</td></tr>`).join('')}</table>
+    <h1>${esc(schoolName || 'School')}</h1>
+    <h2 style="text-align:center;color:#374151">${esc(plan.title)}</h2>
+    <p style="text-align:center;color:#6b7280">Class: ${esc(plan.className || '-')} | Subject: ${esc(plan.subjectName || '-')}</p>
+    <table>${rows.map(r => `<tr><td>${esc(r.label)}</td><td>${txt(r.val)}</td></tr>`).join('')}</table>
     <button onclick="window.print()" style="position:fixed;top:16px;right:16px;background:#1B2F6E;color:#fff;padding:8px 18px;border:none;border-radius:6px;cursor:pointer;font-weight:600">Print</button>
   </body></html>`;
 
   const win = window.open('', '_blank', 'width=900,height=700');
+  if (!win) { toast.error('Allow pop-ups for this site to print.'); return; }
   win.document.write(html);
   win.document.close();
 }
@@ -135,11 +143,11 @@ export default function LessonPlanPage() {
         {tab === 'list' && (
           <div>
             <div style={{ display: 'flex', gap: 12, marginBottom: 16, alignItems: 'center', flexWrap: 'wrap' }}>
-              <select style={{ ...inputStyle, width: 160 }} value={filterClass} onChange={e => setFilterClass(e.target.value)}>
+              <select aria-label="Filter by class" style={{ ...inputStyle, width: 160 }} value={filterClass} onChange={e => setFilterClass(e.target.value)}>
                 <option value="">All Classes</option>
                 {classes.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
-              <select style={{ ...inputStyle, width: 160 }} value={filterSubject} onChange={e => setFilterSubject(e.target.value)}>
+              <select aria-label="Filter by subject" style={{ ...inputStyle, width: 160 }} value={filterSubject} onChange={e => setFilterSubject(e.target.value)}>
                 <option value="">All Subjects</option>
                 {subjects.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
               </select>
@@ -162,7 +170,7 @@ export default function LessonPlanPage() {
                       </div>
                       <div style={{ display: 'flex', gap: 6 }}>
                         <button style={btnStyle('#059669')} onClick={() => printPlan(p, p.planData || {}, school?.name)}>Print</button>
-                        <button style={btnStyle('#ef4444')} onClick={() => { if (confirm('Delete?')) deleteMutation.mutate(p.id); }}>Delete</button>
+                        <button style={btnStyle('#ef4444')} onClick={async () => { if (await confirmAction({ title: 'Delete this lesson plan?', message: 'This cannot be undone.', confirmLabel: 'Delete', danger: true })) deleteMutation.mutate(p.id); }}>Delete</button>
                       </div>
                     </div>
                   ))}
@@ -177,36 +185,36 @@ export default function LessonPlanPage() {
             <h3 style={{ color: NAVY, marginTop: 0 }}>Create Lesson Plan</h3>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16 }}>
               <div>
-                <label style={labelStyle}>Title *</label>
-                <input style={inputStyle} value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} placeholder="Lesson plan title" />
+                <label htmlFor="lp-title" style={labelStyle}>Title *</label>
+                <input id="lp-title" style={inputStyle} value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} placeholder="Lesson plan title" />
               </div>
               <div>
-                <label style={labelStyle}>Topic</label>
-                <input style={inputStyle} value={form.topic} onChange={e => setForm(f => ({ ...f, topic: e.target.value }))} placeholder="e.g. Photosynthesis" />
+                <label htmlFor="lp-topic" style={labelStyle}>Topic</label>
+                <input id="lp-topic" style={inputStyle} value={form.topic} onChange={e => setForm(f => ({ ...f, topic: e.target.value }))} placeholder="e.g. Photosynthesis" />
               </div>
               <div>
-                <label style={labelStyle}>Class</label>
-                <select style={inputStyle} value={form.classId} onChange={e => setForm(f => ({ ...f, classId: e.target.value }))}>
+                <label htmlFor="lp-class" style={labelStyle}>Class</label>
+                <select id="lp-class" style={inputStyle} value={form.classId} onChange={e => setForm(f => ({ ...f, classId: e.target.value }))}>
                   <option value="">Select Class</option>
                   {classes.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </select>
               </div>
               <div>
-                <label style={labelStyle}>Subject</label>
-                <select style={inputStyle} value={form.subjectId} onChange={e => setForm(f => ({ ...f, subjectId: e.target.value }))}>
+                <label htmlFor="lp-subject" style={labelStyle}>Subject</label>
+                <select id="lp-subject" style={inputStyle} value={form.subjectId} onChange={e => setForm(f => ({ ...f, subjectId: e.target.value }))}>
                   <option value="">Select Subject</option>
                   {subjects.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
                 </select>
               </div>
               <div>
-                <label style={labelStyle}>Duration</label>
-                <input style={inputStyle} value={form.duration} onChange={e => setForm(f => ({ ...f, duration: e.target.value }))} placeholder="e.g. 45 minutes" />
+                <label htmlFor="lp-duration" style={labelStyle}>Duration</label>
+                <input id="lp-duration" style={inputStyle} value={form.duration} onChange={e => setForm(f => ({ ...f, duration: e.target.value }))} placeholder="e.g. 45 minutes" />
               </div>
             </div>
             {planFields.map(({ key, label }) => (
               <div key={key} style={{ marginBottom: 14 }}>
-                <label style={labelStyle}>{label}</label>
-                <textarea style={taStyle} value={form[key]} onChange={e => setForm(f => ({ ...f, [key]: e.target.value }))} placeholder={`Enter ${label.toLowerCase()}...`} />
+                <label htmlFor={`lp-${key}`} style={labelStyle}>{label}</label>
+                <textarea id={`lp-${key}`} style={taStyle} value={form[key]} onChange={e => setForm(f => ({ ...f, [key]: e.target.value }))} placeholder={`Enter ${label.toLowerCase()}...`} />
               </div>
             ))}
             <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', marginTop: 8 }}>
@@ -224,24 +232,24 @@ export default function LessonPlanPage() {
               <h3 style={{ color: NAVY, marginTop: 0 }}>AI Lesson Plan Generator</h3>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16 }}>
                 <div>
-                  <label style={labelStyle}>Subject *</label>
-                  <input style={inputStyle} value={aiForm.subject} onChange={e => setAiForm(f => ({ ...f, subject: e.target.value }))} placeholder="e.g. Biology" />
+                  <label htmlFor="lp-ai-subject" style={labelStyle}>Subject *</label>
+                  <input id="lp-ai-subject" style={inputStyle} value={aiForm.subject} onChange={e => setAiForm(f => ({ ...f, subject: e.target.value }))} placeholder="e.g. Biology" />
                 </div>
                 <div>
-                  <label style={labelStyle}>Class *</label>
-                  <input style={inputStyle} value={aiForm.className} onChange={e => setAiForm(f => ({ ...f, className: e.target.value }))} placeholder="e.g. Class 9" />
+                  <label htmlFor="lp-ai-class" style={labelStyle}>Class *</label>
+                  <input id="lp-ai-class" style={inputStyle} value={aiForm.className} onChange={e => setAiForm(f => ({ ...f, className: e.target.value }))} placeholder="e.g. Class 9" />
                 </div>
                 <div>
-                  <label style={labelStyle}>Topic *</label>
-                  <input style={inputStyle} value={aiForm.topic} onChange={e => setAiForm(f => ({ ...f, topic: e.target.value }))} placeholder="e.g. Cell Division" />
+                  <label htmlFor="lp-ai-topic" style={labelStyle}>Topic *</label>
+                  <input id="lp-ai-topic" style={inputStyle} value={aiForm.topic} onChange={e => setAiForm(f => ({ ...f, topic: e.target.value }))} placeholder="e.g. Cell Division" />
                 </div>
                 <div>
-                  <label style={labelStyle}>Duration</label>
-                  <input style={inputStyle} value={aiForm.duration} onChange={e => setAiForm(f => ({ ...f, duration: e.target.value }))} placeholder="45 minutes" />
+                  <label htmlFor="lp-ai-duration" style={labelStyle}>Duration</label>
+                  <input id="lp-ai-duration" style={inputStyle} value={aiForm.duration} onChange={e => setAiForm(f => ({ ...f, duration: e.target.value }))} placeholder="45 minutes" />
                 </div>
                 <div style={{ gridColumn: 'span 2' }}>
-                  <label style={labelStyle}>Learning Objectives (optional)</label>
-                  <input style={inputStyle} value={aiForm.objectives} onChange={e => setAiForm(f => ({ ...f, objectives: e.target.value }))} placeholder="e.g. Students will understand..." />
+                  <label htmlFor="lp-ai-objectives" style={labelStyle}>Learning Objectives (optional)</label>
+                  <input id="lp-ai-objectives" style={inputStyle} value={aiForm.objectives} onChange={e => setAiForm(f => ({ ...f, objectives: e.target.value }))} placeholder="e.g. Students will understand..." />
                 </div>
               </div>
               <button style={btnStyle()} onClick={handleAIGenerate} disabled={aiLoading}>

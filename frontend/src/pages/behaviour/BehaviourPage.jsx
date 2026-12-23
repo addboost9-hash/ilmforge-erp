@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import api from '../../api/client';
+import { confirmAction } from '../../components/ui/dialogs';
 import { Plus, X, Award, AlertTriangle, MessageSquare, Printer, Search } from 'lucide-react';
 
 const TYPES = [
@@ -205,10 +206,10 @@ export default function BehaviourPage() {
       <div style={{ display:'flex', gap:10, marginBottom:14, flexWrap:'wrap' }}>
         <div style={{ position:'relative', flex:1, minWidth:200 }}>
           <Search size={13} style={{ position:'absolute', left:10, top:'50%', transform:'translateY(-50%)', color:'#94A3B8' }}/>
-          <input className="form-input" style={{ paddingLeft:32 }} placeholder="Search student or title..."
+          <input aria-label="Search student or title" className="form-input" style={{ paddingLeft:32 }} placeholder="Search student or title..."
             value={search} onChange={e=>setSearch(e.target.value)}/>
         </div>
-        <select className="form-select" style={{ width:180 }} value={typeFilter} onChange={e=>setTypeFilter(e.target.value)}>
+        <select aria-label="Filter by type" className="form-select" style={{ width:180 }} value={typeFilter} onChange={e=>setTypeFilter(e.target.value)}>
           <option value="">All Types</option>
           {TYPES.map(t=><option key={t.value} value={t.value}>{t.label}</option>)}
         </select>
@@ -240,8 +241,8 @@ export default function BehaviourPage() {
                   <td style={{ fontSize:12, color:'#6B7280', maxWidth:220 }}>{r.desc||'—'}</td>
                   <td style={{ fontSize:12, color:'#6B7280' }}>{r.reporter||'—'}</td>
                   <td>
-                    <button aria-label="Close" className="btn btn-sm btn-icon" style={{ background:'#FEF2F2', border:'1px solid #FECACA', color:'#B91C1C' }}
-                      onClick={() => { if (confirm('Delete this record?')) deleteRecord.mutate(r.id); }}>
+                    <button aria-label={`Delete record: ${r.title}`} className="btn btn-sm btn-icon" style={{ background:'#FEF2F2', border:'1px solid #FECACA', color:'#B91C1C' }}
+                      onClick={async () => { if (await confirmAction({ title: 'Delete this behaviour record?', message: 'This cannot be undone.', confirmLabel: 'Delete', danger: true })) deleteRecord.mutate(r.id); }}>
                       <X size={12}/>
                     </button>
                   </td>

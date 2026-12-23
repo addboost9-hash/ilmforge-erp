@@ -2,6 +2,13 @@ import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
+import { confirmAction } from '../../components/ui/dialogs';
+import { esc } from '../../utils/printKit';
+
+// Text typed by staff goes into the print page as text, never as HTML: the
+// page opens on this site, so markup in a scheme could act as the person
+// printing it. Line breaks are kept.
+const txt = (v) => esc(v).replace(/\n/g, '<br>');
 
 const NAVY = '#1B2F6E';
 const LIGHT_BG = '#f0f4ff';
@@ -14,17 +21,18 @@ const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'Ju
 const emptyMonths = MONTH_NAMES.map(name => ({ name, topics: '', hours: '', tests: '' }));
 
 function printScheme(scheme, months, schoolName) {
-  const rows = months.map(m => `<tr><td style="padding:8px 12px;border:1px solid #d1d5db;font-weight:600">${m.name}</td><td style="padding:8px 12px;border:1px solid #d1d5db">${m.topics || '-'}</td><td style="padding:8px 12px;border:1px solid #d1d5db;text-align:center">${m.hours || '-'}</td><td style="padding:8px 12px;border:1px solid #d1d5db;text-align:center">${m.tests || '-'}</td></tr>`).join('');
-  const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${scheme.title}</title>
+  const rows = months.map(m => `<tr><td style="padding:8px 12px;border:1px solid #d1d5db;font-weight:600">${esc(m.name)}</td><td style="padding:8px 12px;border:1px solid #d1d5db">${txt(m.topics || '-')}</td><td style="padding:8px 12px;border:1px solid #d1d5db;text-align:center">${esc(m.hours || '-')}</td><td style="padding:8px 12px;border:1px solid #d1d5db;text-align:center">${txt(m.tests || '-')}</td></tr>`).join('');
+  const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${esc(scheme.title)}</title>
   <style>body{font-family:Arial,sans-serif;margin:30px}h1{color:#1B2F6E;text-align:center}table{width:100%;border-collapse:collapse;margin-top:16px}th{background:#1B2F6E;color:#fff;padding:10px 12px}@media print{button{display:none}}</style></head>
   <body>
-    <h1>${schoolName || 'School'}</h1>
-    <h2 style="text-align:center;color:#374151">${scheme.title}</h2>
-    <p style="text-align:center;color:#6b7280">${scheme.meta?.academicYear || ''} | Class: ${scheme.className || '-'} | Subject: ${scheme.subjectName || '-'}</p>
+    <h1>${esc(schoolName || 'School')}</h1>
+    <h2 style="text-align:center;color:#374151">${esc(scheme.title)}</h2>
+    <p style="text-align:center;color:#6b7280">${esc(scheme.meta?.academicYear || '')} | Class: ${esc(scheme.className || '-')} | Subject: ${esc(scheme.subjectName || '-')}</p>
     <table><thead><tr><th>Month</th><th>Topics / Units</th><th>Hours</th><th>Tests / Assessments</th></tr></thead><tbody>${rows}</tbody></table>
     <button onclick="window.print()" style="position:fixed;top:16px;right:16px;background:#1B2F6E;color:#fff;padding:8px 18px;border:none;border-radius:6px;cursor:pointer;font-weight:600">Print</button>
   </body></html>`;
   const win = window.open('', '_blank', 'width=900,height=700');
+  if (!win) { toast.error('Allow pop-ups for this site to print.'); return; }
   win.document.write(html);
   win.document.close();
 }
@@ -77,11 +85,11 @@ export default function SchemeOfStudiesPage() {
         {view === 'list' && (
           <div>
             <div style={{ display: 'flex', gap: 12, marginBottom: 16, alignItems: 'center', flexWrap: 'wrap' }}>
-              <select style={{ ...inputStyle, width: 160 }} value={filterClass} onChange={e => setFilterClass(e.target.value)}>
+              <select aria-label="Filter by class" style={{ ...inputStyle, width: 160 }} value={filterClass} onChange={e => setFilterClass(e.target.value)}>
                 <option value="">All Classes</option>
                 {classes.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
-              <select style={{ ...inputStyle, width: 160 }} value={filterSubject} onChange={e => setFilterSubject(e.target.value)}>
+              <select aria-label="Filter by subject" style={{ ...inputStyle, width: 160 }} value={filterSubject} onChange={e => setFilterSubject(e.target.value)}>
                 <option value="">All Subjects</option>
                 {subjects.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
               </select>
@@ -109,7 +117,7 @@ export default function SchemeOfStudiesPage() {
                         <td style={{ padding: '10px 12px', display: 'flex', gap: 6 }}>
                           <button style={btnStyle('#6366f1')} onClick={() => { setDetail(s); setView('detail'); }}>View</button>
                           <button style={btnStyle('#059669')} onClick={() => printScheme(s, s.months || emptyMonths, school?.name)}>Print</button>
-                          <button style={btnStyle('#ef4444')} onClick={() => { if (confirm('Delete?')) deleteMutation.mutate(s.id); }}>Delete</button>
+                          <button style={btnStyle('#ef4444')} onClick={async () => { if (await confirmAction({ title: 'Delete this scheme of studies?', message: 'This cannot be undone.', confirmLabel: 'Delete', danger: true })) deleteMutation.mutate(s.id); }}>Delete</button>
                         </td>
                       </tr>
                     ))}
@@ -125,23 +133,23 @@ export default function SchemeOfStudiesPage() {
             <h3 style={{ color: NAVY, marginTop: 0 }}>Create Scheme of Studies</h3>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 20 }}>
               <div>
-                <label style={labelStyle}>Title *</label>
-                <input style={inputStyle} value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} placeholder="Scheme title" />
+                <label htmlFor="sos-title" style={labelStyle}>Title *</label>
+                <input id="sos-title" style={inputStyle} value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} placeholder="Scheme title" />
               </div>
               <div>
-                <label style={labelStyle}>Academic Year</label>
-                <input style={inputStyle} value={form.academicYear} onChange={e => setForm(f => ({ ...f, academicYear: e.target.value }))} placeholder="e.g. 2025-2026" />
+                <label htmlFor="sos-year" style={labelStyle}>Academic Year</label>
+                <input id="sos-year" style={inputStyle} value={form.academicYear} onChange={e => setForm(f => ({ ...f, academicYear: e.target.value }))} placeholder="e.g. 2025-2026" />
               </div>
               <div>
-                <label style={labelStyle}>Class</label>
-                <select style={inputStyle} value={form.classId} onChange={e => setForm(f => ({ ...f, classId: e.target.value }))}>
+                <label htmlFor="sos-class" style={labelStyle}>Class</label>
+                <select id="sos-class" style={inputStyle} value={form.classId} onChange={e => setForm(f => ({ ...f, classId: e.target.value }))}>
                   <option value="">Select Class</option>
                   {classes.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </select>
               </div>
               <div>
-                <label style={labelStyle}>Subject</label>
-                <select style={inputStyle} value={form.subjectId} onChange={e => setForm(f => ({ ...f, subjectId: e.target.value }))}>
+                <label htmlFor="sos-subject" style={labelStyle}>Subject</label>
+                <select id="sos-subject" style={inputStyle} value={form.subjectId} onChange={e => setForm(f => ({ ...f, subjectId: e.target.value }))}>
                   <option value="">Select Subject</option>
                   {subjects.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
                 </select>
@@ -164,13 +172,13 @@ export default function SchemeOfStudiesPage() {
                     <tr key={m.name} style={{ background: i % 2 === 0 ? '#f9fafb' : '#fff' }}>
                       <td style={{ padding: '8px 12px', fontWeight: 600, color: NAVY }}>{m.name}</td>
                       <td style={{ padding: '6px 8px' }}>
-                        <input style={inputStyle} value={m.topics} onChange={e => updateMonth(i, 'topics', e.target.value)} placeholder="Topics covered..." />
+                        <input aria-label={`Topics for ${esc(m.name)}`} style={inputStyle} value={m.topics} onChange={e => updateMonth(i, 'topics', e.target.value)} placeholder="Topics covered..." />
                       </td>
                       <td style={{ padding: '6px 8px' }}>
-                        <input style={{ ...inputStyle, textAlign: 'center' }} type="number" value={m.hours} onChange={e => updateMonth(i, 'hours', e.target.value)} placeholder="0" />
+                        <input aria-label={`Hours for ${esc(m.name)}`} style={{ ...inputStyle, textAlign: 'center' }} type="number" value={m.hours} onChange={e => updateMonth(i, 'hours', e.target.value)} placeholder="0" />
                       </td>
                       <td style={{ padding: '6px 8px' }}>
-                        <input style={{ ...inputStyle, textAlign: 'center' }} value={m.tests} onChange={e => updateMonth(i, 'tests', e.target.value)} placeholder="e.g. Monthly Test" />
+                        <input aria-label={`Tests for ${esc(m.name)}`} style={{ ...inputStyle, textAlign: 'center' }} value={m.tests} onChange={e => updateMonth(i, 'tests', e.target.value)} placeholder="e.g. Monthly Test" />
                       </td>
                     </tr>
                   ))}

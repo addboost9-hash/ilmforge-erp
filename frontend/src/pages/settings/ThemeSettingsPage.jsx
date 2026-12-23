@@ -108,20 +108,20 @@ export default function ThemeSettingsPage() {
           <div className="card">
             <h3 style={{ fontSize:13.5, fontWeight:700, color:'#1E3A5F', marginBottom:14 }}>Custom Colors</h3>
             <div className="form-group">
-              <label className="form-label">Primary Color (Sidebar / Header)</label>
+              <label htmlFor="ts-primary" className="form-label">Primary Color (Sidebar / Header)</label>
               <div style={{ display:'flex', alignItems:'center', gap:8 }}>
-                <input type="color" value={customPrimary} onChange={e=>setCustomPrimary(e.target.value)}
+                <input id="ts-primary" type="color" value={customPrimary} onChange={e=>setCustomPrimary(e.target.value)}
                   style={{ width:40,height:34,borderRadius:6,border:'1px solid #E8EDF3',padding:2,cursor:'pointer' }}/>
-                <input className="form-input" value={customPrimary} onChange={e=>setCustomPrimary(e.target.value)}
+                <input aria-label="Primary color hex code" className="form-input" value={customPrimary} onChange={e=>setCustomPrimary(e.target.value)}
                   style={{ flex:1, fontFamily:'monospace' }}/>
               </div>
             </div>
             <div className="form-group">
-              <label className="form-label">Accent Color (Buttons / Active)</label>
+              <label htmlFor="ts-accent" className="form-label">Accent Color (Buttons / Active)</label>
               <div style={{ display:'flex', alignItems:'center', gap:8 }}>
-                <input type="color" value={customSecondary} onChange={e=>setCustomSecondary(e.target.value)}
+                <input id="ts-accent" type="color" value={customSecondary} onChange={e=>setCustomSecondary(e.target.value)}
                   style={{ width:40,height:34,borderRadius:6,border:'1px solid #E8EDF3',padding:2,cursor:'pointer' }}/>
-                <input className="form-input" value={customSecondary} onChange={e=>setCustomSecondary(e.target.value)}
+                <input aria-label="Accent color hex code" className="form-input" value={customSecondary} onChange={e=>setCustomSecondary(e.target.value)}
                   style={{ flex:1, fontFamily:'monospace' }}/>
               </div>
             </div>

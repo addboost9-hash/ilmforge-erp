@@ -199,14 +199,18 @@ export default function AutomationPage() {
                   </div>
 
                   {/* Main toggle */}
-                  <div
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={!!isEnabled}
+                    aria-label={task.title}
                     onClick={() => update(task.id, 'enabled', !ts?.enabled)}
                     style={{
-                      width: 46, height: 24, borderRadius: 12, position: 'relative', cursor: 'pointer', transition: 'background 0.2s', flexShrink: 0,
+                      width: 46, height: 24, minHeight: 24, borderRadius: 12, position: 'relative', cursor: 'pointer', transition: 'background 0.2s', flexShrink: 0, border: 0, padding: 0,
                       background: isEnabled ? task.color : '#CBD5E1',
                     }}>
                     <div style={{ position: 'absolute', top: 4, left: isEnabled ? 25 : 4, width: 16, height: 16, borderRadius: '50%', background: '#fff', transition: 'left 0.2s', boxShadow: '0 1px 3px rgba(0,0,0,0.2)' }} />
-                  </div>
+                  </button>
                 </div>
 
                 {/* Status badge */}
@@ -222,25 +226,26 @@ export default function AutomationPage() {
                     {task.settings.filter(s => s.type !== 'toggle' || s.key !== 'enabled').map(setting => {
                       if (setting.type === 'toggle') return (
                         <div key={setting.key} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                          <div onClick={() => update(task.id, setting.key, !ts?.[setting.key])}
-                            style={{ width: 36, height: 20, borderRadius: 10, position: 'relative', cursor: 'pointer', background: ts?.[setting.key] ? task.color : '#CBD5E1', transition: 'background 0.2s', flexShrink: 0 }}>
+                          <button type="button" role="switch" aria-checked={!!ts?.[setting.key]} aria-label={setting.label}
+                            onClick={() => update(task.id, setting.key, !ts?.[setting.key])}
+                            style={{ width: 36, height: 20, minHeight: 20, borderRadius: 10, position: 'relative', cursor: 'pointer', border: 0, padding: 0, background: ts?.[setting.key] ? task.color : '#CBD5E1', transition: 'background 0.2s', flexShrink: 0 }}>
                             <div style={{ position: 'absolute', top: 3, left: ts?.[setting.key] ? 19 : 3, width: 14, height: 14, borderRadius: '50%', background: '#fff', transition: 'left 0.2s' }} />
-                          </div>
+                          </button>
                           <span style={{ fontSize: 12.5, color: '#374151' }}>{setting.label}</span>
                         </div>
                       );
                       if (setting.type === 'select') return (
                         <div key={setting.key} className="form-group" style={{ marginBottom: 0 }}>
-                          <label className="form-label">{setting.label}</label>
-                          <select className="form-select" value={ts?.[setting.key] || ''} onChange={e => update(task.id, setting.key, e.target.value)}>
+                          <label htmlFor={`auto-${task.id}-${setting.key}`} className="form-label">{setting.label}</label>
+                          <select id={`auto-${task.id}-${setting.key}`} className="form-select" value={ts?.[setting.key] || ''} onChange={e => update(task.id, setting.key, e.target.value)}>
                             {setting.options.map(o => <option key={o}>{o}</option>)}
                           </select>
                         </div>
                       );
                       return (
                         <div key={setting.key} className="form-group" style={{ marginBottom: 0 }}>
-                          <label className="form-label">{setting.label}</label>
-                          <input className="form-input" type={setting.type} placeholder={setting.placeholder}
+                          <label htmlFor={`auto-${task.id}-${setting.key}`} className="form-label">{setting.label}</label>
+                          <input id={`auto-${task.id}-${setting.key}`} className="form-input" type={setting.type} placeholder={setting.placeholder}
                             value={ts?.[setting.key] || ''} onChange={e => update(task.id, setting.key, e.target.value)} />
                         </div>
                       );

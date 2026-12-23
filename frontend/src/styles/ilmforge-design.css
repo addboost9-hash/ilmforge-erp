@@ -215,19 +215,28 @@ body::before {
 
 #root { position: relative; z-index: 1; }
 
-/* Glass card */
-.card, .ilm-card {
+/* Glass card. A card that sets its own background or border keeps it:
+   with !important on every card, a dark card's own colour never showed
+   and its white text sat on white (Reports > Quick Downloads), and the
+   teal border that marks the row being edited (Expenses) was lost. */
+.card:not([style*="background"]), .ilm-card:not([style*="background"]) {
   background: rgba(255,255,255,0.65) !important;
+}
+.card:not([style*="border"]), .ilm-card:not([style*="border"]) {
+  border: 1px solid rgba(255,255,255,0.45) !important;
+}
+.card, .ilm-card {
   backdrop-filter: blur(16px) !important;
   -webkit-backdrop-filter: blur(16px) !important;
-  border: 1px solid rgba(255,255,255,0.45) !important;
   box-shadow: 0 8px 32px rgba(27,47,110,0.10), 0 2px 8px rgba(0,0,0,0.04) !important;
   border-radius: 16px !important;
-  transition: transform 0.2s, box-shadow 0.2s !important;
+  transition: transform 0.2s, box-shadow 0.2s !important; /* .card-lift still glides */
 }
 
+/* No lift on hover: most cards hold forms and tables, and a card that
+   moves under the pointer while someone types or reads is a distraction.
+   Cards meant to be clicked use .card-lift. */
 .card:hover {
-  transform: translateY(-2px) !important;
   box-shadow: 0 16px 48px rgba(27,47,110,0.14), 0 4px 12px rgba(0,0,0,0.06) !important;
 }
 

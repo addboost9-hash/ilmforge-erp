@@ -11,6 +11,7 @@ import PageLoader from './components/PageLoader';
 import { lazyPage } from './utils/lazyPage';
 import { RouteSeo } from './utils/seo';
 import VoiceControl from './voice/VoiceControl';
+import { DialogHost } from './components/ui/dialogs';
 const AdminLayout = lazyPage(() => import('./layouts/AdminLayout'));
 import LandingPage from './pages/public/LandingPage';
 const PublicAdmissionPage = lazyPage(() => import('./pages/public/PublicAdmissionPage'));
@@ -344,18 +345,30 @@ export default function App() {
         <OfflineStatus />
         {/* Voice control: say a page, tab or button name (Alt+V) */}
         <VoiceControl />
+        {/* "Are you sure?" and "type a name" boxes (confirmAction / askText) */}
+        <DialogHost />
         <Toaster
-          position="top-right"
+          // On a phone a message at the top right sat under the thumb-side
+          // corner and was cut short; centred it has the whole width.
+          position={typeof window !== 'undefined' && window.innerWidth < 640 ? 'top-center' : 'top-right'}
+          containerStyle={{ top: 'calc(12px + env(safe-area-inset-top, 0px))' }}
           toastOptions={{
             duration: 3500,
+            className: 'ilm-toast',
             style: {
-              borderRadius: '9px',
-              fontSize: '13px',
+              borderRadius: '10px',
+              fontSize: '13.5px',
+              lineHeight: 1.45,
               fontFamily: "'Inter', system-ui, sans-serif",
-              boxShadow: '0 4px 16px rgba(0,0,0,0.12)',
+              color: '#0F172A',
+              border: '1px solid #E2E8F0',
+              boxShadow: '0 10px 30px rgba(15,23,42,0.12)',
+              padding: '10px 14px',
+              maxWidth: 420,
             },
-            success: { iconTheme: { primary: '#0D9488', secondary: '#fff' } },
-            error:   { iconTheme: { primary: '#EF4444', secondary: '#fff' } },
+            success: { iconTheme: { primary: '#0F766E', secondary: '#fff' } },
+            // An error stays long enough to be read.
+            error:   { duration: 5500, iconTheme: { primary: '#DC2626', secondary: '#fff' } },
           }}
         />
         <PageErrorBoundary>

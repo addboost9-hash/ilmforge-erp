@@ -211,16 +211,17 @@ export default function FeeIncrementPage() {
           {/* Value field — Percentage selector or Amount input */}
           {tab.mode === 'pct' ? (
             <div className="form-group">
-              <label className="form-label">{isInc ? 'Increase' : 'Decrease'}: Select Percentage *</label>
-              <select className="form-select" value={form.value} onChange={e => setForm({ value: e.target.value })}>
+              <label htmlFor="finc-pct" className="form-label">{isInc ? 'Increase' : 'Decrease'}: Select Percentage *</label>
+              <select id="finc-pct" className="form-select" value={form.value} onChange={e => setForm({ value: e.target.value })}>
                 <option value="">Select Percentage</option>
                 {PERCENTAGES.map(p => <option key={p} value={p}>{p}%</option>)}
               </select>
             </div>
           ) : (
             <div className="form-group">
-              <label className="form-label">{isInc ? 'Increment' : 'Decrement'} Amount (Rs.) *</label>
+              <label htmlFor="finc-amount" className="form-label">{isInc ? 'Increment' : 'Decrement'} Amount (Rs.) *</label>
               <input
+                id="finc-amount"
                 className="form-input"
                 type="number"
                 min="1"

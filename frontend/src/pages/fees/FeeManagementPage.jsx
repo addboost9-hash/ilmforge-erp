@@ -7,6 +7,7 @@ import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import api from '../../api/client';
+import { confirmAction } from '../../components/ui/dialogs';
 import { feePeriod, monthLabel } from '../../utils/feeMonth';
 import {
   DollarSign, Printer, Download, Edit2, X, Search,
@@ -425,8 +426,13 @@ function FeeChallansTab() {
     }
   };
 
-  const handleDelete = (row) => {
-    if (!window.confirm(`Delete all challans for ${row.className} — ${month} ${year}?`)) return;
+  const handleDelete = async (row) => {
+    if (!(await confirmAction({
+      title: `Delete all challans for ${row.className} — ${month} ${year}?`,
+      message: 'This cannot be undone.',
+      confirmLabel: 'Delete challans',
+      danger: true,
+    }))) return;
     api.delete(`/fees/challans/${row.classId}/${row.sectionId}?month=${month}&year=${year}`)
       .then(() => { toast.success('Challans deleted'); refetch(); })
       .catch(() => toast.error('Delete failed'));
@@ -650,7 +656,7 @@ function FeeHistoryTab() {
           <div style={{ fontSize: 11, fontWeight: 600, color: '#64748b', marginBottom: 4 }}>Select Student</div>
           <div style={{ position: 'relative' }}>
             <Search size={13} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
-            <input
+            <input aria-label="Select student"
               value={selectedStudent ? selectedStudent.name : studentSearch}
               onChange={e => { setStudentSearch(e.target.value); setStudentId(''); setShowDropdown(true); }}
               onFocus={() => setShowDropdown(true)}
@@ -694,7 +700,7 @@ function FeeHistoryTab() {
         {/* Date range */}
         <div>
           <div style={{ fontSize: 11, fontWeight: 600, color: '#64748b', marginBottom: 4 }}>From Date</div>
-          <input
+          <input aria-label="From date"
             type="date"
             value={fromDate}
             onChange={e => setFromDate(e.target.value)}
@@ -703,7 +709,7 @@ function FeeHistoryTab() {
         </div>
         <div>
           <div style={{ fontSize: 11, fontWeight: 600, color: '#64748b', marginBottom: 4 }}>To Date</div>
-          <input
+          <input aria-label="To date"
             type="date"
             value={toDate}
             onChange={e => setToDate(e.target.value)}
@@ -842,7 +848,7 @@ function ReportsTab() {
             {defaulterSubTab === 'monthly' && (
               <div>
                 <div style={{ fontSize: 11, fontWeight: 600, color: '#64748b', marginBottom: 4 }}>Select Month</div>
-                <input
+                <input aria-label="Select month"
                   type="month"
                   value={selMonth}
                   onChange={e => setSelMonth(e.target.value)}
@@ -898,7 +904,7 @@ function ReportsTab() {
           <div style={{ display: 'flex', gap: 10, marginBottom: 16, flexWrap: 'wrap', alignItems: 'flex-end' }}>
             <div>
               <div style={{ fontSize: 11, fontWeight: 600, color: '#64748b', marginBottom: 4 }}>Select Month</div>
-              <input
+              <input aria-label="Select month"
                 type="month"
                 value={selMonth}
                 onChange={e => setSelMonth(e.target.value)}

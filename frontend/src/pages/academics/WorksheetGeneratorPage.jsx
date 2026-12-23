@@ -198,10 +198,10 @@ Format each section clearly with numbered questions. Include an answer key at th
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div>
-              <label style={{ fontSize: 12.5, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>
+              <label htmlFor="ws-subject" style={{ fontSize: 12.5, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>
                 Subject <span style={{ color: '#EF4444' }}>*</span>
               </label>
-              <input
+              <input id="ws-subject"
                 className="form-input"
                 placeholder="e.g. Mathematics, Science, English"
                 value={form.subject}
@@ -210,10 +210,10 @@ Format each section clearly with numbered questions. Include an answer key at th
             </div>
 
             <div>
-              <label style={{ fontSize: 12.5, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>
+              <label htmlFor="ws-class" style={{ fontSize: 12.5, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>
                 Class / Grade <span style={{ color: '#EF4444' }}>*</span>
               </label>
-              <input
+              <input id="ws-class"
                 className="form-input"
                 placeholder="e.g. Grade 5, Class 8, Year 3"
                 value={form.className}
@@ -222,10 +222,10 @@ Format each section clearly with numbered questions. Include an answer key at th
             </div>
 
             <div>
-              <label style={{ fontSize: 12.5, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>
+              <label htmlFor="ws-topic" style={{ fontSize: 12.5, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>
                 Topic <span style={{ color: '#EF4444' }}>*</span>
               </label>
-              <input
+              <input id="ws-topic"
                 className="form-input"
                 placeholder="e.g. Fractions, Photosynthesis, Tenses"
                 value={form.topic}
@@ -235,24 +235,24 @@ Format each section clearly with numbered questions. Include an answer key at th
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
               <div>
-                <label style={{ fontSize: 12.5, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Worksheet Type</label>
-                <select className="form-select" value={form.type} onChange={e => setForm(f => ({ ...f, type: e.target.value }))}>
+                <label htmlFor="ws-type" style={{ fontSize: 12.5, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Worksheet Type</label>
+                <select id="ws-type" className="form-select" value={form.type} onChange={e => setForm(f => ({ ...f, type: e.target.value }))}>
                   {WORKSHEET_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
                 </select>
               </div>
               <div>
-                <label style={{ fontSize: 12.5, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Difficulty</label>
-                <select className="form-select" value={form.difficulty} onChange={e => setForm(f => ({ ...f, difficulty: e.target.value }))}>
+                <label htmlFor="ws-difficulty" style={{ fontSize: 12.5, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Difficulty</label>
+                <select id="ws-difficulty" className="form-select" value={form.difficulty} onChange={e => setForm(f => ({ ...f, difficulty: e.target.value }))}>
                   {DIFFICULTIES.map(d => <option key={d} value={d}>{d}</option>)}
                 </select>
               </div>
             </div>
 
             <div>
-              <label style={{ fontSize: 12.5, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>
+              <label htmlFor="ws-count" style={{ fontSize: 12.5, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>
                 Number of Questions: <span style={{ color: '#1B2F6E', fontWeight: 800 }}>{form.numQuestions}</span>
               </label>
-              <input
+              <input id="ws-count"
                 type="range"
                 min={5} max={30} step={5}
                 value={form.numQuestions}

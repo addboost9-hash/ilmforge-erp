@@ -15,6 +15,7 @@ import {
   Lock, RotateCcw, ListOrdered,
 } from 'lucide-react';
 import api from '../../api/client';
+import { confirmAction } from '../../components/ui/dialogs';
 import { printHTML } from '../../utils/print';
 import { examMatchesTerm } from '../../utils/terms';
 import useExamTerms from '../../hooks/useExamTerms';
@@ -64,7 +65,12 @@ function NumbersStatus({ examId, info, design, onChanged }) {
   if (!info || !usesExamNumbers(design)) return null;
   const canRenumber = ['admin', 'super_admin', 'principal'].includes(role);
   const renumber = async () => {
-    if (!window.confirm(`Number this exam afresh? Slips already printed (${info.from} – ${info.to}) will no longer match: print every class again and take back the old slips.`)) return;
+    if (!(await confirmAction({
+      title: 'Number this exam afresh?',
+      message: `Slips already printed (${info.from} – ${info.to}) will no longer match: print every class again and take back the old slips.`,
+      confirmLabel: 'Number afresh',
+      danger: true,
+    }))) return;
     setBusy(true);
     try {
       const { data } = await api.delete(`/exams/${examId}/roll-numbers`);
@@ -127,15 +133,20 @@ function SubjectsStep({ examId, exam, datesheet, onSaved }) {
   const entriesOf = useCallback((sectionId) => (cls?.rows.find((r) => (r.sectionId || null) === (sectionId || null))?.entries) || [], [cls]);
   const ready = classes.filter((c) => c.papers > 0).length;
 
-  const pick = (id) => {
+  const pick = async (id) => {
     if (id === classId) return;
-    if (dirty && !window.confirm('Your changes to these papers are not saved. Open another class anyway?')) return;
+    if (dirty && !(await confirmAction({ title: 'Open another class?', message: 'Your changes to these papers are not saved.' }))) return;
     setDirty(false);
     setClassId(id);
   };
   const copyToAll = async () => {
     if (!cls?.papers) return;
-    if (!window.confirm(`Give every class of this exam the same papers as ${cls.name}? Their own papers are replaced.`)) return;
+    if (!(await confirmAction({
+      title: `Give every class the same papers as ${cls.name}?`,
+      message: 'The papers each class already has are replaced.',
+      confirmLabel: 'Copy to every class',
+      danger: true,
+    }))) return;
     const from = cls.rows.find((r) => r.entries.length);
     setCopying(true);
     try {

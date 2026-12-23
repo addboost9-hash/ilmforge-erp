@@ -71,7 +71,7 @@ export default function ClassesPage() {
             <div style={{display:'flex', alignItems:'center', gap:8, marginBottom:12}}>
               <BookOpen size={15} color="#0D9488"/><h3 style={{margin:0,fontSize:13,fontWeight:700,color:'#1E3A5F'}}>Add Class</h3>
             </div>
-            <input className="form-input" style={{marginBottom:8}} placeholder="e.g. Class 11, Nursery" value={name} onChange={e=>setName(e.target.value)}/>
+            <input className="form-input" aria-label="New class name" style={{marginBottom:8}} placeholder="e.g. Class 11, Nursery" value={name} onChange={e=>setName(e.target.value)}/>
             <button className="btn btn-teal" style={{width:'100%',justifyContent:'center'}} onClick={() => addClass.mutate()} disabled={!name||addClass.isPending}>
               <Plus size={14}/> Add Class
             </button>
@@ -82,11 +82,11 @@ export default function ClassesPage() {
             <div style={{display:'flex', alignItems:'center', gap:8, marginBottom:12}}>
               <Layers size={15} color="#2563EB"/><h3 style={{margin:0,fontSize:13,fontWeight:700,color:'#1E3A5F'}}>Add Section</h3>
             </div>
-            <select className="form-select" style={{marginBottom:8}} value={secClassId} onChange={e=>setSecClassId(e.target.value)}>
+            <select className="form-select" aria-label="Class for the new section" style={{marginBottom:8}} value={secClassId} onChange={e=>setSecClassId(e.target.value)}>
               <option value="">Select Class</option>
               {(data||[]).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
-            <input className="form-input" style={{marginBottom:8}} placeholder="Section name, e.g. C, D" value={secName} onChange={e=>setSecName(e.target.value)}/>
+            <input className="form-input" aria-label="New section name" style={{marginBottom:8}} placeholder="Section name, e.g. C, D" value={secName} onChange={e=>setSecName(e.target.value)}/>
             <button className="btn btn-primary" style={{width:'100%',justifyContent:'center'}} onClick={() => addSection.mutate()} disabled={!secName||!secClassId}>
               <Plus size={14}/> Add Section
             </button>
@@ -97,11 +97,11 @@ export default function ClassesPage() {
             <div style={{display:'flex', alignItems:'center', gap:8, marginBottom:12}}>
               <BookOpen size={15} color="#7C3AED"/><h3 style={{margin:0,fontSize:13,fontWeight:700,color:'#1E3A5F'}}>Add Subject</h3>
             </div>
-            <select className="form-select" style={{marginBottom:8}} value={subClassId} onChange={e=>setSubClassId(e.target.value)}>
+            <select className="form-select" aria-label="Class for the new subject" style={{marginBottom:8}} value={subClassId} onChange={e=>setSubClassId(e.target.value)}>
               <option value="">Select Class</option>
               {(data||[]).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
-            <input className="form-input" style={{marginBottom:8}} placeholder="Subject name, e.g. Mathematics" value={subName} onChange={e=>setSubName(e.target.value)}/>
+            <input className="form-input" aria-label="New subject name" style={{marginBottom:8}} placeholder="Subject name, e.g. Mathematics" value={subName} onChange={e=>setSubName(e.target.value)}/>
             <button className="btn btn-purple" style={{width:'100%',justifyContent:'center'}} onClick={() => addSubject.mutate()} disabled={!subName||!subClassId}>
               <Plus size={14}/> Add Subject
             </button>
@@ -128,6 +128,7 @@ export default function ClassesPage() {
                           {editing === c.id ? (
                             <input
                               className="form-input"
+                              aria-label={`New name for ${c.name}`}
                               value={editName}
                               autoFocus
                               style={{ maxWidth: 200, padding: '4px 8px', fontSize: 13 }}

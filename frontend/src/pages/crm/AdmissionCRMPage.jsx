@@ -67,6 +67,7 @@ export default function AdmissionCRMPage() {
 
   return (
     <div className="space-y-4">
+      <h1 className="sr-only">Admissions CRM</h1>
       {/* Stats + add */}
       <div className="flex items-center gap-3 flex-wrap">
         {STAGES.map(s => (
@@ -86,11 +87,11 @@ export default function AdmissionCRMPage() {
 
       {showAdd && (
         <div className="bg-white border border-teal-200 rounded-2xl p-4 grid sm:grid-cols-3 gap-2.5">
-          <input className={input} placeholder="Student name *" value={form.studentName} onChange={e => setForm({ ...form, studentName: e.target.value })} />
-          <input className={input} placeholder="Parent name *" value={form.parentName} onChange={e => setForm({ ...form, parentName: e.target.value })} />
-          <input className={input} placeholder="Phone *" value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} />
-          <input className={input} placeholder="Class applied (Class 5)" value={form.classApplied} onChange={e => setForm({ ...form, classApplied: e.target.value })} />
-          <select className={input} value={form.source} onChange={e => setForm({ ...form, source: e.target.value })}>
+          <input aria-label="Student name" className={input} placeholder="Student name *" value={form.studentName} onChange={e => setForm({ ...form, studentName: e.target.value })} />
+          <input aria-label="Parent name" className={input} placeholder="Parent name *" value={form.parentName} onChange={e => setForm({ ...form, parentName: e.target.value })} />
+          <input aria-label="Phone" className={input} placeholder="Phone *" value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} />
+          <input aria-label="Class applied" className={input} placeholder="Class applied (Class 5)" value={form.classApplied} onChange={e => setForm({ ...form, classApplied: e.target.value })} />
+          <select aria-label="Lead source" className={input} value={form.source} onChange={e => setForm({ ...form, source: e.target.value })}>
             <option value="walk-in">Walk-in</option><option value="call">Phone Call</option><option value="website">Website</option><option value="referral">Referral</option>
           </select>
           <button onClick={() => addLead.mutate()} disabled={!form.studentName || !form.phone} className="bg-teal-600 text-white font-bold text-sm rounded-xl disabled:opacity-40">Save Lead</button>
@@ -123,7 +124,7 @@ export default function AdmissionCRMPage() {
                         Convert
                       </button>
                     )}
-                    <select value={l.stage} onChange={e => moveStage.mutate({ id: l.id, stage: e.target.value })}
+                    <select aria-label={`Stage for ${l.studentName}`} value={l.stage} onChange={e => moveStage.mutate({ id: l.id, stage: e.target.value })}
                       className="text-[10px] font-bold border border-slate-200 rounded-lg px-1 outline-none">
                       {STAGES.map(s => <option key={s.id} value={s.id}>{s.label}</option>)}
                     </select>
@@ -141,7 +142,7 @@ export default function AdmissionCRMPage() {
           <div className="bg-white rounded-2xl p-5 w-full max-w-md" onClick={e => e.stopPropagation()}>
             <h3 className="font-bold text-slate-800 mb-1">Follow-up — {fuLead.studentName}</h3>
             <p className="text-xs text-slate-400 mb-3">{fuLead.parentName} · {fuLead.phone}</p>
-            <textarea className={input + ' h-24'} placeholder="Call notes / outcome…" value={fuNote} onChange={e => setFuNote(e.target.value)} />
+            <textarea aria-label="Follow-up notes" className={input + ' h-24'} placeholder="Call notes / outcome…" value={fuNote} onChange={e => setFuNote(e.target.value)} />
             <button onClick={() => addFollowUp.mutate()} disabled={!fuNote} className="w-full mt-3 bg-teal-600 text-white font-bold py-2.5 rounded-xl text-sm disabled:opacity-40">Save Follow-up</button>
           </div>
         </div>
@@ -153,8 +154,9 @@ export default function AdmissionCRMPage() {
             <h3 className="font-bold text-slate-800 mb-1">Convert Lead — {convertLeadRow.studentName}</h3>
             <p className="text-xs text-slate-400 mb-3">Select class/section if available, then confirm conversion.</p>
 
-            <label className="text-xs font-bold text-slate-600 mb-1 block">Class (optional)</label>
+            <label htmlFor="crm-cv-class" className="text-xs font-bold text-slate-600 mb-1 block">Class (optional)</label>
             <select
+              id="crm-cv-class"
               className={input + ' mb-3'}
               value={convertForm.classId}
               onChange={e => setConvertForm(v => ({ ...v, classId: e.target.value, sectionId: '' }))}
@@ -163,8 +165,9 @@ export default function AdmissionCRMPage() {
               {classes.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
 
-            <label className="text-xs font-bold text-slate-600 mb-1 block">Section (optional)</label>
+            <label htmlFor="crm-cv-section" className="text-xs font-bold text-slate-600 mb-1 block">Section (optional)</label>
             <select
+              id="crm-cv-section"
               className={input + ' mb-3'}
               value={convertForm.sectionId}
               onChange={e => setConvertForm(v => ({ ...v, sectionId: e.target.value }))}
@@ -174,8 +177,9 @@ export default function AdmissionCRMPage() {
               {selectedSections.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select>
 
-            <label className="text-xs font-bold text-slate-600 mb-1 block">Remarks</label>
+            <label htmlFor="crm-cv-remarks" className="text-xs font-bold text-slate-600 mb-1 block">Remarks</label>
             <textarea
+              id="crm-cv-remarks"
               className={input + ' h-20'}
               value={convertForm.remarks}
               onChange={e => setConvertForm(v => ({ ...v, remarks: e.target.value }))}

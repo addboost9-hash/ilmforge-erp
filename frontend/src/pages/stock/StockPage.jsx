@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import api from '../../api/client';
+import { confirmAction } from '../../components/ui/dialogs';
 import { Plus, ShoppingCart, Package, AlertTriangle, Pencil, Trash2, X, Save } from 'lucide-react';
 
 const money = v => 'Rs. ' + ((v||0)/100).toLocaleString();
@@ -63,8 +64,8 @@ export default function StockPage() {
     else add.mutate(payload);
   };
 
-  const confirmRemove = (p) => {
-    if (!window.confirm(`Delete "${p.name}" from inventory?`)) return;
+  const confirmRemove = async (p) => {
+    if (!(await confirmAction({ title: `Delete "${p.name}" from inventory?`, message: 'This cannot be undone.', confirmLabel: 'Delete', danger: true }))) return;
     remove.mutate(p.id);
   };
 
@@ -154,8 +155,8 @@ export default function StockPage() {
             <input aria-label="Quantity" className="form-input" type="number" min="1" value={sellForm.quantity} onChange={e=>setSellForm({...sellForm,quantity:parseInt(e.target.value||1)})}/>
           </div>
           <div className="form-group">
-            <label className="form-label">Student ID (optional)</label>
-            <input className="form-input" type="number" placeholder="Link to student account" value={sellForm.studentId} onChange={e=>setSellForm({...sellForm,studentId:e.target.value})}/>
+            <label htmlFor="stock-sell-student" className="form-label">Student ID (optional)</label>
+            <input id="stock-sell-student" className="form-input" type="number" placeholder="Link to student account" value={sellForm.studentId} onChange={e=>setSellForm({...sellForm,studentId:e.target.value})}/>
           </div>
 
           {sellForm.productId && (

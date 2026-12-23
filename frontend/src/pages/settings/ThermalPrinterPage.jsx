@@ -148,7 +148,7 @@ export default function ThermalPrinterPage() {
             </div>
           ))}
           <div style={{ marginTop:12, padding:'10px 14px', background:'#EFF6FF', borderRadius:8, fontSize:12.5, color:'#1D4ED8' }}>
-            Need more help? WhatsApp Support at <strong>+92 300 1234567</strong> or email <strong>support@eduforge.com</strong>
+            Need more help? WhatsApp IlmForge support at <a href="https://wa.me/923465146609" target="_blank" rel="noopener noreferrer" style={{ color:'#1D4ED8', fontWeight:700 }}>0346-5146609</a>
           </div>
         </div>
       </div>

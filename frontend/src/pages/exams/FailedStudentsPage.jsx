@@ -7,6 +7,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { XCircle, MessageSquare, Download, AlertTriangle, Send } from 'lucide-react';
 import api from '../../api/client';
+import { confirmAction } from '../../components/ui/dialogs';
 
 /* ─── Helpers ────────────────────────────────────────── */
 const errMsg = (err) => err?.response?.data?.message || err?.message || 'Something went wrong';
@@ -54,7 +55,7 @@ export default function FailedStudentsPage() {
   /* SMS Blast — all failed parents */
   const handleSmsBlast = async () => {
     if (!examId) return;
-    if (!window.confirm(`Send SMS to parents of all ${students.length} failed student(s)? This cannot be undone.`)) return;
+    if (!(await confirmAction({ title: `Send SMS to the parents of all ${students.length} failed student(s)?`, message: 'This cannot be undone.', confirmLabel: 'Send SMS' }))) return;
     setSmsBlasting(true);
     try {
       // The failed students on this list, for the class and section chosen:

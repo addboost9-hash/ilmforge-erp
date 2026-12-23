@@ -10,6 +10,7 @@ import {
   Info, Eye, EyeOff, Send,
 } from 'lucide-react';
 import api from '../../api/client';
+import { confirmAction } from '../../components/ui/dialogs';
 
 /* ─── Helpers ────────────────────────────────────────── */
 const errMsg = (err) => err?.response?.data?.message || err?.message || 'Something went wrong';
@@ -96,10 +97,11 @@ function ConfirmModal({ exam, onConfirm, onCancel, loading, publishStep }) {
         {/* Portal link input (shown when SMS is on) */}
         {sendSms && (
           <div style={{ marginBottom: 14 }}>
-            <label style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 4 }}>
+            <label htmlFor="rp-portal-link" style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 4 }}>
               Portal link in message
             </label>
             <input
+              id="rp-portal-link"
               type="url"
               className="form-input"
               value={portalLink}
@@ -276,7 +278,11 @@ export default function ResultPublicationPage() {
     if (selected.size === 0) { toast.error('No exams selected.'); return; }
     const unpublished = exams.filter(e => selected.has(e.id) && !e.isPublished);
     if (unpublished.length === 0) { toast('All selected exams are already published.'); return; }
-    if (!window.confirm(`Publish results for ${unpublished.length} exam(s)? They will become visible to parents and students.`)) return;
+    if (!(await confirmAction({
+      title: `Publish results for ${unpublished.length} exam${unpublished.length === 1 ? '' : 's'}?`,
+      message: 'They will become visible to parents and students.',
+      confirmLabel: 'Publish',
+    }))) return;
 
     setBulkLoading(true);
     let ok = 0;
@@ -298,7 +304,11 @@ export default function ResultPublicationPage() {
 
   /* ─── Send SMS blast for a single exam ──────────── */
   const handleSmsSingle = async (exam) => {
-    if (!window.confirm(`Send SMS to all parents for "${exam.title}"?`)) return;
+    if (!(await confirmAction({
+      title: 'Send result SMS to parents?',
+      message: `An SMS about "${exam.title}" goes to all parents.`,
+      confirmLabel: 'Send SMS',
+    }))) return;
     setActionLoading(p => ({ ...p, [`sms-${exam.id}`]: true }));
     try {
       const res = await api.post(`/exams/${exam.id}/results/sms-blast`);

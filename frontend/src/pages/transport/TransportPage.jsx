@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import api from '../../api/client';
+import { confirmAction } from '../../components/ui/dialogs';
 import { Plus, Truck, Trash2, Edit, Printer, Users, DollarSign, AlertCircle, TrendingUp, FileText, X, ChevronRight } from 'lucide-react';
 import { buildWatermarkCss, buildWatermarkMarkup } from '../../utils/watermarkPrint';
 
@@ -177,24 +178,24 @@ export default function TransportPage() {
           <h3 style={{ fontSize:14, fontWeight:700, color:'#111827', marginBottom:16 }}>Add New Route</h3>
           <div style={{ display:'grid', gridTemplateColumns:'repeat(2,1fr)', gap:12 }}>
             <div className="form-group">
-              <label className="form-label">Route Name *</label>
-              <input className="form-input" placeholder="e.g. G-8 to School" value={form.name} onChange={e=>setForm({...form,name:e.target.value})}/>
+              <label htmlFor="tr-name" className="form-label">Route Name *</label>
+              <input id="tr-name" className="form-input" placeholder="e.g. G-8 to School" value={form.name} onChange={e=>setForm({...form,name:e.target.value})}/>
             </div>
             <div className="form-group">
-              <label className="form-label">Vehicle Number</label>
-              <input className="form-input" placeholder="ABC-123" value={form.vehicleNo} onChange={e=>setForm({...form,vehicleNo:e.target.value})}/>
+              <label htmlFor="tr-vehicle" className="form-label">Vehicle Number</label>
+              <input id="tr-vehicle" className="form-input" placeholder="ABC-123" value={form.vehicleNo} onChange={e=>setForm({...form,vehicleNo:e.target.value})}/>
             </div>
             <div className="form-group">
-              <label className="form-label">Driver Name</label>
-              <input className="form-input" placeholder="Muhammad Akram" value={form.driverName} onChange={e=>setForm({...form,driverName:e.target.value})}/>
+              <label htmlFor="tr-driver" className="form-label">Driver Name</label>
+              <input id="tr-driver" className="form-input" placeholder="Muhammad Akram" value={form.driverName} onChange={e=>setForm({...form,driverName:e.target.value})}/>
             </div>
             <div className="form-group">
-              <label className="form-label">Monthly Fee (Rs.)</label>
-              <input className="form-input" type="number" placeholder="1500" value={form.monthlyFee} onChange={e=>setForm({...form,monthlyFee:e.target.value})}/>
+              <label htmlFor="tr-fee" className="form-label">Monthly Fee (Rs.)</label>
+              <input id="tr-fee" className="form-input" type="number" placeholder="1500" value={form.monthlyFee} onChange={e=>setForm({...form,monthlyFee:e.target.value})}/>
             </div>
             <div className="form-group" style={{ gridColumn:'span 2' }}>
-              <label className="form-label">Description / Stops</label>
-              <input className="form-input" placeholder="Route stops and details..." value={form.description} onChange={e=>setForm({...form,description:e.target.value})}/>
+              <label htmlFor="tr-desc" className="form-label">Description / Stops</label>
+              <input id="tr-desc" className="form-input" placeholder="Route stops and details..." value={form.description} onChange={e=>setForm({...form,description:e.target.value})}/>
             </div>
           </div>
           <button className="btn btn-teal" onClick={()=>add.mutate({...form,monthlyFee:Math.round(parseFloat(form.monthlyFee||0)*100)})} disabled={!form.name||add.isPending}>
@@ -250,7 +251,7 @@ export default function TransportPage() {
                   <div style={{ fontSize:11.5, color:'#64748b' }}>{r.vehicleNo ? `Vehicle: ${r.vehicleNo}` : 'No vehicle assigned'}</div>
                 </div>
                 <button aria-label="Delete" className="btn btn-sm btn-icon" style={{ background:'#FEF2F2', border:'1px solid #FECACA', color:'#B91C1C', flexShrink:0 }}
-                  onClick={()=>{ if(confirm('Delete route "'+r.name+'"?')) remove.mutate(r.id); }}>
+                  onClick={async ()=>{ if(await confirmAction({ title: `Delete route "${r.name}"?`, message: 'This cannot be undone.', confirmLabel: 'Delete', danger: true })) remove.mutate(r.id); }}>
                   <Trash2 size={12}/>
                 </button>
               </div>

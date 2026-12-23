@@ -90,18 +90,18 @@ export default function PushManagementPage() {
         </button>
       </div>
 
-      <div className="stack-sm" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 12 }}>
+      <div className="stack-sm" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 12, marginBottom: 12 }}>
         <section style={card}>
           <div style={title}>Register Device Token</div>
           <div className="pair-sm" style={grid4}>
-            <input value={tokenForm.token} onChange={(e) => setTokenForm((p) => ({ ...p, token: e.target.value }))} placeholder="Token" style={inputStyle} />
-            <select value={tokenForm.platform} onChange={(e) => setTokenForm((p) => ({ ...p, platform: e.target.value }))} style={inputStyle}>
+            <input aria-label="Device token" value={tokenForm.token} onChange={(e) => setTokenForm((p) => ({ ...p, token: e.target.value }))} placeholder="Token" style={inputStyle} />
+            <select aria-label="Platform" value={tokenForm.platform} onChange={(e) => setTokenForm((p) => ({ ...p, platform: e.target.value }))} style={inputStyle}>
               <option value="web">web</option>
               <option value="android">android</option>
               <option value="ios">ios</option>
             </select>
-            <input value={tokenForm.deviceId} onChange={(e) => setTokenForm((p) => ({ ...p, deviceId: e.target.value }))} placeholder="Device ID" style={inputStyle} />
-            <input value={tokenForm.topics} onChange={(e) => setTokenForm((p) => ({ ...p, topics: e.target.value }))} placeholder="Topics (comma)" style={inputStyle} />
+            <input aria-label="Device ID" value={tokenForm.deviceId} onChange={(e) => setTokenForm((p) => ({ ...p, deviceId: e.target.value }))} placeholder="Device ID" style={inputStyle} />
+            <input aria-label="Topics (comma separated)" value={tokenForm.topics} onChange={(e) => setTokenForm((p) => ({ ...p, topics: e.target.value }))} placeholder="Topics (comma)" style={inputStyle} />
           </div>
           <button
             style={btn('#B91C1C')}
@@ -118,9 +118,9 @@ export default function PushManagementPage() {
         <section style={card}>
           <div style={title}>Send Direct Push</div>
           <div className="stack-sm" style={grid3}>
-            <input value={sendForm.userIds} onChange={(e) => setSendForm((p) => ({ ...p, userIds: e.target.value }))} placeholder="User IDs (comma)" style={inputStyle} />
-            <input value={sendForm.title} onChange={(e) => setSendForm((p) => ({ ...p, title: e.target.value }))} placeholder="Title" style={inputStyle} />
-            <input value={sendForm.body} onChange={(e) => setSendForm((p) => ({ ...p, body: e.target.value }))} placeholder="Body" style={inputStyle} />
+            <input aria-label="User IDs (comma separated)" value={sendForm.userIds} onChange={(e) => setSendForm((p) => ({ ...p, userIds: e.target.value }))} placeholder="User IDs (comma)" style={inputStyle} />
+            <input aria-label="Direct push title" value={sendForm.title} onChange={(e) => setSendForm((p) => ({ ...p, title: e.target.value }))} placeholder="Title" style={inputStyle} />
+            <input aria-label="Direct push message" value={sendForm.body} onChange={(e) => setSendForm((p) => ({ ...p, body: e.target.value }))} placeholder="Body" style={inputStyle} />
           </div>
           <button
             style={btn('#0D9488')}
@@ -138,16 +138,16 @@ export default function PushManagementPage() {
       <section style={{ ...card, marginBottom: 12 }}>
         <div style={title}>Broadcast Push</div>
         <div className="pair-sm" style={grid4}>
-          <input value={broadcastForm.title} onChange={(e) => setBroadcastForm((p) => ({ ...p, title: e.target.value }))} placeholder="Title" style={inputStyle} />
-          <input value={broadcastForm.body} onChange={(e) => setBroadcastForm((p) => ({ ...p, body: e.target.value }))} placeholder="Body" style={inputStyle} />
-          <select value={broadcastForm.role} onChange={(e) => setBroadcastForm((p) => ({ ...p, role: e.target.value }))} style={inputStyle}>
+          <input aria-label="Broadcast title" value={broadcastForm.title} onChange={(e) => setBroadcastForm((p) => ({ ...p, title: e.target.value }))} placeholder="Title" style={inputStyle} />
+          <input aria-label="Broadcast message" value={broadcastForm.body} onChange={(e) => setBroadcastForm((p) => ({ ...p, body: e.target.value }))} placeholder="Body" style={inputStyle} />
+          <select aria-label="Send to role" value={broadcastForm.role} onChange={(e) => setBroadcastForm((p) => ({ ...p, role: e.target.value }))} style={inputStyle}>
             <option value="admin">admin</option>
             <option value="accountant">accountant</option>
             <option value="teacher">teacher</option>
             <option value="parent">parent</option>
             <option value="student">student</option>
           </select>
-          <input value={broadcastForm.topic} onChange={(e) => setBroadcastForm((p) => ({ ...p, topic: e.target.value }))} placeholder="Topic" style={inputStyle} />
+          <input aria-label="Broadcast topic" value={broadcastForm.topic} onChange={(e) => setBroadcastForm((p) => ({ ...p, topic: e.target.value }))} placeholder="Topic" style={inputStyle} />
         </div>
         <button
           style={btn('#1D4ED8')}
@@ -195,9 +195,12 @@ export default function PushManagementPage() {
 
 const card = { background: '#fff', borderRadius: 12, border: '1px solid #E2E8F0', padding: 16 };
 const title = { fontSize: 14, fontWeight: 800, color: '#0F172A', marginBottom: 8 };
-const grid3 = { display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8, marginBottom: 8 };
-const grid4 = { display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: 8, marginBottom: 8 };
-const inputStyle = { border: '1px solid #CBD5E1', borderRadius: 8, padding: '9px 10px', fontSize: 13, outline: 'none' };
+// minmax(0, 1fr): a field's own minimum width must not push the second
+// card off the screen (it did, by 141px, on a laptop).
+const grid3 = { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8, marginBottom: 8 };
+const grid4 = { display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 8, marginBottom: 8 };
+// No outline:none, so the keyboard focus ring shows.
+const inputStyle = { border: '1px solid #CBD5E1', borderRadius: 8, padding: '9px 10px', fontSize: 13, minWidth: 0, width: '100%', boxSizing: 'border-box' };
 const th = { textAlign: 'left', padding: '10px 8px', fontSize: 11, color: '#64748B', fontWeight: 700, borderBottom: '1px solid #E2E8F0' };
 const td = { padding: '10px 8px', fontSize: 12.5, color: '#1F2937', borderBottom: '1px solid #F1F5F9' };
 const btn = (bg) => ({ border: 'none', background: bg, color: '#fff', borderRadius: 8, padding: '8px 12px', fontWeight: 700, cursor: 'pointer' });

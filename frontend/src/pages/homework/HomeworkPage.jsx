@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import api from '../../api/client';
-import { Plus, BookMarked, Send } from 'lucide-react';
+import { Plus, BookMarked } from 'lucide-react';
 
 export default function HomeworkPage() {
   const qc = useQueryClient();
@@ -72,8 +72,8 @@ export default function HomeworkPage() {
           </div>
 
           <div className="form-group">
-            <label className="form-label">Homework Description *</label>
-            <textarea className="form-input form-textarea" rows={4}
+            <label htmlFor="hwp-desc" className="form-label">Homework Description *</label>
+            <textarea id="hwp-desc" className="form-input form-textarea" rows={4}
               placeholder="Write homework details, page numbers, exercises..."
               value={form.description} onChange={e=>setForm({...form,description:e.target.value})}/>
           </div>
@@ -83,18 +83,14 @@ export default function HomeworkPage() {
             disabled={!form.description||add.isPending}>
             <Plus size={14}/> {add.isPending?'Adding...':'Add Homework'}
           </button>
-
-          <button className="btn btn-outline" style={{width:'100%',justifyContent:'center',marginTop:8}}
-            title="Send to all parents via SMS">
-            <Send size={14}/> Send via SMS
-          </button>
+          {/* (A "Send via SMS" button stood here with nothing behind it.) */}
         </div>
 
         {/* View homework */}
         <div>
           <div style={{display:'flex', gap:10, marginBottom:12}}>
-            <input className="form-input" type="date" value={date} onChange={e=>setDate(e.target.value)} style={{width:160}}/>
-            <select className="form-select" value={viewClass} onChange={e=>setViewClass(e.target.value)} style={{width:160}}>
+            <input aria-label="Show homework for date" className="form-input" type="date" value={date} onChange={e=>setDate(e.target.value)} style={{width:160}}/>
+            <select aria-label="Show homework for class" className="form-select" value={viewClass} onChange={e=>setViewClass(e.target.value)} style={{width:160}}>
               <option value="">All Classes</option>
               {(classes||[]).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}
             </select>

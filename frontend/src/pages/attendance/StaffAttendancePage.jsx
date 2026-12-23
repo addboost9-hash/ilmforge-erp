@@ -119,7 +119,7 @@ export default function StaffAttendancePage() {
               <option value="none">No department</option>
             </select>
           )}
-          <input
+          <input aria-label="Attendance date"
             className="form-input"
             type="date"
             value={date}
@@ -333,7 +333,7 @@ export default function StaffAttendancePage() {
                         </div>
                       </td>
                       <td>
-                        <input
+                        <input aria-label={`Time in for ${s.name}`}
                           type="time"
                           className="form-input"
                           style={{ width: 100, fontSize: 12, padding: '4px 8px' }}
@@ -342,7 +342,7 @@ export default function StaffAttendancePage() {
                         />
                       </td>
                       <td>
-                        <input
+                        <input aria-label={`Time out for ${s.name}`}
                           type="time"
                           className="form-input"
                           style={{ width: 100, fontSize: 12, padding: '4px 8px' }}

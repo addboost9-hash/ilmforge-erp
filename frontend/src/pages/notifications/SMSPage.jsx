@@ -197,8 +197,8 @@ export default function SMSPage() {
 
             {/* Message textarea */}
             <div className="form-group">
-              <label className="form-label">Message *</label>
-              <textarea className="form-input" rows={5} value={message} onChange={e => setMessage(e.target.value)}
+              <label htmlFor="sms-message" className="form-label">Message *</label>
+              <textarea id="sms-message" className="form-input" rows={5} value={message} onChange={e => setMessage(e.target.value)}
                 placeholder="Type your message. Use tags like {{parent_name}}, {{student_name}}, {{amount}}…" />
               <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 4, fontSize: 11.5, color: '#94a3b8' }}>
                 <span>{message.length} chars</span>

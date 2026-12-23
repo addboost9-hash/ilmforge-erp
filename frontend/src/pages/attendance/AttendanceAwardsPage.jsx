@@ -351,8 +351,8 @@ export default function AttendanceAwardsPage() {
 
           {/* Month */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-            <label style={{ fontSize: 11.5, fontWeight: 600, color: '#6B7280', textTransform: 'uppercase', letterSpacing: 0.5 }}>Month</label>
-            <select
+            <label htmlFor="aa-month" style={{ fontSize: 11.5, fontWeight: 600, color: '#6B7280', textTransform: 'uppercase', letterSpacing: 0.5 }}>Month</label>
+            <select id="aa-month"
               value={month}
               onChange={e => setMonth(Number(e.target.value))}
               style={{ height: 36, padding: '0 12px', borderRadius: 8, border: '1.5px solid #E5E7EB', fontSize: 13, fontFamily: 'inherit', background: '#fff', color: '#1F2937', outline: 'none', cursor: 'pointer', minWidth: 130 }}
@@ -365,8 +365,8 @@ export default function AttendanceAwardsPage() {
 
           {/* Year */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-            <label style={{ fontSize: 11.5, fontWeight: 600, color: '#6B7280', textTransform: 'uppercase', letterSpacing: 0.5 }}>Year</label>
-            <input
+            <label htmlFor="aa-year" style={{ fontSize: 11.5, fontWeight: 600, color: '#6B7280', textTransform: 'uppercase', letterSpacing: 0.5 }}>Year</label>
+            <input id="aa-year"
               type="number"
               value={year}
               min={2000}
@@ -378,8 +378,8 @@ export default function AttendanceAwardsPage() {
 
           {/* Class */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-            <label style={{ fontSize: 11.5, fontWeight: 600, color: '#6B7280', textTransform: 'uppercase', letterSpacing: 0.5 }}>Class</label>
-            <select
+            <label htmlFor="aa-class" style={{ fontSize: 11.5, fontWeight: 600, color: '#6B7280', textTransform: 'uppercase', letterSpacing: 0.5 }}>Class</label>
+            <select id="aa-class"
               value={classId}
               onChange={e => setClassId(e.target.value)}
               style={{ height: 36, padding: '0 12px', borderRadius: 8, border: '1.5px solid #E5E7EB', fontSize: 13, fontFamily: 'inherit', background: '#fff', color: '#1F2937', outline: 'none', cursor: 'pointer', minWidth: 160 }}

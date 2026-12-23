@@ -68,16 +68,16 @@ export default function ComplaintsPage() {
           <h3 style={{fontSize:14, fontWeight:700, color:'#0F766E', marginBottom:14}}>Log New Complaint</h3>
           <div style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap:12}}>
             <div className="form-group">
-              <label className="form-label">Subject *</label>
-              <input className="form-input" placeholder="Complaint subject" value={form.subject} onChange={e=>setForm({...form,subject:e.target.value})}/>
+              <label htmlFor="cmp-subject" className="form-label">Subject *</label>
+              <input id="cmp-subject" className="form-input" placeholder="Complaint subject" value={form.subject} onChange={e=>setForm({...form,subject:e.target.value})}/>
             </div>
             <div className="form-group">
-              <label className="form-label">Student ID (optional)</label>
-              <input className="form-input" type="number" placeholder="Student ID" value={form.studentId} onChange={e=>setForm({...form,studentId:e.target.value})}/>
+              <label htmlFor="cmp-student-id" className="form-label">Student ID (optional)</label>
+              <input id="cmp-student-id" className="form-input" type="number" placeholder="Student ID" value={form.studentId} onChange={e=>setForm({...form,studentId:e.target.value})}/>
             </div>
             <div className="form-group" style={{gridColumn:'span 2'}}>
-              <label className="form-label">Description *</label>
-              <textarea className="form-input form-textarea" placeholder="Describe the complaint in detail..."
+              <label htmlFor="cmp-description" className="form-label">Description *</label>
+              <textarea id="cmp-description" className="form-input form-textarea" placeholder="Describe the complaint in detail..."
                 value={form.description} onChange={e=>setForm({...form,description:e.target.value})}/>
             </div>
           </div>
@@ -113,7 +113,7 @@ export default function ComplaintsPage() {
                     <td><span className={`badge ${statusBadge[c.status]||'badge-gray'}`}>{c.status?.replace('_',' ')}</span></td>
                     <td style={{fontSize:11.5, color:'#94a3b8'}}>{new Date(c.createdAt).toLocaleDateString('en-PK')}</td>
                     <td>
-                      <select className="form-select" style={{padding:'4px 8px', fontSize:12, width:130}} value={c.status}
+                      <select aria-label={`Status of complaint: ${c.subject}`} className="form-select" style={{padding:'4px 8px', fontSize:12, width:130}} value={c.status}
                         onChange={e => update.mutate({id:c.id, status:e.target.value})}>
                         <option value="open">Open</option>
                         <option value="in_progress">In Progress</option>

@@ -6,6 +6,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import api from '../../api/client';
+import { confirmAction } from '../../components/ui/dialogs';
 import { Plus, X, Eye, Trash2, CheckCircle, Clock, ToggleLeft, ToggleRight } from 'lucide-react';
 
 /* ─── helpers ─────────────────────────────────────────────────────────────── */
@@ -516,7 +517,7 @@ function AdminQuizPage() {
                           className="btn btn-sm btn-icon"
                           style={{ background: '#FEF2F2', border: '1px solid #FECACA', color: '#B91C1C' }}
                           title="Delete Quiz"
-                          onClick={() => { if (window.confirm('Delete this quiz?')) deleteQuiz.mutate(qId); }}
+                          onClick={async () => { if (await confirmAction({ title: 'Delete this quiz?', message: 'This cannot be undone.', confirmLabel: 'Delete', danger: true })) deleteQuiz.mutate(qId); }}
                         >
                           <Trash2 size={12} />
                         </button>
@@ -718,8 +719,8 @@ function AdminQuizPage() {
         <h3 style={{ fontSize: 14, fontWeight: 700, color: '#1E3A5F', marginBottom: 14 }}>Quiz Details</h3>
         <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr 1fr', gap: 12 }}>
           <div className="form-group" style={{ marginBottom: 0 }}>
-            <label className="form-label">Quiz Title *</label>
-            <input
+            <label htmlFor="qz-title" className="form-label">Quiz Title *</label>
+            <input id="qz-title"
               className="form-input"
               placeholder="e.g. Math Chapter 3 Quiz"
               value={form.title}
@@ -727,8 +728,8 @@ function AdminQuizPage() {
             />
           </div>
           <div className="form-group" style={{ marginBottom: 0 }}>
-            <label className="form-label">Subject</label>
-            <input
+            <label htmlFor="qz-subject" className="form-label">Subject</label>
+            <input id="qz-subject"
               className="form-input"
               placeholder="e.g. Mathematics"
               value={form.subject}
@@ -736,9 +737,9 @@ function AdminQuizPage() {
             />
           </div>
           <div className="form-group" style={{ marginBottom: 0 }}>
-            <label className="form-label">Class</label>
+            <label htmlFor="qz-class" className="form-label">Class</label>
             {classes.length > 0 ? (
-              <select
+              <select id="qz-class"
                 className="form-input"
                 value={form.class}
                 onChange={(e) => setForm({ ...form, class: e.target.value })}
@@ -751,7 +752,7 @@ function AdminQuizPage() {
                 })}
               </select>
             ) : (
-              <input
+              <input id="qz-class"
                 className="form-input"
                 placeholder="e.g. Class 5"
                 value={form.class}
@@ -799,7 +800,7 @@ function AdminQuizPage() {
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
               <span style={{ fontWeight: 700, color: '#0D9488', fontSize: 13, flexShrink: 0 }}>Q{i + 1}</span>
-              <input
+              <input aria-label={`Question ${i + 1}`}
                 className="form-input"
                 style={{ flex: 1 }}
                 placeholder={`Question ${i + 1}`}
@@ -818,7 +819,7 @@ function AdminQuizPage() {
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 8 }}>
               {q.options.map((opt, j) => (
                 <div key={j} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <input
+                  <input aria-label={`Option ${String.fromCharCode(65 + j)} is the correct answer to question ${i + 1}`}
                     type="radio"
                     name={`correct-${i}`}
                     checked={q.answer === j}
@@ -826,7 +827,7 @@ function AdminQuizPage() {
                     style={{ width: 14, height: 14, accentColor: '#0D9488', flexShrink: 0 }}
                     title="Mark as correct answer"
                   />
-                  <input
+                  <input aria-label={`Question ${i + 1}, option ${String.fromCharCode(65 + j)}`}
                     className="form-input"
                     style={{ flex: 1, fontSize: 12 }}
                     placeholder={`Option ${String.fromCharCode(65 + j)}`}

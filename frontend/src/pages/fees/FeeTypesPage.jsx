@@ -11,6 +11,7 @@ import { Tag, Plus, Trash2, Edit2, Save, X, Search, Printer } from 'lucide-react
 import { buildWatermarkCss, buildWatermarkMarkup } from '../../utils/watermarkPrint';
 import useFeeTypes from '../../hooks/useFeeTypes';
 import useAuthStore from '../../store/auth.store';
+import { confirmAction } from '../../components/ui/dialogs';
 
 const PAGE_SIZE = 10;
 
@@ -146,8 +147,13 @@ export default function FeeTypesPage() {
   };
 
   /* ── Delete ── */
-  const handleDelete = (id) => {
-    if (!window.confirm('Delete this fee type? Bills already made with it are not changed.')) return;
+  const handleDelete = async (id) => {
+    if (!(await confirmAction({
+      title: 'Delete this fee type?',
+      message: 'Bills already made with it are not changed.',
+      confirmLabel: 'Delete',
+      danger: true,
+    }))) return;
     store(types.filter(t => t.id !== id), 'Fee type deleted');
   };
 
@@ -230,7 +236,7 @@ export default function FeeTypesPage() {
               {/* Search */}
               <div style={{ position: 'relative', minWidth: 220, flex: 1, maxWidth: 340 }}>
                 <Search size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
-                <input
+                <input aria-label="Search fee types"
                   className="form-input"
                   style={{ paddingLeft: 32, fontSize: 13 }}
                   placeholder="Search fee types..."
@@ -322,7 +328,7 @@ export default function FeeTypesPage() {
                       {/* Fee Name — inline edit */}
                       <td>
                         {editId === t.id ? (
-                          <input
+                          <input aria-label="Fee name"
                             className="form-input"
                             style={{ fontSize: 13, padding: '4px 8px', height: 32 }}
                             value={editName}
@@ -338,7 +344,7 @@ export default function FeeTypesPage() {
                       {/* Campus — inline edit */}
                       <td>
                         {editId === t.id ? (
-                          <select
+                          <select aria-label="Campus"
                             className="form-select"
                             style={{ fontSize: 13, padding: '4px 8px', height: 32 }}
                             value={editCampus}
@@ -465,8 +471,8 @@ export default function FeeTypesPage() {
 
             {/* Fee Name */}
             <div className="form-group" style={{ marginBottom: 20 }}>
-              <label className="form-label">Fee Name *</label>
-              <input
+              <label htmlFor="ft-fee-name" className="form-label">Fee Name *</label>
+              <input id="ft-fee-name"
                 className="form-input"
                 placeholder="e.g. Monthly Tuition Fee"
                 value={form.name}

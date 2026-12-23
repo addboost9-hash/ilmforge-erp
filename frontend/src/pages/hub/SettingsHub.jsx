@@ -169,6 +169,7 @@ export default function SettingsHub() {
         <div style={{ position:'relative', maxWidth:360 }}>
           <Search size={14} style={{ position:'absolute', left:11, top:'50%', transform:'translateY(-50%)', color:'rgba(255,255,255,0.6)' }}/>
           <input
+            aria-label="Search settings"
             style={{ width:'100%', padding:'8px 12px 8px 32px', borderRadius:8, border:'1px solid rgba(255,255,255,0.25)', background:'rgba(255,255,255,0.12)', color:'white', fontSize:13, outline:'none', fontFamily:'inherit' }}
             placeholder="Search settings…"
             value={searchQ}

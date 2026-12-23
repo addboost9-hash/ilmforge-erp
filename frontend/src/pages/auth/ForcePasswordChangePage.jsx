@@ -62,8 +62,8 @@ export default function ForcePasswordChangePage() {
 
         <form onSubmit={handleSubmit}>
           <div style={{ marginBottom: 14 }}>
-            <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: '#374151', marginBottom: 6 }}>Current (temporary) password</label>
-            <input
+            <label htmlFor="fpc-current" style={{ display: 'block', fontSize: 13, fontWeight: 600, color: '#374151', marginBottom: 6 }}>Current (temporary) password</label>
+            <input id="fpc-current"
               type="password"
               value={form.currentPassword}
               onChange={(e) => setForm((f) => ({ ...f, currentPassword: e.target.value }))}
@@ -72,8 +72,8 @@ export default function ForcePasswordChangePage() {
             />
           </div>
           <div style={{ marginBottom: 14 }}>
-            <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: '#374151', marginBottom: 6 }}>New password</label>
-            <input
+            <label htmlFor="fpc-new" style={{ display: 'block', fontSize: 13, fontWeight: 600, color: '#374151', marginBottom: 6 }}>New password</label>
+            <input id="fpc-new"
               type="password"
               value={form.newPassword}
               onChange={(e) => setForm((f) => ({ ...f, newPassword: e.target.value }))}
@@ -81,8 +81,8 @@ export default function ForcePasswordChangePage() {
             />
           </div>
           <div style={{ marginBottom: 22 }}>
-            <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: '#374151', marginBottom: 6 }}>Confirm new password</label>
-            <input
+            <label htmlFor="fpc-confirm" style={{ display: 'block', fontSize: 13, fontWeight: 600, color: '#374151', marginBottom: 6 }}>Confirm new password</label>
+            <input id="fpc-confirm"
               type="password"
               value={form.confirmPassword}
               onChange={(e) => setForm((f) => ({ ...f, confirmPassword: e.target.value }))}

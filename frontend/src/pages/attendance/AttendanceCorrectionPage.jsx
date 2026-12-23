@@ -224,7 +224,7 @@ export default function AttendanceCorrectionPage() {
               </div>
               <div style={{ position: 'relative', marginBottom: 12 }}>
                 <Search size={13} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
-                <input
+                <input aria-label="Search by name or roll no"
                   className="form-input"
                   style={{ paddingLeft: 30, maxWidth: 320 }}
                   placeholder="Search by name or roll no..."
@@ -316,8 +316,8 @@ export default function AttendanceCorrectionPage() {
                   </select>
                 </div>
                 <div style={{ flex: 1, minWidth: 240 }}>
-                  <label className="form-label">Reason for Correction * (required)</label>
-                  <input
+                  <label htmlFor="ac-reason" className="form-label">Reason for Correction * (required)</label>
+                  <input id="ac-reason"
                     className="form-input"
                     placeholder="e.g. Student was present but marked absent by mistake"
                     value={form.reason}
@@ -399,7 +399,7 @@ export default function AttendanceCorrectionPage() {
                       <td>
                         {(r.status === 'pending' || !r.status) ? (
                           <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
-                            <input
+                            <input aria-label={`Admin note for ${r.student?.name || r.studentName || 'this request'} (optional)`}
                               className="form-input"
                               style={{ width: 120, fontSize: 11, padding: '4px 8px' }}
                               placeholder="Note (optional)"

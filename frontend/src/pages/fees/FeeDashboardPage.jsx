@@ -57,7 +57,7 @@ const SectionBanner = ({ color, children }) => (
 );
 
 /* ── Search Box ─────────────────────────────────────────── */
-const SearchBox = ({ icon: Icon, placeholder, value, onChange, onSearch, loading }) => (
+const SearchBox = ({ icon: Icon, label, placeholder, value, onChange, onSearch, loading }) => (
   <div style={{
     background: '#fff',
     border: '1px solid #E8EDF3',
@@ -80,6 +80,7 @@ const SearchBox = ({ icon: Icon, placeholder, value, onChange, onSearch, loading
         padding: '9px 14px', fontSize: 13.5, outline: 'none',
         color: '#374151', background: '#FAFAFA',
       }}
+      aria-label={label || placeholder}
       placeholder={placeholder}
       value={value}
       onChange={e => onChange(e.target.value)}
@@ -213,6 +214,7 @@ export default function FeeDashboardPage() {
         </SectionBanner>
         <SearchBox
           icon={Search}
+          label="Search student by name or code"
           placeholder="Type Student Name or Code"
           value={nameQuery}
           onChange={setNameQuery}
@@ -368,6 +370,7 @@ export default function FeeDashboardPage() {
         </SectionBanner>
         <SearchBox
           icon={CreditCard}
+          label="Search student by parent ID or CNIC"
           placeholder="Type Father's CNIC / Par..."
           value={cnicQuery}
           onChange={setCnicQuery}

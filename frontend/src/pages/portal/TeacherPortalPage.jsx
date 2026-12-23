@@ -8,7 +8,9 @@ import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import useAuthStore from '../../store/auth.store';
 import api from '../../api/client';
+import { confirmAction } from '../../components/ui/dialogs';
 import { IlmForgeIcon } from '../../components/brand/Brand';
+import { youTubeId } from '../../utils/youtube';
 import { postOrQueue } from '../../utils/offlineQueue';
 import AttendanceRegisterPage from '../attendance/AttendanceRegisterPage';
 import SyllabusTab from '../exams/SyllabusTab';
@@ -243,6 +245,8 @@ export default function TeacherPortalPage() {
       <div className={`tp-overlay${menuOpen ? ' open' : ''}`} onClick={() => setMenuOpen(false)} aria-hidden="true" />
       {sidebar}
       <main className="tp-main" style={{ flex: 1, minWidth: 0, padding: '28px 28px', overflowY: 'auto', maxHeight: '100vh' }}>
+        {/* One heading for the page, for screen readers and the outline. */}
+        {activeTab !== 'register' && <h1 className="sr-only">{current?.label || 'Dashboard'} · Teacher Portal</h1>}
         {renderContent()}
       </main>
     </div>
@@ -729,14 +733,14 @@ function MarksTab({ classes, exams }) {
                       <div style={{ fontSize: 11.5, color: '#94A3B8' }}>Roll: {s.rollNo || '—'}</div>
                     </div>
                     <div>
-                      <input type="number" min="0" max={totalDefault} value={m.obtained} disabled={m.absent}
+                      <input aria-label={`Marks for ${s.name}`} type="number" min="0" max={totalDefault} value={m.obtained} disabled={m.absent}
                         onChange={e => setMarks(prev => ({ ...prev, [s.id]: { ...prev[s.id], obtained: e.target.value } }))}
                         placeholder={`/ ${totalDefault}`}
                         style={{ width: 100, padding: '7px 10px', border: '1.5px solid #E2E8F0', borderRadius: 7, fontSize: 13, fontFamily: 'inherit', background: m.absent ? '#F1F5F9' : '#fff', outline: 'none', color: NAVY }} />
                     </div>
                     <div style={{ fontWeight: 800, fontSize: 15, color: gradeColor(grade) }}>{grade}</div>
                     <div>
-                      <input type="checkbox" checked={m.absent}
+                      <input aria-label={`${s.name} was absent`} type="checkbox" checked={m.absent}
                         onChange={e => setMarks(prev => ({ ...prev, [s.id]: { obtained: '', absent: e.target.checked } }))}
                         style={{ width: 17, height: 17, cursor: 'pointer', accentColor: '#DC2626' }} />
                     </div>
@@ -1521,8 +1525,8 @@ function MaterialsTab({ classes }) {
     onError: err => toast.error(err.response?.data?.message || 'Failed to delete material'),
   });
 
-  const handleDelete = (mat) => {
-    if (!window.confirm(`Delete "${mat.title}"? This cannot be undone.`)) return;
+  const handleDelete = async (mat) => {
+    if (!(await confirmAction({ title: `Delete "${mat.title}"?`, message: 'This cannot be undone.', confirmLabel: 'Delete', danger: true }))) return;
     deleteMut.mutate(mat.id);
   };
 
@@ -1944,20 +1948,16 @@ function PasswordTab() {
    TAB: VIDEO TUTORIALS
 ═══════════════════════════════════════════════════════════ */
 function TutorialsTab() {
-  const { data: tutorials = [] } = useQuery({
+  const { data: tutorials = [], isLoading } = useQuery({
     queryKey: ['video-tutorials'],
     queryFn: () => api.get('/tutorials').then(r => r.data.data || []),
     staleTime: 300_000, retry: false,
   });
-  const fallback = [
-    { id: 1, title: 'How to Mark Attendance',   duration: '3:24', url: '#' },
-    { id: 2, title: 'Entering Exam Marks',       duration: '4:10', url: '#' },
-    { id: 3, title: 'Posting Homework Diary',    duration: '2:55', url: '#' },
-    { id: 4, title: 'Uploading Study Materials', duration: '3:40', url: '#' },
-    { id: 5, title: 'Applying for Leave',        duration: '2:15', url: '#' },
-    { id: 6, title: 'Navigating the Portal',     duration: '5:00', url: '#' },
-  ];
-  const list = tutorials.length > 0 ? tutorials : fallback;
+  // The server's field is videoUrl (this read t.url, so real videos opened
+  // nothing), and only web links are opened. When the school has added no
+  // videos the tab says so, instead of six made-up ones that went nowhere.
+  const link = (t) => { const u = t.videoUrl || t.url || ''; return /^https?:\/\//i.test(u) ? u : null; };
+  const list = tutorials.filter(link);
 
   return (
     <div>
@@ -1965,25 +1965,32 @@ function TutorialsTab() {
         <div style={{ fontSize: 22, fontWeight: 800, color: NAVY }}>Video Tutorials</div>
         <div style={{ color: '#64748B', fontSize: 13, marginTop: 3 }}>Learn how to use the Teacher Portal</div>
       </div>
+      {!isLoading && list.length === 0 ? (
+        <div style={{ background: '#fff', border: '1px dashed #CBD5E1', borderRadius: 14, padding: '28px 20px', textAlign: 'center', color: '#64748B', fontSize: 13.5, lineHeight: 1.6 }}>
+          <Video size={32} color="#94A3B8" aria-hidden="true" style={{ marginBottom: 8 }} />
+          <div style={{ fontWeight: 700, color: NAVY }}>No training videos yet</div>
+          Your school admin can add videos under Video Tutorials. For help now, WhatsApp IlmForge support at <a href="https://wa.me/923465146609" target="_blank" rel="noopener noreferrer" style={{ color: '#0F766E', fontWeight: 700 }}>0346-5146609</a>.
+        </div>
+      ) : null}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 16 }}>
-        {list.map((t, i) => (
-          <a key={t.id || i} href={t.url || '#'} target="_blank" rel="noreferrer"
+        {list.map((t, i) => { const yt = youTubeId(link(t)); return (
+          <a key={t.id || i} href={link(t)} target="_blank" rel="noopener noreferrer" aria-label={`Watch ${t.title} (opens in a new tab)`}
             style={{ background: '#fff', borderRadius: 14, border: '1px solid #E2E8F0', overflow: 'hidden', textDecoration: 'none', display: 'block', transition: 'box-shadow .15s' }}
             onMouseEnter={e => e.currentTarget.style.boxShadow = `0 4px 20px ${NAVY}25`}
             onMouseLeave={e => e.currentTarget.style.boxShadow = 'none'}>
             <div style={{ height: 130, background: `linear-gradient(135deg,${NAVY},#2563EB)`, display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
-              {t.thumbnail ? <img src={t.thumbnail} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <Video size={36} color="rgba(255,255,255,0.6)" />}
-              <div style={{ position: 'absolute', bottom: 8, right: 8, background: 'rgba(0,0,0,0.65)', color: '#fff', fontSize: 11, fontWeight: 700, padding: '2px 7px', borderRadius: 6 }}>{t.duration || '—'}</div>
+              {yt ? <img src={`https://i.ytimg.com/vi/${encodeURIComponent(yt)}/mqdefault.jpg`} alt="" loading="lazy" width="320" height="180" onError={(e) => { e.currentTarget.style.display = 'none'; }} style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <Video size={36} color="rgba(255,255,255,0.6)" aria-hidden="true" />}
+              <div style={{ position: 'absolute', bottom: 8, right: 8, background: 'rgba(0,0,0,0.65)', color: '#fff', fontSize: 11, fontWeight: 700, padding: '2px 7px', borderRadius: 6 }}>{t.duration || 'Video'}</div>
             </div>
             <div style={{ padding: '12px 14px' }}>
               <div style={{ fontWeight: 700, fontSize: 13.5, color: NAVY, lineHeight: 1.4 }}>{t.title}</div>
               {t.description && <div style={{ fontSize: 12, color: '#64748B', marginTop: 5 }}>{t.description.slice(0, 80)}{t.description.length > 80 ? '…' : ''}</div>}
               <div style={{ marginTop: 10, display: 'flex', alignItems: 'center', gap: 5, color: CYAN, fontSize: 12.5, fontWeight: 700 }}>
-                <Video size={13} />Watch Now
+                <Video size={13} aria-hidden="true" />Watch Now
               </div>
             </div>
           </a>
-        ))}
+        ); })}
       </div>
     </div>
   );

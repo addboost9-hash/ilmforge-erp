@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
+import { confirmAction } from '../../components/ui/dialogs';
 import api from '../../api/client';
 import useAuthStore from '../../store/auth.store';
 import { Plus, FolderOpen, FileText, Video, Link2, Image, Trash2, X, Download, Eye } from 'lucide-react';
@@ -55,8 +56,8 @@ export default function StudyMaterialsPage() {
           <h3 style={{ fontSize:14, fontWeight:700, color:'#0F766E', marginBottom:14 }}>Add Study Material</h3>
           <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap:12 }}>
             <div className="form-group">
-              <label className="form-label">Title *</label>
-              <input className="form-input" placeholder="Material title" value={form.title} onChange={e=>setForm({...form,title:e.target.value})}/>
+              <label htmlFor="sm-title" className="form-label">Title *</label>
+              <input id="sm-title" className="form-input" placeholder="Material title" value={form.title} onChange={e=>setForm({...form,title:e.target.value})}/>
             </div>
             <div className="form-group">
               <label className="form-label">Type</label>
@@ -75,12 +76,12 @@ export default function StudyMaterialsPage() {
               </select>
             </div>
             <div className="form-group" style={{ gridColumn:'span 2' }}>
-              <label className="form-label">URL / Link *</label>
-              <input className="form-input" placeholder={form.type==='video'?'https://youtube.com/watch?v=...':`https://example.com/${form.type}`} value={form.url} onChange={e=>setForm({...form,url:e.target.value})}/>
+              <label htmlFor="sm-url" className="form-label">URL / Link *</label>
+              <input id="sm-url" className="form-input" placeholder={form.type==='video'?'https://youtube.com/watch?v=...':`https://example.com/${form.type}`} value={form.url} onChange={e=>setForm({...form,url:e.target.value})}/>
             </div>
             <div className="form-group">
-              <label className="form-label">Description</label>
-              <input className="form-input" placeholder="Brief description" value={form.description} onChange={e=>setForm({...form,description:e.target.value})}/>
+              <label htmlFor="sm-desc" className="form-label">Description</label>
+              <input id="sm-desc" className="form-input" placeholder="Brief description" value={form.description} onChange={e=>setForm({...form,description:e.target.value})}/>
             </div>
           </div>
           <button className="btn btn-teal" onClick={()=>add.mutate(form)} disabled={!form.title||!form.url}>
@@ -91,7 +92,7 @@ export default function StudyMaterialsPage() {
 
       {/* Filter */}
       <div style={{ display:'flex', gap:10, marginBottom:14, alignItems:'center' }}>
-        <select className="form-select" style={{ width:180 }} value={filterClass} onChange={e=>setFilterClass(e.target.value)}>
+        <select aria-label="Filter by class" className="form-select" style={{ width:180 }} value={filterClass} onChange={e=>setFilterClass(e.target.value)}>
           <option value="">All Classes</option>
           {(classes||[]).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
@@ -129,7 +130,7 @@ export default function StudyMaterialsPage() {
                 </a>
                 {canManage && (
                   <button type="button" className="btn btn-sm btn-outline" style={{ color:'#B91C1C' }} aria-label={`Remove ${m.title}`}
-                    onClick={() => { if (window.confirm(`Remove "${m.title}"?`)) remove.mutate(m.id); }}><Trash2 size={12}/></button>
+                    onClick={async () => { if (await confirmAction({ title: 'Remove this study material?', message: `"${m.title}" will be removed. This cannot be undone.`, confirmLabel: 'Remove', danger: true })) remove.mutate(m.id); }}><Trash2 size={12}/></button>
                 )}
               </div>
             </div>

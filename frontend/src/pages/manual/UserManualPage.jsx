@@ -22,6 +22,7 @@ import {
   Award, Settings, Phone, Star, Zap, PlayCircle, ClipboardCheck, Download,
 } from 'lucide-react';
 import { OVERVIEW as PAY_OVERVIEW, GUIDES as PAY_GUIDES, DESKTOP_NOTE as PAY_DESKTOP_NOTE } from '../settings/payments/guides';
+import { PkFlag } from '../../components/brand/Brand';
 
 /* ═══════════════════════════════════════════════════════════
    DEMO SCRIPT — 12-step client presentation (~26 minutes)
@@ -1587,7 +1588,7 @@ export default function UserManualPage() {
       {/* ── Search ── */}
       <div style={{ position:'relative', marginBottom:20 }}>
         <Search size={16} style={{ position:'absolute', left:14, top:'50%', transform:'translateY(-50%)', color:'#94A3B8' }}/>
-        <input className="form-input" style={{ paddingLeft:42, fontSize:14, height:46, width:'100%' }}
+        <input aria-label="Search the user manual" className="form-input" style={{ paddingLeft:42, fontSize:14, height:46, width:'100%' }}
           placeholder="Search any feature, step, or topic (e.g. voucher, attendance, wallet)..."
           value={search} onChange={e=>setSearch(e.target.value)}/>
       </div>
@@ -1673,7 +1674,7 @@ export default function UserManualPage() {
 
       {/* ── Footer ── */}
       <div style={{ background:'#F8FAFC', border:'1px solid #E5E7EB', borderRadius:12, padding:'20px 24px', textAlign:'center', marginTop:16 }}>
-        <div style={{ fontSize:20, marginBottom:6 }}>🎓 🇵🇰</div>
+        <div style={{ fontSize:20, marginBottom:6 }}>🎓 <PkFlag size={22} style={{ verticalAlign: '-3px' }} /></div>
         <div style={{ fontWeight:800, color:'#1E3A5F', fontSize:15 }}>IlmForge School Management System</div>
         <div style={{ fontSize:12, color:'#6B7280', marginTop:6 }}>
           Pakistan's #1 School ERP · Made in Pakistan · Live: <strong>https://ilmforge-erp.vercel.app</strong>

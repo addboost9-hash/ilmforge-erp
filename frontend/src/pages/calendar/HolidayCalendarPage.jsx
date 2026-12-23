@@ -6,6 +6,7 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
+import { confirmAction } from '../../components/ui/dialogs';
 import api from '../../api/client';
 import { Plus, Trash2, Printer, Calendar, X, Save, CheckCircle } from 'lucide-react';
 
@@ -135,8 +136,8 @@ export default function HolidayCalendarPage() {
           <h3 style={{ fontSize:14, fontWeight:700, color:'#0F766E', marginBottom:14 }}>Add Holiday / Event</h3>
           <div style={{ display:'grid', gridTemplateColumns:'2fr 1fr 1fr 1fr', gap:12, alignItems:'end' }}>
             <div className="form-group" style={{ marginBottom:0 }}>
-              <label className="form-label">Title *</label>
-              <input className="form-input" placeholder="e.g. Eid ul Fitr" value={form.title}
+              <label htmlFor="hol-title" className="form-label">Title *</label>
+              <input id="hol-title" className="form-input" placeholder="e.g. Eid ul Fitr" value={form.title}
                 onChange={e => setForm({ ...form, title:e.target.value })}/>
             </div>
             <div className="form-group" style={{ marginBottom:0 }}>
@@ -158,8 +159,8 @@ export default function HolidayCalendarPage() {
             </div>
           </div>
           <div className="form-group" style={{ marginTop:10, marginBottom:0 }}>
-            <label className="form-label">Description / Details</label>
-            <input className="form-input" placeholder="Optional details..." value={form.desc}
+            <label htmlFor="hol-desc" className="form-label">Description / Details</label>
+            <input id="hol-desc" className="form-input" placeholder="Optional details..." value={form.desc}
               onChange={e => setForm({ ...form, desc:e.target.value })}/>
           </div>
           <div style={{ marginTop:12, display:'flex', gap:8 }}>
@@ -178,7 +179,7 @@ export default function HolidayCalendarPage() {
             <button key={v.id} className={`tab-btn${viewMode===v.id?' active':''}`} onClick={()=>setViewMode(v.id)}>{v.label}</button>
           ))}
         </div>
-        <select className="form-select" style={{ width:180 }} value={filterType} onChange={e=>setFilterType(e.target.value)}>
+        <select aria-label="Filter by holiday type" className="form-select" style={{ width:180 }} value={filterType} onChange={e=>setFilterType(e.target.value)}>
           <option value="">All Types</option>
           {TYPES.map(t=><option key={t.value} value={t.value}>{t.label}</option>)}
         </select>
@@ -223,7 +224,7 @@ export default function HolidayCalendarPage() {
                     <td style={{ fontSize:12, color:'#6B7280', maxWidth:200 }}>{h.desc || '—'}</td>
                     <td>
                       <button aria-label="Delete" className="btn btn-sm btn-icon" style={{ background:'#FEF2F2', border:'1px solid #FECACA', color:'#B91C1C' }}
-                        onClick={() => { if (confirm('Remove this holiday?')) deleteHoliday.mutate(h.id); }}>
+                        onClick={async () => { if (await confirmAction({ title: 'Remove this holiday?', message: `"${h.title}" will be taken off the calendar.`, confirmLabel: 'Remove', danger: true })) deleteHoliday.mutate(h.id); }}>
                         <Trash2 size={12}/>
                       </button>
                     </td>

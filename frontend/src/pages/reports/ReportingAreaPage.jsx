@@ -22,8 +22,12 @@ const money   = v  => 'Rs. ' + (Number(v || 0) / 100).toLocaleString('en-PK');
 const today   = () => new Date(Date.now() + 5 * 3600e3).toISOString().slice(0, 10);
 const monthStart = () => today().slice(0, 7) + '-01';
 const fmtD    = d  => d ? new Date(d).toLocaleDateString('en-PK', { day:'2-digit', month:'short', year:'numeric' }) : '—';
-const schoolName = () => localStorage.getItem('schoolName')    || 'IlmForge School';
-const schoolAddr = () => localStorage.getItem('schoolAddress') || 'Islamabad, Pakistan';
+// The signed-in school, as kept at sign-in. These read 'schoolName' and
+// 'schoolAddress', which nothing ever saved, so every school's printouts
+// were headed "IlmForge School, Islamabad, Pakistan".
+const signedInSchool = () => { try { return JSON.parse(localStorage.getItem('school') || 'null') || {}; } catch { return {}; } };
+const schoolName = () => signedInSchool().name || localStorage.getItem('registeredSchoolName') || 'School';
+const schoolAddr = () => { const s = signedInSchool(); return [s.address, s.city].filter(Boolean).join(', '); };
 const logoSrc    = () => localStorage.getItem('schoolLogoPreview') || null;
 
 /* ─── extract rows from various API response shapes ───────────────────── */
@@ -204,9 +208,9 @@ function FilterModal({ title, fields, classOptions, onClose, onGenerate, loading
             const opts = f.key === 'filterClass' ? classOptions : (f.options || []);
             return (
               <div key={f.key}>
-                <label style={{ fontSize:12, fontWeight:600, color:'#374151', display:'block', marginBottom:5 }}>{f.label}</label>
+                <label htmlFor={`ra-${f.key}`} style={{ fontSize:12, fontWeight:600, color:'#374151', display:'block', marginBottom:5 }}>{f.label}</label>
                 {f.type === 'select' ? (
-                  <select
+                  <select id={`ra-${f.key}`}
                     value={vals[f.key]}
                     onChange={e => set(f.key, e.target.value)}
                     style={{ width:'100%', padding:'8px 10px', borderRadius:7, border:'1px solid #D1D5DB', fontSize:13, background:'#fff', color:'#1F2937' }}
@@ -215,7 +219,7 @@ function FilterModal({ title, fields, classOptions, onClose, onGenerate, loading
                     {opts.map(o => <option key={o} value={o}>{o}</option>)}
                   </select>
                 ) : (
-                  <input
+                  <input id={`ra-${f.key}`}
                     type={f.type || 'text'}
                     value={vals[f.key]}
                     onChange={e => set(f.key, e.target.value)}

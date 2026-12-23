@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 import api from '../../api/client';
 import useAuthStore from '../../store/auth.store';
 import { feePeriod } from '../../utils/feeMonth';
+import { confirmAction } from '../../components/ui/dialogs';
 import { MessageSquare, DollarSign, AlertTriangle, RefreshCw, Printer } from 'lucide-react';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -142,7 +143,7 @@ export default function FeeDefaultersPage() {
             <option value="sms">By SMS</option>
             <option value="whatsapp">By WhatsApp</option>
           </select>
-          <button className="btn btn-primary" onClick={() => { if (window.confirm(`Send a fee reminder by ${channel === 'whatsapp' ? 'WhatsApp' : 'SMS'} to the parents of all ${uniqueStudents} defaulter(s)?`)) sendSMS.mutate(); }} disabled={sendSMS.isPending || invoices.length===0}>
+          <button className="btn btn-primary" onClick={async () => { const by = channel === 'whatsapp' ? 'WhatsApp' : 'SMS'; if (await confirmAction({ title: `Send fee reminders by ${by}?`, message: `A reminder will go to the parents of all ${uniqueStudents} defaulter(s).`, confirmLabel: `Send ${by}` })) sendSMS.mutate(); }} disabled={sendSMS.isPending || invoices.length===0}>
             <MessageSquare size={15}/>
             {sendSMS.isPending ? 'Sending…' : 'Send Reminders to All Defaulters'}
           </button>
@@ -167,7 +168,7 @@ export default function FeeDefaultersPage() {
 
       {/* Search filter */}
       <div style={{marginBottom:12}}>
-        <input className="form-input" style={{maxWidth:300}} placeholder="Filter by student name..."
+        <input className="form-input" aria-label="Filter by student name" style={{maxWidth:300}} placeholder="Filter by student name..."
           value={filter} onChange={e => setFilter(e.target.value)}/>
       </div>
 

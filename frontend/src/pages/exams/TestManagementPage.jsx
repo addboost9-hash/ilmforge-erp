@@ -8,6 +8,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
+import { confirmAction } from '../../components/ui/dialogs';
 import {
   ClipboardList, BookOpen, BarChart2, Trophy,
   Printer, Save, Plus, GraduationCap, Trash2,
@@ -200,7 +201,7 @@ function TestListTab({ classes, subjects }) {
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Delete this test and all its marks?')) return;
+    if (!(await confirmAction({ title: 'Delete this test?', message: 'The test and all marks entered for it will be deleted. This cannot be undone.', confirmLabel: 'Delete', danger: true }))) return;
     try {
       await api.delete(`/tests/${id}`);
       toast.success('Test deleted.');
@@ -254,8 +255,9 @@ function TestListTab({ classes, subjects }) {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 14 }}>
             {/* Title */}
             <div className="form-group" style={{ marginBottom: 0 }}>
-              <label className="form-label">Test Title *</label>
+              <label htmlFor="tm-title" className="form-label">Test Title *</label>
               <input
+                id="tm-title"
                 className="form-input"
                 value={form.title}
                 onChange={e => set('title', e.target.value)}
@@ -316,8 +318,9 @@ function TestListTab({ classes, subjects }) {
 
             {/* Total Marks */}
             <div className="form-group" style={{ marginBottom: 0 }}>
-              <label className="form-label">Total Marks *</label>
+              <label htmlFor="tm-total-marks" className="form-label">Total Marks *</label>
               <input
+                id="tm-total-marks"
                 className="form-input"
                 type="number"
                 min="1"
@@ -644,7 +647,7 @@ function MarksEntryTab({ classes }) {
                       </td>
                       <td style={{ fontWeight: 600, color: '#111827' }}>{s.name}</td>
                       <td style={{ textAlign: 'center' }}>
-                        <button aria-label="Select"
+                        <button type="button" aria-label={`${s.name} was absent`} aria-pressed={!!absent}
                           onClick={() => setMark(s.id, 'absent', !absent)}
                           style={{
                             background: 'none', border: 'none', cursor: 'pointer',
@@ -660,6 +663,7 @@ function MarksEntryTab({ classes }) {
                           <span style={{ color: '#EF4444', fontWeight: 600, fontSize: 13 }}>Absent</span>
                         ) : (
                           <input
+                            aria-label={`Marks for ${s.name}`}
                             type="number"
                             min="0"
                             max={selectedTest.totalMarks}

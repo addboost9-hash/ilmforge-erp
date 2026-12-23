@@ -150,7 +150,7 @@ export default function StudentInfoReportsPage() {
       onPrint: () => printStudentList(classWise, `Class Wise Student Report${classId ? ` — ${classes.find(c=>c.id===parseInt(classId))?.name||''}` : ''}`, school),
       onExport: () => exportStudentsExcel(classWise, 'classwise-students.xlsx'),
       extra: (
-        <select className="form-select" style={{ marginTop: 8, fontSize: 12 }} value={classId} onChange={e => setClassId(e.target.value)}>
+        <select aria-label="Class for the class-wise student report" className="form-select" style={{ marginTop: 8, fontSize: 12 }} value={classId} onChange={e => setClassId(e.target.value)}>
           <option value="">All Classes</option>
           {classes.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>

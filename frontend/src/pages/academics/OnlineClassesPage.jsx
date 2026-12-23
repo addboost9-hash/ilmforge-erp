@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
+import { confirmAction } from '../../components/ui/dialogs';
 import api from '../../api/client';
 import useAuthStore from '../../store/auth.store';
 import { Plus, Video, Users, Clock, Link2, X, Play, Calendar } from 'lucide-react';
@@ -89,8 +90,8 @@ export default function OnlineClassesPage() {
           <h3 style={{ fontSize:14, fontWeight:700, color:'#0F766E', marginBottom:14 }}>Create Online Class</h3>
           <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:12 }}>
             <div className="form-group">
-              <label className="form-label">Class Title *</label>
-              <input className="form-input" placeholder="e.g. Mathematics Chapter 5" value={form.title} onChange={e=>setForm({...form,title:e.target.value})}/>
+              <label htmlFor="oc-title" className="form-label">Class Title *</label>
+              <input id="oc-title" className="form-input" placeholder="e.g. Mathematics Chapter 5" value={form.title} onChange={e=>setForm({...form,title:e.target.value})}/>
             </div>
             <div className="form-group">
               <label className="form-label">For Class</label>
@@ -100,8 +101,8 @@ export default function OnlineClassesPage() {
               </select>
             </div>
             <div className="form-group">
-              <label className="form-label">Meeting Link (Zoom/Google Meet)</label>
-              <input className="form-input" placeholder="https://meet.google.com/xxx-xxx-xxx" value={form.meetingUrl} onChange={e=>setForm({...form,meetingUrl:e.target.value})}/>
+              <label htmlFor="oc-meeting-url" className="form-label">Meeting Link (Zoom/Google Meet)</label>
+              <input id="oc-meeting-url" className="form-input" placeholder="https://meet.google.com/xxx-xxx-xxx" value={form.meetingUrl} onChange={e=>setForm({...form,meetingUrl:e.target.value})}/>
             </div>
             <div className="form-group">
               <label className="form-label">Scheduled Date & Time</label>
@@ -172,7 +173,7 @@ export default function OnlineClassesPage() {
                 )}
                 {canManage && (
                   <button type="button" className="btn btn-outline btn-sm" style={{ color:'#B91C1C' }} aria-label={`Remove ${cls.title}`}
-                    onClick={()=>{ if (window.confirm(`Remove "${cls.title}"?`)) remove.mutate(cls.id); }}><X size={13}/></button>
+                    onClick={async ()=>{ if (await confirmAction({ title: 'Remove this online class?', message: `"${cls.title}" will be removed. This cannot be undone.`, confirmLabel: 'Remove', danger: true })) remove.mutate(cls.id); }}><X size={13}/></button>
                 )}
               </div>
             </div>

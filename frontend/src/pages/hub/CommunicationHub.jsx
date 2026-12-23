@@ -26,7 +26,7 @@ const TABS = [
   { id: 'announcements', label: 'Announcements', hint: 'Broadcast',             icon: Megaphone,     render: L(Announcements) },
   { id: 'email',         label: 'Email',         hint: 'Alerts + history',      icon: Mail,          render: L(EmailMgmt) },
   { id: 'messenger',     label: 'Messenger 💬',  hint: 'Role-wise chat + docs', icon: MessagesSquare, render: L(ChatPage) },
-  { id: 'robobuddy',     label: 'RoboBuddy 🤖🇵🇰', hint: 'WhatsApp bot',        icon: Bot,           render: L(RoboBuddyPage) },
+  { id: 'robobuddy',     label: 'RoboBuddy 🤖', hint: 'WhatsApp bot',        icon: Bot,           render: L(RoboBuddyPage) },
 ];
 
 const ACCENT = '#00c0ef';

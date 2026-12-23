@@ -77,15 +77,15 @@ export default function AuditLogsPage() {
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
           <div>
-            <label style={{ display: 'block', fontSize: 12, color: '#64748B', marginBottom: 5 }}>Action</label>
-            <select value={action} onChange={(e) => setAction(e.target.value)} style={{ width: '100%', border: '1px solid #CBD5E1', borderRadius: 8, padding: '8px 10px' }}>
+            <label htmlFor="audit-action" style={{ display: 'block', fontSize: 12, color: '#64748B', marginBottom: 5 }}>Action</label>
+            <select id="audit-action" value={action} onChange={(e) => setAction(e.target.value)} style={{ width: '100%', border: '1px solid #CBD5E1', borderRadius: 8, padding: '8px 10px' }}>
               <option value="">All actions</option>
               {actions.map((a) => <option key={a} value={a}>{a}</option>)}
             </select>
           </div>
           <div>
-            <label style={{ display: 'block', fontSize: 12, color: '#64748B', marginBottom: 5 }}>Resource</label>
-            <select value={resource} onChange={(e) => setResource(e.target.value)} style={{ width: '100%', border: '1px solid #CBD5E1', borderRadius: 8, padding: '8px 10px' }}>
+            <label htmlFor="audit-resource" style={{ display: 'block', fontSize: 12, color: '#64748B', marginBottom: 5 }}>Resource</label>
+            <select id="audit-resource" value={resource} onChange={(e) => setResource(e.target.value)} style={{ width: '100%', border: '1px solid #CBD5E1', borderRadius: 8, padding: '8px 10px' }}>
               <option value="">All resources</option>
               {resources.map((r) => <option key={r} value={r}>{r}</option>)}
             </select>

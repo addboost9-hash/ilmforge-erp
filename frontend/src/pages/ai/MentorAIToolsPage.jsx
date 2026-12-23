@@ -188,20 +188,20 @@ export default function MentorAIToolsPage() {
 
           <div style={{ borderTop: '1px solid #F1F5F9', margin: '10px 0' }} />
 
-          <label style={{ display: 'block', fontSize: 12, color: '#475569', marginBottom: 5 }}>Subject</label>
-          <input value={subject} onChange={(e) => setSubject(e.target.value)} style={{ width: '100%', border: '1px solid #CBD5E1', borderRadius: 8, padding: '8px 10px', marginBottom: 8 }} />
+          <label htmlFor="mai-subject" style={{ display: 'block', fontSize: 12, color: '#475569', marginBottom: 5 }}>Subject</label>
+          <input id="mai-subject" value={subject} onChange={(e) => setSubject(e.target.value)} style={{ width: '100%', border: '1px solid #CBD5E1', borderRadius: 8, padding: '8px 10px', marginBottom: 8 }} />
 
-          <label style={{ display: 'block', fontSize: 12, color: '#475569', marginBottom: 5 }}>Class</label>
-          <input value={grade} onChange={(e) => setGrade(e.target.value)} style={{ width: '100%', border: '1px solid #CBD5E1', borderRadius: 8, padding: '8px 10px', marginBottom: 8 }} />
+          <label htmlFor="mai-class" style={{ display: 'block', fontSize: 12, color: '#475569', marginBottom: 5 }}>Class</label>
+          <input id="mai-class" value={grade} onChange={(e) => setGrade(e.target.value)} style={{ width: '100%', border: '1px solid #CBD5E1', borderRadius: 8, padding: '8px 10px', marginBottom: 8 }} />
 
-          <label style={{ display: 'block', fontSize: 12, color: '#475569', marginBottom: 5 }}>Topic or Campaign</label>
-          <input value={topic} onChange={(e) => setTopic(e.target.value)} style={{ width: '100%', border: '1px solid #CBD5E1', borderRadius: 8, padding: '8px 10px', marginBottom: 8 }} />
+          <label htmlFor="mai-topic" style={{ display: 'block', fontSize: 12, color: '#475569', marginBottom: 5 }}>Topic or Campaign</label>
+          <input id="mai-topic" value={topic} onChange={(e) => setTopic(e.target.value)} style={{ width: '100%', border: '1px solid #CBD5E1', borderRadius: 8, padding: '8px 10px', marginBottom: 8 }} />
 
-          <label style={{ display: 'block', fontSize: 12, color: '#475569', marginBottom: 5 }}>Tone</label>
-          <input value={tone} onChange={(e) => setTone(e.target.value)} style={{ width: '100%', border: '1px solid #CBD5E1', borderRadius: 8, padding: '8px 10px', marginBottom: 8 }} />
+          <label htmlFor="mai-tone" style={{ display: 'block', fontSize: 12, color: '#475569', marginBottom: 5 }}>Tone</label>
+          <input id="mai-tone" value={tone} onChange={(e) => setTone(e.target.value)} style={{ width: '100%', border: '1px solid #CBD5E1', borderRadius: 8, padding: '8px 10px', marginBottom: 8 }} />
 
-          <label style={{ display: 'block', fontSize: 12, color: '#475569', marginBottom: 5 }}>Objective</label>
-          <textarea value={objective} onChange={(e) => setObjective(e.target.value)} rows={3} style={{ width: '100%', border: '1px solid #CBD5E1', borderRadius: 8, padding: '8px 10px', resize: 'vertical' }} />
+          <label htmlFor="mai-objective" style={{ display: 'block', fontSize: 12, color: '#475569', marginBottom: 5 }}>Objective</label>
+          <textarea id="mai-objective" value={objective} onChange={(e) => setObjective(e.target.value)} rows={3} style={{ width: '100%', border: '1px solid #CBD5E1', borderRadius: 8, padding: '8px 10px', resize: 'vertical' }} />
         </div>
 
         <div style={{ background: '#fff', border: '1px solid #E5E7EB', borderRadius: 12, overflow: 'hidden' }}>
@@ -209,7 +209,7 @@ export default function MentorAIToolsPage() {
             Generated Draft
           </div>
           <div style={{ padding: 12 }}>
-            <textarea
+            <textarea aria-label="Generated draft"
               value={output}
               readOnly
               rows={28}

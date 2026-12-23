@@ -181,16 +181,16 @@ export default function AdmissionsPage() {
 
           <div style={{display:'grid', gridTemplateColumns:'repeat(3,1fr)', gap:14}}>
             <div className="form-group">
-              <label className="form-label">Student Full Name *</label>
-              <input className="form-input" placeholder="e.g. Ali Hassan" value={form.name} onChange={e=>setForm({...form,name:e.target.value})} required/>
+              <label htmlFor="adm-name" className="form-label">Student Full Name *</label>
+              <input id="adm-name" className="form-input" placeholder="e.g. Ali Hassan" value={form.name} onChange={e=>setForm({...form,name:e.target.value})} required/>
             </div>
             <div className="form-group">
-              <label className="form-label">Father's Name</label>
-              <input className="form-input" placeholder="e.g. Zafar Ali" value={form.fatherName} onChange={e=>setForm({...form,fatherName:e.target.value})}/>
+              <label htmlFor="adm-father" className="form-label">Father's Name</label>
+              <input id="adm-father" className="form-input" placeholder="e.g. Zafar Ali" value={form.fatherName} onChange={e=>setForm({...form,fatherName:e.target.value})}/>
             </div>
             <div className="form-group">
-              <label className="form-label">Mother's Name</label>
-              <input className="form-input" placeholder="e.g. Sana Bibi" value={form.motherName} onChange={e=>setForm({...form,motherName:e.target.value})}/>
+              <label htmlFor="adm-mother" className="form-label">Mother's Name</label>
+              <input id="adm-mother" className="form-input" placeholder="e.g. Sana Bibi" value={form.motherName} onChange={e=>setForm({...form,motherName:e.target.value})}/>
             </div>
 
             <div className="form-group">
@@ -205,8 +205,8 @@ export default function AdmissionsPage() {
               <input aria-label="Date of Birth" className="form-input" type="date" value={form.dob} onChange={e=>setForm({...form,dob:e.target.value})}/>
             </div>
             <div className="form-group">
-              <label className="form-label" style={{ display:'flex', alignItems:'center', gap:6 }}>
-                <Hash size={12} color="#0F766E"/> Roll Number
+              <label htmlFor="adm-roll" className="form-label" style={{ display:'flex', alignItems:'center', gap:6 }}>
+                <Hash size={12} color="#0F766E" aria-hidden="true"/> Roll Number
                 {previewRoll && (
                   <span style={{ marginLeft:'auto', fontSize:11, background:'#F0FDFA', color:'#0F766E', padding:'2px 8px', borderRadius:99, fontWeight:700, fontFamily:'monospace', border:'1px solid #CCFBF1' }}>
                     {loadingRoll ? '...' : `Preview: ${previewRoll}`}
@@ -214,7 +214,7 @@ export default function AdmissionsPage() {
                 )}
               </label>
               <div style={{ position:'relative' }}>
-                <input className="form-input"
+                <input id="adm-roll" className="form-input"
                   placeholder={loadingRoll ? 'Generating...' : (previewRoll || 'Auto-generated based on class')}
                   value={form.rollNo}
                   onChange={e=>setForm({...form,rollNo:e.target.value})}
@@ -223,8 +223,8 @@ export default function AdmissionsPage() {
                 {form.rollNo && (
                   <button type="button" onClick={()=>setForm({...form,rollNo:''})}
                     style={{ position:'absolute',right:8,top:'50%',transform:'translateY(-50%)',background:'none',border:'none',cursor:'pointer',color:'#9CA3AF',fontSize:13 }}
-                    title="Clear (use auto-generated)">
-                    <X size={14}/>
+                    title="Clear (use auto-generated)" aria-label="Clear the roll number and use the automatic one">
+                    <X size={14} aria-hidden="true"/>
                   </button>
                 )}
               </div>
@@ -248,17 +248,17 @@ export default function AdmissionsPage() {
               </select>
             </div>
             <div className="form-group">
-              <label className="form-label">B-Form / CNIC No.</label>
-              <input className="form-input" placeholder="35201-XXXXXXX-X" value={form.bFormNo} onChange={e=>setForm({...form,bFormNo:e.target.value})}/>
+              <label htmlFor="adm-bform" className="form-label">B-Form / CNIC No.</label>
+              <input id="adm-bform" className="form-input" placeholder="35201-XXXXXXX-X" value={form.bFormNo} onChange={e=>setForm({...form,bFormNo:e.target.value})}/>
             </div>
 
             <div className="form-group">
-              <label className="form-label">Emergency Phone</label>
-              <input className="form-input" placeholder="03XXXXXXXXX" value={form.emergencyPhone} onChange={e=>setForm({...form,emergencyPhone:e.target.value})}/>
+              <label htmlFor="adm-emergency" className="form-label">Emergency Phone</label>
+              <input id="adm-emergency" type="tel" inputMode="tel" className="form-input" placeholder="03XXXXXXXXX" value={form.emergencyPhone} onChange={e=>setForm({...form,emergencyPhone:e.target.value})}/>
             </div>
             <div className="form-group" style={{gridColumn:'span 2'}}>
-              <label className="form-label">Home Address</label>
-              <input className="form-input" placeholder="Full home address" value={form.address} onChange={e=>setForm({...form,address:e.target.value})}/>
+              <label htmlFor="adm-address" className="form-label">Home Address</label>
+              <input id="adm-address" className="form-input" placeholder="Full home address" value={form.address} onChange={e=>setForm({...form,address:e.target.value})}/>
             </div>
           </div>
 

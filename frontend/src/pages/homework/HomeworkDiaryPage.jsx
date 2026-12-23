@@ -100,7 +100,7 @@ function SubjectCard({ subject, entry, color, onAdd, onDelete }) {
             </div>
             {adding ? (
               <>
-                <textarea style={{ width:'100%', padding:'6px 8px', border:'1px solid #e2e8f0', borderRadius:6, fontSize:12, resize:'none', fontFamily:'inherit', outline:'none' }}
+                <textarea aria-label={`Homework for ${subject.name}`} style={{ width:'100%', padding:'6px 8px', border:'1px solid #e2e8f0', borderRadius:6, fontSize:12, resize:'none', fontFamily:'inherit', outline:'none' }}
                   rows={3} placeholder="Enter homework details…" value={text} onChange={e => setText(e.target.value)} autoFocus />
                 <div style={{ display:'flex', gap:6, marginTop:6 }}>
                   <button onClick={() => { onAdd(subject.id, text); setText(''); setAdding(false); }}

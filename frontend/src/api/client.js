@@ -1,6 +1,9 @@
 import axios from 'axios';
 import toast from 'react-hot-toast';
 import { clearSession } from '../utils/session';
+import { takeArmed, holdBusy, releaseBusy, installBusyGuard } from '../utils/busyGuard';
+
+installBusyGuard();
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1';
 
@@ -38,8 +41,28 @@ api.interceptors.request.use((config) => {
   if (token) config.headers.Authorization = `Bearer ${token}`;
   const campusId = localStorage.getItem('campusId');
   if (campusId) config.headers['x-campus-id'] = campusId;
+  // The button just pressed shows a spinner and ignores clicks until this
+  // request is answered (utils/busyGuard.js). Reads and background calls
+  // (`silent`) never lock a button. A retried request (token renewal)
+  // already carries its button.
+  const method = String(config.method || 'get').toLowerCase();
+  if (!['get', 'head', 'options'].includes(method) && !config.silent && !config.noBusy) {
+    const el = config._busyEl || takeArmed();
+    if (el) { config._busyEl = holdBusy(el); config._busyHeld = true; }
+  }
   return config;
 });
+
+// Registered before the interceptor below, so it runs first: the button is
+// released for every answer, including the 401 that is retried after the
+// token is renewed (the retry holds it again).
+const releaseFor = (config) => {
+  if (config && config._busyHeld) { config._busyHeld = false; releaseBusy(config._busyEl); }
+};
+api.interceptors.response.use(
+  (res) => { releaseFor(res?.config); return res; },
+  (err) => { releaseFor(err?.config); return Promise.reject(err); },
+);
 
 // Token refresh queue — prevents multiple simultaneous refresh calls
 let isRefreshing = false;

@@ -2,6 +2,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import api from '../../api/client';
+import { confirmAction } from '../../components/ui/dialogs';
 import { postOrQueue } from '../../utils/offlineQueue';
 
 const OFFLINE_TOAST = { icon: '📴', duration: 7000 };
@@ -415,11 +416,21 @@ function ExpandedDetailRow({ row, students, loading, date, onSaved }) {
               <button
                 style={{ ...btnTeal, marginLeft: 'auto', opacity: dirty ? 1 : 0.6 }}
                 disabled={save.isPending || totalExp === 0}
-                onClick={() => {
-                  // Unmarked students are saved as absent, which also messages
-                  // their parents. Say so instead of doing it silently.
+                onClick={async () => {
+                  // Only marked students are saved (the save leaves "Not marked"
+                  // out, and the server keeps no record for them): they are not
+                  // made absent and no parent is texted. Say that, and ask.
                   const unmarked = students.filter((s) => !statuses[s.id] || statuses[s.id] === 'Not Marked').length;
-                  if (unmarked && !window.confirm(`${unmarked} ${unmarked === 1 ? 'student is' : 'students are'} not marked. Save ${unmarked === 1 ? 'this student' : 'them'} as ABSENT? Their parents will get an absence message.`)) return;
+                  if (unmarked && unmarked === students.length) {
+                    toast('Mark at least one student, then save.');
+                    return;
+                  }
+                  if (unmarked && !(await confirmAction({
+                    title: `${unmarked} ${unmarked === 1 ? 'student is' : 'students are'} not marked`,
+                    message: `Save the ${students.length - unmarked} marked now? ${unmarked === 1 ? 'The unmarked student stays' : 'The unmarked students stay'} blank (not absent, no message to parents) until you mark and save again.`,
+                    confirmLabel: 'Save marked',
+                    cancelLabel: 'Keep marking',
+                  }))) return;
                   save.mutate();
                 }}
               >
@@ -549,7 +560,7 @@ function StudentAttendanceTab() {
           Class Wise Attendance
         </span>
         <div style={{ marginLeft: 'auto', display: 'flex', gap: 10, alignItems: 'center' }}>
-          <input
+          <input aria-label="Attendance date"
             type="date"
             value={date}
             max={today()}
@@ -749,8 +760,8 @@ function StaffAttendanceTab() {
           flexWrap: 'wrap',
         }}
       >
-        <label style={{ fontSize: 13, fontWeight: 600, color: '#374151' }}>Date:</label>
-        <input
+        <label htmlFor="ah-staff-date" style={{ fontSize: 13, fontWeight: 600, color: '#374151' }}>Date:</label>
+        <input id="ah-staff-date"
           type="date"
           value={date}
           max={today()}
@@ -768,7 +779,7 @@ function StaffAttendanceTab() {
             <thead>
               <tr style={{ background: TEAL }}>
                 <th style={{ padding: '10px 12px', color: '#fff', fontWeight: 700, textAlign: 'center' }}>
-                  <input
+                  <input aria-label="Select all staff"
                     type="checkbox"
                     checked={selectAll}
                     onChange={(e) => toggleAll(e.target.checked)}
@@ -787,7 +798,7 @@ function StaffAttendanceTab() {
               {staff.map((s, idx) => (
                 <tr key={s.id} style={{ borderBottom: '1px solid #F3F4F6', background: idx % 2 === 0 ? '#fff' : '#FAFAFA' }}>
                   <td style={{ padding: '9px 12px', textAlign: 'center' }}>
-                    <input
+                    <input aria-label={`Select ${s.name}`}
                       type="checkbox"
                       checked={!!selectedStaff[s.id]}
                       onChange={(e) => setSelectedStaff((p) => ({ ...p, [s.id]: e.target.checked }))}
@@ -800,7 +811,7 @@ function StaffAttendanceTab() {
                   <td style={{ padding: '9px 12px', fontWeight: 600 }}>{s.name}</td>
                   <td style={{ padding: '9px 12px', color: '#6B7280' }}>{s.fatherName || '—'}</td>
                   <td style={{ padding: '9px 12px' }}>
-                    <select
+                    <select aria-label={`Status for ${s.name}`}
                       value={staffStatus[s.id] || 'present'}
                       onChange={(e) => setStaffStatus((p) => ({ ...p, [s.id]: e.target.value }))}
                       style={{
@@ -826,7 +837,7 @@ function StaffAttendanceTab() {
                     </select>
                   </td>
                   <td style={{ padding: '9px 12px' }}>
-                    <input
+                    <input aria-label={`Time in for ${s.name}`}
                       type="time"
                       value={timeIn[s.id] || ''}
                       onChange={(e) => setTimeIn((p) => ({ ...p, [s.id]: e.target.value }))}
@@ -834,7 +845,7 @@ function StaffAttendanceTab() {
                     />
                   </td>
                   <td style={{ padding: '9px 12px' }}>
-                    <input
+                    <input aria-label={`Time out for ${s.name}`}
                       type="time"
                       value={timeOut[s.id] || ''}
                       onChange={(e) => setTimeOut((p) => ({ ...p, [s.id]: e.target.value }))}
@@ -954,8 +965,8 @@ function ReportsTab() {
         {reportType === 'student' && (
           <>
             <div>
-              <label style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 4 }}>Grade</label>
-              <select
+              <label htmlFor="ah-rep-class" style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 4 }}>Grade</label>
+              <select id="ah-rep-class"
                 value={classId}
                 onChange={(e) => { setClassId(e.target.value); setSectionId(''); }}
                 style={{ border: '1px solid #D1D5DB', borderRadius: 6, padding: '7px 10px', fontSize: 13, minWidth: 140 }}
@@ -967,8 +978,8 @@ function ReportsTab() {
               </select>
             </div>
             <div>
-              <label style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 4 }}>Section</label>
-              <select
+              <label htmlFor="ah-rep-section" style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 4 }}>Section</label>
+              <select id="ah-rep-section"
                 value={sectionId}
                 onChange={(e) => setSectionId(e.target.value)}
                 style={{ border: '1px solid #D1D5DB', borderRadius: 6, padding: '7px 10px', fontSize: 13, minWidth: 120 }}
@@ -982,8 +993,8 @@ function ReportsTab() {
           </>
         )}
         <div>
-          <label style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 4 }}>Select Date</label>
-          <input
+          <label htmlFor="ah-rep-date" style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 4 }}>Select Date</label>
+          <input id="ah-rep-date"
             type="date"
             value={date}
             max={today()}

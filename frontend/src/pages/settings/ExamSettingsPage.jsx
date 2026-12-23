@@ -263,9 +263,10 @@ export default function ExamSettingsPage() {
               { grade:'D  (Below Avg)', key:'gradeD',     color:'#EA580C' },
             ].map(g => (
               <div key={g.key} className="form-group" style={{ marginBottom:0 }}>
-                <label className="form-label" style={{ color:g.color, fontSize:11.5 }}>{g.grade}</label>
+                <label htmlFor={`es-${g.key}`} className="form-label" style={{ color:g.color, fontSize:11.5 }}>{g.grade}</label>
                 <div style={{ display:'flex', alignItems:'center', gap:4 }}>
                   <input
+                    id={`es-${g.key}`}
                     className="form-input"
                     type="number"
                     min="0"
@@ -297,9 +298,10 @@ export default function ExamSettingsPage() {
               { label:'Third Division',  key:'thirdDivisionPercent',  color:'#D97706' },
             ].map(d => (
               <div key={d.key} className="form-group" style={{ marginBottom:0 }}>
-                <label className="form-label" style={{ color:d.color, fontSize:11.5 }}>{d.label}</label>
+                <label htmlFor={`es-${d.key}`} className="form-label" style={{ color:d.color, fontSize:11.5 }}>{d.label}</label>
                 <div style={{ display:'flex', alignItems:'center', gap:4 }}>
                   <input
+                    id={`es-${d.key}`}
                     className="form-input"
                     type="number"
                     min="0"
@@ -354,11 +356,12 @@ export default function ExamSettingsPage() {
             ))}
           </div>
           <div className="form-group" style={{ marginBottom:0 }}>
-            <label className="form-label">
+            <label htmlFor="es-result-header" className="form-label">
               Result Card Header Text{' '}
               <span style={{ color:'#94A3B8', fontWeight:400 }}>(optional)</span>
             </label>
             <input
+              id="es-result-header"
               className="form-input"
               placeholder="e.g. Academic Year 2025-2026 — First Term Result"
               value={form.resultCardHeader}

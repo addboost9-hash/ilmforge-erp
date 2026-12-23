@@ -13,6 +13,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import api from '../../api/client';
 import useAuthStore from '../../store/auth.store';
+import { confirmAction } from '../../components/ui/dialogs';
 import {
   Trash2, X, Eye, Bell, FileText, Plus, Edit2, Save,
 } from 'lucide-react';
@@ -470,19 +471,19 @@ function AcademicCalendarTab() {
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               <div>
-                <label style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Term</label>
-                <select style={inp} value={editForm.term} onChange={e => setEditForm(f => ({ ...f, term: e.target.value }))}>
+                <label htmlFor="sma-kd-term" style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Term</label>
+                <select id="sma-kd-term" style={inp} value={editForm.term} onChange={e => setEditForm(f => ({ ...f, term: e.target.value }))}>
                   <option value="1st Term">1st Term</option>
                   <option value="2nd Term">2nd Term</option>
                 </select>
               </div>
               <div>
-                <label style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Event Name *</label>
-                <input style={inp} placeholder="e.g. 2nd Monthlies" value={editForm.event} onChange={e => setEditForm(f => ({ ...f, event: e.target.value }))} />
+                <label htmlFor="sma-kd-event" style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Event Name *</label>
+                <input id="sma-kd-event" style={inp} placeholder="e.g. 2nd Monthlies" value={editForm.event} onChange={e => setEditForm(f => ({ ...f, event: e.target.value }))} />
               </div>
               <div>
-                <label style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Date *</label>
-                <input type="date" style={inp} value={editForm.date} onChange={e => setEditForm(f => ({ ...f, date: e.target.value }))} />
+                <label htmlFor="sma-kd-date" style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Date *</label>
+                <input id="sma-kd-date" type="date" style={inp} value={editForm.date} onChange={e => setEditForm(f => ({ ...f, date: e.target.value }))} />
               </div>
             </div>
             <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', marginTop: 20 }}>
@@ -635,9 +636,9 @@ function TextbooksExpanded({ classId, className }) {
     }
   };
 
-  const removeBook = (id) => {
+  const removeBook = async (id) => {
     if (saveList.isPending) return;
-    if (!window.confirm('Remove this textbook from the list?')) return;
+    if (!(await confirmAction({ title: 'Remove this textbook from the list?', confirmLabel: 'Remove', danger: true }))) return;
     store(books.filter(b => b.id !== id), 'Removed');
   };
 
@@ -660,20 +661,20 @@ function TextbooksExpanded({ classId, className }) {
         <div style={{ background: '#fff', border: '1px solid #E2E8F0', borderRadius: 8, padding: 14, marginBottom: 14 }}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 10, marginBottom: 10 }}>
             <div>
-              <label style={{ fontSize: 11, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 3 }}>Subject</label>
-              <input style={inp} placeholder="e.g. Mathematics" value={form.subject} onChange={e => setForm(f => ({ ...f, subject: e.target.value }))} />
+              <label htmlFor={`sma-book-subject-${classId}`} style={{ fontSize: 11, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 3 }}>Subject</label>
+              <input id={`sma-book-subject-${classId}`} style={inp} placeholder="e.g. Mathematics" value={form.subject} onChange={e => setForm(f => ({ ...f, subject: e.target.value }))} />
             </div>
             <div>
-              <label style={{ fontSize: 11, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 3 }}>Title *</label>
-              <input style={inp} placeholder="e.g. Oxford English Book 1" value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} />
+              <label htmlFor={`sma-book-title-${classId}`} style={{ fontSize: 11, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 3 }}>Title *</label>
+              <input id={`sma-book-title-${classId}`} style={inp} placeholder="e.g. Oxford English Book 1" value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} />
             </div>
             <div>
-              <label style={{ fontSize: 11, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 3 }}>Publisher</label>
-              <input style={inp} placeholder="e.g. OUP" value={form.publisher} onChange={e => setForm(f => ({ ...f, publisher: e.target.value }))} />
+              <label htmlFor={`sma-book-publisher-${classId}`} style={{ fontSize: 11, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 3 }}>Publisher</label>
+              <input id={`sma-book-publisher-${classId}`} style={inp} placeholder="e.g. OUP" value={form.publisher} onChange={e => setForm(f => ({ ...f, publisher: e.target.value }))} />
             </div>
             <div>
-              <label style={{ fontSize: 11, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 3 }}>Edition</label>
-              <input style={inp} placeholder="e.g. 2024" value={form.edition} onChange={e => setForm(f => ({ ...f, edition: e.target.value }))} />
+              <label htmlFor={`sma-book-edition-${classId}`} style={{ fontSize: 11, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 3 }}>Edition</label>
+              <input id={`sma-book-edition-${classId}`} style={inp} placeholder="e.g. 2024" value={form.edition} onChange={e => setForm(f => ({ ...f, edition: e.target.value }))} />
             </div>
           </div>
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
@@ -1125,16 +1126,16 @@ function SessionTermSettingTab() {
         {/* Session */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 18, marginBottom: 20 }}>
           <div>
-            <label style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Session Name</label>
-            <input style={inp} disabled={!canEdit} value={form.sessionName} onChange={e => setForm(f => ({ ...f, sessionName: e.target.value }))} placeholder="e.g. 2025-2026" />
+            <label htmlFor="sma-session-name" style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Session Name</label>
+            <input id="sma-session-name" style={inp} disabled={!canEdit} value={form.sessionName} onChange={e => setForm(f => ({ ...f, sessionName: e.target.value }))} placeholder="e.g. 2025-2026" />
           </div>
           <div>
-            <label style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Session Start Date</label>
-            <input type="date" style={inp} disabled={!canEdit} value={form.sessionStart} onChange={e => setForm(f => ({ ...f, sessionStart: e.target.value }))} />
+            <label htmlFor="sma-session-start" style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Session Start Date</label>
+            <input id="sma-session-start" type="date" style={inp} disabled={!canEdit} value={form.sessionStart} onChange={e => setForm(f => ({ ...f, sessionStart: e.target.value }))} />
           </div>
           <div>
-            <label style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Session End Date</label>
-            <input type="date" style={inp} disabled={!canEdit} value={form.sessionEnd} onChange={e => setForm(f => ({ ...f, sessionEnd: e.target.value }))} />
+            <label htmlFor="sma-session-end" style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Session End Date</label>
+            <input id="sma-session-end" type="date" style={inp} disabled={!canEdit} value={form.sessionEnd} onChange={e => setForm(f => ({ ...f, sessionEnd: e.target.value }))} />
           </div>
         </div>
 
@@ -1143,12 +1144,12 @@ function SessionTermSettingTab() {
           <div style={{ fontWeight: 700, fontSize: 13, color: NAVY, marginBottom: 14 }}>1st Term</div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 18 }}>
             <div>
-              <label style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Start Date</label>
-              <input type="date" style={inp} disabled={!canEdit} value={form.term1Start} onChange={e => setForm(f => ({ ...f, term1Start: e.target.value }))} />
+              <label htmlFor="sma-term1-start" style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Start Date</label>
+              <input aria-label="1st term start date" id="sma-term1-start" type="date" style={inp} disabled={!canEdit} value={form.term1Start} onChange={e => setForm(f => ({ ...f, term1Start: e.target.value }))} />
             </div>
             <div>
-              <label style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>End Date</label>
-              <input type="date" style={inp} disabled={!canEdit} value={form.term1End} onChange={e => setForm(f => ({ ...f, term1End: e.target.value }))} />
+              <label htmlFor="sma-term1-end" style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>End Date</label>
+              <input aria-label="1st term end date" id="sma-term1-end" type="date" style={inp} disabled={!canEdit} value={form.term1End} onChange={e => setForm(f => ({ ...f, term1End: e.target.value }))} />
             </div>
           </div>
         </div>
@@ -1158,12 +1159,12 @@ function SessionTermSettingTab() {
           <div style={{ fontWeight: 700, fontSize: 13, color: NAVY, marginBottom: 14 }}>2nd Term</div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 18 }}>
             <div>
-              <label style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Start Date</label>
-              <input type="date" style={inp} disabled={!canEdit} value={form.term2Start} onChange={e => setForm(f => ({ ...f, term2Start: e.target.value }))} />
+              <label htmlFor="sma-term2-start" style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Start Date</label>
+              <input aria-label="2nd term start date" id="sma-term2-start" type="date" style={inp} disabled={!canEdit} value={form.term2Start} onChange={e => setForm(f => ({ ...f, term2Start: e.target.value }))} />
             </div>
             <div>
-              <label style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>End Date</label>
-              <input type="date" style={inp} disabled={!canEdit} value={form.term2End} onChange={e => setForm(f => ({ ...f, term2End: e.target.value }))} />
+              <label htmlFor="sma-term2-end" style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>End Date</label>
+              <input aria-label="2nd term end date" id="sma-term2-end" type="date" style={inp} disabled={!canEdit} value={form.term2End} onChange={e => setForm(f => ({ ...f, term2End: e.target.value }))} />
             </div>
           </div>
         </div>
@@ -1379,30 +1380,30 @@ function CreateLessonPlanTab() {
         {/* Main form fields */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16, marginBottom: 24 }}>
           <div>
-            <label style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Select Class *</label>
-            <select style={inp} value={form.classId} onChange={e => setForm(f => ({ ...f, classId: e.target.value, subjectId: '' }))}>
+            <label htmlFor="sma-lp-class" style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Select Class *</label>
+            <select id="sma-lp-class" style={inp} value={form.classId} onChange={e => setForm(f => ({ ...f, classId: e.target.value, subjectId: '' }))}>
               <option value="">— Select Class —</option>
               {classes.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
           </div>
           <div>
-            <label style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Select Subject</label>
-            <select style={inp} value={form.subjectId} onChange={e => setForm(f => ({ ...f, subjectId: e.target.value }))}>
+            <label htmlFor="sma-lp-subject" style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Select Subject</label>
+            <select id="sma-lp-subject" style={inp} value={form.subjectId} onChange={e => setForm(f => ({ ...f, subjectId: e.target.value }))}>
               <option value="">— Select Subject —</option>
               {subjectsForClass.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select>
           </div>
           <div>
-            <label style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Unit No.</label>
-            <input style={inp} placeholder="e.g. U01" value={form.unitNo} onChange={e => setForm(f => ({ ...f, unitNo: e.target.value }))} />
+            <label htmlFor="sma-lp-unit-no" style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Unit No.</label>
+            <input id="sma-lp-unit-no" style={inp} placeholder="e.g. U01" value={form.unitNo} onChange={e => setForm(f => ({ ...f, unitNo: e.target.value }))} />
           </div>
           <div>
-            <label style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Unit Name *</label>
-            <input style={inp} placeholder="e.g. Introduction" value={form.unitName} onChange={e => setForm(f => ({ ...f, unitName: e.target.value }))} />
+            <label htmlFor="sma-lp-unit-name" style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Unit Name *</label>
+            <input id="sma-lp-unit-name" style={inp} placeholder="e.g. Introduction" value={form.unitName} onChange={e => setForm(f => ({ ...f, unitName: e.target.value }))} />
           </div>
           <div>
-            <label style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Time Required (minutes)</label>
-            <input type="number" style={inp} value={form.timeRequired} onChange={e => setForm(f => ({ ...f, timeRequired: e.target.value }))} />
+            <label htmlFor="sma-lp-time" style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Time Required (minutes)</label>
+            <input id="sma-lp-time" type="number" style={inp} value={form.timeRequired} onChange={e => setForm(f => ({ ...f, timeRequired: e.target.value }))} />
           </div>
         </div>
 
@@ -1440,23 +1441,23 @@ function CreateLessonPlanTab() {
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12, marginBottom: 10 }}>
                 <div>
-                  <label style={{ fontSize: 11, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 4 }}>Topic Name</label>
-                  <input style={inp} placeholder="e.g. Word Opposites" value={tp.topicName} onChange={e => updateTopic(tp.id, 'topicName', e.target.value)} />
+                  <label htmlFor={`sma-topic-name-${tp.id}`} style={{ fontSize: 11, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 4 }}>Topic Name</label>
+                  <input id={`sma-topic-name-${tp.id}`} style={inp} placeholder="e.g. Word Opposites" value={tp.topicName} onChange={e => updateTopic(tp.id, 'topicName', e.target.value)} />
                 </div>
                 <div>
-                  <label style={{ fontSize: 11, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 4 }}>Main Question</label>
-                  <input style={inp} placeholder="e.g. match the word opposite" value={tp.mainQuestion} onChange={e => updateTopic(tp.id, 'mainQuestion', e.target.value)} />
+                  <label htmlFor={`sma-topic-question-${tp.id}`} style={{ fontSize: 11, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 4 }}>Main Question</label>
+                  <input id={`sma-topic-question-${tp.id}`} style={inp} placeholder="e.g. match the word opposite" value={tp.mainQuestion} onChange={e => updateTopic(tp.id, 'mainQuestion', e.target.value)} />
                 </div>
                 <div>
-                  <label style={{ fontSize: 11, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 4 }}>Question Type</label>
-                  <select style={inp} value={tp.questionType} onChange={e => updateTopic(tp.id, 'questionType', e.target.value)}>
+                  <label htmlFor={`sma-topic-type-${tp.id}`} style={{ fontSize: 11, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 4 }}>Question Type</label>
+                  <select id={`sma-topic-type-${tp.id}`} style={inp} value={tp.questionType} onChange={e => updateTopic(tp.id, 'questionType', e.target.value)}>
                     {QUESTION_TYPES.map(qt => <option key={qt} value={qt}>{qt}</option>)}
                   </select>
                 </div>
               </div>
               <div>
-                <label style={{ fontSize: 11, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 4 }}>Details / Content</label>
-                <textarea
+                <label htmlFor={`sma-topic-details-${tp.id}`} style={{ fontSize: 11, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 4 }}>Details / Content</label>
+                <textarea id={`sma-topic-details-${tp.id}`}
                   style={{ ...inp, resize: 'vertical', minHeight: 70 }}
                   placeholder="Topic details, questions, content..."
                   value={tp.details}
@@ -1538,7 +1539,7 @@ function ViewLessonPlanTab() {
   // "Deleted" — the plan was never removed on the server and came straight
   // back on the next fetch.
   const handleDelete = async (id) => {
-    if (!window.confirm('Delete this lesson plan?')) return;
+    if (!(await confirmAction({ title: 'Delete this lesson plan?', message: 'This cannot be undone.', confirmLabel: 'Delete', danger: true }))) return;
     try {
       await api.delete(`/lesson-plans/${id}`);
       setUnits(u => u.filter(x => x.id !== id));
@@ -1587,8 +1588,8 @@ function ViewLessonPlanTab() {
     <div>
       {/* Class selector */}
       <div style={{ marginBottom: 12 }}>
-        <label style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Select class</label>
-        <select
+        <label htmlFor="sma-view-class" style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Select class</label>
+        <select id="sma-view-class"
           style={{ ...inp }}
           value={classId}
           onChange={e => { setClassId(e.target.value); setSubjectId(''); setFetched(false); setUnits([]); }}
@@ -1600,8 +1601,8 @@ function ViewLessonPlanTab() {
 
       {/* Subject selector */}
       <div style={{ marginBottom: 14 }}>
-        <label style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Select subject</label>
-        <select
+        <label htmlFor="sma-view-subject" style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Select subject</label>
+        <select id="sma-view-subject"
           value={subjectId}
           onChange={e => { setSubjectId(e.target.value); setFetched(false); setUnits([]); }}
           style={{

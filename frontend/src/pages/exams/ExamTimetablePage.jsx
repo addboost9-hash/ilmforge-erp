@@ -254,6 +254,7 @@ function EditModal({ examId, examTitle, row, onClose, queryClient }) {
                   <tr key={r._key} style={{ borderBottom: '1px solid #F1F5F9' }}>
                     <td style={{ padding: '6px 8px' }}>
                       <input
+                        aria-label="Subject name"
                         style={inputStyle}
                         placeholder="Subject name"
                         value={r.subject}
@@ -263,6 +264,7 @@ function EditModal({ examId, examTitle, row, onClose, queryClient }) {
                     <td style={{ padding: '6px 8px' }}>
                       <input
                         type="date"
+                        aria-label={`Exam date${r.subject ? ` for ${r.subject}` : ''}`}
                         style={inputStyle}
                         value={r.date}
                         onChange={e => updateRow(r._key, 'date', e.target.value)}
@@ -271,6 +273,7 @@ function EditModal({ examId, examTitle, row, onClose, queryClient }) {
                     <td style={{ padding: '6px 8px' }}>
                       <input
                         type="time"
+                        aria-label={`Start time${r.subject ? ` for ${r.subject}` : ''}`}
                         style={inputStyle}
                         value={r.timeFrom}
                         onChange={e => updateRow(r._key, 'timeFrom', e.target.value)}
@@ -279,6 +282,7 @@ function EditModal({ examId, examTitle, row, onClose, queryClient }) {
                     <td style={{ padding: '6px 8px' }}>
                       <input
                         type="time"
+                        aria-label={`End time${r.subject ? ` for ${r.subject}` : ''}`}
                         style={inputStyle}
                         value={r.timeTo}
                         onChange={e => updateRow(r._key, 'timeTo', e.target.value)}
@@ -552,10 +556,11 @@ export default function ExamTimetablePage() {
         boxShadow: '0 1px 4px rgba(0,0,0,0.08)', marginBottom: 20,
         border: '1px solid #E2E8F0',
       }}>
-        <label style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 6 }}>
+        <label htmlFor="ett-exam" style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 6 }}>
           Select Exam
         </label>
         <select
+          id="ett-exam"
           value={examId}
           onChange={e => { setExamId(e.target.value); setEditRow(null); }}
           style={{

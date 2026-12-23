@@ -156,35 +156,35 @@ export default function EmailSettingsPage() {
 
             {/* SMTP Fields */}
             <div className="form-group">
-              <label className="form-label">SMTP Host</label>
-              <input className="form-input" value={form.smtpHost} onChange={e => setForm({...form, smtpHost: e.target.value})} placeholder="smtp-relay.brevo.com" />
+              <label htmlFor="email-smtp-host" className="form-label">SMTP Host</label>
+              <input id="email-smtp-host" className="form-input" value={form.smtpHost} onChange={e => setForm({...form, smtpHost: e.target.value})} placeholder="smtp-relay.brevo.com" />
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
               <div className="form-group">
-                <label className="form-label">Port</label>
-                <input className="form-input" value={form.smtpPort} onChange={e => setForm({...form, smtpPort: e.target.value})} placeholder="587" />
+                <label htmlFor="email-smtp-port" className="form-label">Port</label>
+                <input id="email-smtp-port" className="form-input" value={form.smtpPort} onChange={e => setForm({...form, smtpPort: e.target.value})} placeholder="587" />
               </div>
               <div className="form-group">
-                <label className="form-label">From Name</label>
-                <input className="form-input" value={form.fromName} onChange={e => setForm({...form, fromName: e.target.value})} placeholder="IlmForge School ERP" />
+                <label htmlFor="email-from-name" className="form-label">From Name</label>
+                <input id="email-from-name" className="form-input" value={form.fromName} onChange={e => setForm({...form, fromName: e.target.value})} placeholder="IlmForge School ERP" />
               </div>
             </div>
             <div className="form-group">
-              <label className="form-label">SMTP Username / Email</label>
-              <input className="form-input" value={form.smtpUser} onChange={e => setForm({...form, smtpUser: e.target.value})} placeholder={selectedPreset === 'brevo' ? 'af56f0001@smtp-brevo.com' : 'your-email@gmail.com'} />
+              <label htmlFor="email-smtp-user" className="form-label">SMTP Username / Email</label>
+              <input id="email-smtp-user" className="form-input" value={form.smtpUser} onChange={e => setForm({...form, smtpUser: e.target.value})} placeholder={selectedPreset === 'brevo' ? 'af56f0001@smtp-brevo.com' : 'your-email@gmail.com'} />
             </div>
             <div className="form-group">
-              <label className="form-label">SMTP Password / App Password</label>
+              <label htmlFor="email-smtp-pass" className="form-label">SMTP Password / App Password</label>
               <div style={{ position: 'relative' }}>
-                <input className="form-input" type={showPass ? 'text' : 'password'} value={form.smtpPass} onChange={e => setForm({...form, smtpPass: e.target.value})} placeholder="••••••••••••" style={{ paddingRight: 40 }} />
-                <button aria-label="Show or hide" type="button" onClick={() => setShowPass(s => !s)} style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: '#94a3b8' }}>
+                <input id="email-smtp-pass" className="form-input" type={showPass ? 'text' : 'password'} value={form.smtpPass} onChange={e => setForm({...form, smtpPass: e.target.value})} placeholder="••••••••••••" style={{ paddingRight: 40 }} />
+                <button aria-label={showPass ? 'Hide password' : 'Show password'} type="button" onClick={() => setShowPass(s => !s)} style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: '#94a3b8' }}>
                   {showPass ? <EyeOff size={14} /> : <Eye size={14} />}
                 </button>
               </div>
             </div>
             <div className="form-group">
-              <label className="form-label">From Email Address</label>
-              <input className="form-input" value={form.fromEmail} onChange={e => setForm({...form, fromEmail: e.target.value})} placeholder="noreply@yourschool.com" />
+              <label htmlFor="email-from-address" className="form-label">From Email Address</label>
+              <input id="email-from-address" className="form-input" value={form.fromEmail} onChange={e => setForm({...form, fromEmail: e.target.value})} placeholder="noreply@yourschool.com" />
               <div style={{ fontSize: 11.5, color: '#64748b', marginTop: 4 }}>This email will be shown to parents/students as the sender</div>
             </div>
 
@@ -227,8 +227,8 @@ export default function EmailSettingsPage() {
                 First set the SMTP variables on Render, then test here.
               </p>
               <div className="form-group">
-                <label className="form-label">Test Email Address</label>
-                <input className="form-input" type="email" value={testEmail} onChange={e => setTestEmail(e.target.value)} placeholder="your-email@gmail.com" />
+                <label htmlFor="email-test-address" className="form-label">Test Email Address</label>
+                <input id="email-test-address" className="form-input" type="email" value={testEmail} onChange={e => setTestEmail(e.target.value)} placeholder="your-email@gmail.com" />
               </div>
               <button onClick={testConnection} disabled={testStatus === 'testing'}
                 className="btn btn-primary w-full" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7 }}>

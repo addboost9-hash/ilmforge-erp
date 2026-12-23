@@ -2,8 +2,7 @@
    ILMFORGE - DARK NAVY ENTERPRISE THEME
    ═══════════════════════════════════════ */
 
-@import url('https://fonts.googleapis.com/css2?family=Source+Sans+Pro:wght@300;400;600;700&family=Inter:wght@300;400;500;600;700;800;900&family=Poppins:wght@400;500;600;700;800;900&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;700&display=swap');
+/* Web fonts are linked from index.html (non-blocking), not @import-ed here. */
 @import url('./styles/ilmforge-design.css');
 
 @tailwind base;
@@ -1970,7 +1969,7 @@ body.lang-ur .metric-value { font-family: 'Noto Nastaliq Urdu', serif; }
   /* Comfortable hit targets. 36px is the practical floor for a finger;
      anything inside a table row is left alone so dense action columns
      do not blow up. */
-  button:not(table button),
+  button:not(table button):not([role="switch"]),
   .btn:not(table .btn),
   a.btn {
     min-height: 36px;
@@ -2013,4 +2012,258 @@ body.lang-ur .metric-value { font-family: 'Noto Nastaliq Urdu', serif; }
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   THEME — one look for every button, field, card, table and dialog.
+
+   Brand: teal #0F766E for actions, navy #1B2F6E for the sidebar, gold for
+   highlights. These rules come last in the file so they settle what the
+   older blocks above left uneven:
+   • Filled buttons now meet WCAG AA (4.5:1) for their white label. White
+     on the old cyan (#00c0ef) was 2.2:1 and on the old amber (#f39c12)
+     2.2:1, so "Info" and "Warning" buttons were hard to read.
+   • btn-amber, btn-purple and btn-navy were used on pages but never
+     defined, so those buttons showed as plain text with no background
+     (Profile › Change password, WhatsApp › QR, Classes › Add subject).
+   • Every button has the same height, corners, focus ring, pressed and
+     disabled look, and a spinner while the request it started is running
+     (aria-busy, set by utils/busyGuard.js).
+   ═══════════════════════════════════════════════════════════════════════ */
+:root {
+  --radius-control: 8px;
+  --card-radius: 10px;
+  --card-border: 1px solid #E5E9F0;
+  --card-shadow: 0 1px 2px rgba(15, 23, 42, .05), 0 1px 3px rgba(15, 23, 42, .06);
+  --card-shadow-hover: 0 6px 18px rgba(15, 23, 42, .09);
+  --ring: 0 0 0 3px rgba(15, 118, 110, .25);
+  --ring-danger: 0 0 0 3px rgba(220, 38, 38, .22);
+  --line: #E2E8F0;
+  --line-strong: #CBD5E1;
+  --ink: #0F172A;
+  --ink-2: #334155;
+  --ink-3: #64748B;
+  --btn-success: #047857;  --btn-success-h: #065F46;
+  --btn-danger:  #DC2626;  --btn-danger-h:  #B91C1C;
+  --btn-warning: #B45309;  --btn-warning-h: #92400E;
+  --btn-info:    #0369A1;  --btn-info-h:    #075985;
+  --btn-navy:    #1B2F6E;  --btn-navy-h:    #14234F;
+  --btn-purple:  #6D28D9;  --btn-purple-h:  #5B21B6;
+}
+
+/* ── Buttons ─────────────────────────────────────────────────────────── */
+.btn {
+  justify-content: center;
+  min-height: 36px;
+  padding: 8px 16px;
+  border-radius: var(--radius-control);
+  line-height: 1.2;
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease, box-shadow .15s ease, transform .12s ease, opacity .15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn > svg { flex-shrink: 0; }
+.btn:focus-visible { outline: none; box-shadow: var(--ring); }
+.btn:active:not(:disabled):not([aria-disabled="true"]) { transform: translateY(0) scale(.98); }
+.btn:disabled, .btn[aria-disabled="true"] { opacity: .55; cursor: not-allowed; box-shadow: none; transform: none; }
+.btn-sm { min-height: 28px; padding: 4px 11px; font-size: 12px; border-radius: 7px; gap: 5px; }
+.btn-lg { min-height: 44px; padding: 11px 24px; font-size: 15px; border-radius: 10px; }
+.btn-icon { min-width: 36px; padding: 6px; }
+.btn-sm.btn-icon { min-width: 28px; padding: 4px; }
+
+.btn-primary, .btn-teal { background: var(--primary); border-color: var(--primary); color: #fff; box-shadow: 0 1px 2px rgba(15, 118, 110, .25); }
+.btn-primary:hover, .btn-teal:hover { background: var(--primary-dark); border-color: var(--primary-dark); color: #fff; box-shadow: 0 4px 12px rgba(15, 118, 110, .28); transform: translateY(-1px); }
+.btn-success, .btn-green { background: var(--btn-success); border-color: var(--btn-success); color: #fff; }
+.btn-success:hover, .btn-green:hover { background: var(--btn-success-h); border-color: var(--btn-success-h); color: #fff; }
+.btn-danger, .btn-red { background: var(--btn-danger); border-color: var(--btn-danger); color: #fff; }
+.btn-danger:hover, .btn-red:hover { background: var(--btn-danger-h); border-color: var(--btn-danger-h); color: #fff; }
+.btn-danger:focus-visible, .btn-red:focus-visible { box-shadow: var(--ring-danger); }
+.btn-warning, .btn-gold, .btn-amber { background: var(--btn-warning); border-color: var(--btn-warning); color: #fff; box-shadow: none; }
+.btn-warning:hover, .btn-gold:hover, .btn-amber:hover { background: var(--btn-warning-h); border-color: var(--btn-warning-h); color: #fff; box-shadow: none; }
+.btn-info { background: var(--btn-info); border-color: var(--btn-info); color: #fff; }
+.btn-info:hover { background: var(--btn-info-h); border-color: var(--btn-info-h); color: #fff; }
+.btn-navy { background: var(--btn-navy); border-color: var(--btn-navy); color: #fff; }
+.btn-navy:hover { background: var(--btn-navy-h); border-color: var(--btn-navy-h); color: #fff; }
+.btn-purple { background: var(--btn-purple); border-color: var(--btn-purple); color: #fff; }
+.btn-purple:hover { background: var(--btn-purple-h); border-color: var(--btn-purple-h); color: #fff; }
+.btn-dark { background: var(--primary-dark); border-color: var(--primary-dark); color: #fff; }
+.btn-dark:hover { background: #0B4A45; border-color: #0B4A45; color: #fff; }
+.btn-secondary { background: #F1F5F9; border-color: var(--line); color: var(--ink-2); }
+.btn-secondary:hover { background: #E2E8F0; border-color: var(--line-strong); color: var(--ink); }
+.btn-outline { background: #fff; border-color: rgba(15, 118, 110, .45); color: var(--primary); }
+.btn-outline:hover { background: #F0FDFA; border-color: var(--primary); color: var(--primary-dark); }
+.btn-ghost { border: 1px solid transparent; border-radius: var(--radius-control); color: var(--ink-2); }
+.btn-ghost:hover { background: #F1F5F9; color: var(--ink); }
+.btn-icon-only { border-radius: var(--radius-control); }
+
+/* A button waiting for its request: spinner in front of the label, no
+   second click. Works on plain <button>s styled inline too. */
+:is(button, .btn, [role="button"], a.btn)[aria-busy="true"] { cursor: progress; pointer-events: none; }
+:is(button, .btn, [role="button"], a.btn)[aria-busy="true"]::before {
+  content: '';
+  display: inline-block;
+  flex-shrink: 0;
+  width: 1em;
+  height: 1em;
+  margin-right: .45em;
+  vertical-align: -0.15em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin .7s linear infinite;
+}
+.btn[aria-busy="true"]::before { margin-right: 0; }
+
+/* Pagination */
+.page-btn { min-width: 32px; min-height: 32px; border-radius: 7px; display: inline-flex; align-items: center; justify-content: center; }
+.page-btn:focus-visible { outline: none; box-shadow: var(--ring); }
+
+/* ── Fields ──────────────────────────────────────────────────────────── */
+.form-label { color: var(--ink-2); margin-bottom: 6px; }
+.form-control, .form-input, .form-select, .form-textarea {
+  min-height: 38px;
+  padding: 8px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
+  color: var(--ink);
+  transition: border-color .15s ease, box-shadow .15s ease, background-color .15s ease;
+}
+.form-textarea, textarea.form-control, textarea.form-input { min-height: 80px; }
+:is(.form-control, .form-input, .form-select, .form-textarea):hover:not(:disabled):not(:focus) { border-color: #94A3B8; }
+:is(.form-control, .form-input, .form-select, .form-textarea):focus { border-color: var(--primary); box-shadow: var(--ring); }
+:is(input, select, textarea)[aria-invalid="true"] { border-color: var(--btn-danger) !important; }
+:is(input, select, textarea)[aria-invalid="true"]:focus { box-shadow: var(--ring-danger) !important; }
+:is(input, select, textarea):disabled { background: #F8FAFC; color: var(--ink-3); cursor: not-allowed; }
+::placeholder { color: #94A3B8; opacity: 1; }
+
+/* A phone zooms the whole page into any field whose text is under 16px,
+   and stays zoomed after typing. Fields are 16px on touch screens. */
+@media (max-width: 640px) and (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]),
+  select,
+  textarea { font-size: 16px !important; }
+}
+
+/* ── Cards and tables ────────────────────────────────────────────────── */
+.card-header { border-bottom-color: #EEF2F6; }
+.card-footer { background: #F8FAFC; border-top-color: #EEF2F6; }
+thead th { background: #F8FAFC; color: #475569; border-bottom: 1px solid var(--line); letter-spacing: .04em; }
+tbody td { border-bottom-color: #F1F5F9; }
+tbody tr:hover td { background: #F8FAFC; }
+.table-wrap { border-color: var(--line); background: #fff; }
+
+/* ── Modals ──────────────────────────────────────────────────────────── */
+.modal-overlay { background: rgba(15, 23, 42, .45); }
+.modal { border-radius: 14px; box-shadow: 0 24px 64px rgba(15, 23, 42, .22); }
+.modal-header { border-bottom-color: #EEF2F6; }
+/* The buttons stay in sight while a long form scrolls. */
+.modal-footer { position: sticky; bottom: 0; background: var(--card-bg); border-top-color: #EEF2F6; z-index: 1; }
+@keyframes sheetUp { from { transform: translateY(24px); opacity: .6; } to { transform: translateY(0); opacity: 1; } }
+@media (max-width: 640px) {
+  /* On a phone a box rises from the bottom, within reach of the thumb. */
+  .modal-overlay { align-items: flex-end; padding: 0; }
+  .modal, .modal-sm, .modal-lg {
+    max-width: 100% !important;
+    width: 100%;
+    margin: 0;
+    border-radius: 16px 16px 0 0;
+    max-height: 92vh;
+    max-height: 92dvh;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    animation: sheetUp .22s ease;
+  }
+}
+
+/* ── Confirmation and question boxes (components/ui/dialogs.jsx) ─────── */
+.ilm-dialog-backdrop {
+  position: fixed; inset: 0; z-index: 10000;
+  display: flex; align-items: center; justify-content: center;
+  padding: 16px;
+  background: rgba(15, 23, 42, .5);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  animation: fadeIn .15s ease;
+}
+.ilm-dialog {
+  width: 100%; max-width: 440px;
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  background: #fff;
+  border-radius: 14px;
+  padding: 22px 22px 18px;
+  box-shadow: 0 24px 64px rgba(15, 23, 42, .25);
+  font-family: 'Inter', system-ui, sans-serif;
+  outline: none;
+  animation: fadeUp .18s ease;
+}
+.ilm-dialog-head { display: flex; align-items: flex-start; gap: 12px; }
+.ilm-dialog-icon {
+  flex-shrink: 0;
+  width: 38px; height: 38px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: #F0FDFA; color: var(--primary);
+}
+.ilm-dialog.is-danger .ilm-dialog-icon { background: #FEF2F2; color: var(--btn-danger); }
+.ilm-dialog-title { margin: 0; padding-top: 8px; font-size: 16.5px; font-weight: 700; line-height: 1.35; color: var(--ink); white-space: pre-line; overflow-wrap: anywhere; }
+.ilm-dialog-title.is-message { font-size: 15px; font-weight: 600; }
+.ilm-dialog-body { margin: 8px 0 0 50px; font-size: 13.5px; line-height: 1.6; color: var(--ink-3); white-space: pre-line; overflow-wrap: anywhere; }
+.ilm-dialog-field { margin: 14px 0 0 50px; display: flex; flex-direction: column; gap: 6px; }
+.ilm-dialog-field label { font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
+.ilm-dialog-hint { margin: 0; font-size: 12px; color: var(--ink-3); }
+.ilm-dialog-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 22px; }
+.ilm-dialog-actions .btn { min-width: 96px; }
+@media (max-width: 640px) {
+  .ilm-dialog-backdrop { align-items: flex-end; padding: 0; }
+  .ilm-dialog {
+    max-width: 100%;
+    border-radius: 18px 18px 0 0;
+    padding: 20px 18px calc(16px + env(safe-area-inset-bottom, 0px));
+    animation: sheetUp .22s ease;
+  }
+  .ilm-dialog-body, .ilm-dialog-field { margin-left: 0; }
+  /* Confirm on top, Cancel underneath, both full width. */
+  .ilm-dialog-actions { flex-direction: column-reverse; gap: 8px; }
+  .ilm-dialog-actions .btn { width: 100%; min-height: 44px; }
+}
+
+/* Toasts (react-hot-toast, App.jsx) */
+.ilm-toast { font-weight: 500; }
+
+/* ── Touch screens: fingers need bigger targets than a mouse. ──────── */
+@media (pointer: coarse) {
+  .btn { min-height: 40px; }
+  .btn-sm { min-height: 34px; }
+  .btn-icon, .btn-icon-only { min-width: 40px; min-height: 40px; }
+  .btn-sm.btn-icon { min-width: 34px; min-height: 34px; }
+  .page-btn { min-width: 38px; min-height: 38px; }
+}
+
+/* ── Cards: room inside. The base .card rule never had padding, so the
+   cards that put a title or a form straight inside (Expenses, Result
+   settings, Reports, Accounting totals, about 130 on a laptop screen)
+   drew their text and buttons on the border. Cards built from parts that
+   bring their own spacing (.card-header/.card-body/.card-footer, a table,
+   an empty state, a first child with its own padding or scroll) keep
+   none. :where() keeps all of this at zero specificity, so a page's own
+   padding (inline style or a p-* class) still wins. Browsers without
+   :has() keep the old look. ── */
+@supports selector(:has(*)) {
+  :where(.card) { padding: 20px; }
+  @media (max-width: 640px) { :where(.card) { padding: 14px; } }
+  :where(.card:has(
+    > .card-header, > .card-body, > .card-footer,
+    > .empty-state:only-child,
+    > table, > .table-wrapper, > .table-container, > .table-responsive, > .overflow-x-auto,
+    > :first-child[style*="padding"],
+    > :first-child[style*="overflow"],
+    > :first-child[class^="p-"], > :first-child[class*=" p-"],
+    > :first-child[class^="px-"], > :first-child[class*=" px-"],
+    > :first-child[class^="py-"], > :first-child[class*=" py-"]
+  )) { padding: 0; }
+}
+
+/* Fields and buttons styled inline with outline:none had no keyboard focus
+   mark at all (an inline style beats the :focus-visible rules above). */
+[style*="outline: none"]:focus-visible {
+  outline: 2px solid var(--primary, #0F766E) !important;
+  outline-offset: 1px;
 }

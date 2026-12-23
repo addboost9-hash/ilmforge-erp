@@ -202,6 +202,7 @@ function CatalogTab() {
           <Search size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
           <input
             className="form-control"
+            aria-label="Search books by title, author or ISBN"
             placeholder="Search title, author, ISBN..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -210,6 +211,7 @@ function CatalogTab() {
         </div>
         <select
           className="form-select"
+          aria-label="Filter by category"
           style={{ width: 160 }}
           value={category}
           onChange={(e) => setCategory(e.target.value)}
@@ -329,16 +331,16 @@ function CatalogTab() {
             <div className="modal-body">
               <div className="grid-2">
                 <div className="form-group">
-                  <label className="form-label">Title <span style={{ color: 'var(--stat-red)' }}>*</span></label>
-                  <input className="form-control" placeholder="Book title" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
+                  <label htmlFor="lib-book-title" className="form-label">Title <span style={{ color: 'var(--stat-red)' }}>*</span></label>
+                  <input id="lib-book-title" className="form-control" placeholder="Book title" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
                 </div>
                 <div className="form-group">
-                  <label className="form-label">Author</label>
-                  <input className="form-control" placeholder="Author name" value={form.author} onChange={(e) => setForm({ ...form, author: e.target.value })} />
+                  <label htmlFor="lib-book-author" className="form-label">Author</label>
+                  <input id="lib-book-author" className="form-control" placeholder="Author name" value={form.author} onChange={(e) => setForm({ ...form, author: e.target.value })} />
                 </div>
                 <div className="form-group">
-                  <label className="form-label">ISBN</label>
-                  <input className="form-control" placeholder="ISBN number" value={form.isbn} onChange={(e) => setForm({ ...form, isbn: e.target.value })} />
+                  <label htmlFor="lib-book-isbn" className="form-label">ISBN</label>
+                  <input id="lib-book-isbn" className="form-control" placeholder="ISBN number" value={form.isbn} onChange={(e) => setForm({ ...form, isbn: e.target.value })} />
                 </div>
                 <div className="form-group">
                   <label className="form-label">Category</label>
@@ -348,20 +350,20 @@ function CatalogTab() {
                   </select>
                 </div>
                 <div className="form-group">
-                  <label className="form-label">Publisher</label>
-                  <input className="form-control" placeholder="Publisher name" value={form.publisher} onChange={(e) => setForm({ ...form, publisher: e.target.value })} />
+                  <label htmlFor="lib-book-publisher" className="form-label">Publisher</label>
+                  <input id="lib-book-publisher" className="form-control" placeholder="Publisher name" value={form.publisher} onChange={(e) => setForm({ ...form, publisher: e.target.value })} />
                 </div>
                 <div className="form-group">
-                  <label className="form-label">Published Year</label>
-                  <input className="form-control" type="number" placeholder="e.g. 2020" value={form.publishedYear} onChange={(e) => setForm({ ...form, publishedYear: e.target.value })} />
+                  <label htmlFor="lib-book-year" className="form-label">Published Year</label>
+                  <input id="lib-book-year" className="form-control" type="number" placeholder="e.g. 2020" value={form.publishedYear} onChange={(e) => setForm({ ...form, publishedYear: e.target.value })} />
                 </div>
                 <div className="form-group">
                   <label className="form-label">Quantity</label>
                   <input aria-label="Quantity" className="form-control" type="number" min="1" value={form.totalCopies} onChange={(e) => setForm({ ...form, totalCopies: e.target.value })} />
                 </div>
                 <div className="form-group">
-                  <label className="form-label">Shelf Location</label>
-                  <input className="form-control" placeholder="e.g. A1-R3" value={form.shelfCode} onChange={(e) => setForm({ ...form, shelfCode: e.target.value })} />
+                  <label htmlFor="lib-book-shelf" className="form-label">Shelf Location</label>
+                  <input id="lib-book-shelf" className="form-control" placeholder="e.g. A1-R3" value={form.shelfCode} onChange={(e) => setForm({ ...form, shelfCode: e.target.value })} />
                 </div>
               </div>
             </div>
@@ -499,8 +501,9 @@ function IssueReturnTab() {
 
               {/* Member search */}
               <div className="form-group">
-                <label className="form-label">Search {memberType === 'student' ? 'Student' : 'Staff'}</label>
+                <label htmlFor="lib-issue-member" className="form-label">Search {memberType === 'student' ? 'Student' : 'Staff'}</label>
                 <input
+                  id="lib-issue-member"
                   className="form-control"
                   placeholder={memberType === 'student' ? 'Name or roll number...' : 'Staff name...'}
                   value={memberSearch}
@@ -509,31 +512,35 @@ function IssueReturnTab() {
                 {memberSearch && members.length > 0 && !selectedMember && (
                   <div style={{ border: '1px solid var(--border-color)', borderRadius: 4, marginTop: 4, maxHeight: 160, overflowY: 'auto', background: 'white', boxShadow: 'var(--sh-sm)', position: 'relative', zIndex: 10 }}>
                     {members.map((m) => (
-                      <div
+                      <button
+                        type="button"
                         key={m.id}
                         onClick={() => { setSelectedMember(m); setMemberSearch(m.name || m.studentName || ''); }}
-                        style={{ padding: '8px 12px', cursor: 'pointer', fontSize: 13, borderBottom: '1px solid var(--border-light)' }}
+                        style={{ display: 'block', width: '100%', textAlign: 'left', font: 'inherit', background: 'white', border: 0, padding: '8px 12px', cursor: 'pointer', fontSize: 13, borderBottom: '1px solid var(--border-light)' }}
                         onMouseEnter={(e) => e.currentTarget.style.background = 'var(--primary-light)'}
                         onMouseLeave={(e) => e.currentTarget.style.background = 'white'}
+                        onFocus={(e) => e.currentTarget.style.background = 'var(--primary-light)'}
+                        onBlur={(e) => e.currentTarget.style.background = 'white'}
                       >
                         <span style={{ fontWeight: 600 }}>{m.name || m.studentName}</span>
                         {m.rollNo && <span style={{ fontSize: 11, color: 'var(--text-muted)', marginLeft: 6 }}>#{m.rollNo}</span>}
-                      </div>
+                      </button>
                     ))}
                   </div>
                 )}
                 {selectedMember && (
                   <div style={{ marginTop: 6, padding: '6px 10px', background: 'var(--primary-light)', borderRadius: 4, fontSize: 12, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <span style={{ fontWeight: 600, color: 'var(--primary)' }}>{selectedMember.name || selectedMember.studentName}</span>
-                    <button aria-label="Close" onClick={() => { setSelectedMember(null); setMemberSearch(''); }} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--stat-red)' }}><X size={12} /></button>
+                    <button type="button" aria-label="Clear the chosen member" onClick={() => { setSelectedMember(null); setMemberSearch(''); }} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--stat-red)' }}><X size={12} /></button>
                   </div>
                 )}
               </div>
 
               {/* Book search */}
               <div className="form-group">
-                <label className="form-label">Search Book</label>
+                <label htmlFor="lib-issue-book" className="form-label">Search Book</label>
                 <input
+                  id="lib-issue-book"
                   className="form-control"
                   placeholder="Title or ISBN..."
                   value={bookSearch}
@@ -542,23 +549,26 @@ function IssueReturnTab() {
                 {bookSearch && books.length > 0 && !selectedBook && (
                   <div style={{ border: '1px solid var(--border-color)', borderRadius: 4, marginTop: 4, maxHeight: 160, overflowY: 'auto', background: 'white', boxShadow: 'var(--sh-sm)', position: 'relative', zIndex: 10 }}>
                     {books.filter((b) => b.availableCopies > 0).map((b) => (
-                      <div
+                      <button
+                        type="button"
                         key={b.id}
                         onClick={() => { setSelectedBook(b); setBookSearch(b.title); }}
-                        style={{ padding: '8px 12px', cursor: 'pointer', fontSize: 13, borderBottom: '1px solid var(--border-light)' }}
+                        style={{ display: 'block', width: '100%', textAlign: 'left', font: 'inherit', background: 'white', border: 0, padding: '8px 12px', cursor: 'pointer', fontSize: 13, borderBottom: '1px solid var(--border-light)' }}
                         onMouseEnter={(e) => e.currentTarget.style.background = 'var(--primary-light)'}
                         onMouseLeave={(e) => e.currentTarget.style.background = 'white'}
+                        onFocus={(e) => e.currentTarget.style.background = 'var(--primary-light)'}
+                        onBlur={(e) => e.currentTarget.style.background = 'white'}
                       >
                         <span style={{ fontWeight: 600 }}>{b.title}</span>
                         <span style={{ fontSize: 11, color: 'var(--text-muted)', marginLeft: 6 }}>({b.availableCopies} available)</span>
-                      </div>
+                      </button>
                     ))}
                   </div>
                 )}
                 {selectedBook && (
                   <div style={{ marginTop: 6, padding: '6px 10px', background: '#d4edda', borderRadius: 4, fontSize: 12, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <span style={{ fontWeight: 600, color: '#155724' }}>{selectedBook.title}</span>
-                    <button aria-label="Close" onClick={() => { setSelectedBook(null); setBookSearch(''); }} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--stat-red)' }}><X size={12} /></button>
+                    <button type="button" aria-label="Clear the chosen book" onClick={() => { setSelectedBook(null); setBookSearch(''); }} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--stat-red)' }}><X size={12} /></button>
                   </div>
                 )}
               </div>

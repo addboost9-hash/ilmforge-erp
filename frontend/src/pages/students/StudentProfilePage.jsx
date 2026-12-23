@@ -113,6 +113,7 @@ function FeeDetailsPanel({ studentId }) {
                 <td style={{ ...tdStyle, width: 140 }}>
                   <input
                     type="number"
+                    aria-label={`Discount on ${h.name} in rupees`}
                     min="0"
                     max={fromPaisa(h.amount)}
                     style={inpStyle}

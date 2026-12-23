@@ -17,6 +17,7 @@ import {
   Briefcase, Star,
 } from 'lucide-react';
 import api from '../../api/client';
+import { confirmAction } from '../../components/ui/dialogs';
 
 /* ─── helpers ─────────────────────────────────────── */
 const errMsg = (e) => e?.response?.data?.message || e?.message || 'Something went wrong';
@@ -113,8 +114,8 @@ function EventModal({ event, onClose, onSaved }) {
         <div className="modal-body">
           <div className="grid-2" style={{ gap: 14 }}>
             <div className="form-group" style={{ gridColumn: '1 / -1' }}>
-              <label className="form-label">Event Title <span style={{ color: 'red' }}>*</span></label>
-              <input className="form-control" value={form.title} onChange={set('title')} placeholder="e.g. Inter-School Cricket Tournament" />
+              <label htmlFor="ev-title" className="form-label">Event Title <span style={{ color: 'red' }}>*</span></label>
+              <input id="ev-title" className="form-control" value={form.title} onChange={set('title')} placeholder="e.g. Inter-School Cricket Tournament" />
             </div>
 
             <div className="form-group">
@@ -135,8 +136,8 @@ function EventModal({ event, onClose, onSaved }) {
             </div>
 
             <div className="form-group">
-              <label className="form-label">Start Date <span style={{ color: 'red' }}>*</span></label>
-              <input className="form-control" type="date" value={form.date} onChange={set('date')} />
+              <label htmlFor="ev-start" className="form-label">Start Date <span style={{ color: 'red' }}>*</span></label>
+              <input id="ev-start" className="form-control" type="date" value={form.date} onChange={set('date')} />
             </div>
 
             <div className="form-group">
@@ -145,13 +146,13 @@ function EventModal({ event, onClose, onSaved }) {
             </div>
 
             <div className="form-group" style={{ gridColumn: '1 / -1' }}>
-              <label className="form-label">Venue</label>
-              <input className="form-control" value={form.venue} onChange={set('venue')} placeholder="e.g. School Ground" />
+              <label htmlFor="ev-venue" className="form-label">Venue</label>
+              <input id="ev-venue" className="form-control" value={form.venue} onChange={set('venue')} placeholder="e.g. School Ground" />
             </div>
 
             <div className="form-group" style={{ gridColumn: '1 / -1' }}>
-              <label className="form-label">Description</label>
-              <textarea className="form-textarea" rows={3} value={form.description} onChange={set('description')} placeholder="Event details, rules, requirements..." />
+              <label htmlFor="ev-desc" className="form-label">Description</label>
+              <textarea id="ev-desc" className="form-textarea" rows={3} value={form.description} onChange={set('description')} placeholder="Event details, rules, requirements..." />
             </div>
           </div>
         </div>
@@ -204,9 +205,9 @@ function UpcomingEventsTab() {
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16, flexWrap: 'wrap' }}>
         <div style={{ position: 'relative', flex: 1, minWidth: 200 }}>
           <Search size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
-          <input className="form-control" style={{ paddingLeft: 32 }} placeholder="Search events..." value={search} onChange={(e) => setSearch(e.target.value)} />
+          <input aria-label="Search events" className="form-control" style={{ paddingLeft: 32 }} placeholder="Search events..." value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
-        <select className="form-select" style={{ width: 150 }} value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>
+        <select aria-label="Event type" className="form-select" style={{ width: 150 }} value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>
           <option value="">All Types</option>
           {EVENT_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
         </select>
@@ -267,7 +268,7 @@ function UpcomingEventsTab() {
 
                 <div style={{ padding: '8px 16px 12px', display: 'flex', gap: 8, borderTop: '1px solid var(--border-light)' }}>
                   <button className="btn btn-outline btn-sm" style={{ flex: 1 }} onClick={() => { setEditEvent(ev); setShowModal(true); }}>Edit</button>
-                  <button className="btn btn-danger btn-sm" onClick={() => { if (window.confirm('Delete this event?')) deleteMutation.mutate(ev.id); }}>Delete</button>
+                  <button className="btn btn-danger btn-sm" onClick={async () => { if (await confirmAction({ title: `Delete "${ev.title}"?`, message: 'This cannot be undone.', confirmLabel: 'Delete', danger: true })) deleteMutation.mutate(ev.id); }}>Delete</button>
                 </div>
               </div>
             );
@@ -350,8 +351,8 @@ function RegistrationTab() {
           {selectedEventId && (
             <>
               <div className="form-group">
-                <label className="form-label">Search Student</label>
-                <input
+                <label htmlFor="ev-reg-search" className="form-label">Search Student</label>
+                <input id="ev-reg-search"
                   className="form-control"
                   placeholder="Type name or roll no..."
                   value={studentSearch}
@@ -379,8 +380,8 @@ function RegistrationTab() {
               </div>
 
               <div className="form-group">
-                <label className="form-label">Team Name (optional)</label>
-                <input className="form-control" placeholder="e.g. Team Alpha" value={teamName} onChange={(e) => setTeamName(e.target.value)} />
+                <label htmlFor="ev-reg-team" className="form-label">Team Name (optional)</label>
+                <input id="ev-reg-team" className="form-control" placeholder="e.g. Team Alpha" value={teamName} onChange={(e) => setTeamName(e.target.value)} />
               </div>
             </>
           )}
@@ -508,12 +509,12 @@ function ResultsTab() {
                   </select>
                 </div>
                 <div className="form-group" style={{ width: 120, marginBottom: 0 }}>
-                  <label className="form-label">Score / Time</label>
-                  <input className="form-control" value={row.score} onChange={(e) => updateRow(i, 'score', e.target.value)} placeholder="e.g. 45 pts" />
+                  <label htmlFor={`ev-res-score-${i}`} className="form-label">Score / Time</label>
+                  <input id={`ev-res-score-${i}`} className="form-control" value={row.score} onChange={(e) => updateRow(i, 'score', e.target.value)} placeholder="e.g. 45 pts" />
                 </div>
                 <div className="form-group" style={{ width: 130, marginBottom: 0 }}>
-                  <label className="form-label">Team</label>
-                  <input className="form-control" value={row.teamName} onChange={(e) => updateRow(i, 'teamName', e.target.value)} placeholder="Optional" />
+                  <label htmlFor={`ev-res-team-${i}`} className="form-label">Team</label>
+                  <input id={`ev-res-team-${i}`} className="form-control" value={row.teamName} onChange={(e) => updateRow(i, 'teamName', e.target.value)} placeholder="Optional" />
                 </div>
                 <button aria-label="Close" className="btn btn-danger btn-sm btn-icon" style={{ marginBottom: 1 }} onClick={() => removeRow(i)} disabled={results.length === 1}>
                   <X size={14} />

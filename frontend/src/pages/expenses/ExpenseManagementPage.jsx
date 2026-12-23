@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import toast from 'react-hot-toast';
+import { confirmAction } from '../../components/ui/dialogs';
 import api from '../../api/client';
 import { buildWatermarkCss, buildWatermarkMarkup } from '../../utils/watermarkPrint';
 import {
@@ -177,8 +178,8 @@ export default function ExpenseManagementPage() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleDeleteExp = id => {
-    if (!window.confirm('Delete this expense?')) return;
+  const handleDeleteExp = async id => {
+    if (!(await confirmAction({ title: 'Delete this expense?', message: 'This cannot be undone.', confirmLabel: 'Delete', danger: true }))) return;
     setExpenses(prev => prev.filter(e => e.id !== id));
     toast.success('Expense deleted');
   };
@@ -222,9 +223,9 @@ export default function ExpenseManagementPage() {
     setCatErrors({});
   };
 
-  const handleDeleteCat = id => {
+  const handleDeleteCat = async id => {
     if (expenses.some(e => e.categoryId === id)) { toast.error('Cannot delete — category is used by expenses'); return; }
-    if (!window.confirm('Delete this category?')) return;
+    if (!(await confirmAction({ title: 'Delete this expense category?', message: 'This cannot be undone.', confirmLabel: 'Delete', danger: true }))) return;
     setCats(prev => prev.filter(c => c.id !== id));
     toast.success('Category deleted');
   };
@@ -384,8 +385,9 @@ export default function ExpenseManagementPage() {
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 14 }}>
 
                   <div>
-                    <label style={lbl}>Expense Title <span style={{ color: '#DC2626' }}>*</span></label>
+                    <label htmlFor="em-exp-title" style={lbl}>Expense Title <span style={{ color: '#DC2626' }}>*</span></label>
                     <input
+                      id="em-exp-title"
                       style={inp} placeholder="e.g. Electricity Bill" value={expForm.title}
                       onChange={e => { setExpForm(f => ({ ...f, title: e.target.value })); setExpErrors(v => ({ ...v, title: '' })); }}
                     />
@@ -393,8 +395,9 @@ export default function ExpenseManagementPage() {
                   </div>
 
                   <div>
-                    <label style={lbl}>Category <span style={{ color: '#DC2626' }}>*</span></label>
+                    <label htmlFor="em-exp-category" style={lbl}>Category <span style={{ color: '#DC2626' }}>*</span></label>
                     <select
+                      id="em-exp-category"
                       style={inp} value={expForm.categoryId}
                       onChange={e => { setExpForm(f => ({ ...f, categoryId: e.target.value })); setExpErrors(v => ({ ...v, categoryId: '' })); }}
                     >
@@ -405,8 +408,9 @@ export default function ExpenseManagementPage() {
                   </div>
 
                   <div>
-                    <label style={lbl}>Amount (Rs.) <span style={{ color: '#DC2626' }}>*</span></label>
+                    <label htmlFor="em-exp-amount" style={lbl}>Amount (Rs.) <span style={{ color: '#DC2626' }}>*</span></label>
                     <input
+                      id="em-exp-amount"
                       style={inp} type="number" min="0" placeholder="0" value={expForm.amount}
                       onChange={e => { setExpForm(f => ({ ...f, amount: e.target.value })); setExpErrors(v => ({ ...v, amount: '' })); }}
                     />
@@ -414,8 +418,9 @@ export default function ExpenseManagementPage() {
                   </div>
 
                   <div>
-                    <label style={lbl}>Date <span style={{ color: '#DC2626' }}>*</span></label>
+                    <label htmlFor="em-exp-date" style={lbl}>Date <span style={{ color: '#DC2626' }}>*</span></label>
                     <input
+                      id="em-exp-date"
                       style={inp} type="date" value={expForm.date}
                       onChange={e => { setExpForm(f => ({ ...f, date: e.target.value })); setExpErrors(v => ({ ...v, date: '' })); }}
                     />
@@ -423,16 +428,18 @@ export default function ExpenseManagementPage() {
                   </div>
 
                   <div>
-                    <label style={lbl}>Added By</label>
+                    <label htmlFor="em-exp-added-by" style={lbl}>Added By</label>
                     <input
+                      id="em-exp-added-by"
                       style={inp} placeholder="Admin" value={expForm.addedBy}
                       onChange={e => setExpForm(f => ({ ...f, addedBy: e.target.value }))}
                     />
                   </div>
 
                   <div>
-                    <label style={lbl}>Description / Receipt Note</label>
+                    <label htmlFor="em-exp-desc" style={lbl}>Description / Receipt Note</label>
                     <input
+                      id="em-exp-desc"
                       style={inp} placeholder="Optional notes or receipt number" value={expForm.description}
                       onChange={e => setExpForm(f => ({ ...f, description: e.target.value }))}
                     />
@@ -470,6 +477,7 @@ export default function ExpenseManagementPage() {
                 <div style={{ position: 'relative', minWidth: 200 }}>
                   <Search size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: '#9CA3AF' }} />
                   <input
+                    aria-label="Search expenses"
                     style={{ ...inp, paddingLeft: 32, minWidth: 180 }}
                     placeholder="Search expenses…"
                     value={search}
@@ -478,7 +486,7 @@ export default function ExpenseManagementPage() {
                 </div>
 
                 {/* category filter */}
-                <select style={{ ...inp, minWidth: 160 }} value={filterCat} onChange={e => setFilterCat(e.target.value)}>
+                <select aria-label="Filter by category" style={{ ...inp, minWidth: 160 }} value={filterCat} onChange={e => setFilterCat(e.target.value)}>
                   <option value="">All Categories</option>
                   {cats.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </select>
@@ -486,9 +494,9 @@ export default function ExpenseManagementPage() {
                 {/* date range */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                   <Calendar size={14} color="#9CA3AF" />
-                  <input style={{ ...inp, width: 136 }} type="date" value={filterFrom} onChange={e => setFilterFrom(e.target.value)} />
+                  <input aria-label="From date" style={{ ...inp, width: 136 }} type="date" value={filterFrom} onChange={e => setFilterFrom(e.target.value)} />
                   <span style={{ color: '#9CA3AF', fontSize: 12 }}>–</span>
-                  <input style={{ ...inp, width: 136 }} type="date" value={filterTo} onChange={e => setFilterTo(e.target.value)} />
+                  <input aria-label="To date" style={{ ...inp, width: 136 }} type="date" value={filterTo} onChange={e => setFilterTo(e.target.value)} />
                 </div>
 
                 {(filterCat || filterFrom || filterTo || search) && (
@@ -620,8 +628,9 @@ export default function ExpenseManagementPage() {
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 160px 1fr', gap: 14, alignItems: 'start' }}>
 
                 <div>
-                  <label style={lbl}>Category Name <span style={{ color: '#DC2626' }}>*</span></label>
+                  <label htmlFor="em-cat-name" style={lbl}>Category Name <span style={{ color: '#DC2626' }}>*</span></label>
                   <input
+                    id="em-cat-name"
                     style={inp} placeholder="e.g. Staff Salary" value={catForm.name}
                     onChange={e => { setCatForm(f => ({ ...f, name: e.target.value })); setCatErrors(v => ({ ...v, name: '' })); }}
                   />
@@ -629,9 +638,10 @@ export default function ExpenseManagementPage() {
                 </div>
 
                 <div>
-                  <label style={lbl}>Color <span style={{ color: '#DC2626' }}>*</span></label>
+                  <label htmlFor="em-cat-color" style={lbl}>Color <span style={{ color: '#DC2626' }}>*</span></label>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                     <input
+                      id="em-cat-color"
                       type="color" value={catForm.color}
                       onChange={e => { setCatForm(f => ({ ...f, color: e.target.value })); setCatErrors(v => ({ ...v, color: '' })); }}
                       style={{ width: 44, height: 38, borderRadius: 8, border: '1.5px solid #E5E7EB', cursor: 'pointer', padding: 2 }}
@@ -642,8 +652,9 @@ export default function ExpenseManagementPage() {
                 </div>
 
                 <div>
-                  <label style={lbl}>Description</label>
+                  <label htmlFor="em-cat-desc" style={lbl}>Description</label>
                   <input
+                    id="em-cat-desc"
                     style={inp} placeholder="Optional short description" value={catForm.description}
                     onChange={e => setCatForm(f => ({ ...f, description: e.target.value }))}
                   />

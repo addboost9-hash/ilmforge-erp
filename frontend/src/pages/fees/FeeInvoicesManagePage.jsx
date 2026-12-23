@@ -150,10 +150,11 @@ export default function FeeInvoicesManagePage() {
 
   return (
     <div className="space-y-4">
+      <h1 className="sr-only">Fee invoices</h1>
       <div className="flex items-center gap-3 flex-wrap">
         <div className="relative flex-1 min-w-[220px]">
           <Search className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
-          <input className={input + ' pl-9'} placeholder="Student/invoice search…" value={search} onChange={e => setSearch(e.target.value)} />
+          <input className={input + ' pl-9'} aria-label="Search invoices by student or invoice" placeholder="Student/invoice search…" value={search} onChange={e => setSearch(e.target.value)} />
         </div>
         <button onClick={() => { setModal({ mode: 'insert' }); setHeads([{ name: 'Monthly Tuition Fee', amount: '' }]); setBillFor({ month: pkMonth(), year: pkYear(), dueDate: inDays(10) }); }}
           className="flex items-center gap-1.5 bg-teal-600 text-white text-xs font-bold px-4 py-2.5 rounded-xl"><Plus className="w-4 h-4" /> New Invoice</button>
@@ -211,7 +212,7 @@ export default function FeeInvoicesManagePage() {
 
             {modal.mode === 'insert' ? (<>
               {!selStudent ? (<>
-                <input className={input + ' mb-2'} placeholder="Search students…" value={studentQ} onChange={e => setStudentQ(e.target.value)} />
+                <input className={input + ' mb-2'} aria-label="Search students" placeholder="Search students…" value={studentQ} onChange={e => setStudentQ(e.target.value)} />
                 <div className="space-y-1 mb-3 max-h-36 overflow-y-auto">
                   {students.map(s => (
                     <button key={s.id} onClick={() => setSelStudent(s)} className="w-full text-left p-2.5 rounded-xl border border-slate-100 hover:border-teal-300 text-sm">
@@ -242,9 +243,9 @@ export default function FeeInvoicesManagePage() {
               <div className="text-[10px] font-extrabold text-slate-400 uppercase mb-2">Fee Heads</div>
               {heads.map((h, i) => (
                 <div key={i} className="flex gap-2 mb-2">
-                  <input className={input} placeholder="Head name" value={h.name} onChange={e => setHeads(hs => hs.map((x, j) => j === i ? { ...x, name: e.target.value } : x))} />
-                  <input className={input + ' w-32'} type="number" placeholder="Rs" value={h.amount} onChange={e => setHeads(hs => hs.map((x, j) => j === i ? { ...x, amount: e.target.value } : x))} />
-                  <button aria-label="Close" onClick={() => setHeads(hs => hs.filter((_, j) => j !== i))} className="text-slate-300 hover:text-red-500"><X className="w-4 h-4" /></button>
+                  <input className={input} aria-label={`Fee head ${i + 1} name`} placeholder="Head name" value={h.name} onChange={e => setHeads(hs => hs.map((x, j) => j === i ? { ...x, name: e.target.value } : x))} />
+                  <input className={input + ' w-32'} type="number" aria-label={`Fee head ${i + 1} amount in rupees`} placeholder="Rs" value={h.amount} onChange={e => setHeads(hs => hs.map((x, j) => j === i ? { ...x, amount: e.target.value } : x))} />
+                  <button aria-label={`Remove fee head ${i + 1}`} onClick={() => setHeads(hs => hs.filter((_, j) => j !== i))} className="text-slate-300 hover:text-red-500"><X className="w-4 h-4" /></button>
                 </div>
               ))}
               <button onClick={() => setHeads(hs => [...hs, { name: '', amount: '' }])} className="text-xs font-bold text-teal-600 mb-3">+ Add head</button>
@@ -257,10 +258,10 @@ export default function FeeInvoicesManagePage() {
                 {insertInv.isPending ? 'Creating…' : 'Create Invoice → then Print'}
               </button>
             </>) : (<>
-              <label className="text-[10px] font-extrabold text-slate-400 uppercase">Total Amount</label>
-              <input className={input + ' mb-2'} type="number" value={editVals.totalAmount} onChange={e => setEditVals(v => ({ ...v, totalAmount: e.target.value }))} />
-              <label className="text-[10px] font-extrabold text-slate-400 uppercase">Due Date</label>
-              <input className={input + ' mb-2'} type="date" value={editVals.dueDate || ''} onChange={e => setEditVals(v => ({ ...v, dueDate: e.target.value }))} />
+              <label htmlFor="fim-edit-total" className="text-[10px] font-extrabold text-slate-400 uppercase">Total Amount</label>
+              <input id="fim-edit-total" className={input + ' mb-2'} type="number" value={editVals.totalAmount} onChange={e => setEditVals(v => ({ ...v, totalAmount: e.target.value }))} />
+              <label htmlFor="fim-edit-due" className="text-[10px] font-extrabold text-slate-400 uppercase">Due Date</label>
+              <input id="fim-edit-due" className={input + ' mb-2'} type="date" value={editVals.dueDate || ''} onChange={e => setEditVals(v => ({ ...v, dueDate: e.target.value }))} />
               {/* The status follows the payments (it could be set to "paid" with nothing paid). */}
               <p className="text-[11px] text-slate-500 mb-3">
                 Status: <b>{String(modal.inv.status || '').toUpperCase()}</b>. It changes by itself as fees are collected;

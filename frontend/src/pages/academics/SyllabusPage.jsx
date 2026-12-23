@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
+import { confirmAction } from '../../components/ui/dialogs';
 import { BookOpen, Plus, Trash2, Edit2, Printer, ChevronRight, Check, Clock, X, Edit } from 'lucide-react';
 import api from '../../api/client';
 
@@ -210,7 +211,7 @@ export default function SyllabusPage() {
             <button
               className="btn btn-sm"
               style={{ background: '#EF4444', color: '#fff', border: 'none', borderRadius: 6, padding: '6px 12px', cursor: 'pointer', fontSize: 12 }}
-              onClick={() => { if (window.confirm('Delete syllabus?')) deleteMutation.mutate(selected.id); }}
+              onClick={async () => { if (await confirmAction({ title: 'Delete this syllabus?', message: 'This cannot be undone.', confirmLabel: 'Delete', danger: true })) deleteMutation.mutate(selected.id); }}
             >
               <Trash2 size={12} /> Delete
             </button>
@@ -312,15 +313,15 @@ export default function SyllabusPage() {
         <div className="card" style={{ padding: 24, maxWidth: 800 }}>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginBottom: 14 }}>
             <div>
-              <label style={{ fontSize: 12.5, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Class *</label>
-              <select className="form-select" value={form.classId} onChange={e => setForm(f => ({ ...f, classId: e.target.value, subjectId: '' }))}>
+              <label htmlFor="syl-class" style={{ fontSize: 12.5, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Class *</label>
+              <select id="syl-class" className="form-select" value={form.classId} onChange={e => setForm(f => ({ ...f, classId: e.target.value, subjectId: '' }))}>
                 <option value="">-- Select Class --</option>
                 {classes.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
             </div>
             <div>
-              <label style={{ fontSize: 12.5, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Subject</label>
-              <select className="form-select" value={form.subjectId} onChange={e => setForm(f => ({ ...f, subjectId: e.target.value }))}>
+              <label htmlFor="syl-subject" style={{ fontSize: 12.5, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Subject</label>
+              <select id="syl-subject" className="form-select" value={form.subjectId} onChange={e => setForm(f => ({ ...f, subjectId: e.target.value }))}>
                 <option value="">-- Select Subject --</option>
                 {subjects.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
               </select>
@@ -329,12 +330,12 @@ export default function SyllabusPage() {
 
           <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 14, marginBottom: 20 }}>
             <div>
-              <label style={{ fontSize: 12.5, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Syllabus Title *</label>
-              <input className="form-input" placeholder="e.g. Mathematics Syllabus Term 1" value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} />
+              <label htmlFor="syl-title" style={{ fontSize: 12.5, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Syllabus Title *</label>
+              <input id="syl-title" className="form-input" placeholder="e.g. Mathematics Syllabus Term 1" value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} />
             </div>
             <div>
-              <label style={{ fontSize: 12.5, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Academic Year</label>
-              <select className="form-select" value={form.academicYear} onChange={e => setForm(f => ({ ...f, academicYear: e.target.value }))}>
+              <label htmlFor="syl-year" style={{ fontSize: 12.5, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Academic Year</label>
+              <select id="syl-year" className="form-select" value={form.academicYear} onChange={e => setForm(f => ({ ...f, academicYear: e.target.value }))}>
                 {ACADEMIC_YEARS.map(y => <option key={y} value={y}>{y}</option>)}
               </select>
             </div>
@@ -365,17 +366,18 @@ export default function SyllabusPage() {
                   </div>
                   <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 10, marginBottom: 10 }}>
                     <div>
-                      <label style={{ fontSize: 12, fontWeight: 600, color: '#6B7280', display: 'block', marginBottom: 4 }}>Unit Title</label>
-                      <input className="form-input" style={{ fontSize: 13 }} placeholder="e.g. Introduction to Algebra" value={unit.title} onChange={e => updateUnit(idx, 'title', e.target.value)} />
+                      <label htmlFor={`syl-unit-title-${idx}`} style={{ fontSize: 12, fontWeight: 600, color: '#6B7280', display: 'block', marginBottom: 4 }}>Unit Title</label>
+                      <input id={`syl-unit-title-${idx}`} className="form-input" style={{ fontSize: 13 }} placeholder="e.g. Introduction to Algebra" value={unit.title} onChange={e => updateUnit(idx, 'title', e.target.value)} />
                     </div>
                     <div>
-                      <label style={{ fontSize: 12, fontWeight: 600, color: '#6B7280', display: 'block', marginBottom: 4 }}>Estimated Hours</label>
-                      <input className="form-input" style={{ fontSize: 13 }} type="number" min="0" placeholder="e.g. 8" value={unit.estimatedHours} onChange={e => updateUnit(idx, 'estimatedHours', e.target.value)} />
+                      <label htmlFor={`syl-unit-hours-${idx}`} style={{ fontSize: 12, fontWeight: 600, color: '#6B7280', display: 'block', marginBottom: 4 }}>Estimated Hours</label>
+                      <input id={`syl-unit-hours-${idx}`} className="form-input" style={{ fontSize: 13 }} type="number" min="0" placeholder="e.g. 8" value={unit.estimatedHours} onChange={e => updateUnit(idx, 'estimatedHours', e.target.value)} />
                     </div>
                   </div>
                   <div>
-                    <label style={{ fontSize: 12, fontWeight: 600, color: '#6B7280', display: 'block', marginBottom: 4 }}>Topics (one per line)</label>
+                    <label htmlFor={`syl-unit-topics-${idx}`} style={{ fontSize: 12, fontWeight: 600, color: '#6B7280', display: 'block', marginBottom: 4 }}>Topics (one per line)</label>
                     <textarea
+                      id={`syl-unit-topics-${idx}`}
                       className="form-input"
                       style={{ fontSize: 13, resize: 'vertical', minHeight: 72, fontFamily: 'inherit' }}
                       placeholder="Variables and expressions&#10;Linear equations&#10;Graphing"
@@ -426,11 +428,11 @@ export default function SyllabusPage() {
 
       {/* Filters */}
       <div style={{ display: 'flex', gap: 10, marginBottom: 16, flexWrap: 'wrap' }}>
-        <select className="form-select" style={{ width: 180 }} value={filters.classId} onChange={e => setFilters(f => ({ ...f, classId: e.target.value }))}>
+        <select aria-label="Filter by class" className="form-select" style={{ width: 180 }} value={filters.classId} onChange={e => setFilters(f => ({ ...f, classId: e.target.value }))}>
           <option value="">All Classes</option>
           {classes.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
-        <select className="form-select" style={{ width: 200 }} value={filters.academicYear} onChange={e => setFilters(f => ({ ...f, academicYear: e.target.value }))}>
+        <select aria-label="Filter by academic year" className="form-select" style={{ width: 200 }} value={filters.academicYear} onChange={e => setFilters(f => ({ ...f, academicYear: e.target.value }))}>
           <option value="">All Years</option>
           {ACADEMIC_YEARS.map(y => <option key={y} value={y}>{y}</option>)}
         </select>
@@ -495,7 +497,7 @@ export default function SyllabusPage() {
                     </button>
                     <button aria-label="Delete"
                       style={{ background: '#FEE2E2', border: 'none', borderRadius: 6, padding: '4px 9px', cursor: 'pointer', color: '#DC2626' }}
-                      onClick={() => { if (window.confirm('Delete this syllabus?')) deleteMutation.mutate(syl.id); }}
+                      onClick={async () => { if (await confirmAction({ title: 'Delete this syllabus?', message: 'This cannot be undone.', confirmLabel: 'Delete', danger: true })) deleteMutation.mutate(syl.id); }}
                     >
                       <Trash2 size={11} />
                     </button>

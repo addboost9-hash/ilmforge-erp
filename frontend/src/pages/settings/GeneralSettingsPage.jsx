@@ -90,15 +90,18 @@ export default function GeneralSettingsPage() {
     onError: (err) => toast.error(err?.response?.data?.message || 'Failed to save settings'),
   });
 
+  // Called as Field({...}), not used as <Field/>: a component made inside
+  // the page is a new component on every render, so React replaced the
+  // field after each keystroke and the cursor left the box every letter.
   const Field = ({ label, name, type = 'text', placeholder, tip, span = 1, options }) => (
-    <div style={{ gridColumn: `span ${span}` }}>
-      <label className="form-label">{label}</label>
+    <div key={name} style={{ gridColumn: `span ${span}` }}>
+      <label className="form-label" htmlFor={`gs-${name}`}>{label}</label>
       {options ? (
-        <select className="form-select" value={form[name]} onChange={e => setForm(f => ({...f, [name]: e.target.value}))}>
+        <select id={`gs-${name}`} className="form-select" value={form[name]} onChange={e => setForm(f => ({...f, [name]: e.target.value}))}>
           {options.map(o => <option key={o} value={o}>{o}</option>)}
         </select>
       ) : (
-        <input className="form-input" type={type} placeholder={placeholder} value={form[name]}
+        <input id={`gs-${name}`} className="form-input" type={type} placeholder={placeholder} value={form[name]}
           onChange={e => setForm(f => ({...f, [name]: e.target.value}))} />
       )}
       {tip && <p style={{ fontSize:11.5, color:'#3B82F6', marginTop:3 }}>{tip}</p>}
@@ -131,13 +134,12 @@ export default function GeneralSettingsPage() {
             <h3 style={{ margin:0, fontSize:14, fontWeight:700, color:'#111827' }}>School Identity</h3>
           </div>
           <div style={{ display:'grid', gridTemplateColumns:'repeat(2,1fr)', gap:14 }}>
-            <Field label="School Name *" name="name" placeholder="Future Foundation School" span={2}/>
-            <Field label="SMS Signature" name="smsSignature" placeholder="Future Foundation School"
-              tip="This name appears at the end of all SMS messages sent from the system." />
-            <Field label="School Phone" name="phone" placeholder="03001234567" />
-            <Field label="School Email" name="email" type="email" placeholder="info@school.com" span={2}/>
-            <Field label="City" name="city" placeholder="Islamabad" />
-            <Field label="Full Address" name="address" placeholder="Street, Area, City" />
+            {Field({ label: "School Name *", name: "name", placeholder: "Future Foundation School", span: 2 })}
+            {Field({ label: "SMS Signature", name: "smsSignature", placeholder: "Future Foundation School", tip: "This name appears at the end of all SMS messages sent from the system." })}
+            {Field({ label: "School Phone", name: "phone", placeholder: "03001234567" })}
+            {Field({ label: "School Email", name: "email", type: "email", placeholder: "info@school.com", span: 2 })}
+            {Field({ label: "City", name: "city", placeholder: "Islamabad" })}
+            {Field({ label: "Full Address", name: "address", placeholder: "Street, Area, City" })}
           </div>
         </div>
 
@@ -150,9 +152,9 @@ export default function GeneralSettingsPage() {
             <h3 style={{ margin:0, fontSize:14, fontWeight:700, color:'#111827' }}>Regional Settings</h3>
           </div>
           <div style={{ display:'grid', gridTemplateColumns:'repeat(3,1fr)', gap:14 }}>
-            <Field label="Currency" name="currency" options={CURRENCIES} />
-            <Field label="Timezone" name="timezone" options={TIMEZONES} />
-            <Field label="Institution Type" name="institutionType" options={INSTITUTION_TYPES} />
+            {Field({ label: "Currency", name: "currency", options: CURRENCIES })}
+            {Field({ label: "Timezone", name: "timezone", options: TIMEZONES })}
+            {Field({ label: "Institution Type", name: "institutionType", options: INSTITUTION_TYPES })}
           </div>
         </div>
 
@@ -175,8 +177,7 @@ export default function GeneralSettingsPage() {
                 Changing session will affect exam management system only.
               </p>
             </div>
-            <Field label="Show Class List On Dashboard" name="showClassOnDash"
-              options={['Yes','No']} />
+            {Field({ label: "Show Class List On Dashboard", name: "showClassOnDash", options: ['Yes','No'] })}
           </div>
         </div>
 
@@ -190,8 +191,8 @@ export default function GeneralSettingsPage() {
           </div>
           <div style={{ display:'grid', gridTemplateColumns:'repeat(2,1fr)', gap:14 }}>
             <div>
-              <label className="form-label">Roll ID Sequence</label>
-              <input className="form-input" placeholder="e.g. ST-{year}-{number}"
+              <label htmlFor="gs-rollIdSequence" className="form-label">Roll ID Sequence</label>
+              <input id="gs-rollIdSequence" className="form-input" placeholder="e.g. ST-{year}-{number}"
                 value={form.rollIdSequence}
                 onChange={e => setForm(f=>({...f, rollIdSequence:e.target.value}))} />
               <p style={{ fontSize:11.5, color:'#6B7280', marginTop:3 }}>

@@ -11,6 +11,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import useAuthStore from '../../store/auth.store';
 import api from '../../api/client';
+import { confirmAction } from '../../components/ui/dialogs';
 import { IlmForgeIcon } from '../../components/brand/Brand';
 
 /* ── Enterprise theme tokens ─────────────────────────────── */
@@ -506,10 +507,12 @@ export default function GatekeeperPortalPage() {
     setGatePass(null);
   };
 
-  const handleClose = () => {
-    const ok = window.confirm(
-      'Close Attendance Session?\n\nAll recorded entries for today are saved in the database. You will be redirected to the login page.'
-    );
+  const handleClose = async () => {
+    const ok = await confirmAction({
+      title: 'Close attendance session?',
+      message: 'All entries recorded today are already saved. You will go back to the sign-in page.',
+      confirmLabel: 'Close session',
+    });
     if (ok) navigate('/login');
   };
 
@@ -752,6 +755,7 @@ export default function GatekeeperPortalPage() {
           ))}
         </div>
 
+        <h1 className="sr-only">{{ barcode: 'Barcode attendance', qr: 'Gate pass', visitor: 'Visitor', stats: 'Stats' }[activeTab] || 'Gate'} · Gatekeeper Portal</h1>
         {/* ══ TAB: BARCODE ATTENDANCE ══ */}
         {activeTab === 'barcode' && (
           <>

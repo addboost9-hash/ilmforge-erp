@@ -14,6 +14,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
 import toast from 'react-hot-toast';
+import { confirmAction, askText } from '../../components/ui/dialogs';
 import {
   Shield, Users, DollarSign, PowerOff, RefreshCw, Search, CheckCircle, XCircle, Clock,
   Building2, CalendarClock, CalendarPlus, AlertTriangle, Copy, X, Monitor, MessageCircle,
@@ -311,7 +312,7 @@ function RenewDialog({ school, platformApi, desktopLicensing, onClose }) {
                   ? <>Works only on the computer <strong style={{ fontFamily: 'monospace' }}>{desktopLicence.machine}</strong></>
                   : 'Works on any computer the school installs IlmForge on'}
               </div>
-              <textarea readOnly value={desktopLicence.license} onFocus={(e) => e.target.select()} rows={5}
+              <textarea aria-label="Desktop licence key" readOnly value={desktopLicence.license} onFocus={(e) => e.target.select()} rows={5}
                 style={{ width: '100%', boxSizing: 'border-box', fontFamily: 'monospace', fontSize: 11, padding: 10, border: '1px solid #bbf7d0', borderRadius: 8, background: 'white', color: '#1e293b', resize: 'none', wordBreak: 'break-all' }} />
               <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
                 <button type="button" onClick={() => copy(desktopLicence.license, 'Licence')} style={{ ...btn('#1B2F6E', '#1B2F6E', 'white'), padding: '8px 14px', fontSize: 12 }}>
@@ -575,7 +576,11 @@ export default function PlatformControlPage() {
           </select>
           {/* Activate ALL suspended schools at once */}
           <button onClick={async () => {
-            if (!window.confirm(`Activate ALL ${schools.filter(x=>x.status!=='active').length} suspended schools?`)) return;
+            if (!(await confirmAction({
+              title: `Activate all ${schools.filter(x=>x.status!=='active').length} schools in this list that are not active?`,
+              message: 'This includes suspended schools and schools not activated yet.',
+              confirmLabel: 'Activate all',
+            }))) return;
             // Count what really happened instead of always saying "all".
             let done = 0;
             const failed = [];
@@ -593,8 +598,20 @@ export default function PlatformControlPage() {
           </button>
           {/* Delete ALL schools */}
           <button onClick={async () => {
-            if (!window.confirm(`⚠️ DELETE ALL ${schools.length} SCHOOLS?\n\nThis will permanently delete ALL data!\nCannot be undone!`)) return;
-            const typed = window.prompt('Type "DELETE ALL" to confirm nuclear reset:');
+            if (!(await confirmAction({
+              title: 'Delete ALL schools on the platform?',
+              message: 'This permanently deletes every school and all of its data, including schools not shown in the list below. It cannot be undone.',
+              confirmLabel: 'Continue',
+              danger: true,
+            }))) return;
+            const typed = await askText({
+              title: 'Delete every school',
+              message: 'Last step: this wipes the whole platform.',
+              label: 'Type DELETE ALL to confirm',
+              mustEqual: 'DELETE ALL',
+              danger: true,
+              confirmLabel: 'Delete all schools',
+            });
             if (typed !== 'DELETE ALL') { toast.error('Cancelled'); return; }
             try {
               const r = await platformApi.delete('/platform/schools', { data: { confirm: 'DELETE_ALL_SCHOOLS' } });
@@ -685,8 +702,15 @@ export default function PlatformControlPage() {
                               </button>
                             )}
                             {school.status === 'active' && (
-                              <button onClick={() => {
-                                const reason = prompt(`Suspend "${school.name}" — Reason:`);
+                              <button onClick={async () => {
+                                const reason = await askText({
+                                  title: `Suspend "${school.name}"?`,
+                                  message: 'The school cannot sign in while it is suspended.',
+                                  label: 'Reason (optional)',
+                                  placeholder: 'Suspended by admin',
+                                  confirmLabel: 'Suspend',
+                                  danger: true,
+                                });
                                 if (reason !== null) suspendMut.mutate({ id: school.id, reason: reason || 'Suspended by admin' });
                               }}
                                 title="Suspend School" style={btn('#fff7ed', '#fed7aa', '#c2410c')}>
@@ -695,9 +719,21 @@ export default function PlatformControlPage() {
                             )}
                             {/* DELETE — Permanent */}
                             <button
-                              onClick={() => {
-                                if (window.confirm(`⚠️ PERMANENTLY DELETE "${school.name}"?\n\nThis will delete ALL data:\n• All ${school.studentCount ?? 0} students and ${school._count?.users || 0} user accounts\n• All fees, attendance, exams\n• Cannot be undone!\n\nType the school name to confirm: ${school.name}`)) {
-                                  const typed = window.prompt(`Type school name to confirm deletion:\n"${school.name}"`);
+                              onClick={async () => {
+                                if (await confirmAction({
+                                  title: `Permanently delete "${school.name}"?`,
+                                  message: `This deletes ALL of its data: all ${school.studentCount ?? 0} students and ${school._count?.users || 0} user accounts, and all fees, attendance and exams. It cannot be undone. Next you will type the school's name to confirm.`,
+                                  confirmLabel: 'Continue',
+                                  danger: true,
+                                })) {
+                                  const typed = await askText({
+                                    title: `Delete "${school.name}"`,
+                                    message: 'Type the school name exactly as shown to confirm deletion.',
+                                    label: 'School name',
+                                    mustEqual: school.name,
+                                    danger: true,
+                                    confirmLabel: 'Delete',
+                                  });
                                   if (typed === school.name) {
                                     deleteMut.mutate(school.id);
                                   } else if (typed !== null) {

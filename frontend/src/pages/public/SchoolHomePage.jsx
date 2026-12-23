@@ -42,7 +42,7 @@ export default function SchoolHomePage() {
     <PublicShell school={school}>
       <section className="ps-hero" style={{ background: `linear-gradient(135deg, ${primary}, ${secondary})` }}>
         <div className="ps-hero-logo">
-          {school.logoUrl ? <img src={school.logoUrl} alt="" /> : <span>{school.name.charAt(0)}</span>}
+          {school.logoUrl ? <img src={school.logoUrl} alt={`${school.name} logo`} width="96" height="96" decoding="async" /> : <span aria-hidden="true">{school.name.charAt(0)}</span>}
         </div>
         <h1>{school.name}</h1>
         {(school.city || school.address) && (

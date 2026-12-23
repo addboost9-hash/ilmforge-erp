@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import api from '../../api/client';
+import { confirmAction } from '../../components/ui/dialogs';
 import { Plus, X, Bell, Pin, Trash2, Calendar } from 'lucide-react';
 
 export default function NoticeboardPage() {
@@ -45,16 +46,16 @@ export default function NoticeboardPage() {
           <h3 style={{ fontSize:14, fontWeight:700, color:'#0F766E', marginBottom:14 }}>New Notice</h3>
           <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:12 }}>
             <div className="form-group">
-              <label className="form-label">Title *</label>
-              <input className="form-input" placeholder="Notice title" value={form.title} onChange={e=>setForm({...form,title:e.target.value})}/>
+              <label htmlFor="nb-title" className="form-label">Title *</label>
+              <input id="nb-title" className="form-input" placeholder="Notice title" value={form.title} onChange={e=>setForm({...form,title:e.target.value})}/>
             </div>
             <div className="form-group">
-              <label className="form-label">Expires On <span style={{color:'#94A3B8',fontWeight:400,fontSize:11}}>(optional)</span></label>
-              <input className="form-input" type="date" value={form.expiresAt} onChange={e=>setForm({...form,expiresAt:e.target.value})}/>
+              <label htmlFor="nb-expires" className="form-label">Expires On <span style={{color:'#94A3B8',fontWeight:400,fontSize:11}}>(optional)</span></label>
+              <input id="nb-expires" className="form-input" type="date" value={form.expiresAt} onChange={e=>setForm({...form,expiresAt:e.target.value})}/>
             </div>
             <div className="form-group" style={{ gridColumn:'span 2' }}>
-              <label className="form-label">Message *</label>
-              <textarea className="form-input form-textarea" placeholder="Notice details..." value={form.message} onChange={e=>setForm({...form,message:e.target.value})}/>
+              <label htmlFor="nb-message" className="form-label">Message *</label>
+              <textarea id="nb-message" className="form-input form-textarea" placeholder="Notice details..." value={form.message} onChange={e=>setForm({...form,message:e.target.value})}/>
             </div>
             <div style={{ display:'flex', alignItems:'center', gap:8 }}>
               <input type="checkbox" id="pinNotice" checked={form.isPinned} onChange={e=>setForm({...form,isPinned:e.target.checked})} style={{ width:15, height:15 }}/>
@@ -105,8 +106,8 @@ export default function NoticeboardPage() {
                       {n.expiresAt ? new Date(n.expiresAt).toLocaleDateString('en-PK') : '—'}
                     </td>
                     <td>
-                      <button aria-label="Delete" className="btn btn-sm btn-icon" style={{ background:'#FEF2F2', border:'1px solid #FECACA', color:'#B91C1C' }}
-                        onClick={() => { if(confirm('Delete notice?')) del.mutate(n.id); }}>
+                      <button aria-label={`Delete notice: ${n.title}`} className="btn btn-sm btn-icon" style={{ background:'#FEF2F2', border:'1px solid #FECACA', color:'#B91C1C' }}
+                        onClick={async () => { if (await confirmAction({ title: 'Delete this notice?', message: `"${n.title}" will be removed from the noticeboard.`, confirmLabel: 'Delete', danger: true })) del.mutate(n.id); }}>
                         <Trash2 size={12}/>
                       </button>
                     </td>

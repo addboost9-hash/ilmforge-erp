@@ -273,10 +273,10 @@ export default function AttendanceReportPage() {
             />
           </div>
           <div style={{ position: 'relative', flex: '1 1 180px', minWidth: 160 }}>
-            <label className="form-label">Student Search</label>
+            <label htmlFor="ar-student-search" className="form-label">Student Search</label>
             <div style={{ position: 'relative' }}>
               <Search size={13} style={{ position: 'absolute', left: 9, top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
-              <input
+              <input id="ar-student-search"
                 className="form-input"
                 style={{ paddingLeft: 30 }}
                 placeholder="Name or Reg No..."

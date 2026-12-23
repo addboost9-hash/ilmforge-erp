@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import api from '../../api/client';
+import { confirmAction } from '../../components/ui/dialogs';
 import {
   CheckSquare, Plus, Clock, AlertCircle,
   User, Trash2, Edit2, CheckCircle,
@@ -202,8 +203,8 @@ export default function TaskManagementPage() {
   const markComplete = (id) => completeTask.mutate(id);
 
   /* ── Delete ────────────────────────────────────── */
-  const deleteTask = (id) => {
-    if (!window.confirm('Delete this task?')) return;
+  const deleteTask = async (id) => {
+    if (!(await confirmAction({ title: 'Delete this task?', message: 'This cannot be undone.', confirmLabel: 'Delete', danger: true }))) return;
     removeTask.mutate(id);
   };
 
@@ -563,10 +564,11 @@ export default function TaskManagementPage() {
 
               {/* Description */}
               <div style={{ marginBottom: 14 }}>
-                <label style={{ fontSize: 12.5, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>
+                <label htmlFor="task-description" style={{ fontSize: 12.5, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>
                   Description
                 </label>
                 <textarea
+                  id="task-description"
                   className="form-input"
                   rows={3}
                   style={{ resize: 'vertical', fontFamily: 'inherit' }}
@@ -578,7 +580,7 @@ export default function TaskManagementPage() {
 
               {/* Assign To */}
               <div style={{ marginBottom: 14 }}>
-                <label style={{ fontSize: 12.5, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>
+                <label htmlFor="task-assignee" style={{ fontSize: 12.5, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>
                   Assign To (Staff)
                 </label>
                 <select
@@ -604,6 +606,7 @@ export default function TaskManagementPage() {
                 {/* Manual name fallback if no staff from API */}
                 {!form.assignedToId && (
                   <input
+                    aria-label="Assignee name (typed manually)"
                     className="form-input"
                     style={{ marginTop: 7 }}
                     placeholder="Or type name manually"
@@ -628,10 +631,11 @@ export default function TaskManagementPage() {
                   />
                 </div>
                 <div>
-                  <label style={{ fontSize: 12.5, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>
+                  <label htmlFor="task-priority" style={{ fontSize: 12.5, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>
                     Priority
                   </label>
                   <select
+                    id="task-priority"
                     className="form-select"
                     value={form.priority}
                     onChange={(e) => setForm((f) => ({ ...f, priority: e.target.value }))}
@@ -645,10 +649,11 @@ export default function TaskManagementPage() {
 
               {/* Status */}
               <div style={{ marginBottom: 4 }}>
-                <label style={{ fontSize: 12.5, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>
+                <label htmlFor="task-status" style={{ fontSize: 12.5, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>
                   Status
                 </label>
                 <select
+                  id="task-status"
                   className="form-select"
                   value={form.status}
                   onChange={(e) => setForm((f) => ({ ...f, status: e.target.value }))}

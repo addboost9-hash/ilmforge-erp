@@ -43,7 +43,7 @@ function LanguageToggle() {
       >
         <span style={{ fontSize: 16 }}>{current.flag}</span>
         <span className="lang-label">{current.nativeLabel}</span>
-        <span className="lang-caret" style={{ fontSize: 10, color: '#94a3b8' }}>▼</span>
+        <span className="lang-caret" aria-hidden="true" style={{ fontSize: 10, color: '#94a3b8' }}>▼</span>
       </button>
 
       {open && (
@@ -124,8 +124,8 @@ const NavItem = React.memo(function NavItem({ item, collapsed, isActive, onNavig
           </span>
           {item.badge && (
             <span style={{
-              fontSize: 9.5, fontWeight: 800, letterSpacing: '.4px',
-              background: '#f59e0b', color: '#fff',
+              fontSize: 10.5, fontWeight: 800, letterSpacing: '.4px',
+              background: '#B45309', color: '#fff',
               padding: '2px 6px', borderRadius: 99,
               flexShrink: 0, textTransform: 'uppercase',
             }}>
@@ -134,9 +134,9 @@ const NavItem = React.memo(function NavItem({ item, collapsed, isActive, onNavig
           )}
           {!collapsed && item.shortcut && (
             <span style={{
-              fontSize: 9, background: 'rgba(255,255,255,0.15)',
+              fontSize: 10.5, background: 'rgba(255,255,255,0.15)',
               borderRadius: 4, padding: '1px 5px', marginLeft: 'auto',
-              color: 'rgba(255,255,255,0.6)', fontFamily: 'monospace',
+              color: 'rgba(255,255,255,0.75)', fontFamily: 'monospace',
               flexShrink: 0,
             }}>
               {item.shortcut}
@@ -669,8 +669,8 @@ export default function AdminLayout() {
                 >
                   {schoolDisplayName}
                 </div>
-                <div style={{fontSize:9, color:'rgba(255,255,255,0.45)', marginTop:2, letterSpacing:0.4}}>
-                  Powered by ilm<span style={{color:'#D97706', fontFamily:"'Noto Nastaliq Urdu',serif"}}>فورج</span>
+                <div style={{fontSize:10.5, color:'rgba(255,255,255,0.62)', marginTop:2, letterSpacing:0.3}}>
+                  Powered by ilm<span style={{color:'#F59E0B', fontFamily:"'Noto Nastaliq Urdu',serif", fontSize:12}}>فورج</span>
                 </div>
               </div>
             )}
@@ -699,7 +699,7 @@ export default function AdminLayout() {
               <svg width="14" height="8" viewBox="0 0 14 8" fill="none">
                 <path d="M1 7L7 1L13 7" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
               </svg>
-              {!collapsed && <span style={{ fontSize: 9, letterSpacing: 0.5 }}>SCROLL UP</span>}
+              {!collapsed && <span style={{ fontSize: 10.5, letterSpacing: 0.5 }}>SCROLL UP</span>}
             </button>
           )}
 
@@ -717,8 +717,8 @@ export default function AdminLayout() {
                 {/* Section label */}
                 {!collapsed && (
                   <div style={{
-                    fontSize:9, fontWeight:800, letterSpacing:2,
-                    color:'rgba(255,255,255,0.3)',
+                    fontSize:10.5, fontWeight:800, letterSpacing:1.2,
+                    color:'rgba(255,255,255,0.58)',
                     padding:'14px 14px 4px',
                     textTransform:'uppercase',
                     display:'flex', alignItems:'center', gap:6,
@@ -759,7 +759,7 @@ export default function AdminLayout() {
               onMouseEnter={e => { e.currentTarget.style.color = 'rgba(255,255,255,0.9)'; }}
               onMouseLeave={e => { e.currentTarget.style.color = 'rgba(255,255,255,0.55)'; }}
             >
-              {!collapsed && <span style={{ fontSize: 9, letterSpacing: 0.5 }}>SCROLL DOWN</span>}
+              {!collapsed && <span style={{ fontSize: 10.5, letterSpacing: 0.5 }}>SCROLL DOWN</span>}
               <svg width="14" height="8" viewBox="0 0 14 8" fill="none">
                 <path d="M1 1L7 7L13 1" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
               </svg>
@@ -808,7 +808,7 @@ export default function AdminLayout() {
             <div style={{
               padding:'8px 14px', textAlign:'center',
               borderTop:'1px solid rgba(255,255,255,0.06)',
-              fontSize:9, color:'rgba(255,255,255,0.25)', letterSpacing:0.5,
+              fontSize:10.5, color:'rgba(255,255,255,0.55)', letterSpacing:0.4,
             }}>
               {/* No version number: a fixed "v3.3" stayed behind every release. */}
               IlmForge • Pakistan <PkFlag size={13} />
@@ -1126,11 +1126,11 @@ export default function AdminLayout() {
                   <div style={{ fontSize: 13, fontWeight: 700, color: '#333', whiteSpace: 'nowrap' }}>
                     {user?.name || 'Admin'}
                   </div>
-                  <div style={{ fontSize: 10, color: '#999', textTransform: 'capitalize', whiteSpace: 'nowrap' }}>
+                  <div style={{ fontSize: 11.5, color: '#64748B', textTransform: 'capitalize', whiteSpace: 'nowrap' }}>
                     {user?.role || 'admin'}
                   </div>
                 </div>
-                <span style={{ fontSize: 10, color: '#94a3b8', marginLeft: 2 }}>▼</span>
+                <span aria-hidden="true" style={{ fontSize: 10, color: '#94a3b8', marginLeft: 2 }}>▼</span>
               </button>
 
               {/* Profile dropdown menu */}
@@ -1147,7 +1147,7 @@ export default function AdminLayout() {
                     </div>
                     <div>
                       <div style={{ fontSize: 13, fontWeight: 700, color: '#fff', whiteSpace: 'nowrap' }}>{user?.name || 'Admin'}</div>
-                      <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.7)', textTransform: 'capitalize' }}>{user?.role || 'admin'}</div>
+                      <div style={{ fontSize: 11.5, color: 'rgba(255,255,255,0.78)', textTransform: 'capitalize' }}>{user?.role || 'admin'}</div>
                     </div>
                   </div>
 

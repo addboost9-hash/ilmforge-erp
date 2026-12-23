@@ -563,7 +563,7 @@ export default function FaceAttendancePage({ standalone = false }) {
         {standalone && <Link to="/gatekeeper-portal" className="btn btn-outline btn-sm btn-icon" aria-label="Back to the gate"><ArrowLeft size={15} /></Link>}
         <ScanFace size={22} color={VIOLET} />
         <div>
-          <h2 style={{ margin: 0, fontSize: 18, fontWeight: 800 }}>Face Attendance</h2>
+          <h1 style={{ margin: 0, fontSize: 18, fontWeight: 800 }}>Face Attendance</h1>
           <div style={{ fontSize: 12.5, color: '#64748B' }}>A phone or tablet on a stand recognises faces and marks attendance, in the same register as the fingerprint machine.</div>
         </div>
         {isAdmin && (

@@ -32,8 +32,8 @@ export default function SessionsPage() {
           </div>
 
           <div className="form-group">
-            <label className="form-label">Session Name *</label>
-            <input className="form-input" placeholder="e.g. 2025-2026" value={form.name} onChange={e=>setForm({...form,name:e.target.value})}/>
+            <label htmlFor="ses-name" className="form-label">Session Name *</label>
+            <input id="ses-name" className="form-input" placeholder="e.g. 2025-2026" value={form.name} onChange={e=>setForm({...form,name:e.target.value})}/>
           </div>
           <div className="form-group">
             <label className="form-label">Start Date</label>

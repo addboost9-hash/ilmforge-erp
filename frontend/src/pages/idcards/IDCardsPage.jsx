@@ -521,6 +521,7 @@ export default function IDCardsPage() {
             <div style={{ position:'relative', flex:1 }}>
               <Search size={13} style={{ position:'absolute', left:10, top:'50%', transform:'translateY(-50%)', color:'#9CA3AF' }}/>
               <input className="form-input" style={{ paddingLeft:30 }}
+                aria-label={`Search ${type==='staff'?'staff':'students'}`}
                 placeholder={`Search ${type==='staff'?'staff':'student'} — name, roll no, father, class...`}
                 value={search} onChange={e=>{ setSearch(e.target.value); setSelected([]); }}/>
               {search && <button aria-label="Clear search" onClick={()=>setSearch('')} style={{ position:'absolute', right:8, top:'50%', transform:'translateY(-50%)', background:'none', border:'none', cursor:'pointer', color:'#9CA3AF' }}><X size={13}/></button>}

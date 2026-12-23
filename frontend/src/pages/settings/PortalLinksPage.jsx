@@ -176,6 +176,7 @@ export default function PortalLinksPage() {
 
   return (
     <div className="page">
+      <h1 className="sr-only">Portal links</h1>
       {/* Identity */}
       <div className="card" style={{ marginBottom: 16 }}>
         <div className="card-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: 12, flexWrap: 'wrap' }}>

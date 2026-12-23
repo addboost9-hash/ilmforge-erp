@@ -3,7 +3,7 @@
  * Configure SMS (Twilio), WhatsApp (WaSender/UltraMsg), Email (SMTP)
  * per-school with test buttons.
  */
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useId } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
@@ -46,11 +46,12 @@ function ChannelSection({ icon, title, subtitle, color, children, status }) {
 /* ─── Password field ───────────────────────────────────────────── */
 function SecretField({ label, value, onChange, placeholder }) {
   const [show, setShow] = useState(false);
+  const fid = useId();
   return (
     <div className="form-group">
-      <label className="form-label">{label}</label>
+      <label htmlFor={fid} className="form-label">{label}</label>
       <div style={{ position: 'relative' }}>
-        <input className="form-input" type={show ? 'text' : 'password'} value={value} onChange={onChange} placeholder={placeholder} style={{ paddingRight: 40 }} />
+        <input id={fid} className="form-input" type={show ? 'text' : 'password'} value={value} onChange={onChange} placeholder={placeholder} style={{ paddingRight: 40 }} />
         <button aria-label="Show or hide" type="button" onClick={() => setShow(s => !s)}
           style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: '#94a3b8' }}>
           {show ? <EyeOff size={14} /> : <Eye size={14} />}
@@ -206,22 +207,22 @@ export default function ChannelSettingsPage() {
 
           <div className="form-row">
             <div className="form-group">
-              <label className="form-label">Account SID</label>
-              <input className="form-input" value={sms.smsAccountSid} onChange={e => setSms({ ...sms, smsAccountSid: e.target.value })}
+              <label htmlFor="cs-sms-sid" className="form-label">Account SID</label>
+              <input id="cs-sms-sid" className="form-input" value={sms.smsAccountSid} onChange={e => setSms({ ...sms, smsAccountSid: e.target.value })}
                 placeholder="ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" style={{ fontFamily: 'monospace', fontSize: 12 }} />
             </div>
             <SecretField label="Auth Token" value={sms.smsAuthToken} onChange={e => setSms({ ...sms, smsAuthToken: e.target.value })}
               placeholder="your_auth_token_here" />
             <div className="form-group">
-              <label className="form-label">From Number</label>
-              <input className="form-input" value={sms.smsFromNumber} onChange={e => setSms({ ...sms, smsFromNumber: e.target.value })}
+              <label htmlFor="cs-sms-from" className="form-label">From Number</label>
+              <input id="cs-sms-from" className="form-input" value={sms.smsFromNumber} onChange={e => setSms({ ...sms, smsFromNumber: e.target.value })}
                 placeholder="+12015550100" style={{ fontFamily: 'monospace' }} />
               <div className="form-hint">Twilio number in E.164 format</div>
             </div>
           </div>
 
           <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', marginTop: 8 }}>
-            <input className="form-input" style={{ flex: '1 1 180px', maxWidth: 220 }} value={testSmsPhone}
+            <input aria-label="Test SMS phone number" className="form-input" style={{ flex: '1 1 180px', maxWidth: 220 }} value={testSmsPhone}
               onChange={e => setTestSmsPhone(e.target.value)} placeholder="03001234567 (test number)" />
             <button className="btn btn-outline btn-sm" onClick={handleTestSms} disabled={smsStatus === 'testing'}>
               {smsStatus === 'testing' ? <><RefreshCw size={13} /> Testing…</> : <><TestTube2 size={13} /> Send Test SMS</>}
@@ -251,23 +252,23 @@ export default function ChannelSettingsPage() {
 
           <div className="form-row">
             <div className="form-group">
-              <label className="form-label">API URL</label>
-              <input className="form-input" value={wa.waApiUrl} onChange={e => setWa({ ...wa, waApiUrl: e.target.value })}
+              <label htmlFor="cs-wa-url" className="form-label">API URL</label>
+              <input id="cs-wa-url" className="form-input" value={wa.waApiUrl} onChange={e => setWa({ ...wa, waApiUrl: e.target.value })}
                 placeholder="https://api.wasender.app/api" style={{ fontFamily: 'monospace', fontSize: 12 }} />
             </div>
             <SecretField label="API Key / Token" value={wa.waApiKey} onChange={e => setWa({ ...wa, waApiKey: e.target.value })}
               placeholder="your_api_key_here" />
             {wa.waProvider === 'ultramsg' && (
               <div className="form-group">
-                <label className="form-label">Instance ID</label>
-                <input className="form-input" value={wa.waInstance} onChange={e => setWa({ ...wa, waInstance: e.target.value })}
+                <label htmlFor="cs-wa-instance" className="form-label">Instance ID</label>
+                <input id="cs-wa-instance" className="form-input" value={wa.waInstance} onChange={e => setWa({ ...wa, waInstance: e.target.value })}
                   placeholder="instance123" />
               </div>
             )}
           </div>
 
           <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', marginTop: 8 }}>
-            <input className="form-input" style={{ flex: '1 1 180px', maxWidth: 220 }} value={testWaPhone}
+            <input aria-label="Test WhatsApp phone number" className="form-input" style={{ flex: '1 1 180px', maxWidth: 220 }} value={testWaPhone}
               onChange={e => setTestWaPhone(e.target.value)} placeholder="03001234567 (test number)" />
             <button className="btn btn-outline btn-sm" onClick={handleTestWa} disabled={waStatus === 'testing'}
               style={{ borderColor: '#86efac', color: '#15803d' }}>
@@ -298,8 +299,8 @@ export default function ChannelSettingsPage() {
 
           <div className="form-row">
             <div className="form-group">
-              <label className="form-label">SMTP Host</label>
-              <input className="form-input" value={mail.smtpHost} onChange={e => setMail({ ...mail, smtpHost: e.target.value })}
+              <label htmlFor="cs-smtp-host" className="form-label">SMTP Host</label>
+              <input id="cs-smtp-host" className="form-input" value={mail.smtpHost} onChange={e => setMail({ ...mail, smtpHost: e.target.value })}
                 placeholder="smtp.gmail.com" style={{ fontFamily: 'monospace', fontSize: 12 }} />
             </div>
             <div className="form-group">
@@ -326,8 +327,8 @@ export default function ChannelSettingsPage() {
 
           <div className="form-row">
             <div className="form-group">
-              <label className="form-label">SMTP Username (Email)</label>
-              <input className="form-input" type="email" value={mail.smtpUser} onChange={e => setMail({ ...mail, smtpUser: e.target.value })}
+              <label htmlFor="cs-smtp-user" className="form-label">SMTP Username (Email)</label>
+              <input id="cs-smtp-user" className="form-input" type="email" value={mail.smtpUser} onChange={e => setMail({ ...mail, smtpUser: e.target.value })}
                 placeholder="youremail@gmail.com" />
             </div>
             <SecretField label="SMTP Password / App Password" value={mail.smtpPass}
@@ -336,13 +337,13 @@ export default function ChannelSettingsPage() {
 
           <div className="form-row">
             <div className="form-group">
-              <label className="form-label">From Email</label>
-              <input className="form-input" type="email" value={mail.smtpFrom} onChange={e => setMail({ ...mail, smtpFrom: e.target.value })}
+              <label htmlFor="cs-smtp-from" className="form-label">From Email</label>
+              <input id="cs-smtp-from" className="form-input" type="email" value={mail.smtpFrom} onChange={e => setMail({ ...mail, smtpFrom: e.target.value })}
                 placeholder="notifications@yourschool.com" />
             </div>
             <div className="form-group">
-              <label className="form-label">From Name</label>
-              <input className="form-input" value={mail.smtpFromName} onChange={e => setMail({ ...mail, smtpFromName: e.target.value })}
+              <label htmlFor="cs-smtp-from-name" className="form-label">From Name</label>
+              <input id="cs-smtp-from-name" className="form-input" value={mail.smtpFromName} onChange={e => setMail({ ...mail, smtpFromName: e.target.value })}
                 placeholder="IlmForge School" />
             </div>
           </div>
@@ -363,7 +364,7 @@ export default function ChannelSettingsPage() {
               style={{ borderColor: '#fde68a', color: '#92400e' }}>
               {mailStatus === 'testing' ? <><RefreshCw size={13} /> Verifying…</> : <><Wifi size={13} /> Verify SMTP</>}
             </button>
-            <input className="form-input" style={{ flex: '1 1 180px', maxWidth: 240 }} type="email" value={testMailEmail}
+            <input aria-label="Test email address" className="form-input" style={{ flex: '1 1 180px', maxWidth: 240 }} type="email" value={testMailEmail}
               onChange={e => setTestMailEmail(e.target.value)} placeholder="test@example.com" />
             <button className="btn btn-outline btn-sm" onClick={handleTestMail} disabled={mailStatus === 'testing'}
               style={{ borderColor: '#fde68a', color: '#92400e' }}>

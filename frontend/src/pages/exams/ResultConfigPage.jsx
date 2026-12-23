@@ -49,12 +49,13 @@ const TEAL  = '#0D9488';
 // ─── tiny helpers ─────────────────────────────────────────────────────────────
 
 /** iOS-style toggle switch */
-function Toggle({ checked, onChange, disabled }) {
+function Toggle({ checked, onChange, disabled, label }) {
   return (
     <button
       type="button"
       onClick={() => !disabled && onChange(!checked)}
       aria-pressed={checked}
+      aria-label={label}
       style={{
         width: 42, height: 24, borderRadius: 12,
         background: checked ? TEAL : '#CBD5E1',
@@ -219,6 +220,7 @@ function ResultSetupTab({ config, onChange }) {
                     <>
                       <td style={{ padding: '6px 8px' }}>
                         <input
+                          aria-label={`Grade ${idx + 1} name`}
                           value={editingGrade.grade}
                           onChange={e => setEditingGrade(p => ({ ...p, grade: e.target.value }))}
                           className="form-input"
@@ -229,6 +231,7 @@ function ResultSetupTab({ config, onChange }) {
                         <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                           <span style={{ fontSize: 12, color: '#64748B' }}>≥</span>
                           <input
+                            aria-label={`Grade ${idx + 1} minimum percent`}
                             type="number" min="0" max="100"
                             value={editingGrade.minPercent}
                             onChange={e => setEditingGrade(p => ({ ...p, minPercent: e.target.value }))}
@@ -240,6 +243,7 @@ function ResultSetupTab({ config, onChange }) {
                       </td>
                       <td style={{ padding: '6px 8px' }}>
                         <input
+                          aria-label={`Grade ${idx + 1} comment`}
                           value={editingGrade.comment}
                           onChange={e => setEditingGrade(p => ({ ...p, comment: e.target.value }))}
                           className="form-input"
@@ -322,6 +326,7 @@ function ResultSetupTab({ config, onChange }) {
                   <td style={{ padding: '8px 12px', color: '#94A3B8', fontWeight: 600 }}>{idx + 1}</td>
                   <td style={{ padding: '6px 8px' }}>
                     <input
+                      aria-label={`Signature ${idx + 1} name`}
                       value={sig.name}
                       onChange={e => updateSignature(idx, 'name', e.target.value)}
                       className="form-input"
@@ -331,6 +336,7 @@ function ResultSetupTab({ config, onChange }) {
                   </td>
                   <td style={{ padding: '6px 8px' }}>
                     <input
+                      aria-label={`Signature ${idx + 1} designation`}
                       value={sig.designation}
                       onChange={e => updateSignature(idx, 'designation', e.target.value)}
                       className="form-input"
@@ -340,6 +346,7 @@ function ResultSetupTab({ config, onChange }) {
                   </td>
                   <td style={{ padding: '6px 8px' }}>
                     <input
+                      aria-label={`Signature ${idx + 1} image URL`}
                       value={sig.signatureUrl}
                       onChange={e => updateSignature(idx, 'signatureUrl', e.target.value)}
                       className="form-input"
@@ -405,17 +412,17 @@ function ResultSetupTab({ config, onChange }) {
                   {editingRemarkIdx === idx ? (
                     <>
                       <td style={{ padding: '6px 8px' }}>
-                        <input type="number" min="0" max="100" value={editingRemark.minPercent}
+                        <input aria-label={`Remark ${idx + 1} minimum percent`} type="number" min="0" max="100" value={editingRemark.minPercent}
                           onChange={e => setEditingRemark(p => ({ ...p, minPercent: e.target.value }))}
                           className="form-input" style={{ width: 65, padding: '4px 8px', fontSize: 13 }} />
                       </td>
                       <td style={{ padding: '6px 8px' }}>
-                        <input type="number" min="0" max="100" value={editingRemark.maxPercent}
+                        <input aria-label={`Remark ${idx + 1} maximum percent`} type="number" min="0" max="100" value={editingRemark.maxPercent}
                           onChange={e => setEditingRemark(p => ({ ...p, maxPercent: e.target.value }))}
                           className="form-input" style={{ width: 65, padding: '4px 8px', fontSize: 13 }} />
                       </td>
                       <td style={{ padding: '6px 8px' }}>
-                        <input value={editingRemark.remark}
+                        <input aria-label={`Remark ${idx + 1} text`} value={editingRemark.remark}
                           onChange={e => setEditingRemark(p => ({ ...p, remark: e.target.value }))}
                           className="form-input" style={{ width: '100%', minWidth: 260, padding: '4px 8px', fontSize: 13 }}
                           placeholder="Remark text" />
@@ -467,7 +474,9 @@ function ResultCardOptionsTab({ config, onChange }) {
   };
 
   const toggleSig = (key) => {
-    onChange({ signatureOptions: { ...signatureOptions, [key]: !signatureOptions[key] } });
+    // A signature never changed is shown as on (undefined !== false), so the
+    // first click must turn it off. `!undefined` set it to true: no change.
+    onChange({ signatureOptions: { ...signatureOptions, [key]: signatureOptions[key] === false } });
   };
 
   const GENERAL_OPTIONS = [
@@ -508,6 +517,7 @@ function ResultCardOptionsTab({ config, onChange }) {
                 <div style={{ fontSize: 12, color: '#94A3B8', marginTop: 2 }}>{opt.desc}</div>
               </div>
               <Toggle
+                label={opt.label}
                 checked={!!cardOptions[opt.key]}
                 onChange={() => toggleCard(opt.key)}
               />
@@ -557,7 +567,7 @@ function ResultCardOptionsTab({ config, onChange }) {
                     {sig.signatureUrl ? ' · Image set' : ' · No image uploaded'}
                   </div>
                 </div>
-                <Toggle checked={checked} onChange={() => toggleSig(sigKey)} />
+                <Toggle label={`Signature — ${sig.name || 'Unnamed'}`} checked={checked} onChange={() => toggleSig(sigKey)} />
               </div>
             );
           })}

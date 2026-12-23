@@ -10,12 +10,18 @@ import {
   Package, BarChart3, Download, Printer, Loader2, AlertCircle, X,
 } from 'lucide-react';
 import { useState } from 'react';
+import toast from 'react-hot-toast';
 import api from '../../api/client';
 import { buildWatermarkCss, buildWatermarkMarkup } from '../../utils/watermarkPrint';
+import { askText } from '../../components/ui/dialogs';
 
 /* ─── helpers ─────────────────────────────────────────────────────────── */
-const schoolName = () => localStorage.getItem('schoolName')    || 'IlmForge School';
-const schoolAddr = () => localStorage.getItem('schoolAddress') || 'Islamabad, Pakistan';
+// The signed-in school, as kept at sign-in. These read 'schoolName' and
+// 'schoolAddress', which nothing ever saved, so every school's printouts
+// were headed "IlmForge School, Islamabad, Pakistan".
+const signedInSchool = () => { try { return JSON.parse(localStorage.getItem('school') || 'null') || {}; } catch { return {}; } };
+const schoolName = () => signedInSchool().name || localStorage.getItem('registeredSchoolName') || 'School';
+const schoolAddr = () => { const s = signedInSchool(); return [s.address, s.city].filter(Boolean).join(', '); };
 const logoSrc    = () => localStorage.getItem('schoolLogoPreview') || null;
 // Amounts arrive in paisa (Rs 3,500 is 350000); this was printing the
 // stored figure straight out, a hundred times too large.
@@ -110,6 +116,7 @@ function openPrint(titleText, bodyHtml) {
 </html>`;
 
   const w = window.open('', '_blank');
+  if (!w) { toast.error('Allow pop-ups for this site to print.'); return; }
   w.document.write(html);
   w.document.close();
   w.focus();
@@ -155,7 +162,7 @@ function ErrorToast({ message, onClose }) {
 // School Leaving Certificate
 async function printSLC() {
   try {
-    const name = window.prompt('Enter Student Name:');
+    const name = await askText({ title: 'School Leaving Certificate', label: 'Student name', confirmLabel: 'Print', required: true });
     if (!name) return;
     const res  = await api.get(`/students?name=${encodeURIComponent(name)}&limit=1`);
     const rows = toRows(res);
@@ -187,7 +194,7 @@ async function printSLC() {
 
 // Character Certificate
 async function printCharacterCert() {
-  const name = window.prompt('Enter Student / Staff Name:');
+  const name = await askText({ title: 'Character Certificate', label: 'Student or staff name', confirmLabel: 'Print', required: true });
   if (!name) return;
   const date = new Date().toLocaleDateString('en-PK',{ day:'2-digit', month:'long', year:'numeric' });
   const body = `
@@ -209,7 +216,7 @@ async function printCharacterCert() {
 // Date of Birth Certificate
 async function printDOBCert() {
   try {
-    const name = window.prompt('Enter Student Name:');
+    const name = await askText({ title: 'Date of Birth Certificate', label: 'Student name', confirmLabel: 'Print', required: true });
     if (!name) return;
     const res  = await api.get(`/students?name=${encodeURIComponent(name)}&limit=1`);
     const rows = toRows(res);
@@ -238,7 +245,7 @@ async function printDOBCert() {
 
 // Experience Certificate
 async function printExperienceCert() {
-  const name = window.prompt('Enter Staff Name:');
+  const name = await askText({ title: 'Experience Certificate', label: 'Staff name', confirmLabel: 'Print', required: true });
   if (!name) return;
   try {
     const res   = await api.get(`/staff?name=${encodeURIComponent(name)}&limit=1`);
@@ -273,7 +280,7 @@ async function printStudentIDs() {
   try {
     const res  = await api.get('/students?status=active&limit=500');
     const rows = toRows(res);
-    if (!rows.length) { alert('No active students found.'); return; }
+    if (!rows.length) { toast('No active students found.'); return; }
     const cards = rows.map(s => `
       <div class="id-card">
         <div class="id-card-header">${schoolName()}</div>
@@ -287,7 +294,7 @@ async function printStudentIDs() {
       </div>`).join('');
     openPrint('Student ID Cards', `<div style="display:flex;flex-wrap:wrap;">${cards}</div>`);
   } catch (e) {
-    alert('Failed to load students: ' + (e?.message || 'Unknown error'));
+    toast.error('Failed to load students: ' + (e?.message || 'Unknown error'));
   }
 }
 
@@ -296,7 +303,7 @@ async function printStaffIDs() {
   try {
     const res  = await api.get('/staff?limit=200');
     const rows = toRows(res);
-    if (!rows.length) { alert('No staff records found.'); return; }
+    if (!rows.length) { toast('No staff records found.'); return; }
     const cards = rows.map(s => `
       <div class="id-card">
         <div class="id-card-header">${schoolName()} — Staff</div>
@@ -309,19 +316,19 @@ async function printStaffIDs() {
       </div>`).join('');
     openPrint('Staff ID Cards', `<div style="display:flex;flex-wrap:wrap;">${cards}</div>`);
   } catch (e) {
-    alert('Failed to load staff: ' + (e?.message || 'Unknown error'));
+    toast.error('Failed to load staff: ' + (e?.message || 'Unknown error'));
   }
 }
 
 // Student-wise Fee Voucher
 async function printStudentVoucher() {
   try {
-    const name = window.prompt('Enter Student Name (or leave blank for all pending):');
+    const name = await askText({ title: 'Student Fee Vouchers', label: 'Student name', message: 'Leave blank to print every pending voucher.', confirmLabel: 'Print', required: false });
     const params = new URLSearchParams({ status:'unpaid', limit:'200' });
     if (name) params.set('studentName', name);
     const res  = await api.get(`/fees/invoices?${params}`);
     const rows = toRows(res);
-    if (!rows.length) { alert('No unpaid invoices found.'); return; }
+    if (!rows.length) { toast('No unpaid invoices found.'); return; }
     const vouchers = rows.map((r, i) => `
       <div style="border:1px solid #0F766E;border-radius:8px;padding:16px;margin-bottom:16px;break-inside:avoid;">
         <div style="display:flex;justify-content:space-between;margin-bottom:10px;">
@@ -334,7 +341,7 @@ async function printStudentVoucher() {
       </div>`).join('');
     openPrint('Student Fee Vouchers', vouchers);
   } catch (e) {
-    alert('Failed to load vouchers: ' + (e?.message || 'Unknown error'));
+    toast.error('Failed to load vouchers: ' + (e?.message || 'Unknown error'));
   }
 }
 
@@ -343,7 +350,7 @@ async function printFamilyVoucher() {
   try {
     const res  = await api.get('/fees/invoices?status=unpaid&limit=500');
     const rows = toRows(res);
-    if (!rows.length) { alert('No unpaid invoices found.'); return; }
+    if (!rows.length) { toast('No unpaid invoices found.'); return; }
     // Group by fatherName or guardianName
     const families = {};
     rows.forEach(r => {
@@ -364,18 +371,18 @@ async function printFamilyVoucher() {
     }).join('');
     openPrint('Family Fee Vouchers', vouchers);
   } catch (e) {
-    alert('Failed to load family vouchers: ' + (e?.message || 'Unknown error'));
+    toast.error('Failed to load family vouchers: ' + (e?.message || 'Unknown error'));
   }
 }
 
 // Thermal Voucher (80mm style)
 async function printThermalVoucher() {
   try {
-    const name = window.prompt('Enter Student Name:');
+    const name = await askText({ title: 'Thermal Fee Receipt', label: 'Student name', confirmLabel: 'Print', required: true });
     if (!name) return;
     const res  = await api.get(`/fees/invoices?studentName=${encodeURIComponent(name)}&status=unpaid&limit=10`);
     const rows = toRows(res);
-    if (!rows.length) { alert('No unpaid invoices found for this student.'); return; }
+    if (!rows.length) { toast('No unpaid invoices found for this student.'); return; }
     const r = rows[0];
     const body = `
       <div style="width:72mm;margin:0 auto;font-family:monospace;font-size:11px;">
@@ -394,7 +401,7 @@ async function printThermalVoucher() {
       </div>`;
     openPrint('Fee Receipt', body);
   } catch (e) {
-    alert('Failed to generate receipt: ' + (e?.message || 'Unknown error'));
+    toast.error('Failed to generate receipt: ' + (e?.message || 'Unknown error'));
   }
 }
 
@@ -420,7 +427,7 @@ const buildCategories = (setLoading, setError) => [
       {
         label: 'Gender-wise Report', type: 'excel',
         action: async () => {
-          setLoading('gender-excel');
+          setLoading('Gender-wise Report');
           try {
             const res  = await api.get('/students?status=active&limit=1000');
             const rows = toRows(res);
@@ -468,7 +475,7 @@ const buildCategories = (setLoading, setError) => [
         label: 'Fee Defaulters List', type: 'print',
         desc: 'Print list of all fee defaulters',
         action: async () => {
-          setLoading('defaulters-print');
+          setLoading('Fee Defaulters List');
           try {
             const res  = await api.get('/fees/defaulters');
             const rows = toRows(res);

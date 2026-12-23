@@ -218,8 +218,8 @@ function PayModal({ invoice, student, onClose, onPaid }) {
           <span style={{ color:'#DC2626',fontWeight:600 }}>Due: {money(invoice.dueAmount)}</span>
         </div>
         <div style={{ marginBottom:12 }}>
-          <label style={{ fontSize:12,fontWeight:600,color:'#374151',display:'block',marginBottom:4 }}>Amount (Rs.)</label>
-          <input
+          <label htmlFor="fv-pay-amount" style={{ fontSize:12,fontWeight:600,color:'#374151',display:'block',marginBottom:4 }}>Amount (Rs.)</label>
+          <input id="fv-pay-amount"
             className="form-input"
             type="number"
             value={amount}
@@ -228,8 +228,8 @@ function PayModal({ invoice, student, onClose, onPaid }) {
           />
         </div>
         <div style={{ marginBottom:18 }}>
-          <label style={{ fontSize:12,fontWeight:600,color:'#374151',display:'block',marginBottom:4 }}>Payment Method</label>
-          <select className="form-select" value={method} onChange={e => setMethod(e.target.value)}>
+          <label htmlFor="fv-pay-method" style={{ fontSize:12,fontWeight:600,color:'#374151',display:'block',marginBottom:4 }}>Payment Method</label>
+          <select id="fv-pay-method" className="form-select" value={method} onChange={e => setMethod(e.target.value)}>
             <option value="cash">Cash</option>
             <option value="bank_transfer">Bank Transfer</option>
             <option value="jazzcash">JazzCash</option>
@@ -310,8 +310,8 @@ function PayAllModal({ students, invoices, onClose, onPaid }) {
         </div>
 
         <div style={{ marginBottom:18 }}>
-          <label style={{ fontSize:12,fontWeight:600,color:'#374151',display:'block',marginBottom:4 }}>Payment Method</label>
-          <select className="form-select" value={method} onChange={e => setMethod(e.target.value)}>
+          <label htmlFor="fv-family-method" style={{ fontSize:12,fontWeight:600,color:'#374151',display:'block',marginBottom:4 }}>Payment Method</label>
+          <select id="fv-family-method" className="form-select" value={method} onChange={e => setMethod(e.target.value)}>
             <option value="cash">Cash</option>
             <option value="bank_transfer">Bank Transfer</option>
             <option value="jazzcash">JazzCash</option>
@@ -460,13 +460,13 @@ export default function FamilyVoucherPage() {
                 : <Phone  size={14} style={{ position: 'absolute', left: 11, top: '50%', transform: 'translateY(-50%)', color: '#9CA3AF' }} />
               }
               {searchMode === 'name' ? (
-                <input className="form-input" style={{ paddingLeft: 34, fontSize: 14 }}
+                <input aria-label="Search by student name or father's name" className="form-input" style={{ paddingLeft: 34, fontSize: 14 }}
                   placeholder="Type student name or father's name..."
                   value={search}
                   onChange={e => { setSearch(e.target.value); setSelected(null); }}
                 />
               ) : (
-                <input className="form-input" style={{ paddingLeft: 34, fontSize: 14 }}
+                <input aria-label="Parent phone number" className="form-input" style={{ paddingLeft: 34, fontSize: 14 }}
                   placeholder="Enter parent phone number (min 6 digits)..."
                   value={phoneSearch}
                   onChange={e => { setPhoneSearch(e.target.value); setSelected(null); }}

@@ -28,6 +28,7 @@ import api from '../../api/client';
 import useAuthStore from '../../store/auth.store';
 import { printPaper, printPapers, buildPaperHTML } from './paperPrint';
 import { useExamPick, ExamPickerBar, classesOfExam } from './ExamPicker';
+import { confirmAction } from '../../components/ui/dialogs';
 import { TYPES, typeLabel, newQuestion, sectionMarks, PATTERNS, patternRows, patternTotal, rowMarks, layOut, parseQuestions } from './paperTools';
 import { Link } from 'react-router-dom';
 import OmrDesk from './OmrDesk';
@@ -190,7 +191,7 @@ export default function QuestionPapersTab({ initialExamId = '' }) {
                         {p.objective > 0 && <><button type="button" className="btn btn-outline btn-sm" style={{ color: '#3730A3', borderColor: '#A5B4FC' }} title="MCQ answer sheets: print, scan with the phone, marks" aria-label={`MCQ answer sheets of ${p.title}`} onClick={() => setOmrFor(p.id)}><ScanLine size={13} /> MCQ sheets</button>{' '}</>}
                         <button type="button" className="btn btn-outline btn-sm" title="Copy to another class or exam" aria-label={`Copy ${p.title}`} onClick={() => setCopying(p)}><Copy size={13} /></button>{' '}
                         <button type="button" className="btn btn-outline btn-sm" style={{ color: '#B91C1C' }} title="Delete" aria-label={`Delete ${p.title}`}
-                          onClick={() => { if (window.confirm(`Delete "${p.title}"?`)) del.mutate(p.id); }}><Trash2 size={13} /></button>
+                          onClick={async () => { if (await confirmAction({ title: `Delete "${p.title}"?`, message: 'The paper and its questions will be removed from the vault.', confirmLabel: 'Delete', danger: true })) del.mutate(p.id); }}><Trash2 size={13} /></button>
                       </td>
                     </tr>
                   ))}
@@ -601,7 +602,7 @@ function PaperEditor({ paperId, preset = {}, exams, classes, school, onClose, on
     const saved = dirty || !paper.id ? await save() : paper;
     if (saved) setOmrOpen(true);
   };
-  const close = () => { if (!dirty || window.confirm('Close without saving the changes?')) onClose(); };
+  const close = async () => { if (!dirty || (await confirmAction({ title: 'Close without saving?', message: 'The changes to this paper have not been saved.', confirmLabel: 'Discard changes', cancelLabel: 'Keep editing', danger: true }))) onClose(); };
   const goWrite = (target) => {
     setStep('questions');
     if (!target) return;
@@ -702,8 +703,8 @@ function PaperEditor({ paperId, preset = {}, exams, classes, school, onClose, on
           <div style={{ fontSize: 12, color: '#94A3B8', textAlign: 'center' }}>or start from a pattern and write the questions here</div>
           <PatternPanel total={subject?.totalMarks}
             onSkip={() => setStep('questions')}
-            onUse={(sections) => {
-              if (questionCount > 0 && !window.confirm(`Replace the ${questionCount} questions with an empty layout?`)) return;
+            onUse={async (sections) => {
+              if (questionCount > 0 && !(await confirmAction({ title: `Replace the ${questionCount} questions?`, message: 'The questions written so far will be replaced with an empty layout.', confirmLabel: 'Replace', danger: true }))) return;
               change({ sections }); setStep('questions'); toast.success('The paper is laid out. Now write each question.');
             }} />
         </div>
@@ -758,7 +759,7 @@ function PaperEditor({ paperId, preset = {}, exams, classes, school, onClose, on
                   </label>
                   <strong style={{ fontSize: 13, color: NAVY }}>{sectionMarks(sec)} marks</strong>
                   <button type="button" className="btn btn-outline btn-sm" style={{ color: '#B91C1C' }} aria-label={`Remove part ${si + 1}`}
-                    onClick={() => { if (!sec.questions.length || window.confirm(`Remove "${sec.title}" and its ${sec.questions.length} questions?`)) change({ sections: paper.sections.filter((_, i) => i !== si) }); }}><Trash2 size={13} /></button>
+                    onClick={async () => { if (!sec.questions.length || (await confirmAction({ title: `Remove "${sec.title}"?`, message: `This part and its ${sec.questions.length} questions will be removed from the paper.`, confirmLabel: 'Remove', danger: true }))) change({ sections: paper.sections.filter((_, i) => i !== si) }); }}><Trash2 size={13} /></button>
                 </div>
                 <div style={{ padding: '8px 12px' }}>
                   <input className="form-input" dir="auto" aria-label={`Part ${si + 1} note`} placeholder="Note for this part, e.g. Choose the correct answer." value={sec.note || ''} onChange={(e) => setSection(si, { note: e.target.value })} />
@@ -910,14 +911,14 @@ function PaperEditor({ paperId, preset = {}, exams, classes, school, onClose, on
       {tool?.kind === 'photo' && (
         <PaperFromPhoto mode={tool.mode} subject={subject?.name || paper.subjectName} className={cls?.name} subjectTotal={subject?.totalMarks}
           onClose={() => setTool(null)}
-          onUse={(r) => {
+          onUse={async (r) => {
             if (tool.mode === 'part') {
               const f = addQuestions(tool.si, r.questions);
               setTool(null);
               toast.success(added(r.questions.length, f, ' from the photo'));
               return;
             }
-            if (questionCount > 0 && !window.confirm(`Replace the ${questionCount} questions with the paper read from the photos?`)) return;
+            if (questionCount > 0 && !(await confirmAction({ title: `Replace the ${questionCount} questions?`, message: 'The questions written so far will be replaced with the paper read from the photos.', confirmLabel: 'Replace', danger: true }))) return;
             change({
               sections: r.sections,
               instructions: String(paper.instructions || '').trim() ? paper.instructions : (r.instructions || ''),

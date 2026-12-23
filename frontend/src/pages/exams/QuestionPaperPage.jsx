@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
+import { confirmAction } from '../../components/ui/dialogs';
 
 const NAVY = '#1B2F6E';
 const LIGHT_BG = '#f0f4ff';
@@ -232,8 +233,8 @@ function MakePaperModal({ classItem, sectionItem, allSubjects, onClose, onGenera
 
         <div style={rowStyle}>
           <div>
-            <label style={labelStyle}>Select Subject *</label>
-            <select style={inputStyle} value={form.subjectId} onChange={e => {
+            <label htmlFor="qp-mk-subject" style={labelStyle}>Select Subject *</label>
+            <select id="qp-mk-subject" style={inputStyle} value={form.subjectId} onChange={e => {
               setForm(f => ({ ...f, subjectId: e.target.value }));
               setSelectedUnits([]);
             }}>
@@ -304,6 +305,7 @@ function MakePaperModal({ classItem, sectionItem, allSubjects, onClose, onGenera
               <div>
                 <div style={{ display: 'flex', gap: 6, marginBottom: 6 }}>
                   <input
+                    aria-label="Unit name"
                     style={{ ...inputStyle, flex: 1 }}
                     value={unitInput}
                     onChange={e => setUnitInput(e.target.value)}
@@ -337,14 +339,14 @@ function MakePaperModal({ classItem, sectionItem, allSubjects, onClose, onGenera
             )}
           </div>
           <div>
-            <label style={labelStyle}>Question Paper Type</label>
-            <select style={inputStyle} value={form.paperType} onChange={e => setForm(f => ({ ...f, paperType: e.target.value }))}>
+            <label htmlFor="qp-mk-type" style={labelStyle}>Question Paper Type</label>
+            <select id="qp-mk-type" style={inputStyle} value={form.paperType} onChange={e => setForm(f => ({ ...f, paperType: e.target.value }))}>
               {['Objective', 'Subjective', 'Both'].map(t => <option key={t}>{t}</option>)}
             </select>
           </div>
           <div>
-            <label style={labelStyle}>Question Paper Format</label>
-            <select style={inputStyle} value={form.paperFormat} onChange={e => setForm(f => ({ ...f, paperFormat: e.target.value }))}>
+            <label htmlFor="qp-mk-format" style={labelStyle}>Question Paper Format</label>
+            <select id="qp-mk-format" style={inputStyle} value={form.paperFormat} onChange={e => setForm(f => ({ ...f, paperFormat: e.target.value }))}>
               {['Only Question Paper', 'With Answer Sheet'].map(t => <option key={t}>{t}</option>)}
             </select>
           </div>
@@ -355,12 +357,12 @@ function MakePaperModal({ classItem, sectionItem, allSubjects, onClose, onGenera
             <div style={{ fontWeight: 700, color: NAVY, marginBottom: 10, fontSize: 13 }}>Objective Part</div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
               <div>
-                <label style={labelStyle}>Total Time (minutes)</label>
-                <input type="number" style={inpSm} value={form.objectiveTime} onChange={e => setForm(f => ({ ...f, objectiveTime: e.target.value }))} />
+                <label htmlFor="qp-mk-obj-time" style={labelStyle}>Total Time (minutes)</label>
+                <input id="qp-mk-obj-time" type="number" style={inpSm} value={form.objectiveTime} onChange={e => setForm(f => ({ ...f, objectiveTime: e.target.value }))} />
               </div>
               <div>
-                <label style={labelStyle}>Total Marks</label>
-                <input type="number" style={inpSm} value={form.objectiveMarks} onChange={e => setForm(f => ({ ...f, objectiveMarks: e.target.value }))} />
+                <label htmlFor="qp-mk-obj-marks" style={labelStyle}>Total Marks</label>
+                <input id="qp-mk-obj-marks" type="number" style={inpSm} value={form.objectiveMarks} onChange={e => setForm(f => ({ ...f, objectiveMarks: e.target.value }))} />
               </div>
             </div>
           </div>
@@ -371,20 +373,20 @@ function MakePaperModal({ classItem, sectionItem, allSubjects, onClose, onGenera
             <div style={{ fontWeight: 700, color: '#065f46', marginBottom: 10, fontSize: 13 }}>Subjective Part</div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
               <div>
-                <label style={labelStyle}>Total Time (minutes)</label>
-                <input type="number" style={inpSm} value={form.subjectiveTime} onChange={e => setForm(f => ({ ...f, subjectiveTime: e.target.value }))} />
+                <label htmlFor="qp-mk-subj-time" style={labelStyle}>Total Time (minutes)</label>
+                <input id="qp-mk-subj-time" type="number" style={inpSm} value={form.subjectiveTime} onChange={e => setForm(f => ({ ...f, subjectiveTime: e.target.value }))} />
               </div>
               <div>
-                <label style={labelStyle}>Total Marks</label>
-                <input type="number" style={inpSm} value={form.subjectiveMarks} onChange={e => setForm(f => ({ ...f, subjectiveMarks: e.target.value }))} />
+                <label htmlFor="qp-mk-subj-marks" style={labelStyle}>Total Marks</label>
+                <input id="qp-mk-subj-marks" type="number" style={inpSm} value={form.subjectiveMarks} onChange={e => setForm(f => ({ ...f, subjectiveMarks: e.target.value }))} />
               </div>
             </div>
           </div>
         )}
 
         <div style={{ marginBottom: 14 }}>
-          <label style={labelStyle}>Question Paper Title *</label>
-          <input style={inputStyle} value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} placeholder="e.g. First Term Examination 2024" />
+          <label htmlFor="qp-mk-title" style={labelStyle}>Question Paper Title *</label>
+          <input id="qp-mk-title" style={inputStyle} value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} placeholder="e.g. First Term Examination 2024" />
         </div>
 
         <div style={{ marginBottom: 16, textAlign: 'right' }}>
@@ -404,6 +406,7 @@ function MakePaperModal({ classItem, sectionItem, allSubjects, onClose, onGenera
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                   <input
                     type="checkbox"
+                    aria-label={`Include ${qt.type}`}
                     checked={qt.enabled}
                     onChange={e => handleQTypeChange(idx, 'enabled', e.target.checked)}
                     style={{ width: 16, height: 16, cursor: 'pointer' }}
@@ -433,8 +436,9 @@ function MakePaperModal({ classItem, sectionItem, allSubjects, onClose, onGenera
                   <div style={{ marginTop: 10, paddingLeft: 26 }}>
                     {/* Main question input */}
                     <div style={{ marginBottom: 10 }}>
-                      <label style={{ ...labelStyle, marginBottom: 4 }}>Enter Main Question in paper</label>
+                      <label htmlFor={`qp-mk-qt${idx}-main`} style={{ ...labelStyle, marginBottom: 4 }}>Enter Main Question in paper</label>
                       <input
+                        id={`qp-mk-qt${idx}-main`}
                         style={inpSm}
                         value={qt.mainQuestion}
                         onChange={e => handleQTypeChange(idx, 'mainQuestion', e.target.value)}
@@ -444,23 +448,23 @@ function MakePaperModal({ classItem, sectionItem, allSubjects, onClose, onGenera
 
                     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
                       <div style={{ flex: 1, minWidth: 80 }}>
-                        <label style={{ ...labelStyle, marginBottom: 2 }}>Total Items</label>
-                        <input type="number" min="0" style={inpSm} value={qt.totalItems}
+                        <label htmlFor={`qp-mk-qt${idx}-total`} style={{ ...labelStyle, marginBottom: 2 }}>Total Items</label>
+                        <input id={`qp-mk-qt${idx}-total`} type="number" min="0" style={inpSm} value={qt.totalItems}
                           onChange={e => handleQTypeChange(idx, 'totalItems', parseInt(e.target.value) || 0)} />
                       </div>
                       <div style={{ flex: 1, minWidth: 80 }}>
-                        <label style={{ ...labelStyle, marginBottom: 2 }}>No. of Items</label>
-                        <input type="number" min="0" style={inpSm} value={qt.noOfItems}
+                        <label htmlFor={`qp-mk-qt${idx}-items`} style={{ ...labelStyle, marginBottom: 2 }}>No. of Items</label>
+                        <input id={`qp-mk-qt${idx}-items`} type="number" min="0" style={inpSm} value={qt.noOfItems}
                           onChange={e => handleQTypeChange(idx, 'noOfItems', parseInt(e.target.value) || 0)} />
                       </div>
                       <div style={{ flex: 1, minWidth: 80 }}>
-                        <label style={{ ...labelStyle, marginBottom: 2 }}>No. of Choices</label>
-                        <input type="number" min="0" style={inpSm} value={qt.noOfChoices}
+                        <label htmlFor={`qp-mk-qt${idx}-choices`} style={{ ...labelStyle, marginBottom: 2 }}>No. of Choices</label>
+                        <input id={`qp-mk-qt${idx}-choices`} type="number" min="0" style={inpSm} value={qt.noOfChoices}
                           onChange={e => handleQTypeChange(idx, 'noOfChoices', parseInt(e.target.value) || 0)} />
                       </div>
                       <div style={{ flex: 1, minWidth: 80 }}>
-                        <label style={{ ...labelStyle, marginBottom: 2 }}>Marks/Item</label>
-                        <input type="number" min="0" style={inpSm} value={qt.marksPerItem}
+                        <label htmlFor={`qp-mk-qt${idx}-marks`} style={{ ...labelStyle, marginBottom: 2 }}>Marks/Item</label>
+                        <input id={`qp-mk-qt${idx}-marks`} type="number" min="0" style={inpSm} value={qt.marksPerItem}
                           onChange={e => handleQTypeChange(idx, 'marksPerItem', parseInt(e.target.value) || 1)} />
                       </div>
                       {/* Green Save button per question type */}
@@ -601,8 +605,8 @@ function BankGeneratorTab({ classes, subjects }) {
 
           {/* Apply to Class */}
           <div style={{ marginBottom: 16 }}>
-            <label style={labelStyle}>Apply to Class</label>
-            <select style={{ ...inputStyle, maxWidth: 300 }} value={customClassId} onChange={e => setCustomClassId(e.target.value)}>
+            <label htmlFor="qp-cz-class" style={labelStyle}>Apply to Class</label>
+            <select id="qp-cz-class" style={{ ...inputStyle, maxWidth: 300 }} value={customClassId} onChange={e => setCustomClassId(e.target.value)}>
               <option value="">-- Select Class --</option>
               {classes.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
@@ -621,6 +625,7 @@ function BankGeneratorTab({ classes, subjects }) {
               {customize[key].map((val, i) => (
                 <div key={i} style={{ display: 'flex', gap: 6, marginBottom: 6, alignItems: 'center' }}>
                   <input
+                    aria-label={customize[key].length > 1 ? `${label} ${i + 1}` : label}
                     style={{ ...inputStyle, flex: 1 }}
                     value={val}
                     placeholder={i === 0 ? placeholder : `${label} ${i + 1}`}
@@ -870,7 +875,7 @@ export default function QuestionPaperPage() {
         {tab === 'list' && (
           <div>
             <div style={{ display: 'flex', gap: 12, marginBottom: 16, alignItems: 'center' }}>
-              <select style={{ ...inputStyle, width: 200 }} value={filterClass} onChange={e => setFilterClass(e.target.value)}>
+              <select aria-label="Filter by class" style={{ ...inputStyle, width: 200 }} value={filterClass} onChange={e => setFilterClass(e.target.value)}>
                 <option value="">All Classes</option>
                 {classes.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
@@ -900,7 +905,7 @@ export default function QuestionPaperPage() {
                             <td style={{ padding: '10px 12px' }}>{p.createdAt ? new Date(p.createdAt).toLocaleDateString() : '-'}</td>
                             <td style={{ padding: '10px 12px', display: 'flex', gap: 6 }}>
                               <button style={btnStyle('#059669')} onClick={() => printPaper(p, p.questions || [], school?.name, school?.logoUrl)}>Print</button>
-                              <button style={btnStyle('#ef4444')} onClick={() => { if (confirm('Delete this paper?')) deleteMutation.mutate(p.id); }}>Delete</button>
+                              <button style={btnStyle('#ef4444')} onClick={async () => { if (await confirmAction({ title: 'Delete this question paper?', message: 'This cannot be undone.', confirmLabel: 'Delete', danger: true })) deleteMutation.mutate(p.id); }}>Delete</button>
                             </td>
                           </tr>
                       ))}
@@ -917,34 +922,34 @@ export default function QuestionPaperPage() {
             <h3 style={{ color: NAVY, marginTop: 0 }}>Create Question Paper</h3>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16 }}>
               <div>
-                <label style={labelStyle}>Title *</label>
-                <input style={inputStyle} value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} placeholder="Paper title" />
+                <label htmlFor="qp-title" style={labelStyle}>Title *</label>
+                <input id="qp-title" style={inputStyle} value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} placeholder="Paper title" />
               </div>
               <div>
-                <label style={labelStyle}>Class</label>
-                <select style={inputStyle} value={form.classId} onChange={e => setForm(f => ({ ...f, classId: e.target.value }))}>
+                <label htmlFor="qp-class" style={labelStyle}>Class</label>
+                <select id="qp-class" style={inputStyle} value={form.classId} onChange={e => setForm(f => ({ ...f, classId: e.target.value }))}>
                   <option value="">Select Class</option>
                   {classes.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </select>
               </div>
               <div>
-                <label style={labelStyle}>Subject</label>
-                <select style={inputStyle} value={form.subjectId} onChange={e => setForm(f => ({ ...f, subjectId: e.target.value }))}>
+                <label htmlFor="qp-subject" style={labelStyle}>Subject</label>
+                <select id="qp-subject" style={inputStyle} value={form.subjectId} onChange={e => setForm(f => ({ ...f, subjectId: e.target.value }))}>
                   <option value="">Select Subject</option>
                   {subjects.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
                 </select>
               </div>
               <div>
-                <label style={labelStyle}>Total Marks</label>
-                <input style={inputStyle} type="number" value={form.totalMarks} onChange={e => setForm(f => ({ ...f, totalMarks: parseInt(e.target.value) || 100 }))} />
+                <label htmlFor="qp-total-marks" style={labelStyle}>Total Marks</label>
+                <input id="qp-total-marks" style={inputStyle} type="number" value={form.totalMarks} onChange={e => setForm(f => ({ ...f, totalMarks: parseInt(e.target.value) || 100 }))} />
               </div>
               <div>
-                <label style={labelStyle}>Duration (minutes)</label>
-                <input style={inputStyle} type="number" value={form.duration} onChange={e => setForm(f => ({ ...f, duration: parseInt(e.target.value) || 60 }))} />
+                <label htmlFor="qp-duration" style={labelStyle}>Duration (minutes)</label>
+                <input id="qp-duration" style={inputStyle} type="number" value={form.duration} onChange={e => setForm(f => ({ ...f, duration: parseInt(e.target.value) || 60 }))} />
               </div>
               <div>
-                <label style={labelStyle}>Paper Type</label>
-                <select style={inputStyle} value={form.type} onChange={e => setForm(f => ({ ...f, type: e.target.value }))}>
+                <label htmlFor="qp-type" style={labelStyle}>Paper Type</label>
+                <select id="qp-type" style={inputStyle} value={form.type} onChange={e => setForm(f => ({ ...f, type: e.target.value }))}>
                   {['Written', 'MCQ', 'Mixed', 'Oral', 'Practical'].map(t => <option key={t}>{t}</option>)}
                 </select>
               </div>
@@ -959,24 +964,24 @@ export default function QuestionPaperPage() {
                 <div key={i} style={{ border: '1px solid #e5e7eb', borderRadius: 8, padding: 14, marginBottom: 10, background: '#fafafa' }}>
                   <div style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
                     <span style={{ fontWeight: 700, color: NAVY, minWidth: 28 }}>Q{i + 1}</span>
-                    <input style={{ ...inputStyle, flex: 1 }} placeholder="Question text..." value={q.text} onChange={e => handleQChange(i, 'text', e.target.value)} />
-                    <select style={{ ...inputStyle, width: 100 }} value={q.type} onChange={e => handleQChange(i, 'type', e.target.value)}>
+                    <input aria-label={`Question ${i + 1} text`} style={{ ...inputStyle, flex: 1 }} placeholder="Question text..." value={q.text} onChange={e => handleQChange(i, 'text', e.target.value)} />
+                    <select aria-label={`Question ${i + 1} type`} style={{ ...inputStyle, width: 100 }} value={q.type} onChange={e => handleQChange(i, 'type', e.target.value)}>
                       <option value="short">Short</option>
                       <option value="long">Long</option>
                       <option value="mcq">MCQ</option>
                       <option value="true_false">T/F</option>
                     </select>
-                    <input style={{ ...inputStyle, width: 70 }} type="number" placeholder="Marks" value={q.marks} onChange={e => handleQChange(i, 'marks', parseInt(e.target.value) || 2)} />
+                    <input aria-label={`Question ${i + 1} marks`} style={{ ...inputStyle, width: 70 }} type="number" placeholder="Marks" value={q.marks} onChange={e => handleQChange(i, 'marks', parseInt(e.target.value) || 2)} />
                     <button style={{ ...btnStyle('#ef4444'), padding: '4px 10px' }} onClick={() => handleRemoveQuestion(i)}>✕</button>
                   </div>
                   {q.type === 'mcq' && (
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, paddingLeft: 36 }}>
                       {['A', 'B', 'C', 'D'].map((ltr, oi) => (
-                        <input key={ltr} style={inputStyle} placeholder={`Option ${ltr}`} value={(q.options || [])[oi] || ''} onChange={e => handleOptChange(i, oi, e.target.value)} />
+                        <input key={ltr} aria-label={`Question ${i + 1} option ${ltr}`} style={inputStyle} placeholder={`Option ${ltr}`} value={(q.options || [])[oi] || ''} onChange={e => handleOptChange(i, oi, e.target.value)} />
                       ))}
                       <div style={{ gridColumn: 'span 2' }}>
-                        <label style={labelStyle}>Correct Answer</label>
-                        <input style={inputStyle} placeholder="Correct answer" value={q.answer || ''} onChange={e => handleQChange(i, 'answer', e.target.value)} />
+                        <label htmlFor={`qp-q${i}-answer`} style={labelStyle}>Correct Answer</label>
+                        <input id={`qp-q${i}-answer`} style={inputStyle} placeholder="Correct answer" value={q.answer || ''} onChange={e => handleQChange(i, 'answer', e.target.value)} />
                       </div>
                     </div>
                   )}
@@ -999,20 +1004,20 @@ export default function QuestionPaperPage() {
               <h3 style={{ color: NAVY, marginTop: 0 }}>AI Question Generator</h3>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16 }}>
                 <div>
-                  <label style={labelStyle}>Subject *</label>
-                  <input style={inputStyle} value={aiForm.subject} onChange={e => setAiForm(f => ({ ...f, subject: e.target.value }))} placeholder="e.g. Mathematics" />
+                  <label htmlFor="qp-ai-subject" style={labelStyle}>Subject *</label>
+                  <input id="qp-ai-subject" style={inputStyle} value={aiForm.subject} onChange={e => setAiForm(f => ({ ...f, subject: e.target.value }))} placeholder="e.g. Mathematics" />
                 </div>
                 <div>
-                  <label style={labelStyle}>Class *</label>
-                  <input style={inputStyle} value={aiForm.className} onChange={e => setAiForm(f => ({ ...f, className: e.target.value }))} placeholder="e.g. Class 8" />
+                  <label htmlFor="qp-ai-class" style={labelStyle}>Class *</label>
+                  <input id="qp-ai-class" style={inputStyle} value={aiForm.className} onChange={e => setAiForm(f => ({ ...f, className: e.target.value }))} placeholder="e.g. Class 8" />
                 </div>
                 <div>
-                  <label style={labelStyle}>Topic *</label>
-                  <input style={inputStyle} value={aiForm.topic} onChange={e => setAiForm(f => ({ ...f, topic: e.target.value }))} placeholder="e.g. Fractions and Decimals" />
+                  <label htmlFor="qp-ai-topic" style={labelStyle}>Topic *</label>
+                  <input id="qp-ai-topic" style={inputStyle} value={aiForm.topic} onChange={e => setAiForm(f => ({ ...f, topic: e.target.value }))} placeholder="e.g. Fractions and Decimals" />
                 </div>
                 <div>
-                  <label style={labelStyle}>Number of Questions</label>
-                  <input style={inputStyle} type="number" min={1} max={30} value={aiForm.numQuestions} onChange={e => setAiForm(f => ({ ...f, numQuestions: parseInt(e.target.value) || 5 }))} />
+                  <label htmlFor="qp-ai-count" style={labelStyle}>Number of Questions</label>
+                  <input id="qp-ai-count" style={inputStyle} type="number" min={1} max={30} value={aiForm.numQuestions} onChange={e => setAiForm(f => ({ ...f, numQuestions: parseInt(e.target.value) || 5 }))} />
                 </div>
               </div>
               <button style={btnStyle()} onClick={handleAIGenerate} disabled={aiLoading}>

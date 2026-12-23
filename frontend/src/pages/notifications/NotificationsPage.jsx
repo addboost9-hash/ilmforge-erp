@@ -7,6 +7,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
+import { confirmAction } from '../../components/ui/dialogs';
 import {
   MessageSquare, Phone, Mail, Bell, Send, Zap, Clock,
   FileText, PlayCircle, BarChart2,
@@ -415,13 +416,13 @@ function SendNowTab() {
             </div>
             {channel === 'email' && (
               <div className="form-group">
-                <label className="form-label">Subject *</label>
-                <input className="form-input" value={subject} onChange={e => setSubject(e.target.value)} placeholder="Email subject…" />
+                <label htmlFor="nt-send-subject" className="form-label">Subject *</label>
+                <input id="nt-send-subject" className="form-input" value={subject} onChange={e => setSubject(e.target.value)} placeholder="Email subject…" />
               </div>
             )}
             <div className="form-group">
-              <label className="form-label">Message *</label>
-              <textarea className="form-input" rows={6} value={message} onChange={e => setMessage(e.target.value)}
+              <label htmlFor="nt-send-message" className="form-label">Message *</label>
+              <textarea id="nt-send-message" className="form-input" rows={6} value={message} onChange={e => setMessage(e.target.value)}
                 placeholder="Type message. Tags: {{parent_name}} {{student_name}} {{amount}} {{month}} {{class}} {{date}}" />
               <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 4 }}>
                 {message.length} chars{channel === 'sms' && message.length > 0 ? ` · ${Math.ceil(message.length / 160)} SMS` : ''}
@@ -491,7 +492,7 @@ function TemplatesTab() {
   return (
     <div>
       <div style={{ display: 'flex', gap: 10, marginBottom: 16, flexWrap: 'wrap' }}>
-        <select className="form-select" style={{ flex: '0 0 180px' }} value={filterCat} onChange={e => setFilterCat(e.target.value)}>
+        <select aria-label="Filter by category" className="form-select" style={{ flex: '0 0 180px' }} value={filterCat} onChange={e => setFilterCat(e.target.value)}>
           <option value="">All Categories</option>
           {CATEGORIES.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
         </select>
@@ -509,8 +510,8 @@ function TemplatesTab() {
           <div className="card-body">
             <div className="form-row">
               <div className="form-group">
-                <label className="form-label">Name *</label>
-                <input className="form-input" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="e.g. Fee Reminder — Friendly" />
+                <label htmlFor="nt-tpl-name" className="form-label">Name *</label>
+                <input id="nt-tpl-name" className="form-input" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="e.g. Fee Reminder — Friendly" />
               </div>
               <div className="form-group">
                 <label className="form-label">Channel</label>
@@ -532,8 +533,8 @@ function TemplatesTab() {
               </div>
             )}
             <div className="form-group">
-              <label className="form-label">Body *</label>
-              <textarea className="form-input" rows={5} value={form.body} onChange={e => setForm({ ...form, body: e.target.value })}
+              <label htmlFor="nt-tpl-body" className="form-label">Body *</label>
+              <textarea id="nt-tpl-body" className="form-input" rows={5} value={form.body} onChange={e => setForm({ ...form, body: e.target.value })}
                 placeholder="Use {{parent_name}}, {{student_name}}, {{amount}}, {{month}}, {{class}}, {{date}}, {{school_name}} tags" />
             </div>
             <button className="btn btn-primary" onClick={() => createMutation.mutate()} disabled={!form.name || !form.body || createMutation.isPending}>
@@ -583,7 +584,7 @@ function TemplatesTab() {
                     </button>
                     {!t.isDefault && (
                       <button className="btn-icon-only" style={{ color: '#ef4444', borderColor: '#fca5a5' }}
-                        onClick={() => { if (window.confirm('Delete?')) deleteMutation.mutate(t.id); }}>×</button>
+                        onClick={async () => { if (await confirmAction({ title: 'Delete this template?', message: `"${t.name}" will be removed. This cannot be undone.`, confirmLabel: 'Delete', danger: true })) deleteMutation.mutate(t.id); }}>×</button>
                     )}
                   </div>
                 </div>
@@ -668,8 +669,8 @@ function AutomationTab() {
           <div className="card-body">
             <div className="form-row">
               <div className="form-group">
-                <label className="form-label">Rule Name *</label>
-                <input className="form-input" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="e.g. Monthly Fee Reminder" />
+                <label htmlFor="nt-rule-name" className="form-label">Rule Name *</label>
+                <input id="nt-rule-name" className="form-input" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="e.g. Monthly Fee Reminder" />
               </div>
               <div className="form-group">
                 <label className="form-label">Trigger</label>
@@ -766,7 +767,7 @@ function AutomationTab() {
                         {rule.isActive ? 'Pause' : 'Activate'}
                       </button>
                       <button className="btn-icon-only" style={{ color: '#ef4444', borderColor: '#fca5a5' }}
-                        onClick={() => { if (window.confirm('Delete?')) deleteRule.mutate(rule.id); }}>×</button>
+                        onClick={async () => { if (await confirmAction({ title: 'Delete this automation rule?', message: `"${rule.name}" will stop running and be removed. This cannot be undone.`, confirmLabel: 'Delete', danger: true })) deleteRule.mutate(rule.id); }}>×</button>
                     </div>
                   </div>
                 </div>

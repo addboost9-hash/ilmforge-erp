@@ -562,8 +562,8 @@ export default function AccountingPage() {
               </div>
 
               <div className="form-group">
-                <label className="form-label">Title *</label>
-                <input className="form-input" placeholder="e.g. Electricity Bill" value={expForm.title} onChange={e => setExpForm({ ...expForm, title: e.target.value })} />
+                <label className="form-label" htmlFor="acc-exp-title">Title *</label>
+                <input id="acc-exp-title" className="form-input" placeholder="e.g. Electricity Bill" value={expForm.title} onChange={e => setExpForm({ ...expForm, title: e.target.value })} />
               </div>
 
               <div className="form-group">
@@ -575,8 +575,8 @@ export default function AccountingPage() {
               </div>
 
               <div className="form-group">
-                <label className="form-label">Amount (Rs.) *</label>
-                <input className="form-input" type="number" min="0" step="any" inputMode="decimal" placeholder="e.g. 5000" value={expForm.amount} onChange={e => setExpForm({ ...expForm, amount: e.target.value })} />
+                <label className="form-label" htmlFor="acc-exp-amount">Amount (Rs.) *</label>
+                <input id="acc-exp-amount" className="form-input" type="number" min="0" step="any" inputMode="decimal" placeholder="e.g. 5000" value={expForm.amount} onChange={e => setExpForm({ ...expForm, amount: e.target.value })} />
               </div>
 
               <div className="form-group">
@@ -586,8 +586,8 @@ export default function AccountingPage() {
               </div>
 
               <div className="form-group">
-                <label className="form-label">Note</label>
-                <input className="form-input" placeholder="Optional note" value={expForm.note} onChange={e => setExpForm({ ...expForm, note: e.target.value })} />
+                <label className="form-label" htmlFor="acc-exp-note">Note</label>
+                <input id="acc-exp-note" className="form-input" placeholder="Optional note" value={expForm.note} onChange={e => setExpForm({ ...expForm, note: e.target.value })} />
               </div>
 
               <button

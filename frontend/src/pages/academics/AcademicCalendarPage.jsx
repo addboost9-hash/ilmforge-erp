@@ -2,6 +2,7 @@ import { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
+import { confirmAction } from '../../components/ui/dialogs';
 
 const NAVY = '#1B2F6E';
 const LIGHT_BG = '#f0f4ff';
@@ -206,7 +207,7 @@ export default function AcademicCalendarPage() {
                       <td style={{ padding: '10px 12px' }}><span style={{ background: '#f3f4f6', borderRadius: 99, padding: '2px 8px', fontSize: 11, fontWeight: 600 }}>{e.type}</span></td>
                       <td style={{ padding: '10px 12px' }}><span style={{ background: e.source === 'holiday' ? '#fee2e2' : '#dcfce7', color: e.source === 'holiday' ? '#b91c1c' : '#166534', borderRadius: 99, padding: '2px 8px', fontSize: 11, fontWeight: 600 }}>{e.source}</span></td>
                       <td style={{ padding: '10px 12px' }}>
-                        <button style={{ ...btnStyle('#ef4444'), padding: '4px 10px', fontSize: 12 }} onClick={() => { if (confirm('Delete?')) deleteMutation.mutate({ id: e.rawId, source: e.source }); }}>Delete</button>
+                        <button style={{ ...btnStyle('#ef4444'), padding: '4px 10px', fontSize: 12 }} onClick={async () => { if (await confirmAction({ title: `Delete "${e.title}"?`, message: `This ${e.source === 'holiday' ? 'holiday' : 'event'} will be removed from the calendar.`, confirmLabel: 'Delete', danger: true })) deleteMutation.mutate({ id: e.rawId, source: e.source }); }}>Delete</button>
                       </td>
                     </tr>
                   ))}
@@ -225,50 +226,50 @@ export default function AcademicCalendarPage() {
                 <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                   <button style={btnStyle(modalType === 'event' ? NAVY : '#6b7280')} onClick={() => setModalType('event')}>Event</button>
                   <button style={btnStyle(modalType === 'holiday' ? '#ef4444' : '#6b7280')} onClick={() => setModalType('holiday')}>Holiday</button>
-                  <button style={{ background: 'none', border: 'none', fontSize: 20, cursor: 'pointer', color: '#6b7280' }} onClick={() => setShowModal(false)}>✕</button>
+                  <button aria-label="Close" style={{ background: 'none', border: 'none', fontSize: 20, cursor: 'pointer', color: '#6b7280' }} onClick={() => setShowModal(false)}>✕</button>
                 </div>
               </div>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                 <div>
-                  <label style={labelStyle}>Title *</label>
-                  <input style={inputStyle} value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} placeholder="Event title" />
+                  <label htmlFor="acal-title" style={labelStyle}>Title *</label>
+                  <input id="acal-title" style={inputStyle} value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} placeholder="Event title" />
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
                   <div>
-                    <label style={labelStyle}>{modalType === 'event' ? 'Date *' : 'Start Date *'}</label>
-                    <input style={inputStyle} type="date" value={form.date} onChange={e => setForm(f => ({ ...f, date: e.target.value }))} />
+                    <label htmlFor="acal-date" style={labelStyle}>{modalType === 'event' ? 'Date *' : 'Start Date *'}</label>
+                    <input id="acal-date" style={inputStyle} type="date" value={form.date} onChange={e => setForm(f => ({ ...f, date: e.target.value }))} />
                   </div>
                   <div>
-                    <label style={labelStyle}>End Date</label>
-                    <input style={inputStyle} type="date" value={form.endDate} onChange={e => setForm(f => ({ ...f, endDate: e.target.value }))} />
+                    <label htmlFor="acal-end" style={labelStyle}>End Date</label>
+                    <input id="acal-end" style={inputStyle} type="date" value={form.endDate} onChange={e => setForm(f => ({ ...f, endDate: e.target.value }))} />
                   </div>
                 </div>
                 {modalType === 'event' ? (
                   <div>
-                    <label style={labelStyle}>Type</label>
-                    <select style={inputStyle} value={form.type} onChange={e => setForm(f => ({ ...f, type: e.target.value }))}>
+                    <label htmlFor="acal-type" style={labelStyle}>Type</label>
+                    <select id="acal-type" style={inputStyle} value={form.type} onChange={e => setForm(f => ({ ...f, type: e.target.value }))}>
                       {['general', 'exam', 'meeting', 'sports', 'cultural', 'academic', 'holiday'].map(t => <option key={t}>{t}</option>)}
                     </select>
                   </div>
                 ) : (
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
                     <div>
-                      <label style={labelStyle}>Holiday Type</label>
-                      <select style={inputStyle} value={form.eventType} onChange={e => setForm(f => ({ ...f, eventType: e.target.value }))}>
+                      <label htmlFor="acal-holiday-type" style={labelStyle}>Holiday Type</label>
+                      <select id="acal-holiday-type" style={inputStyle} value={form.eventType} onChange={e => setForm(f => ({ ...f, eventType: e.target.value }))}>
                         {['holiday', 'event', 'exam', 'meeting'].map(t => <option key={t}>{t}</option>)}
                       </select>
                     </div>
                     <div>
-                      <label style={labelStyle}>Color</label>
-                      <input style={inputStyle} type="color" value={form.color} onChange={e => setForm(f => ({ ...f, color: e.target.value }))} />
+                      <label htmlFor="acal-color" style={labelStyle}>Color</label>
+                      <input id="acal-color" style={inputStyle} type="color" value={form.color} onChange={e => setForm(f => ({ ...f, color: e.target.value }))} />
                     </div>
                   </div>
                 )}
                 {modalType === 'event' && (
                   <div>
-                    <label style={labelStyle}>Description</label>
-                    <input style={inputStyle} value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} placeholder="Optional description" />
+                    <label htmlFor="acal-desc" style={labelStyle}>Description</label>
+                    <input id="acal-desc" style={inputStyle} value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} placeholder="Optional description" />
                   </div>
                 )}
               </div>

@@ -292,7 +292,7 @@ export default function FeeBarcodeCollectionPage() {
         <div style={{ display:'flex', gap:10, maxWidth:560, margin:'0 auto', alignItems:'center' }}>
           <div style={{ position:'relative', flex:1 }}>
             <Barcode size={18} style={{ position:'absolute', left:14, top:'50%', transform:'translateY(-50%)', color:'#0D9488' }} />
-            <input
+            <input aria-label="Fee slip barcode or roll number"
               ref={barcodeRef}
               className={`form-input ${scanning ? 'scan-pulse' : ''}`}
               style={{

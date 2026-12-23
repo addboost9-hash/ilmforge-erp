@@ -2,7 +2,7 @@
  * IlmForge — Fee Generate Page
  * 3 tabs: Generate Monthly Fee | Generate Custom Fee | Generate Transport Fee
  */
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useId, isValidElement, cloneElement } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import api from '../../api/client';
@@ -48,11 +48,16 @@ function getDefaultDueDate(month, year) {
 }
 
 /* ─── Shared sub-components ─────────────────────────── */
+// The label is tied to the field inside (htmlFor/id) so screen readers and
+// voice control can find the field by its label.
 function FormGroup({ label, children }) {
+  const autoId = useId();
+  const field = isValidElement(children) && typeof children.type === 'string' ? children : null;
+  const fieldId = field ? (field.props.id || autoId) : undefined;
   return (
     <div className="form-group">
-      <label className="form-label">{label}</label>
-      {children}
+      <label className="form-label" htmlFor={fieldId}>{label}</label>
+      {field ? cloneElement(field, { id: fieldId }) : children}
     </div>
   );
 }
@@ -330,6 +335,7 @@ function MonthlyFeeTab({ classes }) {
       >
         <input
           type="checkbox"
+          aria-label="Auto-generate transport fee"
           checked={autoTransport}
           onChange={e => setAutoTransport(e.target.checked)}
           style={{ marginTop: 2, cursor: 'pointer', accentColor: '#0D9488' }}

@@ -505,7 +505,7 @@ function InsideList({ outcomes }) {
                     <button key={k} type="button" role="radio" aria-checked={outcome === k} onClick={() => setOutcome(k)} className="btn btn-sm" style={{ border: `1.5px solid ${outcome === k ? NAVY : '#CBD5E1'}`, background: outcome === k ? '#EEF2FF' : '#fff', color: NAVY }}>{t}</button>
                   ))}
                 </div>
-                <input className="form-input" value={note} placeholder="Office note (optional)" onChange={(e) => setNote(e.target.value)} />
+                <input aria-label="Office note (optional)" className="form-input" value={note} placeholder="Office note (optional)" onChange={(e) => setNote(e.target.value)} />
                 <div style={{ display: 'flex', gap: 6 }}>
                   <button type="button" className="btn btn-primary btn-sm" disabled={out.isPending} onClick={() => out.mutate(v.id)}>Check out</button>
                   <button type="button" className="btn btn-outline btn-sm" onClick={() => setOpen(null)}>Cancel</button>
@@ -552,7 +552,7 @@ function KioskQueue({ onSaved }) {
         <VisitRow key={v.id} v={v}>
           <div style={{ fontSize: 12, color: '#64748B' }}>CNIC {v.cnic || '—'} · {v.phone || 'no mobile'} · waiting {waited(v.minutes)}</div>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 2 }}>
-            <input className="form-input" style={{ flex: '1 1 140px', padding: '5px 8px', fontSize: 12.5 }} placeholder="To meet (optional)" value={host[v.id] || ''} onChange={(e) => setHost((h) => ({ ...h, [v.id]: e.target.value }))} />
+            <input aria-label={`Who ${v.visitorName} is here to meet (optional)`} className="form-input" style={{ flex: '1 1 140px', padding: '5px 8px', fontSize: 12.5 }} placeholder="To meet (optional)" value={host[v.id] || ''} onChange={(e) => setHost((h) => ({ ...h, [v.id]: e.target.value }))} />
             <button type="button" className="btn btn-primary btn-sm" disabled={confirm.isPending} onClick={() => confirm.mutate(v.id)}><CheckCircle2 size={13} /> Confirm</button>
             <button type="button" className="btn btn-outline btn-sm" onClick={() => cancel.mutate(v.id)} aria-label={`Remove the kiosk entry of ${v.visitorName}`}><X size={13} /></button>
           </div>

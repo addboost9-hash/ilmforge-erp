@@ -53,7 +53,7 @@ export default function NotificationConfigPage() {
           <Bell size={16} color="#B91C1C" />
         </div>
         <div>
-          <div style={{ fontSize: 16, fontWeight: 800, color: '#0F172A' }}>Notification Configuration</div>
+          <h1 style={{ fontSize: 16, fontWeight: 800, color: '#0F172A' }}>Notification Configuration</h1>
           <div style={{ fontSize: 12, color: '#64748B' }}>Set event and channel preferences for school alerts.</div>
         </div>
       </div>

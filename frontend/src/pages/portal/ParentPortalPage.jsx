@@ -6,6 +6,7 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import toast from 'react-hot-toast';
 import useAuthStore from '../../store/auth.store';
 import api from '../../api/client';
 import { IlmForgeIcon } from '../../components/brand/Brand';
@@ -481,6 +482,7 @@ export default function ParentPortalPage() {
               </div>
             )}
 
+            <h1 className="sr-only">{TABS.find((t) => t.id === activeTab)?.label || 'Overview'} · Parent Portal</h1>
             {/* ── Tab Strip ── */}
             <div style={{ overflowX:'auto', marginBottom:16, WebkitOverflowScrolling:'touch' }}>
               <div style={{ display:'flex', gap:0, background:'#fff', borderRadius:12, padding:4, border:'1px solid #E5E7EB', minWidth:'max-content' }}>
@@ -1022,7 +1024,7 @@ function LeaveTab({ child, NAVY, CYAN }) {
       return api.post('/leaves', { ...form, studentId: child?.id, applicantType: 'student', applicantId: child?.id });
     },
     onSuccess: () => { qc.invalidateQueries(['parent-leaves']); setSubmitted(true); setForm({ fromDate: new Date().toISOString().split('T')[0], toDate: new Date().toISOString().split('T')[0], reason: '', leaveType: 'Sick Leave' }); },
-    onError: err => alert(err.message || err.response?.data?.message || 'Failed to submit'),
+    onError: err => toast.error(err.response?.data?.message || err.message || 'Failed to submit'),
   });
 
   const STATUS_COLORS = { pending: { bg:'#FEF3C7', c:'#B45309' }, approved: { bg:'#DCFCE7', c:'#15803D' }, rejected: { bg:'#FEE2E2', c:'#DC2626' } };
@@ -1240,7 +1242,7 @@ function ExamCard({ exam, studentId, student }) {
   const handleDownloadResultCard = async () => {
     setCardBusy(true);
     try { await printMyResultCard({ examId: exam.id, studentId }); }
-    catch (e) { window.alert(e.response?.data?.message || 'The result card could not be made. Try again.'); }
+    catch (e) { toast.error(e.response?.data?.message || 'The result card could not be made. Try again.'); }
     finally { setCardBusy(false); }
   };
 

@@ -10,6 +10,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
+import { confirmAction } from '../../components/ui/dialogs';
 import { Plus, Trash2, ArrowUp, ArrowDown, Wand2, ListPlus, Save, AlertTriangle } from 'lucide-react';
 import api from '../../api/client';
 
@@ -114,8 +115,8 @@ export default function ClassPapersEditor({ examId, exam, cls, entriesOf, startS
     });
     setShowFill(false);
   };
-  const changeScope = (v) => {
-    if (dirty && !window.confirm('Your changes to these papers are not saved. Switch anyway?')) return;
+  const changeScope = async (v) => {
+    if (dirty && !(await confirmAction({ title: 'Switch without saving?', message: 'Your changes to these papers are not saved. Switch anyway?', confirmLabel: 'Discard changes', cancelLabel: 'Keep editing', danger: true }))) return;
     setScope(v);
     const next = load(v);
     setRows(next);

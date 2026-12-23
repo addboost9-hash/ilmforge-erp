@@ -85,8 +85,9 @@ function HealthModal({ student, onClose }) {
         <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: 14 }}>
           {/* Blood Group */}
           <div>
-            <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#374151', marginBottom: 4 }}>Blood Group</label>
+            <label htmlFor="sh-blood-group" style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#374151', marginBottom: 4 }}>Blood Group</label>
             <select
+              id="sh-blood-group"
               className="form-select"
               value={form.bloodGroup}
               onChange={e => set('bloodGroup', e.target.value)}
@@ -99,8 +100,9 @@ function HealthModal({ student, onClose }) {
 
           {/* Food & Dietary Requirements */}
           <div>
-            <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#374151', marginBottom: 4 }}>Food & Dietary Requirements</label>
+            <label htmlFor="sh-diet" style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#374151', marginBottom: 4 }}>Food & Dietary Requirements</label>
             <textarea
+              id="sh-diet"
               className="form-input"
               rows={2}
               placeholder="e.g. Vegetarian, No nuts, Halal only…"
@@ -112,8 +114,9 @@ function HealthModal({ student, onClose }) {
 
           {/* Allergies / Major Illness */}
           <div>
-            <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#374151', marginBottom: 4 }}>Allergies / Major Illness</label>
+            <label htmlFor="sh-allergies" style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#374151', marginBottom: 4 }}>Allergies / Major Illness</label>
             <textarea
+              id="sh-allergies"
               className="form-input"
               rows={2}
               placeholder="e.g. Peanut allergy, Asthma, Epilepsy…"
@@ -125,8 +128,9 @@ function HealthModal({ student, onClose }) {
 
           {/* Condition of Child */}
           <div>
-            <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#374151', marginBottom: 4 }}>Condition of Child</label>
+            <label htmlFor="sh-condition" style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#374151', marginBottom: 4 }}>Condition of Child</label>
             <textarea
+              id="sh-condition"
               className="form-input"
               rows={2}
               placeholder="Any ongoing medical condition or special needs…"
@@ -138,8 +142,9 @@ function HealthModal({ student, onClose }) {
 
           {/* Emergency Contact */}
           <div>
-            <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#374151', marginBottom: 4 }}>Emergency Contact Phone</label>
+            <label htmlFor="sh-emergency-phone" style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#374151', marginBottom: 4 }}>Emergency Contact Phone</label>
             <input
+              id="sh-emergency-phone"
               className="form-input"
               type="tel"
               placeholder="e.g. 0300-1234567"
@@ -219,10 +224,11 @@ export default function StudentHealthPage() {
         <div className="card-body" style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'flex-end' }}>
           {/* search */}
           <div style={{ flex: '1 1 200px' }}>
-            <label style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 4 }}>Search Student</label>
+            <label htmlFor="sh-search" style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 4 }}>Search Student</label>
             <div style={{ position: 'relative' }}>
               <Search size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
               <input
+                id="sh-search"
                 className="form-input"
                 style={{ paddingLeft: 30 }}
                 placeholder="Name or roll no…"
@@ -234,8 +240,8 @@ export default function StudentHealthPage() {
 
           {/* class filter */}
           <div style={{ flex: '1 1 160px' }}>
-            <label style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 4 }}>Filter by Class</label>
-            <select className="form-select" value={filterClass} onChange={e => setFilterClass(e.target.value)}>
+            <label htmlFor="sh-filter-class" style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 4 }}>Filter by Class</label>
+            <select id="sh-filter-class" className="form-select" value={filterClass} onChange={e => setFilterClass(e.target.value)}>
               <option value="">All Classes</option>
               {classes.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
@@ -243,8 +249,8 @@ export default function StudentHealthPage() {
 
           {/* blood group filter */}
           <div style={{ flex: '1 1 140px' }}>
-            <label style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 4 }}>Filter by Blood Group</label>
-            <select className="form-select" value={filterBG} onChange={e => setFilterBG(e.target.value)}>
+            <label htmlFor="sh-filter-blood" style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 4 }}>Filter by Blood Group</label>
+            <select id="sh-filter-blood" className="form-select" value={filterBG} onChange={e => setFilterBG(e.target.value)}>
               <option value="">All Blood Groups</option>
               {BLOOD_GROUPS.map(g => <option key={g} value={g}>{g}</option>)}
             </select>

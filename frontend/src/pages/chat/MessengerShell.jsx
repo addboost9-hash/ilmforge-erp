@@ -12,6 +12,7 @@ export default function MessengerShell() {
   const { user } = useAuthStore();
   return (
     <div className="min-h-screen" style={{ background: '#F6F8FB' }}>
+      <h1 className="sr-only">Messages</h1>
       <div className="flex items-center gap-3 px-4 py-3 bg-white border-b border-slate-200 sticky top-0 z-20">
         <button onClick={() => nav(ROLE_PORTALS[user?.role] || '/dashboard')}
           className="flex items-center gap-1 text-xs font-bold text-slate-500 hover:text-teal-600 border border-slate-200 rounded-xl px-3 py-2 transition">

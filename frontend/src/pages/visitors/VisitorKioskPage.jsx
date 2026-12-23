@@ -145,7 +145,7 @@ export default function VisitorKioskPage() {
       removed: 'This kiosk was removed. The admin can set it up again from Visitor Desk → Kiosk tablets.',
       offline: 'No connection to the school\'s system. Please ask at reception.',
     }[state];
-    return shell(<div style={{ fontSize: 20, lineHeight: 1.6, background: '#fff', borderRadius: 18, padding: 24, border: '1px solid #E2E8F0' }} dir="ltr">{msg}{state === 'offline' && <div><button type="button" style={{ ...btn(true), marginTop: 16 }} onClick={() => window.location.reload()}>Try again</button></div>}</div>);
+    return shell(<div style={{ fontSize: 20, lineHeight: 1.6, background: '#fff', borderRadius: 18, padding: 24, border: '1px solid #E2E8F0' }} dir="ltr"><h1 className="sr-only">Visitor kiosk</h1>{msg}{state === 'offline' && <div><button type="button" style={{ ...btn(true), marginTop: 16 }} onClick={() => window.location.reload()}>Try again</button></div>}</div>);
   }
 
   const back = (to) => <button type="button" onClick={() => { setErr(''); setStep(to); }} style={{ ...btn(false), display: 'inline-flex', alignItems: 'center', gap: 6 }}><ChevronLeft size={22} style={{ transform: rtl ? 'scaleX(-1)' : 'none' }} /> {t.back}</button>;
@@ -153,11 +153,14 @@ export default function VisitorKioskPage() {
 
   if (step === 0) {
     return shell(
+      <>
+      <h1 className="sr-only">{t.welcome}</h1>
       <button type="button" onClick={() => setStep(1)} style={{ border: 0, borderRadius: 28, background: NAVY, color: '#fff', padding: '70px 24px', cursor: 'pointer', fontFamily: 'inherit', display: 'grid', gap: 14, marginTop: 30 }}>
         <span style={{ fontSize: 46, fontWeight: 800 }}>{t.welcome}</span>
         <span style={{ fontSize: 26 }}>{t.start}</span>
         <span style={{ fontSize: 18, opacity: 0.85 }}>{t.startHint}</span>
-      </button>,
+      </button>
+      </>,
     );
   }
 

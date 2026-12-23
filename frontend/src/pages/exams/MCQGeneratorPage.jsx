@@ -308,18 +308,18 @@ export default function MCQGeneratorPage() {
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginBottom: 14 }}>
               <div>
-                <label style={{ fontSize: 12.5, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Subject *</label>
-                <input className="form-input" placeholder="e.g. Mathematics" value={form.subject} onChange={e => setForm(f => ({ ...f, subject: e.target.value }))} />
+                <label htmlFor="mcq-subject" style={{ fontSize: 12.5, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Subject *</label>
+                <input id="mcq-subject" className="form-input" placeholder="e.g. Mathematics" value={form.subject} onChange={e => setForm(f => ({ ...f, subject: e.target.value }))} />
               </div>
               <div>
-                <label style={{ fontSize: 12.5, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Grade / Class *</label>
-                <input className="form-input" placeholder="e.g. Grade 8" value={form.className} onChange={e => setForm(f => ({ ...f, className: e.target.value }))} />
+                <label htmlFor="mcq-class" style={{ fontSize: 12.5, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Grade / Class *</label>
+                <input id="mcq-class" className="form-input" placeholder="e.g. Grade 8" value={form.className} onChange={e => setForm(f => ({ ...f, className: e.target.value }))} />
               </div>
             </div>
 
             <div style={{ marginBottom: 14 }}>
-              <label style={{ fontSize: 12.5, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Topic *</label>
-              <input className="form-input" placeholder="e.g. Algebra, World War II, Photosynthesis" value={form.topic} onChange={e => setForm(f => ({ ...f, topic: e.target.value }))} />
+              <label htmlFor="mcq-topic" style={{ fontSize: 12.5, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Topic *</label>
+              <input id="mcq-topic" className="form-input" placeholder="e.g. Algebra, World War II, Photosynthesis" value={form.topic} onChange={e => setForm(f => ({ ...f, topic: e.target.value }))} />
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginBottom: 20 }}>
@@ -445,7 +445,7 @@ export default function MCQGeneratorPage() {
                       <tr key={q.id}>
                         <td style={{ textAlign: 'center', color: '#9CA3AF', fontWeight: 700, fontSize: 12 }}>{i + 1}</td>
                         <td>
-                          <textarea
+                          <textarea aria-label={`Question ${i + 1}`}
                             value={q.question}
                             onChange={e => updateMCQ(q.id, 'question', e.target.value)}
                             style={{ width: '100%', fontSize: 12, border: '1px solid #e5e7eb', borderRadius: 4, padding: '4px 6px', resize: 'vertical', minHeight: 48, fontFamily: 'inherit' }}
@@ -454,7 +454,7 @@ export default function MCQGeneratorPage() {
                         </td>
                         {['A', 'B', 'C', 'D'].map(opt => (
                           <td key={opt}>
-                            <input
+                            <input aria-label={`Question ${i + 1}, option ${opt}`}
                               value={q.options[opt]}
                               onChange={e => updateOption(q.id, opt, e.target.value)}
                               style={{ width: '100%', fontSize: 12, border: '1px solid #e5e7eb', borderRadius: 4, padding: '4px 6px', fontFamily: 'inherit' }}
@@ -463,7 +463,7 @@ export default function MCQGeneratorPage() {
                           </td>
                         ))}
                         <td>
-                          <select
+                          <select aria-label={`Correct answer to question ${i + 1}`}
                             value={q.answer}
                             onChange={e => updateMCQ(q.id, 'answer', e.target.value)}
                             style={{ width: '100%', fontSize: 13, border: '1px solid #e5e7eb', borderRadius: 4, padding: '4px 6px', fontWeight: 700, color: '#1B2F6E', background: '#eff6ff' }}

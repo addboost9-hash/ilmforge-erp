@@ -10,6 +10,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import useAuthStore from '../../store/auth.store';
 import api from '../../api/client';
+import toast from 'react-hot-toast';
 import { IlmForgeIcon } from '../../components/brand/Brand';
 import { feePeriod } from '../../utils/feeMonth';
 import { printMyResultCard } from '../../utils/resultCardPrint';
@@ -135,7 +136,7 @@ function StudentLeaveTab({ student, card, NAVY, CYAN }) {
       return api.post('/leaves', { ...form, studentId: student?.id, applicantType:'student', applicantId: student?.id });
     },
     onSuccess: () => { qc.invalidateQueries(['student-leaves']); setForm({ fromDate: new Date().toISOString().split('T')[0], toDate: new Date().toISOString().split('T')[0], reason:'', leaveType:'Sick Leave' }); },
-    onError: err => alert(err.message || err.response?.data?.message || 'Failed'),
+    onError: err => toast.error(err.response?.data?.message || err.message || 'The leave request could not be sent. Try again.'),
   });
 
   const STATUS_COLORS = { pending:{ bg:'#FEF3C7', c:'#B45309' }, approved:{ bg:'#DCFCE7', c:'#15803D' }, rejected:{ bg:'#FEE2E2', c:'#B91C1C' } };
@@ -150,24 +151,24 @@ function StudentLeaveTab({ student, card, NAVY, CYAN }) {
 
       <div style={{ ...card, marginBottom:12 }}>
         <div className="form-group">
-          <label style={{ fontSize:12, fontWeight:600, color:'#64748B', display:'block', marginBottom:5 }}>Leave Type</label>
-          <select style={{ width:'100%', padding:'9px 12px', border:'1.5px solid #E2E8F0', borderRadius:8, fontSize:13 }} value={form.leaveType} onChange={e => setForm({...form,leaveType:e.target.value})}>
+          <label htmlFor="sp-leave-type" style={{ fontSize:12, fontWeight:600, color:'#64748B', display:'block', marginBottom:5 }}>Leave Type</label>
+          <select id="sp-leave-type" style={{ width:'100%', padding:'9px 12px', border:'1.5px solid #E2E8F0', borderRadius:8, fontSize:13 }} value={form.leaveType} onChange={e => setForm({...form,leaveType:e.target.value})}>
             {['Sick Leave','Family Emergency','Personal Work','Religious Holiday','Travel','Other'].map(t => <option key={t} value={t}>{t}</option>)}
           </select>
         </div>
         <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:10 }}>
           <div>
-            <label style={{ fontSize:12, fontWeight:600, color:'#64748B', display:'block', marginBottom:5 }}>From Date</label>
-            <input type="date" style={{ width:'100%', padding:'9px 12px', border:'1.5px solid #E2E8F0', borderRadius:8, fontSize:13 }} value={form.fromDate} onChange={e => setForm({...form,fromDate:e.target.value})} />
+            <label htmlFor="sp-leave-from" style={{ fontSize:12, fontWeight:600, color:'#64748B', display:'block', marginBottom:5 }}>From Date</label>
+            <input id="sp-leave-from" type="date" style={{ width:'100%', padding:'9px 12px', border:'1.5px solid #E2E8F0', borderRadius:8, fontSize:13 }} value={form.fromDate} onChange={e => setForm({...form,fromDate:e.target.value})} />
           </div>
           <div>
-            <label style={{ fontSize:12, fontWeight:600, color:'#64748B', display:'block', marginBottom:5 }}>To Date</label>
-            <input type="date" style={{ width:'100%', padding:'9px 12px', border:'1.5px solid #E2E8F0', borderRadius:8, fontSize:13 }} value={form.toDate} onChange={e => setForm({...form,toDate:e.target.value})} />
+            <label htmlFor="sp-leave-to" style={{ fontSize:12, fontWeight:600, color:'#64748B', display:'block', marginBottom:5 }}>To Date</label>
+            <input id="sp-leave-to" type="date" style={{ width:'100%', padding:'9px 12px', border:'1.5px solid #E2E8F0', borderRadius:8, fontSize:13 }} value={form.toDate} onChange={e => setForm({...form,toDate:e.target.value})} />
           </div>
         </div>
         <div style={{ marginTop:10 }}>
-          <label style={{ fontSize:12, fontWeight:600, color:'#64748B', display:'block', marginBottom:5 }}>Reason *</label>
-          <textarea style={{ width:'100%', padding:'9px 12px', border:'1.5px solid #E2E8F0', borderRadius:8, fontSize:13, resize:'vertical', minHeight:60 }} placeholder="Explain your reason…" value={form.reason} onChange={e => setForm({...form,reason:e.target.value})} />
+          <label htmlFor="sp-leave-reason" style={{ fontSize:12, fontWeight:600, color:'#64748B', display:'block', marginBottom:5 }}>Reason *</label>
+          <textarea id="sp-leave-reason" style={{ width:'100%', padding:'9px 12px', border:'1.5px solid #E2E8F0', borderRadius:8, fontSize:13, resize:'vertical', minHeight:60 }} placeholder="Explain your reason…" value={form.reason} onChange={e => setForm({...form,reason:e.target.value})} />
         </div>
         <button onClick={() => applyMut.mutate()} disabled={applyMut.isPending}
           style={{ marginTop:12, width:'100%', padding:'11px', background:NAVY, color:'white', border:'none', borderRadius:9, fontWeight:700, fontSize:14, cursor:'pointer' }}>
@@ -513,7 +514,7 @@ function StudentExamCard({ exam }) {
             </span>
           )}
           {hasBreakdown && (
-            <button type="button" onClick={async () => { try { await printMyResultCard({ examId: exam.id }); } catch (e) { window.alert(e.response?.data?.message || 'The result card could not be made. Try again.'); } }}
+            <button type="button" onClick={async () => { try { await printMyResultCard({ examId: exam.id }); } catch (e) { toast.error(e.response?.data?.message || 'The result card could not be made. Try again.'); } }}
               style={{ marginTop: 2, padding: '4px 10px', borderRadius: 7, border: `1px solid ${NAVY}40`, background: '#fff', color: NAVY, fontSize: 11.5, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>
               Result card
             </button>
@@ -811,6 +812,7 @@ export default function StudentPortalPage() {
           </div>
         )}
 
+        <h1 className="sr-only">{NAV_ITEMS.find((n) => n.id === activeTab)?.label || 'Home'} · Student Portal</h1>
         {/* ══ TAB: HOME ══ */}
         {activeTab === 'home' && student && (
           <div>

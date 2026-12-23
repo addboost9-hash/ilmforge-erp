@@ -1,4 +1,5 @@
 import { useState, useRef } from 'react';
+import { schoolLinks } from '../../utils/schoolLinks';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import api from '../../api/client';
@@ -387,7 +388,10 @@ export default function OnboardingPage() {
 
   /* Step 5 — whatsapp msg */
   const slug = authSchool?.slug || 'your-school';
-  const schoolUrl = `https://${slug}.eduforgeapp.cloud`;
+  // The school's real addresses on this site (it showed a made-up
+  // https://<slug>.eduforgeapp.cloud that did not exist).
+  const links = schoolLinks(slug);
+  const schoolUrl = links.home;
 
   /* helper to advance to step 5 and show credentials popup */
   const goToStep5 = () => {
@@ -500,7 +504,7 @@ export default function OnboardingPage() {
           {/* ─── STEP 1: Branding ─────────────────── */}
           {step===1 && (
             <div>
-              <h2 style={{ fontSize:22, fontWeight:800, color:'#F1F5F9', marginBottom:5 }}>Brand Your School</h2>
+              <h1 style={{ fontSize:22, fontWeight:800, color:'#F1F5F9', marginBottom:5 }}>Brand Your School</h1>
               <p style={{ color:'#94A3B8', fontSize:13.5, marginBottom:24 }}>
                 Your logo and colors appear on the login page, portals, vouchers, certificates and all reports.
               </p>
@@ -539,9 +543,10 @@ export default function OnboardingPage() {
                 </label>
                 <div style={{ display:'flex', gap:8, flexWrap:'wrap' }}>
                   {THEME_COLORS.map(tc=>(
-                    <div key={tc.name}
+                    <button type="button" key={tc.name} aria-pressed={themeColor.name===tc.name}
                       onClick={()=>{ setThemeColor(tc); document.documentElement.style.setProperty('--teal',tc.primary); }}
                       style={{
+                        font:'inherit',
                         display:'flex', alignItems:'center', gap:7,
                         padding:'7px 12px', borderRadius:9, cursor:'pointer',
                         border:`2px solid ${themeColor.name===tc.name?tc.primary:'rgba(255,255,255,0.1)'}`,
@@ -550,18 +555,18 @@ export default function OnboardingPage() {
                       }}>
                       <div style={{ width:14,height:14,borderRadius:'50%',background:tc.primary,flexShrink:0 }}/>
                       <span style={{ fontSize:12, color:themeColor.name===tc.name?'#F1F5F9':'#6B7280', fontWeight:themeColor.name===tc.name?600:400 }}>{tc.name}</span>
-                      {themeColor.name===tc.name && <CheckCircle size={12} color={tc.primary}/>}
-                    </div>
+                      {themeColor.name===tc.name && <CheckCircle size={12} color={tc.primary} aria-hidden="true"/>}
+                    </button>
                   ))}
                 </div>
               </div>
 
               {/* Custom color */}
               <div style={{ display:'flex', alignItems:'center', gap:10, marginBottom:24, padding:'10px 14px', background:'rgba(255,255,255,0.04)', borderRadius:9, border:'1px solid rgba(255,255,255,0.08)' }}>
-                <label style={{ fontSize:12.5, color:'#94A3B8', whiteSpace:'nowrap' }}>Custom Color:</label>
-                <input type="color" value={customColor} onChange={e=>{ setCustomColor(e.target.value); setThemeColor(null); document.documentElement.style.setProperty('--teal',e.target.value); }}
+                <label htmlFor="onb-custom-color" style={{ fontSize:12.5, color:'#94A3B8', whiteSpace:'nowrap' }}>Custom Color:</label>
+                <input id="onb-custom-color" type="color" value={customColor} onChange={e=>{ setCustomColor(e.target.value); setThemeColor(null); document.documentElement.style.setProperty('--teal',e.target.value); }}
                   style={{ width:36,height:32,borderRadius:6,border:'none',cursor:'pointer',background:'none' }}/>
-                <input className="form-input" value={customColor} onChange={e=>setCustomColor(e.target.value)}
+                <input className="form-input" aria-label="Custom color hex code" value={customColor} onChange={e=>setCustomColor(e.target.value)}
                   style={{ flex:1, fontFamily:'monospace', fontSize:13, height:34, background:'transparent', color:'#F1F5F9', borderColor:'rgba(255,255,255,0.1)' }}/>
               </div>
 
@@ -575,7 +580,7 @@ export default function OnboardingPage() {
           {/* ─── STEP 2: School Info ──────────────── */}
           {step===2 && (
             <div>
-              <h2 style={{ fontSize:22, fontWeight:800, color:'#F1F5F9', marginBottom:5 }}>School Information</h2>
+              <h1 style={{ fontSize:22, fontWeight:800, color:'#F1F5F9', marginBottom:5 }}>School Information</h1>
               <p style={{ color:'#94A3B8', fontSize:13.5, marginBottom:24 }}>This appears on reports, certificates, vouchers and the login page.</p>
 
               {/* Preview of current school name */}
@@ -600,8 +605,9 @@ export default function OnboardingPage() {
                   { label:'Email',            key:'email',    ph:'info@yourschool.com',                col:2, type:'email' },
                 ].map(f=>(
                   <div key={f.key} style={{ gridColumn:`span ${f.col}` }}>
-                    <label style={{ display:'block', fontSize:12, fontWeight:600, color:'#6B7280', marginBottom:5 }}>{f.label}</label>
+                    <label htmlFor={`onb-info-${f.key}`} style={{ display:'block', fontSize:12, fontWeight:600, color:'#6B7280', marginBottom:5 }}>{f.label}</label>
                     <input
+                      id={`onb-info-${f.key}`}
                       className="form-input"
                       type={f.type||'text'}
                       placeholder={f.ph}
@@ -628,7 +634,7 @@ export default function OnboardingPage() {
           {/* ─── STEP 3: Classes ──────────────────── */}
           {step===3 && (
             <div>
-              <h2 style={{ fontSize:22, fontWeight:800, color:'#F1F5F9', marginBottom:5 }}>Classes & Sections</h2>
+              <h1 style={{ fontSize:22, fontWeight:800, color:'#F1F5F9', marginBottom:5 }}>Classes & Sections</h1>
               <p style={{ color:'#94A3B8', fontSize:13.5, marginBottom:20 }}>Each class gets Section A & B automatically. Add or remove as needed.</p>
 
               <div style={{ display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:8, marginBottom:16 }}>
@@ -636,11 +642,12 @@ export default function OnboardingPage() {
                   <div key={i} style={{ position:'relative' }}>
                     <input
                       className="form-input"
+                      aria-label={`Class ${i + 1} name`}
                       value={c}
                       onChange={e=>{ const n=[...classes]; n[i]=e.target.value; setClasses(n); }}
                       style={{ background:'rgba(255,255,255,0.06)',border:`1.5px solid ${c?primaryColor+'40':'rgba(255,255,255,0.1)'}`,color:'#F1F5F9',paddingRight:28,textAlign:'center',fontSize:12.5 }}
                     />
-                    <button onClick={()=>setClasses(classes.filter((_,j)=>j!==i))}
+                    <button aria-label={`Remove ${c || `class ${i + 1}`}`} onClick={()=>setClasses(classes.filter((_,j)=>j!==i))}
                       style={{ position:'absolute',right:6,top:'50%',transform:'translateY(-50%)',background:'none',border:'none',color:'#374151',cursor:'pointer',fontSize:14,padding:2 }}>×</button>
                   </div>
                 ))}
@@ -669,7 +676,7 @@ export default function OnboardingPage() {
           {/* ─── STEP 4: Fees & Teacher ───────────── */}
           {step===4 && (
             <div>
-              <h2 style={{ fontSize:22, fontWeight:800, color:'#F1F5F9', marginBottom:5 }}>Fee Structure & Staff</h2>
+              <h1 style={{ fontSize:22, fontWeight:800, color:'#F1F5F9', marginBottom:5 }}>Fee Structure & Staff</h1>
               <p style={{ color:'#94A3B8', fontSize:13.5, marginBottom:20 }}>Set monthly fees per class and optionally add your first teacher.</p>
 
               <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:10, marginBottom:20 }}>
@@ -678,7 +685,7 @@ export default function OnboardingPage() {
                     <span style={{ fontSize:12,fontWeight:600,color:'#6B7280',minWidth:68,textAlign:'right' }}>{c}</span>
                     <div style={{ position:'relative', flex:1 }}>
                       <span style={{ position:'absolute',left:10,top:'50%',transform:'translateY(-50%)',color:'#6B7280',fontSize:12 }}>Rs.</span>
-                      <input className="form-input" type="number" placeholder="3000"
+                      <input className="form-input" type="number" aria-label={`Monthly fee for ${c} in rupees`} placeholder="3000"
                         value={fees[c]||''}
                         onChange={e=>setFees({...fees,[c]:e.target.value})}
                         style={{ paddingLeft:32, background:'rgba(255,255,255,0.06)', border:'1.5px solid rgba(255,255,255,0.1)', color:'#F1F5F9', fontSize:13 }}/>
@@ -692,8 +699,8 @@ export default function OnboardingPage() {
                 <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap:10 }}>
                   {[['Full Name','name','text','Ali Khan'],['Email','email','email','teacher@school.com'],['Phone','phone','text','03001234567']].map(([l,k,t,ph])=>(
                     <div key={k}>
-                      <label style={{ display:'block', fontSize:11.5, color:'#6B7280', marginBottom:4 }}>{l}</label>
-                      <input className="form-input" type={t} placeholder={ph} value={teacher[k]||''}
+                      <label htmlFor={`onb-teacher-${k}`} style={{ display:'block', fontSize:11.5, color:'#6B7280', marginBottom:4 }}>{l}</label>
+                      <input id={`onb-teacher-${k}`} className="form-input" type={t} placeholder={ph} value={teacher[k]||''}
                         onChange={e=>setTeacher({...teacher,[k]:e.target.value})}
                         style={{ background:'rgba(255,255,255,0.06)',border:'1.5px solid rgba(255,255,255,0.1)',color:'#F1F5F9',fontSize:12.5 }}/>
                     </div>
@@ -721,7 +728,7 @@ export default function OnboardingPage() {
             <div style={{ textAlign:'center' }}>
               {/* Confetti-style success */}
               <div style={{ fontSize:60, marginBottom:12 }}>🎉</div>
-              <h2 style={{ fontSize:26, fontWeight:800, color:'#F1F5F9', marginBottom:8 }}>Your School is Live!</h2>
+              <h1 style={{ fontSize:26, fontWeight:800, color:'#F1F5F9', marginBottom:8 }}>Your School is Live!</h1>
               <p style={{ color:'#94A3B8', fontSize:14, marginBottom:24, lineHeight:1.7 }}>
                 <strong style={{ color:'#F1F5F9' }}>{authSchool?.name}</strong> is fully set up and ready.<br/>
                 Your branded portal is ready for students, parents and staff.
@@ -739,11 +746,11 @@ export default function OnboardingPage() {
                 <div style={{ background:'rgba(13,148,136,0.08)', border:'1px solid rgba(13,148,136,0.2)', borderRadius:'4px 12px 12px 12px', padding:'12px 14px', fontSize:12.5, color:'#D1FAE5', lineHeight:1.9 }}>
                   <strong>Subject:</strong> 🎉 Your School "{authSchool?.name}" is Ready on IlmForge!<br/><br/>
                   🏫 <strong>School:</strong> {authSchool?.name}<br/>
-                  🌐 <strong>Login URL:</strong> <span style={{ color:'#5EEAD4' }}>{schoolUrl}/login</span><br/>
+                  🌐 <strong>Login URL:</strong> <span style={{ color:'#5EEAD4' }}>{links.login}</span><br/>
                   📧 <strong>Email:</strong> {user?.email}<br/>
                   🔑 <strong>Password:</strong> <span style={{ fontFamily:'monospace', background:'rgba(255,255,255,0.1)', padding:'2px 8px', borderRadius:4 }}>Auto-generated (check your email)</span><br/><br/>
                   ⏰ 3-day free trial — upgrade anytime<br/>
-                  💬 <strong>Support:</strong> +92 300 1234567
+                  💬 <strong>Support:</strong> WhatsApp 0346-5146609
                 </div>
                 <div style={{ fontSize:10.5, color:'#374151', marginTop:6, textAlign:'right' }}>✉️ Sent via IlmForge</div>
               </div>
@@ -752,7 +759,7 @@ export default function OnboardingPage() {
               <div style={{ background:`${primaryColor}15`, border:`1px solid ${primaryColor}30`, borderRadius:10, padding:'12px 16px', marginBottom:24, display:'flex', alignItems:'center', gap:10 }}>
                 <Globe size={16} color={primaryColor}/>
                 <span style={{ flex:1, fontSize:13, color:'#F1F5F9', fontFamily:'monospace' }}>{schoolUrl}</span>
-                <button aria-label="Copy" onClick={()=>{ navigator.clipboard.writeText(schoolUrl); toast.success('URL copied!'); }}
+                <button type="button" aria-label="Copy your school's address" onClick={()=>{ navigator.clipboard.writeText(schoolUrl).then(()=>toast.success('Address copied!'), ()=>toast.error('Could not copy. Select the address and copy it.')); }}
                   style={{ background:'none',border:'none',cursor:'pointer',color:primaryColor }}><Copy size={14}/></button>
               </div>
 

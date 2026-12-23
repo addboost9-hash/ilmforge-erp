@@ -234,21 +234,21 @@ export default function WhatsAppPage() {
               {/* Type-specific fields */}
               {msgType === 'media' && (
                 <div style={{ marginTop: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
-                  <input className="form-input" placeholder="File URL or YouTube URL" value={mediaUrl} onChange={e => setMediaUrl(e.target.value)} />
-                  <input className="form-input" placeholder="Caption (optional)" value={mediaCaption} onChange={e => setMediaCaption(e.target.value)} />
+                  <input aria-label="Media file or YouTube URL" className="form-input" placeholder="File URL or YouTube URL" value={mediaUrl} onChange={e => setMediaUrl(e.target.value)} />
+                  <input aria-label="Media caption" className="form-input" placeholder="Caption (optional)" value={mediaCaption} onChange={e => setMediaCaption(e.target.value)} />
                 </div>
               )}
               {msgType === 'link' && (
                 <div style={{ marginTop: 8 }}>
-                  <input className="form-input" placeholder="https://..." value={linkUrl} onChange={e => setLinkUrl(e.target.value)} />
+                  <input aria-label="Link URL" className="form-input" placeholder="https://..." value={linkUrl} onChange={e => setLinkUrl(e.target.value)} />
                 </div>
               )}
               {msgType === 'quiz' && (
                 <div style={{ marginTop: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
-                  <input className="form-input" placeholder="Question / Poll message" value={quizQ} onChange={e => setQuizQ(e.target.value)} />
-                  <input className="form-input" placeholder="Description (optional)" value={quizDesc} onChange={e => setQuizDesc(e.target.value)} />
+                  <input aria-label="Poll question" className="form-input" placeholder="Question / Poll message" value={quizQ} onChange={e => setQuizQ(e.target.value)} />
+                  <input aria-label="Poll description" className="form-input" placeholder="Description (optional)" value={quizDesc} onChange={e => setQuizDesc(e.target.value)} />
                   {quizOpts.map((opt, i) => (
-                    <input key={i} className="form-input" placeholder={`Option ${i + 1}`} value={opt} onChange={e => setQuizOpts(opts => opts.map((o, j) => j === i ? e.target.value : o))} />
+                    <input key={i} aria-label={`Poll option ${i + 1}`} className="form-input" placeholder={`Option ${i + 1}`} value={opt} onChange={e => setQuizOpts(opts => opts.map((o, j) => j === i ? e.target.value : o))} />
                   ))}
                 </div>
               )}
@@ -282,8 +282,8 @@ export default function WhatsAppPage() {
 
             {/* Message */}
             <div className="form-group">
-              <label className="form-label">Message *</label>
-              <textarea className="form-input" rows={6} value={message} onChange={e => setMessage(e.target.value)}
+              <label htmlFor="wa-message" className="form-label">Message *</label>
+              <textarea id="wa-message" className="form-input" rows={6} value={message} onChange={e => setMessage(e.target.value)}
                 placeholder="🔔 *Fee Reminder*&#10;&#10;Dear *{{parent_name}}*,&#10;Your child *{{student_name}}* has pending fee…" />
               <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 4 }}>{message.length} characters</div>
             </div>

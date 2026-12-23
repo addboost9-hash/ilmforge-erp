@@ -1,7 +1,9 @@
 import { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import toast from 'react-hot-toast';
 import api from '../../api/client';
 import { AlertTriangle, MessageSquare, Download, Users, CheckSquare, Square } from 'lucide-react';
+import { confirmAction } from '../../components/ui/dialogs';
 
 const MONTHS = [
   'January','February','March','April','May','June',
@@ -101,6 +103,12 @@ export default function AttendanceDeficitPage() {
   }
 
   async function sendSMS(studentIds, isBulk = false) {
+    // A bulk send texts many parents at once and each SMS costs money: ask.
+    if (isBulk && studentIds.length > 1 && !(await confirmAction({
+      title: `Send an attendance SMS to ${studentIds.length} parents?`,
+      message: 'Each parent gets one message about their child\'s attendance this month.',
+      confirmLabel: 'Send SMS',
+    }))) return;
     if (isBulk) {
       setSmsSending(true);
     } else {
@@ -109,10 +117,11 @@ export default function AttendanceDeficitPage() {
     try {
       const r = await api.post('/notifications/attendance-reminder', { studentIds, month: filters.month, year: filters.year });
       // The server's own count: this announced every chosen student as sent.
-      alert(r.data?.message || 'Done.');
+      const msg = r.data?.message || 'Done.';
+      if (r.data?.sent) toast.success(msg); else toast(msg);
       if (isBulk && r.data?.sent) setSelected(new Set());
     } catch (err) {
-      alert(err.response?.data?.message || 'Failed to send SMS. Please try again.');
+      toast.error(err.response?.data?.message || 'Failed to send SMS. Please try again.');
     } finally {
       setSmsSending(false);
       setSmsRowId(null);
@@ -207,12 +216,12 @@ export default function AttendanceDeficitPage() {
             />
           </div>
           <div style={{ minWidth: 220 }}>
-            <label className="form-label">
+            <label htmlFor="ad-min-pct" className="form-label">
               Min Threshold: <strong style={{ color: '#DC2626' }}>{filters.minPct}%</strong>
             </label>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <span style={{ fontSize: 11, color: '#94A3B8' }}>50%</span>
-              <input
+              <input id="ad-min-pct"
                 type="range"
                 min={50}
                 max={90}

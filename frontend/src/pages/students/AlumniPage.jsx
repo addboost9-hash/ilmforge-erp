@@ -88,32 +88,32 @@ function UpdateProfileModal({ alumni, onClose, onSaved }) {
         <div className="modal-body">
           <div className="grid-2" style={{ gap: 14 }}>
             <div className="form-group">
-              <label className="form-label">Current Occupation</label>
-              <input className="form-control" value={form.currentOccupation} onChange={set('currentOccupation')} placeholder="e.g. Software Engineer" />
+              <label htmlFor="al-occupation" className="form-label">Current Occupation</label>
+              <input id="al-occupation" className="form-control" value={form.currentOccupation} onChange={set('currentOccupation')} placeholder="e.g. Software Engineer" />
             </div>
             <div className="form-group">
-              <label className="form-label">Company / Institution</label>
-              <input className="form-control" value={form.company} onChange={set('company')} placeholder="e.g. Google" />
+              <label htmlFor="al-company" className="form-label">Company / Institution</label>
+              <input id="al-company" className="form-control" value={form.company} onChange={set('company')} placeholder="e.g. Google" />
             </div>
             <div className="form-group">
-              <label className="form-label">City</label>
-              <input className="form-control" value={form.city} onChange={set('city')} placeholder="e.g. Karachi" />
+              <label htmlFor="al-city" className="form-label">City</label>
+              <input id="al-city" className="form-control" value={form.city} onChange={set('city')} placeholder="e.g. Karachi" />
             </div>
             <div className="form-group">
-              <label className="form-label">Country</label>
-              <input className="form-control" value={form.country} onChange={set('country')} placeholder="e.g. Pakistan" />
+              <label htmlFor="al-country" className="form-label">Country</label>
+              <input id="al-country" className="form-control" value={form.country} onChange={set('country')} placeholder="e.g. Pakistan" />
             </div>
             <div className="form-group">
-              <label className="form-label">Phone</label>
-              <input className="form-control" value={form.phone} onChange={set('phone')} placeholder="+92 300 0000000" />
+              <label htmlFor="al-phone" className="form-label">Phone</label>
+              <input id="al-phone" className="form-control" value={form.phone} onChange={set('phone')} placeholder="+92 300 0000000" />
             </div>
             <div className="form-group">
-              <label className="form-label">Email</label>
-              <input className="form-control" type="email" value={form.email} onChange={set('email')} placeholder="name@example.com" />
+              <label htmlFor="al-email" className="form-label">Email</label>
+              <input id="al-email" className="form-control" type="email" value={form.email} onChange={set('email')} placeholder="name@example.com" />
             </div>
             <div className="form-group">
-              <label className="form-label">LinkedIn URL</label>
-              <input className="form-control" value={form.linkedIn} onChange={set('linkedIn')} placeholder="https://linkedin.com/in/..." />
+              <label htmlFor="al-linkedin" className="form-label">LinkedIn URL</label>
+              <input id="al-linkedin" className="form-control" value={form.linkedIn} onChange={set('linkedIn')} placeholder="https://linkedin.com/in/..." />
             </div>
             <div className="form-group">
               <label className="form-label">Passout Year</label>
@@ -125,8 +125,8 @@ function UpdateProfileModal({ alumni, onClose, onSaved }) {
           </div>
 
           <div className="form-group">
-            <label className="form-label">Notable Achievements</label>
-            <textarea
+            <label htmlFor="al-achievements" className="form-label">Notable Achievements</label>
+            <textarea id="al-achievements"
               className="form-textarea"
               rows={3}
               value={form.achievements}
@@ -136,8 +136,8 @@ function UpdateProfileModal({ alumni, onClose, onSaved }) {
           </div>
 
           <div className="form-group">
-            <label className="form-label">Photo URL</label>
-            <input className="form-control" value={form.photoUrl} onChange={set('photoUrl')} placeholder="https://..." />
+            <label htmlFor="al-photo-url" className="form-label">Photo URL</label>
+            <input id="al-photo-url" className="form-control" value={form.photoUrl} onChange={set('photoUrl')} placeholder="https://..." />
           </div>
         </div>
 
@@ -525,17 +525,17 @@ export default function AlumniPage() {
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
           <Filter size={15} style={{ color: 'var(--text-muted)' }} />
 
-          <select className="form-select" style={{ width: 140 }} value={filters.year} onChange={setFilter('year')}>
+          <select aria-label="Filter by passout year" className="form-select" style={{ width: 140 }} value={filters.year} onChange={setFilter('year')}>
             <option value="">All Years</option>
             {YEARS.map((y) => <option key={y} value={y}>{y}</option>)}
           </select>
 
-          <select className="form-select" style={{ width: 160 }} value={filters.classId} onChange={setFilter('classId')}>
+          <select aria-label="Filter by class" className="form-select" style={{ width: 160 }} value={filters.classId} onChange={setFilter('classId')}>
             <option value="">All Classes</option>
             {(classesData || []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
 
-          <input
+          <input aria-label="Filter by city"
             className="form-control"
             style={{ width: 140 }}
             placeholder="City..."
@@ -545,7 +545,7 @@ export default function AlumniPage() {
 
           <div style={{ position: 'relative', flex: 1, minWidth: 200 }}>
             <Search size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
-            <input
+            <input aria-label="Search by name or roll no"
               className="form-control"
               style={{ paddingLeft: 32 }}
               placeholder="Search by name or roll no..."

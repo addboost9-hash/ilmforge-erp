@@ -193,8 +193,8 @@ export default function EmailManagementPage() {
             {/* Custom email field */}
             {recipientGroup === 'custom' && (
               <div className="form-group">
-                <label className="form-label">Email Address(es) *</label>
-                <input className="form-input" type="text"
+                <label className="form-label" htmlFor="em-to">Email Address(es) *</label>
+                <input id="em-to" className="form-input" type="text"
                   placeholder="parent@example.com, another@example.com"
                   value={form.to} onChange={e => setForm({ ...form, to: e.target.value })} />
                 <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 4 }}>Separate multiple addresses with a comma</div>
@@ -230,15 +230,15 @@ export default function EmailManagementPage() {
 
             {/* Subject */}
             <div className="form-group">
-              <label className="form-label">Subject *</label>
-              <input className="form-input" placeholder="Email subject"
+              <label className="form-label" htmlFor="em-subject">Subject *</label>
+              <input id="em-subject" className="form-input" placeholder="Email subject"
                 value={form.subject} onChange={e => setForm({ ...form, subject: e.target.value })} />
             </div>
 
             {/* Body */}
             <div className="form-group">
-              <label className="form-label">Message *</label>
-              <textarea className="form-input form-textarea" rows={9}
+              <label className="form-label" htmlFor="em-body">Message *</label>
+              <textarea id="em-body" className="form-input form-textarea" rows={9}
                 placeholder="Write your email message here…"
                 value={form.body} onChange={e => setForm({ ...form, body: e.target.value })} />
             </div>

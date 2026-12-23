@@ -8,6 +8,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../../api/client';
 import { useWeeklyOff } from '../../utils/weeklyOff';
 import toast from 'react-hot-toast';
+import { confirmAction } from '../../components/ui/dialogs';
 import { ChevronLeft, ChevronRight, Plus, Calendar, Trash2, Filter } from 'lucide-react';
 
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -119,8 +120,8 @@ export default function AcademicCalendarPage() {
             <div style={{ fontWeight:800, fontSize:16, color:'#1e3a5f', marginBottom:16 }}>Add Calendar Event</div>
             <div style={{ display:'flex', flexDirection:'column', gap:12 }}>
               <div className="form-group">
-                <label className="form-label">Event Title *</label>
-                <input className="form-input" value={form.title} onChange={e => setForm({...form,title:e.target.value})} placeholder="e.g. Mid-Term Exam, Eid Holiday" />
+                <label htmlFor="cal-event-title" className="form-label">Event Title *</label>
+                <input id="cal-event-title" className="form-input" value={form.title} onChange={e => setForm({...form,title:e.target.value})} placeholder="e.g. Mid-Term Exam, Eid Holiday" />
               </div>
               <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:12 }}>
                 <div className="form-group">
@@ -143,8 +144,8 @@ export default function AcademicCalendarPage() {
                 </div>
               </div>
               <div className="form-group">
-                <label className="form-label">Description</label>
-                <textarea className="form-input" rows={2} value={form.description} onChange={e => setForm({...form,description:e.target.value})} placeholder="Optional details…" />
+                <label htmlFor="cal-event-desc" className="form-label">Description</label>
+                <textarea id="cal-event-desc" className="form-input" rows={2} value={form.description} onChange={e => setForm({...form,description:e.target.value})} placeholder="Optional details…" />
               </div>
               <div style={{ display:'flex', gap:8, justifyContent:'flex-end' }}>
                 <button className="btn btn-outline" onClick={() => setShowAdd(false)}>Cancel</button>
@@ -227,7 +228,7 @@ export default function AcademicCalendarPage() {
                         <div style={{ fontSize:11, color:'#64748b', marginTop:4 }}>{ti.label}{e.isHoliday ? ' · Holiday' : ''}</div>
                       </div>
                       {e.source !== 'holiday' && (
-                        <button aria-label="Delete" onClick={() => { if(window.confirm('Delete this event?')) delEvent.mutate(e); }}
+                        <button aria-label={`Delete ${e.title||e.name||'event'}`} onClick={async () => { if (await confirmAction({ title: `Delete "${e.title||e.name||'this event'}"?`, message: 'The event will be removed from the calendar.', confirmLabel: 'Delete', danger: true })) delEvent.mutate(e); }}
                           style={{ background:'none', border:'none', cursor:'pointer', color:'#dc2626', padding:4 }}>
                           <Trash2 size={14}/>
                         </button>

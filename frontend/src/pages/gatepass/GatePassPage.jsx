@@ -136,6 +136,7 @@ export default function GatePassPage() {
 
   return (
     <div className="grid lg:grid-cols-2 gap-4">
+      <h1 className="sr-only">Gate Pass</h1>
       {/* Issue a pass */}
       <section className="bg-white rounded-2xl border border-slate-200 p-5" aria-label="Issue a gate pass">
         <h3 className="font-bold text-slate-800 text-sm mb-3 flex items-center gap-2"><QrCode className="w-4 h-4 text-teal-600" /> Issue a gate pass</h3>

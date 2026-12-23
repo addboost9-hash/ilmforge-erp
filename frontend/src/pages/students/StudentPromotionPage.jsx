@@ -2,6 +2,7 @@ import { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import api from '../../api/client';
+import { confirmAction } from '../../components/ui/dialogs';
 import {
   ArrowRightLeft, RefreshCw, CheckCircle, X, Printer,
   ChevronDown, AlertTriangle, Clock, History, Play,
@@ -465,7 +466,7 @@ export default function StudentPromotionPage() {
                         return (
                           <tr key={r.student.id} style={{ background: isSelected ? '#F0FDFA' : undefined }}>
                             <td>
-                              <input type="checkbox" checked={isSelected}
+                              <input aria-label={`Select ${r.student.name}`} type="checkbox" checked={isSelected}
                                 onChange={() => toggleSelect(r.student.id)}
                                 style={{ width: 15, height: 15, cursor: 'pointer' }} />
                             </td>
@@ -507,7 +508,7 @@ export default function StudentPromotionPage() {
                               </span>
                             </td>
                             <td>
-                              <select
+                              <select aria-label={`Action for ${r.student.name}`}
                                 value={r.action}
                                 onChange={e => setRowAction(r.student.id, e.target.value)}
                                 style={{
@@ -572,7 +573,7 @@ export default function StudentPromotionPage() {
         <div>
           <div className="card" style={{ marginBottom: 16, padding: 14 }}>
             <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-              <select className="form-select" style={{ width: 220 }} value={histSessionId}
+              <select aria-label="Session" className="form-select" style={{ width: 220 }} value={histSessionId}
                 onChange={e => setHistSessionId(e.target.value)}>
                 <option value="">All Sessions</option>
                 {(sessions || []).map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
@@ -651,8 +652,8 @@ export default function StudentPromotionPage() {
                                 style={{ background: '#FFF7ED', border: '1px solid #FED7AA', color: '#C2410C', display: 'flex', alignItems: 'center', gap: 4 }}
                                 title="Undo this promotion (within 24h)"
                                 disabled={undoPromotion.isPending}
-                                onClick={() => {
-                                  if (confirm(`Undo promotion for ${h.student?.name}?`)) {
+                                onClick={async () => {
+                                  if (await confirmAction({ title: `Undo promotion for ${h.student?.name}?`, confirmLabel: 'Undo promotion', danger: true })) {
                                     undoPromotion.mutate(h.id);
                                   }
                                 }}

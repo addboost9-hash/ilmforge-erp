@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
+import { confirmAction } from '../../components/ui/dialogs';
 
 const NAVY = '#1B2F6E';
 const LIGHT_BG = '#f0f4ff';
@@ -98,7 +99,7 @@ export default function AppraisalPage() {
         {view === 'list' && (
           <div>
             <div style={{ display: 'flex', gap: 12, marginBottom: 16, alignItems: 'center', flexWrap: 'wrap' }}>
-              <select style={{ ...inputStyle, width: 140 }} value={filterYear} onChange={e => setFilterYear(e.target.value)}>
+              <select aria-label="Filter by year" style={{ ...inputStyle, width: 140 }} value={filterYear} onChange={e => setFilterYear(e.target.value)}>
                 <option value="">All Years</option>
                 {years.map(y => <option key={y} value={y}>{y}</option>)}
               </select>
@@ -133,7 +134,7 @@ export default function AppraisalPage() {
                           </td>
                           <td style={{ padding: '10px 12px', display: 'flex', gap: 6 }}>
                             <button style={btnStyle('#6366f1')} onClick={() => { setDetail(a); setView('detail'); }}>View</button>
-                            <button style={{ ...btnStyle('#ef4444'), padding: '5px 10px', fontSize: 12 }} onClick={() => { if (confirm('Delete?')) deleteMutation.mutate(a.id); }}>✕</button>
+                            <button type="button" aria-label={`Delete the appraisal of ${a.staff?.name || a.staff?.user?.name || 'this staff member'}`} style={{ ...btnStyle('#ef4444'), padding: '5px 10px', fontSize: 12 }} onClick={async () => { if (await confirmAction({ title: 'Delete this appraisal?', message: 'This cannot be undone.', confirmLabel: 'Delete', danger: true })) deleteMutation.mutate(a.id); }}><span aria-hidden="true">✕</span></button>
                           </td>
                         </tr>
                       );
@@ -150,21 +151,21 @@ export default function AppraisalPage() {
             <h3 style={{ color: NAVY, marginTop: 0 }}>Create Appraisal</h3>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 20 }}>
               <div>
-                <label style={labelStyle}>Staff Member *</label>
-                <select style={inputStyle} value={form.staffId} onChange={e => setForm(f => ({ ...f, staffId: e.target.value }))}>
+                <label htmlFor="appr-staff" style={labelStyle}>Staff Member *</label>
+                <select id="appr-staff" style={inputStyle} value={form.staffId} onChange={e => setForm(f => ({ ...f, staffId: e.target.value }))}>
                   <option value="">Select Staff</option>
                   {staff.map(s => <option key={s.id} value={s.id}>{s.name || s.user?.name} {s.designation ? `(${s.designation})` : ''}</option>)}
                 </select>
               </div>
               <div>
-                <label style={labelStyle}>Year *</label>
-                <select style={inputStyle} value={form.year} onChange={e => setForm(f => ({ ...f, year: parseInt(e.target.value) }))}>
+                <label htmlFor="appr-year" style={labelStyle}>Year *</label>
+                <select id="appr-year" style={inputStyle} value={form.year} onChange={e => setForm(f => ({ ...f, year: parseInt(e.target.value) }))}>
                   {years.map(y => <option key={y} value={y}>{y}</option>)}
                 </select>
               </div>
               <div>
-                <label style={labelStyle}>Term</label>
-                <select style={inputStyle} value={form.term} onChange={e => setForm(f => ({ ...f, term: e.target.value }))}>
+                <label htmlFor="appr-term" style={labelStyle}>Term</label>
+                <select id="appr-term" style={inputStyle} value={form.term} onChange={e => setForm(f => ({ ...f, term: e.target.value }))}>
                   {['Annual', 'Mid-Year', 'Q1', 'Q2', 'Q3', 'Q4'].map(t => <option key={t}>{t}</option>)}
                 </select>
               </div>
@@ -197,7 +198,7 @@ export default function AppraisalPage() {
                     <td style={{ padding: '8px 12px', fontWeight: 600 }}>{c.name}</td>
                     <td style={{ padding: '8px 12px', textAlign: 'center' }}>{c.maxScore}</td>
                     <td style={{ padding: '6px 8px' }}>
-                      <input style={{ ...inputStyle, textAlign: 'center' }} type="number" min={0} max={c.maxScore} value={c.score} onChange={e => updateCriteria(i, 'score', parseInt(e.target.value) || 0)} />
+                      <input aria-label={`Score for ${c.name} (out of ${c.maxScore})`} style={{ ...inputStyle, textAlign: 'center' }} type="number" min={0} max={c.maxScore} value={c.score} onChange={e => updateCriteria(i, 'score', parseInt(e.target.value) || 0)} />
                     </td>
                   </tr>
                 ))}
@@ -206,12 +207,12 @@ export default function AppraisalPage() {
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16 }}>
               <div>
-                <label style={labelStyle}>Strengths</label>
-                <textarea style={{ ...inputStyle, minHeight: 80, resize: 'vertical' }} value={form.strengths} onChange={e => setForm(f => ({ ...f, strengths: e.target.value }))} placeholder="Staff strengths..." />
+                <label htmlFor="appr-strengths" style={labelStyle}>Strengths</label>
+                <textarea id="appr-strengths" style={{ ...inputStyle, minHeight: 80, resize: 'vertical' }} value={form.strengths} onChange={e => setForm(f => ({ ...f, strengths: e.target.value }))} placeholder="Staff strengths..." />
               </div>
               <div>
-                <label style={labelStyle}>Areas for Improvement</label>
-                <textarea style={{ ...inputStyle, minHeight: 80, resize: 'vertical' }} value={form.improvements} onChange={e => setForm(f => ({ ...f, improvements: e.target.value }))} placeholder="Improvement areas..." />
+                <label htmlFor="appr-improvements" style={labelStyle}>Areas for Improvement</label>
+                <textarea id="appr-improvements" style={{ ...inputStyle, minHeight: 80, resize: 'vertical' }} value={form.improvements} onChange={e => setForm(f => ({ ...f, improvements: e.target.value }))} placeholder="Improvement areas..." />
               </div>
             </div>
 
@@ -298,15 +299,15 @@ export default function AppraisalPage() {
                 <h4 style={{ color: NAVY, margin: '0 0 12px' }}>Apply Salary Increment</h4>
                 <div style={{ display: 'flex', gap: 12, alignItems: 'flex-end' }}>
                   <div style={{ flex: 1 }}>
-                    <label style={labelStyle}>Increment Percentage (%)</label>
+                    <label htmlFor={`incr-${detail.id}`} style={labelStyle}>Increment Percentage (%)</label>
                     <input style={inputStyle} type="number" min={0} max={50}
                       defaultValue={detail.score >= 90 ? 15 : detail.score >= 80 ? 10 : detail.score >= 70 ? 6 : 3}
                       id={`incr-${detail.id}`}
                     />
                   </div>
-                  <button style={btnStyle('#059669')} onClick={() => {
+                  <button style={btnStyle('#059669')} onClick={async () => {
                     const pct = parseFloat(document.getElementById(`incr-${detail.id}`)?.value) || 0;
-                    if (confirm(`Apply ${pct}% increment?`)) incrementMutation.mutate({ id: detail.id, incrementPercent: pct });
+                    if (await confirmAction({ title: 'Apply salary increment?', message: `A ${pct}% increment will be applied for this appraisal.`, confirmLabel: 'Apply increment' })) incrementMutation.mutate({ id: detail.id, incrementPercent: pct });
                   }} disabled={incrementMutation.isPending}>
                     {incrementMutation.isPending ? 'Applying...' : 'Apply Increment'}
                   </button>

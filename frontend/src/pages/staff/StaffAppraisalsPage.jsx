@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import api from '../../api/client';
 import useAuthStore from '../../store/auth.store';
 import { Award, Plus, Save, RefreshCcw, CheckCircle2, Undo2, Download } from 'lucide-react';
+import { askText, confirmAction } from '../../components/ui/dialogs';
 
 const now = new Date();
 
@@ -198,7 +199,15 @@ export default function StaffAppraisalsPage() {
     }
   };
 
-  const askComment = (title) => window.prompt(`${title}\n\nAdd signed approval comment (required for compliance):`, '') || '';
+  const askComment = async (title, confirmLabel) => (await askText({
+    title,
+    message: 'A signed comment is required for compliance.',
+    label: 'Approval comment',
+    defaultValue: '',
+    confirmLabel,
+    required: true,
+    multiline: true,
+  })) || '';
 
   return (
     <div className="page-content fade-in" style={{ paddingBottom: 24 }}>
@@ -378,8 +387,8 @@ export default function StaffAppraisalsPage() {
                           <button
                             type="button"
                             className="btn btn-sm btn-outline"
-                            onClick={() => {
-                              const comment = askComment('Approve Payroll Adjustment');
+                            onClick={async () => {
+                              const comment = await askComment('Approve Payroll Adjustment', 'Approve');
                               if (!comment.trim()) { toast.error('Approval comment is required'); return; }
                               approveAdjustment.mutate({ adjustmentId: a.id, comment });
                             }}
@@ -392,8 +401,8 @@ export default function StaffAppraisalsPage() {
                           <button
                             type="button"
                             className="btn btn-sm btn-teal"
-                            onClick={() => {
-                              const comment = askComment('Apply Payroll Adjustment');
+                            onClick={async () => {
+                              const comment = await askComment('Apply Payroll Adjustment', 'Apply');
                               if (!comment.trim()) { toast.error('Apply comment is required'); return; }
                               applyAdjustment.mutate({ adjustmentId: a.id, comment });
                             }}
@@ -403,7 +412,11 @@ export default function StaffAppraisalsPage() {
                           </button>
                         )}
                         {a.status === 'applied' && (
-                          <button type="button" className="btn btn-sm btn-outline" onClick={() => rollbackAdjustment.mutate(a.id)} disabled={rollbackAdjustment.isPending}>
+                          <button type="button" className="btn btn-sm btn-outline" disabled={rollbackAdjustment.isPending}
+                            onClick={async () => {
+                              // Undoing a salary change that is already applied: ask first.
+                              if (await confirmAction({ title: 'Roll back this payroll adjustment?', message: 'The salary change is reversed for this staff member.', confirmLabel: 'Roll back', danger: true })) rollbackAdjustment.mutate(a.id);
+                            }}>
                             <Undo2 size={12} /> Rollback
                           </button>
                         )}
@@ -464,12 +477,12 @@ export default function StaffAppraisalsPage() {
             <div style={{ fontSize: 13.5, fontWeight: 800, color: '#0F172A' }}>Create Appraisal</div>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))', gap: 8 }}>
-            <select value={form.staffId} onChange={(e) => setForm((s) => ({ ...s, staffId: e.target.value }))} style={{ border: '1px solid #CBD5E1', borderRadius: 8, padding: '8px 10px' }}>
+            <select aria-label="Staff member" value={form.staffId} onChange={(e) => setForm((s) => ({ ...s, staffId: e.target.value }))} style={{ border: '1px solid #CBD5E1', borderRadius: 8, padding: '8px 10px' }}>
               <option value="">Select staff</option>
               {staffRows.map((s) => <option key={s.id} value={s.id}>{s.name} {s.empCode ? `(${s.empCode})` : ''}</option>)}
             </select>
-            <input type="number" min="2020" max="2100" value={form.year} onChange={(e) => setForm((s) => ({ ...s, year: e.target.value }))} style={{ border: '1px solid #CBD5E1', borderRadius: 8, padding: '8px 10px' }} />
-            <select value={form.term} onChange={(e) => setForm((s) => ({ ...s, term: e.target.value }))} style={{ border: '1px solid #CBD5E1', borderRadius: 8, padding: '8px 10px' }}>
+            <input type="number" min="2020" max="2100" aria-label="Year" value={form.year} onChange={(e) => setForm((s) => ({ ...s, year: e.target.value }))} style={{ border: '1px solid #CBD5E1', borderRadius: 8, padding: '8px 10px' }} />
+            <select aria-label="Term" value={form.term} onChange={(e) => setForm((s) => ({ ...s, term: e.target.value }))} style={{ border: '1px solid #CBD5E1', borderRadius: 8, padding: '8px 10px' }}>
               <option>Annual</option>
               <option>Mid-Year</option>
               <option>Quarter 1</option>
@@ -477,25 +490,25 @@ export default function StaffAppraisalsPage() {
               <option>Quarter 3</option>
               <option>Quarter 4</option>
             </select>
-            <input type="number" min="0" max="100" value={form.score} onChange={(e) => setForm((s) => ({ ...s, score: e.target.value }))} style={{ border: '1px solid #CBD5E1', borderRadius: 8, padding: '8px 10px' }} />
-            <select value={form.rating} onChange={(e) => setForm((s) => ({ ...s, rating: e.target.value }))} style={{ border: '1px solid #CBD5E1', borderRadius: 8, padding: '8px 10px' }}>
+            <input type="number" min="0" max="100" aria-label="Score (0 to 100)" value={form.score} onChange={(e) => setForm((s) => ({ ...s, score: e.target.value }))} style={{ border: '1px solid #CBD5E1', borderRadius: 8, padding: '8px 10px' }} />
+            <select aria-label="Rating" value={form.rating} onChange={(e) => setForm((s) => ({ ...s, rating: e.target.value }))} style={{ border: '1px solid #CBD5E1', borderRadius: 8, padding: '8px 10px' }}>
               <option>Excellent</option>
               <option>Very Good</option>
               <option>Good</option>
               <option>Needs Improvement</option>
             </select>
-            <select value={form.status} onChange={(e) => setForm((s) => ({ ...s, status: e.target.value }))} style={{ border: '1px solid #CBD5E1', borderRadius: 8, padding: '8px 10px' }}>
+            <select aria-label="Status" value={form.status} onChange={(e) => setForm((s) => ({ ...s, status: e.target.value }))} style={{ border: '1px solid #CBD5E1', borderRadius: 8, padding: '8px 10px' }}>
               <option value="draft">draft</option>
               <option value="submitted">submitted</option>
               <option value="finalized">finalized</option>
             </select>
-            <input type="date" value={form.appraisalDate} onChange={(e) => setForm((s) => ({ ...s, appraisalDate: e.target.value }))} style={{ border: '1px solid #CBD5E1', borderRadius: 8, padding: '8px 10px' }} />
+            <input type="date" aria-label="Appraisal date" value={form.appraisalDate} onChange={(e) => setForm((s) => ({ ...s, appraisalDate: e.target.value }))} style={{ border: '1px solid #CBD5E1', borderRadius: 8, padding: '8px 10px' }} />
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8, marginTop: 8 }}>
-            <textarea rows={3} placeholder="Strengths" value={form.strengths} onChange={(e) => setForm((s) => ({ ...s, strengths: e.target.value }))} style={{ border: '1px solid #CBD5E1', borderRadius: 8, padding: '8px 10px', resize: 'vertical' }} />
-            <textarea rows={3} placeholder="Areas to improve" value={form.improvements} onChange={(e) => setForm((s) => ({ ...s, improvements: e.target.value }))} style={{ border: '1px solid #CBD5E1', borderRadius: 8, padding: '8px 10px', resize: 'vertical' }} />
-            <textarea rows={3} placeholder="Next goals" value={form.goals} onChange={(e) => setForm((s) => ({ ...s, goals: e.target.value }))} style={{ border: '1px solid #CBD5E1', borderRadius: 8, padding: '8px 10px', resize: 'vertical' }} />
+            <textarea rows={3} aria-label="Strengths" placeholder="Strengths" value={form.strengths} onChange={(e) => setForm((s) => ({ ...s, strengths: e.target.value }))} style={{ border: '1px solid #CBD5E1', borderRadius: 8, padding: '8px 10px', resize: 'vertical' }} />
+            <textarea rows={3} aria-label="Areas to improve" placeholder="Areas to improve" value={form.improvements} onChange={(e) => setForm((s) => ({ ...s, improvements: e.target.value }))} style={{ border: '1px solid #CBD5E1', borderRadius: 8, padding: '8px 10px', resize: 'vertical' }} />
+            <textarea rows={3} aria-label="Next goals" placeholder="Next goals" value={form.goals} onChange={(e) => setForm((s) => ({ ...s, goals: e.target.value }))} style={{ border: '1px solid #CBD5E1', borderRadius: 8, padding: '8px 10px', resize: 'vertical' }} />
           </div>
 
           <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 8 }}>
@@ -508,9 +521,9 @@ export default function StaffAppraisalsPage() {
 
       <div style={{ background: '#fff', border: '1px solid #E5E7EB', borderRadius: 12, padding: 12, marginBottom: 10 }}>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))', gap: 8 }}>
-          <input value={filters.year} onChange={(e) => setFilters((s) => ({ ...s, year: e.target.value }))} placeholder="Year" style={{ border: '1px solid #CBD5E1', borderRadius: 8, padding: '8px 10px' }} />
-          <input value={filters.term} onChange={(e) => setFilters((s) => ({ ...s, term: e.target.value }))} placeholder="Term (Annual, Mid-Year...)" style={{ border: '1px solid #CBD5E1', borderRadius: 8, padding: '8px 10px' }} />
-          <select value={filters.status} onChange={(e) => setFilters((s) => ({ ...s, status: e.target.value }))} style={{ border: '1px solid #CBD5E1', borderRadius: 8, padding: '8px 10px' }}>
+          <input aria-label="Filter by year" value={filters.year} onChange={(e) => setFilters((s) => ({ ...s, year: e.target.value }))} placeholder="Year" style={{ border: '1px solid #CBD5E1', borderRadius: 8, padding: '8px 10px' }} />
+          <input aria-label="Filter by term" value={filters.term} onChange={(e) => setFilters((s) => ({ ...s, term: e.target.value }))} placeholder="Term (Annual, Mid-Year...)" style={{ border: '1px solid #CBD5E1', borderRadius: 8, padding: '8px 10px' }} />
+          <select aria-label="Filter by status" value={filters.status} onChange={(e) => setFilters((s) => ({ ...s, status: e.target.value }))} style={{ border: '1px solid #CBD5E1', borderRadius: 8, padding: '8px 10px' }}>
             <option value="">All statuses</option>
             <option value="draft">draft</option>
             <option value="submitted">submitted</option>
@@ -559,6 +572,7 @@ export default function StaffAppraisalsPage() {
                       <td>
                         <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
                           <select
+                            aria-label={`Status for ${row.staff?.name || 'this appraisal'}`}
                             defaultValue={row.status}
                             onChange={(e) => updateMutation.mutate({ id: row.id, payload: { status: e.target.value } })}
                             style={{ border: '1px solid #CBD5E1', borderRadius: 7, padding: '5px 8px', fontSize: 12 }}

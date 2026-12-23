@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import api from '../../api/client';
+import { confirmAction } from '../../components/ui/dialogs';
 import { Plus, Trash2, X, ExternalLink, Download, Eye, FileText, Video, Link2, BookOpen } from 'lucide-react';
 import LessonPlanPage from './LessonPlanPage';
 import SchemeOfStudiesPage from './SchemeOfStudiesPage';
@@ -112,12 +113,12 @@ function HomeworkTab() {
       {/* Filters */}
       <div style={{ display: 'flex', gap: 10, marginBottom: 16, flexWrap: 'wrap', alignItems: 'flex-end' }}>
         <div>
-          <label style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 4 }}>Date</label>
-          <input type="date" style={{ ...inp, width: 160 }} value={filterDate} onChange={e => setFilterDate(e.target.value)} />
+          <label htmlFor="ac-hw-filter-date" style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 4 }}>Date</label>
+          <input id="ac-hw-filter-date" type="date" style={{ ...inp, width: 160 }} value={filterDate} onChange={e => setFilterDate(e.target.value)} />
         </div>
         <div>
-          <label style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 4 }}>Class</label>
-          <select style={{ ...inp, width: 160 }} value={filterClassId} onChange={e => setFilterClassId(e.target.value)}>
+          <label htmlFor="ac-hw-filter-class" style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 4 }}>Class</label>
+          <select id="ac-hw-filter-class" style={{ ...inp, width: 160 }} value={filterClassId} onChange={e => setFilterClassId(e.target.value)}>
             <option value="">All Classes</option>
             {classes.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
@@ -179,7 +180,7 @@ function HomeworkTab() {
                     padding: '4px 10px', borderRadius: 999, fontSize: 11, fontWeight: 700,
                   }}>Active</span>
                   <button aria-label="Delete"
-                    onClick={() => { if (window.confirm('Delete this homework?')) delMut.mutate(hw.id); }}
+                    onClick={async () => { if (await confirmAction({ title: 'Delete this homework?', message: 'This cannot be undone.', confirmLabel: 'Delete', danger: true })) delMut.mutate(hw.id); }}
                     style={{ background: '#FEE2E2', color: '#DC2626', border: '1px solid #FECACA', borderRadius: 5, padding: '4px 8px', fontSize: 12, cursor: 'pointer' }}
                   >
                     <Trash2 size={12} />
@@ -204,30 +205,30 @@ function HomeworkTab() {
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               <div>
-                <label style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Class *</label>
-                <select style={inp} value={form.classId} onChange={e => setForm(f => ({ ...f, classId: e.target.value, subjectId: '' }))}>
+                <label htmlFor="ac-hw-class" style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Class *</label>
+                <select id="ac-hw-class" style={inp} value={form.classId} onChange={e => setForm(f => ({ ...f, classId: e.target.value, subjectId: '' }))}>
                   <option value="">— Select Class —</option>
                   {classes.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </select>
               </div>
               <div>
-                <label style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Subject</label>
-                <select style={inp} value={form.subjectId} onChange={e => setForm(f => ({ ...f, subjectId: e.target.value }))}>
+                <label htmlFor="ac-hw-subject" style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Subject</label>
+                <select id="ac-hw-subject" style={inp} value={form.subjectId} onChange={e => setForm(f => ({ ...f, subjectId: e.target.value }))}>
                   <option value="">— Select Subject —</option>
                   {subjectsForClass.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
                 </select>
               </div>
               <div>
-                <label style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Title *</label>
-                <input style={inp} placeholder="Homework title" value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} />
+                <label htmlFor="ac-hw-title" style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Title *</label>
+                <input id="ac-hw-title" style={inp} placeholder="Homework title" value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} />
               </div>
               <div>
-                <label style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Description</label>
-                <textarea style={{ ...inp, resize: 'vertical', minHeight: 70 }} placeholder="Details..." value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} />
+                <label htmlFor="ac-hw-desc" style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Description</label>
+                <textarea id="ac-hw-desc" style={{ ...inp, resize: 'vertical', minHeight: 70 }} placeholder="Details..." value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} />
               </div>
               <div>
-                <label style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Due Date</label>
-                <input type="date" style={inp} value={form.dueDate} onChange={e => setForm(f => ({ ...f, dueDate: e.target.value }))} />
+                <label htmlFor="ac-hw-due" style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Due Date</label>
+                <input id="ac-hw-due" type="date" style={inp} value={form.dueDate} onChange={e => setForm(f => ({ ...f, dueDate: e.target.value }))} />
               </div>
             </div>
             <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', marginTop: 20 }}>
@@ -347,7 +348,7 @@ function StudyMaterialsTab() {
                     style={{ background: '#EEF2FF', color: '#4F46E5', border: '1px solid #C7D2FE', borderRadius: 5, padding: '6px 10px', cursor: 'pointer', fontWeight: 600, fontSize: 12, textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 4 }}>
                     <Download size={12} />
                   </a>
-                  <button aria-label="Delete" onClick={() => { if (window.confirm('Delete?')) delMut.mutate(m.id); }}
+                  <button aria-label="Delete" onClick={async () => { if (await confirmAction({ title: 'Delete this study material?', message: 'This cannot be undone.', confirmLabel: 'Delete', danger: true })) delMut.mutate(m.id); }}
                     style={{ background: '#FEE2E2', color: '#DC2626', border: '1px solid #FECACA', borderRadius: 5, padding: '6px 10px', fontSize: 12, cursor: 'pointer' }}>
                     <Trash2 size={12} />
                   </button>
@@ -369,31 +370,31 @@ function StudyMaterialsTab() {
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               <div>
-                <label style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Title *</label>
-                <input style={inp} placeholder="Material title" value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} />
+                <label htmlFor="ac-mat-title" style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Title *</label>
+                <input id="ac-mat-title" style={inp} placeholder="Material title" value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} />
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
                 <div>
-                  <label style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Type</label>
-                  <select style={inp} value={form.fileType} onChange={e => setForm(f => ({ ...f, fileType: e.target.value }))}>
+                  <label htmlFor="ac-mat-type" style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Type</label>
+                  <select id="ac-mat-type" style={inp} value={form.fileType} onChange={e => setForm(f => ({ ...f, fileType: e.target.value }))}>
                     {['link', 'pdf', 'video', 'doc'].map(t => <option key={t} value={t}>{t.toUpperCase()}</option>)}
                   </select>
                 </div>
                 <div>
-                  <label style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Class</label>
-                  <select style={inp} value={form.classId} onChange={e => setForm(f => ({ ...f, classId: e.target.value }))}>
+                  <label htmlFor="ac-mat-class" style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Class</label>
+                  <select id="ac-mat-class" style={inp} value={form.classId} onChange={e => setForm(f => ({ ...f, classId: e.target.value }))}>
                     <option value="">All Classes</option>
                     {classes.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                   </select>
                 </div>
               </div>
               <div>
-                <label style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>URL / Link *</label>
-                <input style={inp} placeholder="https://..." value={form.fileUrl} onChange={e => setForm(f => ({ ...f, fileUrl: e.target.value }))} />
+                <label htmlFor="ac-mat-url" style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>URL / Link *</label>
+                <input id="ac-mat-url" style={inp} placeholder="https://..." value={form.fileUrl} onChange={e => setForm(f => ({ ...f, fileUrl: e.target.value }))} />
               </div>
               <div>
-                <label style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Description</label>
-                <textarea style={{ ...inp, resize: 'vertical', minHeight: 60 }} placeholder="Optional description..." value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} />
+                <label htmlFor="ac-mat-desc" style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Description</label>
+                <textarea id="ac-mat-desc" style={{ ...inp, resize: 'vertical', minHeight: 60 }} placeholder="Optional description..." value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} />
               </div>
             </div>
             <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', marginTop: 20 }}>
@@ -504,7 +505,7 @@ function OnlineClassesTab() {
                     ) : '—'}
                   </td>
                   <td>
-                    <button aria-label="Delete" onClick={() => { if (window.confirm('Delete?')) delMut.mutate(oc.id); }}
+                    <button aria-label="Delete" onClick={async () => { if (await confirmAction({ title: 'Delete this online class link?', message: 'This cannot be undone.', confirmLabel: 'Delete', danger: true })) delMut.mutate(oc.id); }}
                       style={{ background: '#FEE2E2', color: '#DC2626', border: '1px solid #FECACA', borderRadius: 5, padding: '4px 8px', fontSize: 12, cursor: 'pointer' }}>
                       <Trash2 size={12} />
                     </button>
@@ -526,37 +527,37 @@ function OnlineClassesTab() {
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               <div>
-                <label style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Title *</label>
-                <input style={inp} placeholder="e.g. Mathematics Live Class" value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} />
+                <label htmlFor="ac-oc-title" style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Title *</label>
+                <input id="ac-oc-title" style={inp} placeholder="e.g. Mathematics Live Class" value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} />
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
                 <div>
-                  <label style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Class</label>
-                  <select style={inp} value={form.classId} onChange={e => setForm(f => ({ ...f, classId: e.target.value, subjectId: '' }))}>
+                  <label htmlFor="ac-oc-class" style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Class</label>
+                  <select id="ac-oc-class" style={inp} value={form.classId} onChange={e => setForm(f => ({ ...f, classId: e.target.value, subjectId: '' }))}>
                     <option value="">— Select Class —</option>
                     {classes.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                   </select>
                 </div>
                 <div>
-                  <label style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Subject</label>
-                  <select style={inp} value={form.subjectId} onChange={e => setForm(f => ({ ...f, subjectId: e.target.value }))}>
+                  <label htmlFor="ac-oc-subject" style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Subject</label>
+                  <select id="ac-oc-subject" style={inp} value={form.subjectId} onChange={e => setForm(f => ({ ...f, subjectId: e.target.value }))}>
                     <option value="">— Select Subject —</option>
                     {subjectsForClass.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
                   </select>
                 </div>
               </div>
               <div>
-                <label style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Meeting Link *</label>
-                <input style={inp} placeholder="https://meet.google.com/..." value={form.meetingLink} onChange={e => setForm(f => ({ ...f, meetingLink: e.target.value }))} />
+                <label htmlFor="ac-oc-link" style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Meeting Link *</label>
+                <input id="ac-oc-link" style={inp} placeholder="https://meet.google.com/..." value={form.meetingLink} onChange={e => setForm(f => ({ ...f, meetingLink: e.target.value }))} />
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
                 <div>
-                  <label style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Date & Time</label>
-                  <input type="datetime-local" style={inp} value={form.scheduledAt} onChange={e => setForm(f => ({ ...f, scheduledAt: e.target.value }))} />
+                  <label htmlFor="ac-oc-when" style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Date & Time</label>
+                  <input id="ac-oc-when" type="datetime-local" style={inp} value={form.scheduledAt} onChange={e => setForm(f => ({ ...f, scheduledAt: e.target.value }))} />
                 </div>
                 <div>
-                  <label style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Duration (min)</label>
-                  <input type="number" style={inp} value={form.durationMinutes} onChange={e => setForm(f => ({ ...f, durationMinutes: e.target.value }))} />
+                  <label htmlFor="ac-oc-duration" style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Duration (min)</label>
+                  <input id="ac-oc-duration" type="number" style={inp} value={form.durationMinutes} onChange={e => setForm(f => ({ ...f, durationMinutes: e.target.value }))} />
                 </div>
               </div>
             </div>

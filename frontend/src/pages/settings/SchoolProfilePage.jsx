@@ -195,8 +195,8 @@ export default function SchoolProfilePage() {
                 { label:'School Motto',     key:'motto',   span:2, ph:'Educating for a Better Tomorrow' },
               ].map(f => (
                 <div key={f.key} style={{ gridColumn:`span ${f.span}` }}>
-                  <label style={{ display:'block',fontSize:12,fontWeight:600,color:'#374151',marginBottom:5 }}>{f.label}</label>
-                  <input className="form-input" type="text" placeholder={f.ph}
+                  <label htmlFor={`prof-${f.key}`} style={{ display:'block',fontSize:12,fontWeight:600,color:'#374151',marginBottom:5 }}>{f.label}</label>
+                  <input id={`prof-${f.key}`} className="form-input" type="text" placeholder={f.ph}
                     value={form[f.key]||''} onChange={e=>setForm({...form,[f.key]:e.target.value})}/>
                 </div>
               ))}
@@ -210,19 +210,19 @@ export default function SchoolProfilePage() {
               </div>
               <div style={{ display:'flex', gap:8, flexWrap:'wrap', marginBottom:12 }}>
                 {THEME_PRESETS.map(t => (
-                  <div key={t.name} onClick={()=>{ setSelectedColor(t.p); setSelectedPreset(t.name); document.documentElement.style.setProperty('--teal',t.p); }}
-                    style={{ display:'flex',alignItems:'center',gap:6,padding:'5px 10px',borderRadius:8,cursor:'pointer',border:`2px solid ${selectedPreset===t.name?t.p:'#E8EDF3'}`,background:selectedPreset===t.name?`${t.p}12`:'#FAFAFA',transition:'all 0.12s' }}>
+                  <button type="button" key={t.name} aria-pressed={selectedPreset===t.name} onClick={()=>{ setSelectedColor(t.p); setSelectedPreset(t.name); document.documentElement.style.setProperty('--teal',t.p); }}
+                    style={{ font:'inherit',display:'flex',alignItems:'center',gap:6,padding:'5px 10px',borderRadius:8,cursor:'pointer',border:`2px solid ${selectedPreset===t.name?t.p:'#E8EDF3'}`,background:selectedPreset===t.name?`${t.p}12`:'#FAFAFA',transition:'all 0.12s' }}>
                     <div style={{ width:12,height:12,borderRadius:'50%',background:t.p }}/>
                     <span style={{ fontSize:11.5,fontWeight:selectedPreset===t.name?600:400,color:selectedPreset===t.name?t.p:'#64748B' }}>{t.name}</span>
-                    {selectedPreset===t.name&&<CheckCircle size={10} color={t.p}/>}
-                  </div>
+                    {selectedPreset===t.name&&<CheckCircle size={10} color={t.p} aria-hidden="true"/>}
+                  </button>
                 ))}
               </div>
               <div style={{ display:'flex', alignItems:'center', gap:10 }}>
-                <label style={{ fontSize:12.5,color:'#64748B',whiteSpace:'nowrap' }}>Custom:</label>
-                <input type="color" value={selectedColor} onChange={e=>{ setSelectedColor(e.target.value); setSelectedPreset(null); document.documentElement.style.setProperty('--teal',e.target.value); }}
+                <label htmlFor="prof-color-picker" style={{ fontSize:12.5,color:'#64748B',whiteSpace:'nowrap' }}>Custom:</label>
+                <input aria-label="Custom brand color" id="prof-color-picker" type="color" value={selectedColor} onChange={e=>{ setSelectedColor(e.target.value); setSelectedPreset(null); document.documentElement.style.setProperty('--teal',e.target.value); }}
                   style={{ width:36,height:32,borderRadius:6,border:'1px solid #E8EDF3',cursor:'pointer' }}/>
-                <input className="form-input" value={selectedColor} onChange={e=>setSelectedColor(e.target.value)}
+                <input aria-label="Brand color code" className="form-input" value={selectedColor} onChange={e=>setSelectedColor(e.target.value)}
                   style={{ flex:1,fontFamily:'monospace',fontSize:13 }}/>
                 <div style={{ width:32,height:32,borderRadius:7,background:selectedColor,flexShrink:0 }}/>
               </div>
@@ -249,10 +249,10 @@ export default function SchoolProfilePage() {
                 { label:'Website',     key:'website', span:1, ph:'www.school.edu.pk',      icon:<Globe size={12}/> },
               ].map(f => (
                 <div key={f.key} style={{ gridColumn:`span ${f.span}` }}>
-                  <label style={{ display:'flex',alignItems:'center',gap:5,fontSize:12,fontWeight:600,color:'#374151',marginBottom:5 }}>
+                  <label htmlFor={`prof-${f.key}`} style={{ display:'flex',alignItems:'center',gap:5,fontSize:12,fontWeight:600,color:'#374151',marginBottom:5 }}>
                     <span style={{ color:'#0d9488' }}>{f.icon}</span>{f.label}
                   </label>
-                  <input className="form-input" type={f.type||'text'} placeholder={f.ph}
+                  <input id={`prof-${f.key}`} className="form-input" type={f.type||'text'} placeholder={f.ph}
                     value={form[f.key]||''} onChange={e=>setForm({...form,[f.key]:e.target.value})}/>
                 </div>
               ))}
@@ -272,17 +272,17 @@ export default function SchoolProfilePage() {
             </div>
             <div className="stack-sm" style={{ display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap:12 }}>
               <div>
-                <label style={{ display:'flex',alignItems:'center',gap:5,fontSize:12,fontWeight:600,color:'#374151',marginBottom:5 }}>
+                <label htmlFor="prof-session" style={{ display:'flex',alignItems:'center',gap:5,fontSize:12,fontWeight:600,color:'#374151',marginBottom:5 }}>
                   <BookOpen size={12} color="#6366f1"/> Current Session
                 </label>
-                <input className="form-input" type="text" placeholder="2025-2026"
+                <input id="prof-session" className="form-input" type="text" placeholder="2025-2026"
                   value={form.session||''} onChange={e=>setForm({...form,session:e.target.value})}/>
               </div>
               <div>
-                <label style={{ display:'flex',alignItems:'center',gap:5,fontSize:12,fontWeight:600,color:'#374151',marginBottom:5 }}>
+                <label htmlFor="prof-timezone" style={{ display:'flex',alignItems:'center',gap:5,fontSize:12,fontWeight:600,color:'#374151',marginBottom:5 }}>
                   <Clock size={12} color="#6366f1"/> Timezone
                 </label>
-                <select className="form-input" value={form.timezone||'Asia/Karachi'} onChange={e=>setForm({...form,timezone:e.target.value})}
+                <select id="prof-timezone" className="form-input" value={form.timezone||'Asia/Karachi'} onChange={e=>setForm({...form,timezone:e.target.value})}
                   style={{ width:'100%' }}>
                   {['Asia/Karachi','Asia/Lahore','Asia/Dubai','Asia/Kolkata','UTC'].map(tz=>(
                     <option key={tz} value={tz}>{tz}</option>
@@ -290,10 +290,10 @@ export default function SchoolProfilePage() {
                 </select>
               </div>
               <div>
-                <label style={{ display:'flex',alignItems:'center',gap:5,fontSize:12,fontWeight:600,color:'#374151',marginBottom:5 }}>
+                <label htmlFor="prof-language" style={{ display:'flex',alignItems:'center',gap:5,fontSize:12,fontWeight:600,color:'#374151',marginBottom:5 }}>
                   <Globe size={12} color="#6366f1"/> Language
                 </label>
-                <select className="form-input" value={form.language||'English'} onChange={e=>setForm({...form,language:e.target.value})}
+                <select id="prof-language" className="form-input" value={form.language||'English'} onChange={e=>setForm({...form,language:e.target.value})}
                   style={{ width:'100%' }}>
                   {['English','Urdu','Arabic','Pashto'].map(lang=>(
                     <option key={lang} value={lang}>{lang}</option>
