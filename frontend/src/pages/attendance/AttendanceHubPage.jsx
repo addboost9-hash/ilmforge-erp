@@ -5,7 +5,9 @@ import api from '../../api/client';
 import { postOrQueue } from '../../utils/offlineQueue';
 
 const OFFLINE_TOAST = { icon: '📴', duration: 7000 };
-import { X, ChevronDown, ChevronUp, Download } from 'lucide-react';
+import { X, ChevronDown, ChevronUp, Download, Fingerprint, ScanFace, ScanLine } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import useAuthStore from '../../store/auth.store';
 
 /* ─── design tokens ─────────────────────────────────────────── */
 import AttendanceRegisterPage from './AttendanceRegisterPage';
@@ -1086,6 +1088,27 @@ function ReportsTab() {
 }
 
 /* ─── Main Hub Page ───────────────────────────────────────────── */
+/* The other ways attendance is marked, each on its own page: fingerprint and
+   face machines (with the USB reader on IlmForge Desktop), face attendance
+   on a phone, and the kiosk for ID cards. */
+function OtherWays() {
+  const isAdmin = ['admin', 'super_admin', 'principal'].includes(useAuthStore((s) => s.user?.role));
+  const links = [
+    isAdmin && { to: '/attendance/biometric-attendance', label: 'Fingerprint Machines', Icon: Fingerprint },
+    isAdmin && { to: '/attendance/face-attendance', label: 'Face Attendance', Icon: ScanFace },
+    { to: '/attendance/barcode', label: 'Attendance Kiosk', Icon: ScanLine },
+  ].filter(Boolean);
+  return (
+    <nav aria-label="Other ways to mark attendance" style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+      {links.map(({ to, label, Icon }) => (
+        <Link key={to} to={to} className="btn btn-sm btn-outline" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+          <Icon size={14} /> {label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
 export default function AttendanceHubPage() {
   const [mainTab, setMainTab] = useState('student');
   const [showHubOnboarding, setShowHubOnboarding] = useState(!localStorage.getItem('att_hub_visited'));
@@ -1144,10 +1167,15 @@ export default function AttendanceHubPage() {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: 12,
         }}
       >
-        <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700, color: '#1B2F6E' }}>✅ Attendance Tracker</h1>
-        <span style={{ fontSize: 12, color: '#94a3b8', fontWeight: 500 }}>Mark attendance, view reports, track staff punctuality</span>
+        <div>
+          <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700, color: '#1B2F6E' }}>✅ Attendance Tracker</h1>
+          <span style={{ fontSize: 12, color: '#94a3b8', fontWeight: 500 }}>Mark attendance, view reports, track staff punctuality</span>
+        </div>
+        <OtherWays />
       </div>
 
       {/* Main tab panel */}
