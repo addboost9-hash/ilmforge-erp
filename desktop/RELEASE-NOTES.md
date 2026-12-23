@@ -2,6 +2,41 @@
 
 Each section is the text of that version's release on GitHub (scripts/release.js).
 
+## 3.8.0
+
+**USB fingerprint reader on this computer**
+
+- A small ZKTeco reader without a screen (**Live20R**, also sold as SLK20R; ZK9500,
+  ZK4500) plugged into this computer marks attendance. Install ZKTeco's driver once
+  (**ZKFinger SDK for Windows**), plug the reader in, and **Fingerprint Machines →
+  Machines → Fingerprint reader on this computer (USB)** shows **Connected** by itself.
+- **Enrol a finger**: choose the person and the finger, press it three times. From then
+  on each press marks attendance at once (Present or Late, Left after the check-out
+  minutes), whichever page is open. Also from **People & fingers → Enrol**.
+- The fingerprints are kept by IlmForge and in its backups, so a replaced reader works
+  at once. Unplugging and plugging in again is noticed by itself.
+- The panel's **Guide** opens the step-by-step setup guide (PDF): the driver, the
+  computer's settings, enrolling, daily use and what to do when something goes wrong.
+
+**Fingerprint machines connect by themselves**
+
+- ZKTeco machines on the school network are found, added with one click and read every
+  few seconds: nothing has to be typed into the machine. Their clocks are set right, and
+  a machine whose address changed is found again by its serial number.
+- A machine in Cloud Server mode that calls this computer is added by itself.
+- A USB stick with a machine's punch file is read when it is put into this computer.
+- Turning on School network sets Windows Firewall right with one permission prompt.
+
+**Also**
+
+- Attendance Tracker has buttons to Fingerprint Machines, Face Attendance and the
+  Attendance Kiosk.
+- Safer punch marking: a machine's user number is matched to the Device ID before a roll
+  number, and a late upload of an earlier arrival decides Present or Late again.
+- A new app icon that stays clear at every size.
+- A page that runs into an error shows it inside the page; the sidebar and the other
+  pages keep working.
+
 ## 3.7.0
 
 **Every record in your own SQL Server too**
