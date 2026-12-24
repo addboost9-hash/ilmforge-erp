@@ -120,6 +120,11 @@ function LeftList({ id, name, onDone }) {
 function Status({ d }) {
   const badge = (cls, Icon, words) => <span className={`badge ${cls}`} style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}><Icon size={12} /> {words}</span>;
   if (d.kind === 'file') return d.lastImport ? badge('badge-gray', FileText, `Last file ${ago(d.lastImport.at)}`) : badge('badge-yellow', Hourglass, 'No file yet');
+  // The Biometric Connector says it is alive every minute.
+  if (d.kind === 'connector') {
+    if (d.online) return badge('badge-green', Wifi, 'Connected');
+    return d.lastSeen ? badge('badge-red', WifiOff, `Last heard ${ago(d.lastSeen)}`) : badge('badge-yellow', Hourglass, 'Waiting for the connector');
+  }
   if (d.kind === 'hikvision' || d.kind === 'web') {
     if (d.online) return badge('badge-green', Wifi, 'Receiving');
     return d.lastSeen ? badge('badge-gray', Wifi, `Last heard ${ago(d.lastSeen)}`) : badge('badge-yellow', Hourglass, 'Waiting for its first punch');
@@ -222,6 +227,8 @@ export default function MachineCard({ d, isAdmin, classes, conn }) {
   // Read over the network only: names and fingers go to it in Cloud Server mode only.
   const lanOnly = !!d.lan && !d.pushver;
   const linked = d.kind === 'hikvision' || d.kind === 'web';
+  const connector = d.kind === 'connector';
+  const cx = d.connector || {};
   const imp = d.lastImport;
   const short = (x) => new Date(x).toLocaleDateString('en-PK', { day: 'numeric', month: 'short' });
 
@@ -233,7 +240,9 @@ export default function MachineCard({ d, isAdmin, classes, conn }) {
           <div style={{ fontSize: 12, color: '#64748B' }}>
             {zk
               ? ([d.location, info.model, d.serialNo && `SN ${d.serialNo}`].filter(Boolean).join(' · ') || <span style={{ color: '#B91C1C' }}>serial number not set</span>)
-              : [d.location, { hikvision: 'Hikvision, sends to its link', web: 'Sends to its link', file: 'Log file uploaded' }[d.kind]].filter(Boolean).join(' · ')}
+              : connector
+                ? ['Biometric Connector', cx.computer, cx.appVersion && `v${cx.appVersion}`, cx.reader?.model ? `${cx.reader.vendor ? `${cx.reader.vendor} ` : ''}${cx.reader.model}` : null].filter(Boolean).join(' · ')
+                : [d.location, { hikvision: 'Hikvision, sends to its link', web: 'Sends to its link', file: 'Log file uploaded' }[d.kind]].filter(Boolean).join(' · ')}
           </div>
         </div>
         <Status d={d} />
@@ -245,6 +254,9 @@ export default function MachineCard({ d, isAdmin, classes, conn }) {
         {!d.isActive && <strong style={{ color: '#B91C1C' }}> · switched off in IlmForge (its punches are refused)</strong>}
       </div>
       <LanLine d={d} isAdmin={isAdmin} reading={act.isPending} onRead={() => act.mutate({ path: 'read-now' })} />
+      {connector && cx.reader && !cx.reader.connected && <div style={{ fontSize: 12, color: '#B45309' }}>The fingerprint reader is not connected to {cx.computer || 'the computer'}.</div>}
+      {connector && cx.reader?.simulated && <div style={{ fontSize: 12, color: '#B91C1C', fontWeight: 600 }}>Simulated reader (for testing only): no real fingerprints are read.</div>}
+      {connector && cx.lastError && <div style={{ fontSize: 12, color: '#B45309' }}>Last problem on the connector: {cx.lastError}</div>}
 
       {clockOff && (
         <div className="alert alert-warning" style={{ margin: 0, display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -265,6 +277,8 @@ export default function MachineCard({ d, isAdmin, classes, conn }) {
             <Stat label="Punches stored" value={num(info.punches)} sub={info.firmware ? info.firmware.slice(0, 22) : null} />
           </>
         )}
+        {connector && <Stat label="Waiting to send" value={num(cx.pending)} sub={cx.pending ? 'kept on the computer, sent when online' : null} />}
+        {connector && cx.rejected > 0 && <Stat label="Not accepted" value={num(cx.rejected)} sub="see the connector's Sync page" />}
         {!zk && imp && <Stat label="Last file" value={num(imp.marked)} sub={`marked${imp.first ? `, ${short(imp.first)} to ${short(imp.last)}` : ''}`} />}
       </div>
       {d.refused > 0 && <div style={{ fontSize: 12, color: '#B45309' }}>{d.refused} punches were refused before it was added; the machine sends them again.</div>}
@@ -279,7 +293,7 @@ export default function MachineCard({ d, isAdmin, classes, conn }) {
             {zk && d.lan && <button type="button" className={`btn btn-sm ${lanOnly ? 'btn-teal' : 'btn-outline'}`} disabled={act.isPending || !d.isActive} onClick={() => act.mutate({ path: 'read-now' })}><RefreshCw size={13} /> {act.isPending ? 'Reading…' : 'Read now'}</button>}
             {d.kind === 'file' && <button type="button" className="btn btn-sm btn-teal" disabled={!d.isActive} onClick={() => open('import')}><Upload size={13} /> Upload a log file</button>}
             {linked && <button type="button" className={`btn btn-sm ${d.lastSeen ? 'btn-outline' : 'btn-teal'}`} onClick={() => open('setup')}><Link2 size={13} /> How to connect</button>}
-            {d.kind !== 'file' && <button type="button" className="btn btn-sm btn-outline" onClick={() => open('log')}><ScrollText size={13} /> Machine log</button>}
+            {d.kind !== 'file' && !connector && <button type="button" className="btn btn-sm btn-outline" onClick={() => open('log')}><ScrollText size={13} /> Machine log</button>}
             <button type="button" className="btn btn-sm btn-outline" aria-expanded={more} onClick={() => setMore((v) => !v)}>More {more ? <ChevronUp size={13} /> : <ChevronDown size={13} />}</button>
             {waiting > 0 && <button type="button" className="btn btn-sm btn-outline" onClick={() => act.mutate({ path: 'cancel' })}><Square size={12} /> Stop {waiting} waiting</button>}
           </div>
@@ -297,7 +311,7 @@ export default function MachineCard({ d, isAdmin, classes, conn }) {
                   <button type="button" className="btn btn-sm btn-outline" disabled={!d.serialNo} onClick={() => open('reboot')}><RotateCcw size={13} /> Restart</button>
                 </>
               )}
-              {d.kind !== 'file' && <button type="button" className="btn btn-sm btn-outline" disabled={!d.isActive} onClick={() => open('import')}><Upload size={13} /> Upload a log file</button>}
+              {d.kind !== 'file' && !connector && <button type="button" className="btn btn-sm btn-outline" disabled={!d.isActive} onClick={() => open('import')}><Upload size={13} /> Upload a log file</button>}
               {linked && <button type="button" className="btn btn-sm btn-outline" onClick={() => open('newlink')}><KeyRound size={13} /> New link</button>}
               <button type="button" className="btn btn-sm btn-outline" onClick={() => update.mutate({ isActive: !d.isActive })}><Power size={13} /> {d.isActive ? 'Switch off' : 'Switch on'}</button>
               <button type="button" className="btn btn-sm btn-outline" style={{ color: '#DC2626', borderColor: '#FECACA' }} onClick={() => open('remove')}><Trash2 size={13} /> Remove</button>

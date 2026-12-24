@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Live contract check: the connector's real services (ERP client, store,
+    sync, enrolment, attendance) against a running IlmForge server, with the
+    SIMULATED reader. For a local or staging server only: it pairs a connector,
+    enrols simulated fingers and marks attendance on the server it is given.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <RootNamespace>IlmForge.Connector.LiveCheck</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\IlmForge.Connector.Core\IlmForge.Connector.Core.csproj" />
+    <ProjectReference Include="..\..\src\IlmForge.Connector.Data\IlmForge.Connector.Data.csproj" />
+    <ProjectReference Include="..\..\src\IlmForge.Connector.Devices\IlmForge.Connector.Devices.csproj" />
+  </ItemGroup>
+</Project>

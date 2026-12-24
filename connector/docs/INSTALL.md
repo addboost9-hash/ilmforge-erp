@@ -1,0 +1,107 @@
+# Installing the IlmForge Biometric Connector at a school
+
+For the person who sets up fingerprint attendance on a school computer, and the office staff who
+use it every day.
+
+## What you need
+
+| | |
+|---|---|
+| Computer | Windows 10 (version 1607 or later) or Windows 11, **64-bit**, a free USB port, internet (it keeps working through outages) |
+| Reader | ZKTeco USB reader: **Live20R** / **SLK20R**, ZK9500 or ZK4500 — one per computer |
+| Driver | ZKTeco's **ZKFinger SDK for Windows** (5.x), installed once — see [DEVICE-SETUP.md](DEVICE-SETUP.md) |
+| IlmForge | The school's IlmForge address (online: `https://ilmforge-erp.onrender.com`) and an **administrator or principal** account |
+| Installer | `IlmForgeBiometricConnectorSetup.exe` from IlmForge |
+
+No administrator rights are needed to install the connector, and nothing else has to be installed
+first (it includes the .NET runtime). Installing the ZKTeco driver may need an administrator.
+
+> Do not run the connector and **IlmForge Desktop's own USB reader** with the same reader on the
+> same computer: only one program can use a reader at a time.
+
+## Install
+
+1. Install the ZKTeco driver and plug the reader in ([DEVICE-SETUP.md](DEVICE-SETUP.md)).
+2. Run **IlmForgeBiometricConnectorSetup.exe** → **Next** → choose a desktop shortcut if you want → **Install**.
+   If the ZKTeco driver is missing, the installer says so; you can carry on and install it later.
+3. Leave **Open the connector now** ticked → **Finish**.
+
+Windows SmartScreen may warn about an unknown publisher if the installer is not code-signed:
+**More info → Run anyway** only if you got the file from IlmForge.
+
+## First-run set-up (12 steps)
+
+The connector opens its set-up and does not take attendance until every required step is green.
+Steps can be left and resumed; the list on the left shows each step's result.
+
+| Step | What to do | Passes when |
+|---|---|---|
+| 1. IlmForge server | Enter the address (`https://…`) | It is a valid HTTPS address |
+| 2. Test the connection | Nothing (it runs by itself; a sleeping server can take a minute) | IlmForge answers |
+| 3. Administrator sign-in | Email or phone, password, and the school code if the account is in several schools | An admin or principal signed in |
+| 4. School and branch | Choose **All branches** or one branch, name the connector (e.g. *Main gate reader*), **Pair this computer** | IlmForge gave this computer its key |
+| 5. Connect the reader | Plug the reader in | The reader is open |
+| 6. Driver and library | Nothing (it checks by itself) | USB, Windows driver, ZKFinger library and reader all OK |
+| 7. Test a press | **Start the test**, press a finger | The reader read a finger (nothing is kept) |
+| 8. Attendance rules *(optional)* | Check the school's rules (from IlmForge); choose *Automatic*, *Check-in only* or *Check-out only*; the "already scanned" time | Saved |
+| 9. Offline storage | Keep **Back up every day** ticked | The data folder is writable with at least 100 MB free |
+| 10. Test sync | **Test sync** | Connected; the school's fingerprints downloaded |
+| 11. Save securely | Keep **Start the connector when this Windows user signs in** ticked (recommended), **Save securely** | The key is stored protected by Windows |
+| 12. Finish | Read the summary, **Finish** | Every required step passed |
+
+The **simulated reader** (step 5) is for testing without a reader only: it reads no real fingers,
+step 6 shows as skipped, and every screen shows a red *SIMULATED READER — TESTING ONLY* banner.
+Switch it off on the **Fingerprint reader** page before real use.
+
+## Enrol students and staff
+
+Only an administrator or principal can enrol; the connector asks them to sign in (the sign-in ends
+after 15 minutes without use).
+
+1. **Enrol fingerprints** → **Student** or **Teacher / staff** → type a name, roll number or ID → **Search** → choose the person.
+2. For a student, enter the **parent or guardian** who agreed and their relation, and tick the
+   agreement box. (Staff agree for themselves.)
+3. Choose the finger (right index is the default) → **Enrol** → press the **same finger three times**,
+   lifting it each time. Poor presses and a different finger are asked again.
+4. *Saved* — the finger works on this reader at once and is in IlmForge.
+
+A finger already kept for someone else is refused. To replace a person's finger use **Re-enrol**;
+**Remove** deletes one finger; **Withdraw agreement** deletes all of a person's fingers and the
+agreement. Every change is in IlmForge's audit log with who did it.
+
+Enrolling needs the internet (the fingerprint is saved in IlmForge first). Attendance does not.
+
+## Every day
+
+- Open **Attendance** (or **Full screen** for a kiosk; **Esc** leaves full screen). Keep the program
+  open — minimise it rather than closing it.
+- A press shows the person's name, roll number or staff code, class and section, time and status:
+  *Present*, *Late*, *Checked in*, *Checked out*, or *Already scanned*.
+- *Fingerprint not recognised*, *press again* (poor quality) and *reader not connected* are explained on screen.
+- With no internet, scans show *Saved on this computer* and are sent later by themselves.
+  The sidebar shows how many are waiting.
+
+The **Dashboard** shows the reader, IlmForge and sync state (green / yellow / red), today's
+counts, people enrolled, recent scans and problems.
+
+## Upgrade
+
+Run the new installer over the old one (close the connector first, or the installer asks). Settings,
+fingerprints and waiting scans are kept. When the school's IlmForge server offers a newer version,
+**About & updates** shows it with a download button; the connector never installs anything by itself.
+
+## Uninstall
+
+**Settings → Apps → IlmForge Biometric Connector → Uninstall.** The data folder
+`%LocalAppData%\IlmForge\BiometricConnector` is **kept** so no unsent scan is lost. To remove
+everything from the computer, first check the sidebar shows *0 scan(s) waiting to send*, then delete
+that folder. To stop the connector being used by IlmForge, also remove it from IlmForge's
+**Machines** page (or **Settings → Unpair this computer** in the connector).
+
+## Backups
+
+The connector backs itself up daily (the last 7 are kept). **Backup & restore** makes a backup now
+(to Documents by default) or restores one (the program restarts). A backup contains encrypted
+fingerprints that only this Windows user on this computer can read. Restored on another computer
+(or by another Windows user), its scans waiting to be sent are kept, the fingerprints are downloaded
+again from IlmForge by themselves, and the connector may ask to be paired again.

@@ -1,0 +1,65 @@
+<UserControl x:Class="IlmForge.Connector.App.Views.SettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="28,24" MaxWidth="900" HorizontalAlignment="Left">
+            <TextBlock Text="Settings" Style="{StaticResource H1}"/>
+            <TextBlock Style="{StaticResource Muted}" Margin="0,2,0,12" Text="Saving needs the school's administrator. The attendance rules themselves are set in IlmForge."/>
+            <Border Style="{StaticResource NoticeBad}" Visibility="{Binding Error, Converter={StaticResource VisibleIf}}">
+                <TextBlock Text="{Binding Error}" Foreground="{StaticResource BadDarkBrush}" TextWrapping="Wrap"/>
+            </Border>
+            <Border Style="{StaticResource NoticeOk}" Visibility="{Binding Notice, Converter={StaticResource VisibleIf}}">
+                <TextBlock Text="{Binding Notice}" Foreground="{StaticResource OkDarkBrush}" TextWrapping="Wrap"/>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="IlmForge" Style="{StaticResource H2}"/>
+                    <TextBlock Text="SERVER ADDRESS" Style="{StaticResource Label}"/>
+                    <DockPanel Margin="0,0,0,12">
+                        <Button DockPanel.Dock="Right" Content="Test" Style="{StaticResource SecondaryButton}" Command="{Binding TestServerCommand}" Margin="8,0,0,0"/>
+                        <TextBox Text="{Binding ErpUrl, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Server address"/>
+                    </DockPanel>
+                    <WrapPanel>
+                        <StackPanel Margin="0,0,36,8"><TextBlock Text="SCHOOL" Style="{StaticResource Label}"/><TextBlock Text="{Binding School}"/></StackPanel>
+                        <StackPanel Margin="0,0,36,8"><TextBlock Text="BRANCH" Style="{StaticResource Label}"/><TextBlock Text="{Binding Branch}"/></StackPanel>
+                        <StackPanel Margin="0,0,36,8"><TextBlock Text="THIS CONNECTOR IN ILMFORGE" Style="{StaticResource Label}"/><TextBlock Text="{Binding Connector}"/></StackPanel>
+                    </WrapPanel>
+                    <TextBlock Text="ATTENDANCE RULES (FROM ILMFORGE)" Style="{StaticResource Label}" Margin="0,8,0,4"/>
+                    <TextBlock Text="{Binding Rules}" Style="{StaticResource Body}"/>
+                    <TextBlock Style="{StaticResource Muted}" FontSize="12" Margin="0,4,0,10" Text="Change them in IlmForge: Settings → Attendance devices. IlmForge applies them when it marks each scan (present / late, check-in / check-out, staff shifts)."/>
+                    <WrapPanel>
+                        <Button Content="Pair again / change branch" Style="{StaticResource SecondaryButton}" Command="{Binding RunSetupAgainCommand}" Margin="0,0,8,8"/>
+                        <Button Content="Unpair this computer" Style="{StaticResource DangerButton}" Command="{Binding UnpairCommand}" Margin="0,0,8,8"/>
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="Attendance screen" Style="{StaticResource H2}"/>
+                    <TextBlock Text="EACH SCAN COUNTS AS" Style="{StaticResource Label}"/>
+                    <ComboBox ItemsSource="{Binding Modes}" SelectedItem="{Binding Mode}" Width="360" HorizontalAlignment="Left" Margin="0,0,0,12"/>
+                    <TextBlock Text="'ALREADY SCANNED' FOR (SECONDS)" Style="{StaticResource Label}"/>
+                    <TextBox Text="{Binding DebounceSeconds, UpdateSourceTrigger=PropertyChanged}" Width="120" HorizontalAlignment="Left" Margin="0,0,0,4"/>
+                    <TextBlock Style="{StaticResource Muted}" FontSize="12" Margin="0,0,0,10" Text="The same person pressing again within this time is told 'already scanned' and no second scan is sent."/>
+                    <CheckBox IsChecked="{Binding Sound}" Content="Play a sound after each press"/>
+                    <CheckBox IsChecked="{Binding KioskFullScreen}" Content="Suggest full screen on the attendance page"/>
+                    <CheckBox IsChecked="{Binding StartWithWindows}" Content="Start the connector when this Windows user signs in"/>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="Storage on this computer" Style="{StaticResource H2}"/>
+                    <TextBlock Text="KEEP SCANS ILMFORGE ALREADY HAS FOR (DAYS)" Style="{StaticResource Label}"/>
+                    <TextBox Text="{Binding KeepFinishedDays, UpdateSourceTrigger=PropertyChanged}" Width="120" HorizontalAlignment="Left" Margin="0,0,0,4"/>
+                    <TextBlock Style="{StaticResource Muted}" FontSize="12" Margin="0,0,0,10" Text="Scans not yet sent are never deleted, however old."/>
+                    <CheckBox IsChecked="{Binding AutoBackup}" Content="Back up the connector's data every day (the last 7 are kept)"/>
+                </StackPanel>
+            </Border>
+
+            <Button Content="Save settings" Style="{StaticResource PrimaryButton}" Command="{Binding SaveCommand}" HorizontalAlignment="Left"/>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

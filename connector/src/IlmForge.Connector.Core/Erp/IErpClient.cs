@@ -1,0 +1,84 @@
+namespace IlmForge.Connector.Core.Erp;
+
+public enum ErpErrorKind
+{
+    /// <summary>No internet, or the server cannot be reached.</summary>
+    Offline,
+
+    /// <summary>The server took too long (or was waking up).</summary>
+    Timeout,
+
+    /// <summary>The administrator's sign-in ended (JWT expired or refused).</summary>
+    Unauthorized,
+
+    /// <summary>The connector's key is not valid any more (removed in IlmForge, or never paired).</summary>
+    Revoked,
+
+    /// <summary>Not allowed (not an administrator, the connector switched off).</summary>
+    Forbidden,
+
+    NotFound,
+
+    /// <summary>The server refused what was sent (400 / 409 / 413).</summary>
+    Validation,
+
+    /// <summary>The server failed (5xx) or asked to slow down (429).</summary>
+    Server,
+
+    /// <summary>The address answered, but not as an IlmForge server.</summary>
+    BadResponse,
+}
+
+/// <summary>An API problem with a message school staff can act on.</summary>
+public sealed class ErpException : Exception
+{
+    public ErpException(ErpErrorKind kind, string message, int? statusCode = null, string? code = null, Exception? inner = null)
+        : base(message, inner)
+    {
+        Kind = kind;
+        StatusCode = statusCode;
+        Code = code;
+    }
+
+    public ErpErrorKind Kind { get; }
+    public int? StatusCode { get; }
+
+    /// <summary>The server's own code: consent, enrolled, revoked, unpaired, off…</summary>
+    public string? Code { get; }
+
+    /// <summary>Worth trying again later without changing anything.</summary>
+    public bool IsTransient => Kind is ErpErrorKind.Offline or ErpErrorKind.Timeout or ErpErrorKind.Server;
+}
+
+/// <summary>IlmForge's API, as the connector uses it.</summary>
+public interface IErpClient
+{
+    /// <summary>The server's address (https://…), without /api/v1.</summary>
+    Uri? BaseUri { get; set; }
+
+    Task<HealthResult> CheckHealthAsync(CancellationToken ct = default);
+
+    Task<LoginResult> LoginAsync(string identifier, string password, string? schoolCode, CancellationToken ct = default);
+
+    Task<LoginResult> RefreshAsync(string refreshToken, CancellationToken ct = default);
+
+    // The administrator, signed in
+    Task<SetupInfo> GetSetupAsync(string accessToken, CancellationToken ct = default);
+
+    Task<PairResult> PairAsync(string accessToken, PairRequest request, CancellationToken ct = default);
+
+    Task<IReadOnlyList<ErpPerson>> SearchPeopleAsync(string accessToken, string type, string search, CancellationToken ct = default);
+
+    Task<EnrolmentInfo> GetEnrolmentAsync(string accessToken, string kind, int personId, CancellationToken ct = default);
+
+    Task<EnrolResult> EnrolAsync(string accessToken, int? deviceId, EnrolRequest request, CancellationToken ct = default);
+
+    Task<RemoveResult> RemoveFingersAsync(string accessToken, string kind, int personId, int? finger, bool withdraw, CancellationToken ct = default);
+
+    // The connector, with its key
+    Task<HelloResult> HelloAsync(string deviceKey, HelloRequest request, CancellationToken ct = default);
+
+    Task<TemplatesResult> GetTemplatesAsync(string deviceKey, string format, DateTimeOffset? since, CancellationToken ct = default);
+
+    Task<IReadOnlyList<EventResult>> SendEventsAsync(string deviceKey, IReadOnlyList<EventDto> events, CancellationToken ct = default);
+}

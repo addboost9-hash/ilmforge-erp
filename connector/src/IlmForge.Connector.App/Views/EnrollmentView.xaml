@@ -1,0 +1,206 @@
+<UserControl x:Class="IlmForge.Connector.App.Views.EnrollmentView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid Margin="28,24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+        <StackPanel>
+            <TextBlock Text="Enrol fingerprints" Style="{StaticResource H1}"/>
+            <TextBlock Style="{StaticResource Muted}" Margin="0,2,0,12"
+                       Text="Find the student or staff member, record the agreement, choose a finger and press it three times. Fingerprints are kept encrypted as templates (never as pictures)."/>
+            <Border Style="{StaticResource NoticeWarn}" Visibility="{Binding SignedIn, Converter={StaticResource VisibleIf}, ConverterParameter=not}">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="Sign in" Style="{StaticResource PrimaryButton}" Command="{Binding SignInCommand}" Margin="0"/>
+                    <TextBlock VerticalAlignment="Center" Foreground="{StaticResource WarnDarkBrush}" TextWrapping="Wrap"
+                               Text="Only the school's administrator or principal can enrol or remove fingerprints. Sign in to continue."/>
+                </DockPanel>
+            </Border>
+            <Border Style="{StaticResource NoticeBad}" Visibility="{Binding ReaderReady, Converter={StaticResource VisibleIf}, ConverterParameter=not}">
+                <TextBlock Foreground="{StaticResource BadDarkBrush}" Text="The fingerprint reader is not connected: plug it in (see the Fingerprint reader page)."/>
+            </Border>
+            <Border Style="{StaticResource NoticeBad}" Visibility="{Binding Error, Converter={StaticResource VisibleIf}}">
+                <TextBlock Text="{Binding Error}" Foreground="{StaticResource BadDarkBrush}" TextWrapping="Wrap"/>
+            </Border>
+            <Border Style="{StaticResource NoticeOk}" Visibility="{Binding Notice, Converter={StaticResource VisibleIf}}">
+                <TextBlock Text="{Binding Notice}" Foreground="{StaticResource OkDarkBrush}" TextWrapping="Wrap"/>
+            </Border>
+        </StackPanel>
+
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="340"/>
+                <ColumnDefinition Width="18"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Find the person -->
+            <Border Style="{StaticResource Card}" Margin="0">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top">
+                        <TextBlock Text="1. Find the person" Style="{StaticResource H2}"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                            <RadioButton Content="Student" GroupName="kind" IsChecked="{Binding SearchKind, Converter={StaticResource Is}, ConverterParameter=student}"/>
+                            <RadioButton Content="Teacher / staff" GroupName="kind" IsChecked="{Binding SearchKind, Converter={StaticResource Is}, ConverterParameter=staff}"/>
+                        </StackPanel>
+                        <DockPanel Margin="0,0,0,10">
+                            <Button DockPanel.Dock="Right" Content="Search" Style="{StaticResource PrimaryButton}" Command="{Binding SearchCommand}" IsDefault="True" Margin="8,0,0,0"/>
+                            <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="ID, roll number or name"
+                                     ToolTip="ID, roll number or name"/>
+                        </DockPanel>
+                        <TextBlock Text="Searching…" Style="{StaticResource Muted}" Visibility="{Binding Busy, Converter={StaticResource VisibleIf}}"/>
+                    </StackPanel>
+                    <ListBox ItemsSource="{Binding Results}" SelectedItem="{Binding SelectedPerson}" BorderThickness="0" HorizontalContentAlignment="Stretch">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Margin="2,6">
+                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
+                                    <TextBlock Style="{StaticResource Muted}" FontSize="11.5">
+                                        <Run Text="#"/><Run Text="{Binding Id, Mode=OneWay}"/><Run Text="  "/><Run Text="{Binding RollNo, Mode=OneWay}"/><Run Text="  "/><Run Text="{Binding ClassName, Mode=OneWay}"/><Run Text=" "/><Run Text="{Binding SectionName, Mode=OneWay}"/><Run Text="  ·  "/><Run Text="{Binding Fingers, Mode=OneWay}"/><Run Text=" finger(s)"/>
+                                    </TextBlock>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+            </Border>
+
+            <!-- Enrol -->
+            <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+                    <Border Style="{StaticResource Card}" Visibility="{Binding SelectedPerson, Converter={StaticResource VisibleIf}, ConverterParameter=not}">
+                        <TextBlock Style="{StaticResource Muted}" Text="Choose a student or staff member on the left."/>
+                    </Border>
+
+                    <StackPanel Visibility="{Binding SelectedPerson, Converter={StaticResource VisibleIf}}">
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="{Binding SelectedPerson.Name}" Style="{StaticResource H1}" FontSize="20"/>
+                                <TextBlock Style="{StaticResource Muted}" Margin="0,2,0,6">
+                                    <Run Text="{Binding SelectedPerson.Display, Mode=OneWay}"/>
+                                </TextBlock>
+                                <TextBlock Text="{Binding EnrolledText}" Style="{StaticResource Body}"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Agreement -->
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="2. Agreement" Style="{StaticResource H2}"/>
+                                <TextBlock Text="{Binding ConsentOnFile}" Style="{StaticResource Muted}" Margin="0,0,0,8" Visibility="{Binding ConsentOnFile, Converter={StaticResource VisibleIf}}"/>
+                                <StackPanel Visibility="{Binding IsStudent, Converter={StaticResource VisibleIf}}">
+                                    <TextBlock Style="{StaticResource Muted}" Margin="0,0,0,8"
+                                               Text="A student is a child: a parent or guardian must agree before the fingerprint is kept. It is used only for attendance and is removed when the student leaves or the agreement is withdrawn."/>
+                                    <Grid Margin="0,0,0,8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="12"/>
+                                            <ColumnDefinition Width="160"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <TextBlock Text="AGREED BY (NAME)" Style="{StaticResource Label}"/>
+                                            <TextBox Text="{Binding ConsentBy, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Agreed by"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="RELATION" Style="{StaticResource Label}"/>
+                                            <ComboBox ItemsSource="{Binding Relations}" SelectedItem="{Binding ConsentRelation}" AutomationProperties.Name="Relation"/>
+                                        </StackPanel>
+                                    </Grid>
+                                    <CheckBox IsChecked="{Binding ConsentConfirmed}" Content="The parent or guardian named above agreed to this fingerprint being kept for attendance."/>
+                                </StackPanel>
+                                <StackPanel Visibility="{Binding IsStudent, Converter={StaticResource VisibleIf}, ConverterParameter=not}">
+                                    <CheckBox IsChecked="{Binding ConsentConfirmed}" Content="The staff member agreed to their fingerprint being kept for attendance."/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Finger -->
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="3. Choose the finger" Style="{StaticResource H2}"/>
+                                <TextBlock Style="{StaticResource Muted}" Margin="0,0,0,10" Text="Index fingers work best. A green finger is already enrolled. Enrolling two fingers helps if one is injured."/>
+                                <ItemsControl ItemsSource="{Binding FingerOptions}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><UniformGrid Columns="10"/></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Button Command="{Binding DataContext.PickFingerCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding}" Margin="0,0,6,0" Padding="4,8" ToolTip="{Binding Name}"
+                                                    AutomationProperties.Name="{Binding Name}">
+                                                <Button.Style>
+                                                    <Style TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding Enrolled}" Value="True">
+                                                                <Setter Property="Background" Value="{StaticResource OkLightBrush}"/>
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding Selected}" Value="True">
+                                                                <Setter Property="BorderBrush" Value="{StaticResource PrimaryBrush}"/>
+                                                                <Setter Property="BorderThickness" Value="2"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Button.Style>
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding Short}" HorizontalAlignment="Center" FontWeight="SemiBold"/>
+                                                    <TextBlock Text="{Binding Name}" HorizontalAlignment="Center" FontSize="9.5" FontWeight="Normal" TextWrapping="Wrap" TextAlignment="Center"/>
+                                                </StackPanel>
+                                            </Button>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Press -->
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="4. Press the finger three times" Style="{StaticResource H2}"/>
+                                <Border CornerRadius="8" Padding="14,10" Margin="0,0,0,10"
+                                        Background="{Binding StepLevel, Converter={StaticResource LevelBrush}, ConverterParameter=light}"
+                                        Visibility="{Binding StepText, Converter={StaticResource VisibleIf}}">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding StepText}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap"
+                                                   Foreground="{Binding StepLevel, Converter={StaticResource LevelBrush}, ConverterParameter=dark}"/>
+                                        <ProgressBar Minimum="0" Maximum="{Binding Of}" Value="{Binding Done}" Height="6" Margin="0,8,0,0"
+                                                     Foreground="{StaticResource PrimaryBrush}" Visibility="{Binding Running, Converter={StaticResource VisibleIf}}"/>
+                                    </StackPanel>
+                                </Border>
+                                <WrapPanel>
+                                    <Button Content="Enrol" Style="{StaticResource PrimaryButton}" Command="{Binding EnrolCommand}" Margin="0,0,8,8"
+                                            IsEnabled="{Binding Running, Converter={StaticResource Not}}"/>
+                                    <Button Content="Re-enrol (replace)" Style="{StaticResource SecondaryButton}" Command="{Binding ReEnrolCommand}" Margin="0,0,8,8"
+                                            IsEnabled="{Binding Running, Converter={StaticResource Not}}"/>
+                                    <Button Content="Cancel" Style="{StaticResource SecondaryButton}" Command="{Binding CancelCommand}" Margin="0,0,8,8"
+                                            Visibility="{Binding Running, Converter={StaticResource VisibleIf}}"/>
+                                    <Button Content="Remove this finger" Style="{StaticResource SecondaryButton}" Command="{Binding RemoveFingerCommand}" Margin="0,0,8,8"
+                                            IsEnabled="{Binding Running, Converter={StaticResource Not}}"/>
+                                    <Button Content="Remove all and withdraw agreement" Style="{StaticResource DangerButton}" Command="{Binding RemoveAllCommand}" Margin="0,0,8,8"
+                                            IsEnabled="{Binding Running, Converter={StaticResource Not}}"/>
+                                </WrapPanel>
+                                <TextBlock Style="{StaticResource Muted}" FontSize="12" Margin="0,4,0,0"
+                                           Text="While enrolling, presses are not taken as attendance. The first press is checked against every fingerprint already kept, so one finger never belongs to two people."/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- History -->
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="Enrolment history" Style="{StaticResource H2}"/>
+                                <TextBlock Text="Nothing yet." Style="{StaticResource Muted}" Visibility="{Binding History.Count, Converter={StaticResource VisibleIf}, ConverterParameter=not}"/>
+                                <DataGrid ItemsSource="{Binding History}" Visibility="{Binding History.Count, Converter={StaticResource VisibleIf}}" MaxHeight="220">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="When" Binding="{Binding When}" Width="170"/>
+                                        <DataGridTextColumn Header="What" Binding="{Binding What}" Width="*"/>
+                                        <DataGridTextColumn Header="By" Binding="{Binding By}" Width="150"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </Grid>
+</UserControl>

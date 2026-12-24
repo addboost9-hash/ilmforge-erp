@@ -11,12 +11,13 @@ export const prisma = require('../../src/config/prisma.js');
 
 const MODELS = [
   'school', 'student', 'staff', 'attendance', 'staffAttendance', 'biometricPunch', 'biometricUser',
-  'biometricDevice', 'biometricTemplate', 'deviceCommand', 'faceEnrollment', 'auditLog',
+  'biometricDevice', 'biometricTemplate', 'deviceCommand', 'faceEnrollment', 'auditLog', 'campus',
 ];
 // Unique keys, so a second row is refused as the database would (P2002).
 const UNIQUE = {
   attendance: ['studentId', 'date'], staffAttendance: ['staffId', 'date'], biometricUser: ['schoolId', 'pin'],
   faceEnrollment: ['schoolId', 'personType', 'personId'],
+  biometricTemplate: ['schoolId', 'pin', 'kind', 'slot'], biometricPunch: ['schoolId', 'eventId'], biometricDevice: ['keyHash'],
 };
 
 const val = (x) => (x instanceof Date ? x.getTime() : x);
@@ -72,7 +73,8 @@ export function installFakeDb() {
   const p2002 = () => Object.assign(new Error('Unique constraint failed'), { code: 'P2002' });
   const insert = (m, data) => {
     const key = UNIQUE[m];
-    if (key && rows(m).some((r) => key.every((k) => val(r[k]) === val(data[k])))) throw p2002();
+    // As in SQL: a row with NULL in its unique key clashes with nothing.
+    if (key && key.every((k) => data[k] != null) && rows(m).some((r) => key.every((k) => val(r[k]) === val(data[k])))) throw p2002();
     ids[m] = Math.max(ids[m] || 0, ...rows(m).map((r) => r.id || 0)) + 1;
     const row = { id: ids[m], createdAt: new Date(), ...data };
     rows(m).push(row);
@@ -128,9 +130,10 @@ export function installFakeDb() {
 }
 
 /* One request through an Express router, without a server. */
-export function call(router, { method = 'GET', url, user, body = {}, query = {}, schoolId = 1 }) {
+export function call(router, { method = 'GET', url, user, body = {}, query = {}, schoolId = 1, headers = {} }) {
   return new Promise((resolve, reject) => {
-    const req = { method, url, headers: {}, body, query, user, schoolId, ip: '10.0.0.5', get: () => undefined };
+    const h = Object.fromEntries(Object.entries(headers).map(([k, v]) => [k.toLowerCase(), v]));
+    const req = { method, url, headers: h, body, query, user, schoolId, ip: '10.0.0.5', get: (k) => h[String(k).toLowerCase()] };
     let status = 200;
     const res = {
       status(c) { status = c; return res; },

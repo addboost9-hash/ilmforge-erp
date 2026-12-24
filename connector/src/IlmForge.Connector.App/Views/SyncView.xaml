@@ -1,0 +1,60 @@
+<UserControl x:Class="IlmForge.Connector.App.Views.SyncView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <DockPanel Margin="28,24">
+        <StackPanel DockPanel.Dock="Top">
+            <TextBlock Text="Sync with IlmForge" Style="{StaticResource H1}"/>
+            <TextBlock Style="{StaticResource Muted}" Margin="0,2,0,12"
+                       Text="The connector checks in every minute, downloads fingerprints when they change, and sends scans as soon as it can. With no internet, scans wait here and are sent later; IlmForge counts each scan once even if it is sent twice."/>
+            <Border Style="{StaticResource NoticeBad}" Visibility="{Binding Error, Converter={StaticResource VisibleIf}}">
+                <TextBlock Text="{Binding Error}" Foreground="{StaticResource BadDarkBrush}" TextWrapping="Wrap"/>
+            </Border>
+            <Border Style="{StaticResource NoticeOk}" Visibility="{Binding Notice, Converter={StaticResource VisibleIf}}">
+                <TextBlock Text="{Binding Notice}" Foreground="{StaticResource OkDarkBrush}" TextWrapping="Wrap"/>
+            </Border>
+            <Border Style="{StaticResource NoticeWarn}" Visibility="{Binding Clock, Converter={StaticResource VisibleIf}}">
+                <TextBlock Text="{Binding Clock}" Foreground="{StaticResource WarnDarkBrush}" TextWrapping="Wrap"/>
+            </Border>
+            <Border Style="{StaticResource Card}" BorderBrush="{Binding Level, Converter={StaticResource LevelBrush}}" BorderThickness="0,4,0,0">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse Style="{StaticResource Dot}" Fill="{Binding Level, Converter={StaticResource LevelBrush}}"/>
+                            <TextBlock Text="{Binding State}" Style="{StaticResource H2}" Margin="0"/>
+                        </StackPanel>
+                        <TextBlock Text="{Binding Message}" Style="{StaticResource Muted}" Margin="0,4,0,10"/>
+                        <WrapPanel>
+                            <StackPanel Margin="0,0,36,6"><TextBlock Text="LAST SUCCESSFUL SYNC" Style="{StaticResource Label}"/><TextBlock Text="{Binding LastSuccess}"/></StackPanel>
+                            <StackPanel Margin="0,0,36,6"><TextBlock Text="LAST TRY" Style="{StaticResource Label}"/><TextBlock Text="{Binding LastAttempt}"/></StackPanel>
+                            <StackPanel Margin="0,0,36,6"><TextBlock Text="WAITING TO SEND" Style="{StaticResource Label}"/><TextBlock Text="{Binding Pending}"/></StackPanel>
+                            <StackPanel Margin="0,0,36,6"><TextBlock Text="NOT MARKED BY ILMFORGE" Style="{StaticResource Label}"/><TextBlock Text="{Binding Rejected}"/></StackPanel>
+                            <StackPanel Margin="0,0,36,6"><TextBlock Text="SERVER" Style="{StaticResource Label}"/><TextBlock Text="{Binding Server}"/></StackPanel>
+                        </WrapPanel>
+                    </StackPanel>
+                    <Button Grid.Column="1" Content="Sync now" Style="{StaticResource PrimaryButton}" Command="{Binding SyncNowCommand}" VerticalAlignment="Top" Margin="0"/>
+                </Grid>
+            </Border>
+            <TextBlock Text="What was sent and received" Style="{StaticResource H2}"/>
+        </StackPanel>
+        <DataGrid ItemsSource="{Binding Entries}">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="When" Binding="{Binding When}" Width="170"/>
+                <DataGridTemplateColumn Header="What" Width="140">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Ellipse Style="{StaticResource Dot}" Width="8" Height="8" Fill="{Binding Level, Converter={StaticResource LevelBrush}}"/>
+                                <TextBlock Text="{Binding What}"/>
+                            </StackPanel>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTextColumn Header="Result" Binding="{Binding Result}" Width="*"/>
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</UserControl>

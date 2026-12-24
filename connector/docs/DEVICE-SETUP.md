@@ -1,0 +1,70 @@
+# Fingerprint reader: driver, SDK and Windows settings
+
+## Supported readers
+
+| Make | Models | USB vendor ID | Status in this version |
+|---|---|---|---|
+| ZKTeco | Live20R (also sold as SLK20R), ZK9500, ZK4500 | 1B55 | **Supported** through ZKTeco's ZKFinger SDK (`libzkfp.dll`) |
+| DigitalPersona (HID) | U.are.U 4500/5x00 | 05BA | Recognised only — *"Fingerprint device is not supported. Please install the correct driver or SDK."* |
+| SecuGen | Hamster family | 1162 | Recognised only — same message |
+| Any other | | | Not recognised: treated as no reader |
+
+The connector never installs or ships a driver or SDK: they are licensed by the reader's maker.
+It finds the reader by its USB vendor ID, checks Windows' driver state (Device Manager), then the
+maker's library and whether it is 64-bit, before opening the reader.
+
+## ZKTeco: install the ZKFinger SDK (once per computer)
+
+**Where to get it**
+
+- The **CD** or download link that came with the reader (a folder named like *ZKFinger SDK*).
+- The **seller** of the reader: ask for *ZKFinger SDK for Windows, version 5*.
+- **ZKTeco's website** (zkteco.com, search *ZKFinger SDK for Windows*); it may need a partner login.
+
+**Install it**
+
+1. Copy the SDK folder to the computer; unzip it if it is a `.zip`.
+2. Run its **setup** file (the name changes with the version). **Run as administrator** if Windows asks.
+3. If it offers **x64** and **x86**, choose **x64**.
+4. **Next** to the end, **Finish**; restart Windows if it asks.
+
+**Check it**
+
+- Plug the reader in. In **Device Manager** it is listed (e.g. *Live20R* / *SLK20R*) with **no yellow warning sign**.
+- `C:\Windows\System32\libzkfp.dll` exists. The connector is 64-bit and needs the **64-bit** library;
+  a 32-bit library (only in `C:\Windows\SysWOW64`) is reported as *for a different kind of Windows (32/64-bit)*.
+- If the library is somewhere else, set the user environment variable `ILMFORGE_ZKFP_DLL` to its full path.
+- In the connector: **Fingerprint reader → Check drivers and libraries** shows each check.
+
+> Only one program can use the reader at a time. Close ZKTeco's demo program, ZKTime / ZKBio Time,
+> and do not use **IlmForge Desktop's own USB reader** with the same reader on the same computer.
+
+## Windows settings (keep the reader working all day)
+
+| Setting | Where | Set to |
+|---|---|---|
+| Sleep | **Settings → System → Power** | **Never** while plugged in (the screen may turn off) |
+| USB power saving | **Device Manager → Universal Serial Bus controllers →** each **USB Root Hub → Properties → Power Management** | Untick **Allow the computer to turn off this device to save power** |
+| USB port | — | Plug the reader **directly** into the computer, not into an unpowered hub |
+| Start with Windows | Connector set-up step 11 or **Settings** | On, so the connector is running every morning |
+
+## How the connector handles the reader
+
+- Unplugged → *The fingerprint reader was unplugged…*; plugged in again → found and reopened by itself.
+- Missing driver → it names the problem (Device Manager code) and what to install.
+- Missing or wrong-bitness SDK → it says which library is missing and which version to install.
+- Busy (another program has the reader) → it says so and keeps trying; **Reconnect** forces a new try.
+- Every SDK call runs on its own thread with time limits: a hanging driver never freezes the screen.
+
+## Simulated reader (testing only)
+
+**Fingerprint reader → Use the simulated reader** (administrator, with a warning) or set-up step 5.
+It reads no real fingers: *Simulate a press* uses a name as the "finger", and a red banner is on every
+screen. It exists to try the program and train staff without hardware. IlmForge's **Machines** page
+also shows a red warning for a connector running it. Never use it for real attendance.
+
+## Templates
+
+The reader's library turns a finger into a **template** (numbers describing the ridges); no image is
+kept. Templates are specific to the maker's algorithm: ZKTeco templates work only with ZKTeco
+readers, so changing to another make means enrolling again.

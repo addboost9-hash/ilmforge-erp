@@ -1,0 +1,9 @@
+<Window x:Class="IlmForge.Connector.App.Views.KioskWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:v="clr-namespace:IlmForge.Connector.App.Views"
+        Title="IlmForge Attendance" WindowStyle="None" WindowState="Maximized" ResizeMode="NoResize"
+        Background="{StaticResource PageBrush}" FontFamily="{StaticResource UiFont}" Icon="/Assets/icon.ico"
+        ShowInTaskbar="True">
+    <v:AttendanceView/>
+</Window>

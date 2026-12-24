@@ -1,0 +1,49 @@
+<UserControl x:Class="IlmForge.Connector.App.Views.BackupView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="28,24" MaxWidth="900" HorizontalAlignment="Left">
+            <TextBlock Text="Backup &amp; restore" Style="{StaticResource H1}"/>
+            <TextBlock Style="{StaticResource Muted}" Margin="0,2,0,12"
+                       Text="A backup holds the scans waiting to be sent, the fingerprints (encrypted) and the settings. It can be restored only on this computer by this Windows user, because its keys are protected by Windows. Everything sent is safe in IlmForge anyway; fingerprints are downloaded again after pairing."/>
+            <Border Style="{StaticResource NoticeBad}" Visibility="{Binding Error, Converter={StaticResource VisibleIf}}">
+                <TextBlock Text="{Binding Error}" Foreground="{StaticResource BadDarkBrush}" TextWrapping="Wrap"/>
+            </Border>
+            <Border Style="{StaticResource NoticeOk}" Visibility="{Binding Notice, Converter={StaticResource VisibleIf}}">
+                <TextBlock Text="{Binding Notice}" Foreground="{StaticResource OkDarkBrush}" TextWrapping="Wrap"/>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="Back up now" Style="{StaticResource H2}"/>
+                    <WrapPanel>
+                        <Button Content="Save a backup…" Style="{StaticResource PrimaryButton}" Command="{Binding BackupNowCommand}" Margin="0,0,8,8"/>
+                        <Button Content="Restore from a file…" Style="{StaticResource SecondaryButton}" Command="{Binding RestoreFromFileCommand}" Margin="0,0,8,8"/>
+                        <Button Content="Open the data folder" Style="{StaticResource SecondaryButton}" Command="{Binding OpenFolderCommand}" Margin="0,0,8,8"/>
+                    </WrapPanel>
+                    <TextBlock Style="{StaticResource Muted}" FontSize="12">
+                        <Run Text="Data folder:"/> <Run Text="{Binding DataFolder, Mode=OneWay}"/>
+                    </TextBlock>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="Daily backups (the last 7)" Style="{StaticResource H2}"/>
+                    <TextBlock Text="No daily backup yet: the first is made a few minutes after the connector starts." Style="{StaticResource Muted}"
+                               Visibility="{Binding Auto.Count, Converter={StaticResource VisibleIf}, ConverterParameter=not}"/>
+                    <DataGrid ItemsSource="{Binding Auto}" SelectedItem="{Binding Selected}" MaxHeight="280" Margin="0,0,0,10"
+                              Visibility="{Binding Auto.Count, Converter={StaticResource VisibleIf}}">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Made" Binding="{Binding When}" Width="200"/>
+                            <DataGridTextColumn Header="File" Binding="{Binding Name}" Width="*"/>
+                            <DataGridTextColumn Header="Size" Binding="{Binding Size}" Width="90"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <Button Content="Restore the selected backup" Style="{StaticResource SecondaryButton}" Command="{Binding RestoreSelectedCommand}" HorizontalAlignment="Left"
+                            Visibility="{Binding Auto.Count, Converter={StaticResource VisibleIf}}"/>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

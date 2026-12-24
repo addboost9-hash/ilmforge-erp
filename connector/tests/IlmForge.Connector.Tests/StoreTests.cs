@@ -1,0 +1,191 @@
+using System.Text;
+using IlmForge.Connector.Core.Storage;
+using IlmForge.Connector.Data;
+using Microsoft.Data.Sqlite;
+
+namespace IlmForge.Connector.Tests;
+
+public class StoreTests
+{
+    private static AttendanceEvent Scan(string pin = "142", int person = 42, DateTimeOffset? at = null, string kind = "student") => new()
+    {
+        SchoolId = 7,
+        DeviceId = 3,
+        PersonKind = kind,
+        PersonId = person,
+        Pin = pin,
+        PersonName = "Ali Raza",
+        PersonCode = "R-42",
+        ClassName = "Class 5",
+        SectionName = "A",
+        OccurredAtUtc = at ?? DateTimeOffset.UtcNow,
+        CreatedAtUtc = DateTimeOffset.UtcNow,
+    };
+
+    [Fact]
+    public void A_scan_is_kept_after_the_program_closes()
+    {
+        using var dir = new TempDir();
+        var path = dir.File("c.db");
+        var e = Scan();
+        new SqliteConnectorStore(path, new DpapiProtector()).AddEvent(e);
+        SqliteConnection.ClearAllPools();
+
+        var again = new SqliteConnectorStore(path, new DpapiProtector());
+        var got = again.GetEvent(e.EventId);
+        Assert.NotNull(got);
+        Assert.Equal(EventState.Pending, got!.State);
+        Assert.Equal("Ali Raza", got.PersonName);
+        Assert.Equal(e.OccurredAtUtc.ToUnixTimeMilliseconds(), got.OccurredAtUtc.ToUnixTimeMilliseconds());
+    }
+
+    [Fact]
+    public void The_same_scan_cannot_be_written_twice()
+    {
+        using var dir = new TempDir();
+        var store = new SqliteConnectorStore(dir.File("c.db"), new DpapiProtector());
+        var e = Scan();
+        store.AddEvent(e);
+        Assert.Throws<SqliteException>(() => store.AddEvent(e));
+        Assert.Single(store.Events(new EventQuery()));
+    }
+
+    [Fact]
+    public void Scans_due_are_oldest_first_and_wait_after_a_failure()
+    {
+        using var dir = new TempDir();
+        var store = new SqliteConnectorStore(dir.File("c.db"), new DpapiProtector());
+        var now = DateTimeOffset.UtcNow;
+        var late = Scan(at: now.AddMinutes(-1));
+        var early = Scan(at: now.AddMinutes(-5));
+        store.AddEvent(late);
+        store.AddEvent(early);
+
+        Assert.Equal(new[] { early.EventId, late.EventId }, store.PendingDue(now, 10).Select(x => x.EventId));
+
+        store.MarkRetry(early.EventId, "offline", now.AddMinutes(1));
+        Assert.Equal(new[] { late.EventId }, store.PendingDue(now, 10).Select(x => x.EventId));
+        Assert.Equal(2, store.PendingDue(now.AddMinutes(2), 10).Count);
+        var failed = store.GetEvent(early.EventId)!;
+        Assert.Equal(1, failed.Attempts);
+        Assert.Equal("offline", failed.LastError);
+
+        store.MarkResult(late.EventId, EventState.Synced, "marked", "in", "present", "Marked present.", now);
+        var done = store.GetEvent(late.EventId)!;
+        Assert.Equal(EventState.Synced, done.State);
+        Assert.Equal("present", done.Status);
+        Assert.DoesNotContain(store.PendingDue(now.AddDays(1), 10), x => x.EventId == late.EventId);
+    }
+
+    [Fact]
+    public void Clearing_old_scans_never_deletes_one_IlmForge_does_not_have()
+    {
+        using var dir = new TempDir();
+        var store = new SqliteConnectorStore(dir.File("c.db"), new DpapiProtector());
+        var old = DateTimeOffset.UtcNow.AddDays(-400);
+        var pending = Scan(at: old);
+        var synced = Scan(at: old);
+        var rejected = Scan(at: old);
+        var recent = Scan();
+        foreach (var e in new[] { pending, synced, rejected, recent }) store.AddEvent(e);
+        store.MarkResult(synced.EventId, EventState.Synced, "marked", "in", "present", null, DateTimeOffset.UtcNow);
+        store.MarkResult(rejected.EventId, EventState.Rejected, "refused", null, null, null, DateTimeOffset.UtcNow);
+        store.MarkResult(recent.EventId, EventState.Synced, "marked", "in", "present", null, DateTimeOffset.UtcNow);
+
+        var removed = store.PurgeFinished(DateTimeOffset.UtcNow.AddDays(-90));
+
+        Assert.Equal(2, removed);
+        Assert.NotNull(store.GetEvent(pending.EventId));
+        Assert.NotNull(store.GetEvent(recent.EventId));
+        Assert.Null(store.GetEvent(synced.EventId));
+    }
+
+    [Fact]
+    public void Counts_show_today_and_what_waits()
+    {
+        using var dir = new TempDir();
+        var store = new SqliteConnectorStore(dir.File("c.db"), new DpapiProtector());
+        store.AddEvent(Scan(person: 1));
+        store.AddEvent(Scan(person: 1));
+        store.AddEvent(Scan(person: 2));
+        store.AddEvent(Scan(pin: "25", person: 5, kind: "staff"));
+        var c = store.Counts(DateTimeOffset.UtcNow.AddHours(-1), DateTimeOffset.UtcNow.AddHours(1));
+        Assert.Equal(4, c.Pending);
+        Assert.Equal(2, c.StudentsToday);
+        Assert.Equal(1, c.StaffToday);
+        Assert.Equal(4, c.ScansToday);
+    }
+
+    [Fact]
+    public void Fingerprints_and_the_key_are_encrypted_on_disk()
+    {
+        using var dir = new TempDir();
+        var path = dir.File("c.db");
+        var store = new SqliteConnectorStore(path, new DpapiProtector());
+        var plain = Encoding.ASCII.GetBytes("FINGERPRINT-TEMPLATE-PLAINTEXT-0123456789-FINGERPRINT-TEMPLATE");
+        store.UpsertTemplate(new LocalTemplate(11, "142", 6, plain, DateTimeOffset.UtcNow, "reader"), new LocalPerson("142", "student", 42, "Ali Raza", "R-42", "Class 5", "A"));
+        store.SetSecret(Secrets.DeviceKey, "ifc_SECRET_KEY_VALUE_123456");
+
+        var back = store.TemplatesWithPeople("reader").Single();
+        Assert.Equal(plain, back.Template.Data);
+        Assert.Equal("ifc_SECRET_KEY_VALUE_123456", store.GetSecret(Secrets.DeviceKey));
+
+        SqliteConnection.ClearAllPools();
+        var raw = File.ReadAllBytes(path);
+        var wal = File.Exists(path + "-wal") ? File.ReadAllBytes(path + "-wal") : Array.Empty<byte>();
+        foreach (var bytes in new[] { raw, wal })
+        {
+            var text = Encoding.ASCII.GetString(bytes);
+            Assert.DoesNotContain("FINGERPRINT-TEMPLATE-PLAINTEXT", text);
+            Assert.DoesNotContain("ifc_SECRET_KEY_VALUE", text);
+        }
+    }
+
+    [Fact]
+    public void Downloaded_fingerprints_replace_the_old_ones_in_one_go()
+    {
+        using var dir = new TempDir();
+        var store = new SqliteConnectorStore(dir.File("c.db"), new DpapiProtector());
+        var ali = new LocalPerson("142", "student", 42, "Ali", "R-42", "5", "A");
+        var sara = new LocalPerson("143", "student", 43, "Sara", "R-43", "5", "A");
+        store.ApplyTemplates("reader", new[]
+        {
+            new LocalTemplate(1, "142", 6, new byte[] { 1, 2, 3 }, DateTimeOffset.UtcNow, "reader"),
+            new LocalTemplate(2, "143", 6, new byte[] { 4, 5, 6 }, DateTimeOffset.UtcNow, "reader"),
+            new LocalTemplate(3, "143", 1, new byte[] { 7, 8, 9 }, DateTimeOffset.UtcNow, "reader"),
+        }, new[] { 1, 2, 3 }, new[] { ali, sara });
+        Assert.Equal(3, store.TemplateCount("reader"));
+        Assert.Equal(2, store.PeopleWithTemplates("reader"));
+
+        store.ApplyTemplates("reader", Array.Empty<LocalTemplate>(), new[] { 2, 3 }, new[] { sara });
+        Assert.Equal(new[] { 2, 3 }, store.TemplateIds("reader").OrderBy(x => x));
+        Assert.Equal("Sara", store.PersonForTemplate(2)!.Name);
+
+        var gone = store.RemoveTemplatesFor("student", 43, 1);
+        Assert.Equal(new[] { 3 }, gone);
+        Assert.Equal(new[] { 2 }, store.TemplateIds("reader"));
+    }
+
+    [Fact]
+    public void A_damaged_database_is_reported_not_used()
+    {
+        using var dir = new TempDir();
+        var path = dir.File("c.db");
+        File.WriteAllBytes(path, Encoding.ASCII.GetBytes(new string('x', 8192)));
+        Assert.Throws<StoreCorruptException>(() => new SqliteConnectorStore(path, new DpapiProtector()));
+    }
+
+    [Fact]
+    public void Settings_are_saved()
+    {
+        using var dir = new TempDir();
+        var path = dir.File("c.db");
+        var store = new SqliteConnectorStore(path, new DpapiProtector());
+        var s = new Core.Config.SettingsProvider(store);
+        s.Update(x => { x.DebounceSeconds = 90; x.Mode = Core.Config.AttendanceMode.CheckOutOnly; });
+        SqliteConnection.ClearAllPools();
+        var again = new Core.Config.SettingsProvider(new SqliteConnectorStore(path, new DpapiProtector()));
+        Assert.Equal(90, again.Current.DebounceSeconds);
+        Assert.Equal(Core.Config.AttendanceMode.CheckOutOnly, again.Current.Mode);
+    }
+}

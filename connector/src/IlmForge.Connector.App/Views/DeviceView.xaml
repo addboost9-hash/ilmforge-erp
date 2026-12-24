@@ -1,0 +1,127 @@
+<UserControl x:Class="IlmForge.Connector.App.Views.DeviceView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="28,24">
+            <TextBlock Text="Fingerprint reader" Style="{StaticResource H1}"/>
+            <TextBlock Style="{StaticResource Muted}" Margin="0,2,0,12"
+                       Text="Plug the USB reader into this computer: it is found by itself, and found again if it is unplugged. Supported: ZKTeco USB readers (Live20R, SLK20R, ZK9500, ZK4500) with ZKTeco's driver package (ZKFinger SDK). DigitalPersona and SecuGen readers are recognised but not supported in this version."/>
+            <Border Style="{StaticResource NoticeBad}" Visibility="{Binding Error, Converter={StaticResource VisibleIf}}">
+                <TextBlock Text="{Binding Error}" Foreground="{StaticResource BadDarkBrush}" TextWrapping="Wrap"/>
+            </Border>
+            <Border Style="{StaticResource NoticeOk}" Visibility="{Binding Notice, Converter={StaticResource VisibleIf}}">
+                <TextBlock Text="{Binding Notice}" Foreground="{StaticResource OkDarkBrush}" TextWrapping="Wrap"/>
+            </Border>
+
+            <Border Style="{StaticResource Card}" BorderBrush="{Binding Level, Converter={StaticResource LevelBrush}}" BorderThickness="0,4,0,0">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse Style="{StaticResource Dot}" Fill="{Binding Level, Converter={StaticResource LevelBrush}}"/>
+                        <TextBlock Text="{Binding StateText}" Style="{StaticResource H2}" Margin="0"/>
+                    </StackPanel>
+                    <TextBlock Text="{Binding Message}" Style="{StaticResource Body}" Margin="0,6,0,4"/>
+                    <TextBlock Text="{Binding Detail}" Style="{StaticResource Muted}" FontSize="12" Visibility="{Binding Detail, Converter={StaticResource VisibleIf}}"/>
+                    <WrapPanel Margin="0,12,0,0">
+                        <StackPanel Margin="0,0,32,8"><TextBlock Text="MAKE" Style="{StaticResource Label}"/><TextBlock Text="{Binding Vendor, TargetNullValue='—'}"/></StackPanel>
+                        <StackPanel Margin="0,0,32,8"><TextBlock Text="MODEL" Style="{StaticResource Label}"/><TextBlock Text="{Binding Model, TargetNullValue='—'}"/></StackPanel>
+                        <StackPanel Margin="0,0,32,8"><TextBlock Text="SERIAL NUMBER" Style="{StaticResource Label}"/><TextBlock Text="{Binding Serial, TargetNullValue='—'}"/></StackPanel>
+                        <StackPanel Margin="0,0,32,8"><TextBlock Text="IMAGE" Style="{StaticResource Label}"/><TextBlock Text="{Binding Image, TargetNullValue='—'}"/></StackPanel>
+                        <StackPanel Margin="0,0,32,8"><TextBlock Text="LIBRARY" Style="{StaticResource Label}"/><TextBlock Text="{Binding Sdk, TargetNullValue='—'}"/></StackPanel>
+                        <StackPanel Margin="0,0,32,8"><TextBlock Text="TEMPLATE FORMAT" Style="{StaticResource Label}"/><TextBlock Text="{Binding Format, TargetNullValue='—'}"/></StackPanel>
+                    </WrapPanel>
+                    <TextBlock Text="{Binding Loaded}" Style="{StaticResource Muted}" Margin="0,4,0,12"/>
+                    <WrapPanel>
+                        <Button Content="Reconnect" Style="{StaticResource PrimaryButton}" Command="{Binding ReconnectCommand}" Margin="0,0,8,8"/>
+                        <Button Content="Test a press" Style="{StaticResource SecondaryButton}" Command="{Binding TestCommand}" Margin="0,0,8,8"/>
+                        <Button Content="Check drivers and libraries" Style="{StaticResource SecondaryButton}" Command="{Binding CheckSdksCommand}" Margin="0,0,8,8"/>
+                    </WrapPanel>
+                    <Border CornerRadius="8" Padding="12,8" Margin="0,4,0,0"
+                            Background="{Binding TestLevel, Converter={StaticResource LevelBrush}, ConverterParameter=light}"
+                            Visibility="{Binding TestResult, Converter={StaticResource VisibleIf}}">
+                        <TextBlock Text="{Binding TestResult}" TextWrapping="Wrap" Foreground="{Binding TestLevel, Converter={StaticResource LevelBrush}, ConverterParameter=dark}"/>
+                    </Border>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="Reader libraries (SDKs)" Style="{StaticResource H2}"/>
+                    <TextBlock Style="{StaticResource Muted}" Margin="0,0,0,8"
+                               Text="Each make of reader is driven by its maker's own library, installed with the maker's driver package. The connector never installs drivers or libraries itself: see Device setup in the guide."/>
+                    <ItemsControl ItemsSource="{Binding Sdks}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="0,8">
+                                    <DockPanel>
+                                        <Ellipse DockPanel.Dock="Left" Style="{StaticResource Dot}" Fill="{Binding Level, Converter={StaticResource LevelBrush}}" VerticalAlignment="Top" Margin="0,4,8,0"/>
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Reader}" FontWeight="SemiBold"/>
+                                            <TextBlock Text="{Binding Result}" Style="{StaticResource Muted}" FontSize="12"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="USB devices Windows sees" Style="{StaticResource H2}"/>
+                    <TextBlock Text="Nothing listed yet." Style="{StaticResource Muted}" Visibility="{Binding Usb.Count, Converter={StaticResource VisibleIf}, ConverterParameter=not}"/>
+                    <DataGrid ItemsSource="{Binding Usb}" MaxHeight="260" Visibility="{Binding Usb.Count, Converter={StaticResource VisibleIf}}">
+                        <DataGrid.Columns>
+                            <DataGridTemplateColumn Header="Device" Width="*">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Ellipse Style="{StaticResource Dot}" Width="8" Height="8" Fill="{Binding Level, Converter={StaticResource LevelBrush}}"/>
+                                            <TextBlock Text="{Binding Name}"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTextColumn Header="USB id" Binding="{Binding UsbId}" Width="110"/>
+                            <DataGridTextColumn Header="Fingerprint make" Binding="{Binding Vendor}" Width="140"/>
+                            <DataGridTextColumn Header="Driver" Binding="{Binding Driver}" Width="150"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}" BorderBrush="{StaticResource BadBrush}">
+                <StackPanel>
+                    <TextBlock Text="Simulated reader (testing only)" Style="{StaticResource H2}"/>
+                    <TextBlock Style="{StaticResource Muted}" Margin="0,0,0,10"
+                               Text="For trying the connector without a reader. It reads no real fingerprints: a 'finger' is a name typed below, and two presses match when the names are the same. Never use it for real attendance."/>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                        <Button Style="{StaticResource SecondaryButton}" Command="{Binding ToggleSimulatedCommand}">
+                            <Button.Content>
+                                <TextBlock>
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Text" Value="Switch on the simulated reader"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding SimulatedOn}" Value="True">
+                                                    <Setter Property="Text" Value="Switch off the simulated reader (use the real one)"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Button.Content>
+                        </Button>
+                    </StackPanel>
+                    <WrapPanel Visibility="{Binding SimulatedOn, Converter={StaticResource VisibleIf}}">
+                        <TextBox Text="{Binding SimFinger, UpdateSourceTrigger=PropertyChanged}" Width="180" Margin="0,0,8,8" ToolTip="A name for the simulated finger"/>
+                        <Button Content="Press this finger" Style="{StaticResource PrimaryButton}" Command="{Binding SimPressCommand}" Margin="0,0,8,8"/>
+                        <Button Content="Press badly" Style="{StaticResource SecondaryButton}" Command="{Binding SimPoorCommand}" Margin="0,0,8,8"/>
+                        <Button Content="Unplug" Style="{StaticResource SecondaryButton}" Command="{Binding SimUnplugCommand}" Margin="0,0,8,8"/>
+                        <Button Content="Plug in" Style="{StaticResource SecondaryButton}" Command="{Binding SimPlugCommand}" Margin="0,0,8,8"/>
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

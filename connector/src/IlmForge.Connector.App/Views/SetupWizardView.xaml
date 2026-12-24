@@ -1,0 +1,252 @@
+<UserControl x:Class="IlmForge.Connector.App.Views.SetupWizardView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="300"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- The twelve steps -->
+        <Border Background="{StaticResource SidebarBrush}">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Top" Margin="22,22,22,12">
+                    <StackPanel Orientation="Horizontal">
+                        <Image Source="/Assets/icon.ico" Width="30" Height="30" Margin="0,0,10,0"/>
+                        <StackPanel>
+                            <TextBlock Text="IlmForge" Foreground="White" FontSize="17" FontWeight="SemiBold"/>
+                            <TextBlock Text="Biometric Connector set-up" Foreground="#99F6E4" FontSize="11.5"/>
+                        </StackPanel>
+                    </StackPanel>
+                </StackPanel>
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <ItemsControl ItemsSource="{Binding Steps}" Margin="10,0,10,16">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Command="{Binding DataContext.OpenCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"
+                                        Style="{StaticResource NavButton}" Tag="{Binding IsCurrent}" Margin="0,1" AutomationProperties.Name="{Binding Title}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Border Width="24" Height="24" CornerRadius="12" Margin="0,0,10,0"
+                                                Background="{Binding Level, Converter={StaticResource LevelBrush}}">
+                                            <TextBlock Text="{Binding Mark}" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="FontFamily" Value="Segoe UI"/>
+                                                        <Setter Property="FontSize" Value="11.5"/>
+                                                        <Setter Property="FontWeight" Value="SemiBold"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding MarkIsGlyph}" Value="True">
+                                                                <Setter Property="FontFamily" Value="Segoe MDL2 Assets"/>
+                                                                <Setter Property="FontSize" Value="11"/>
+                                                                <Setter Property="FontWeight" Value="Normal"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                        </Border>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Title}"/>
+                                            <TextBlock Text="optional" FontSize="10" Foreground="#99F6E4" Visibility="{Binding Mandatory, Converter={StaticResource VisibleIf}, ConverterParameter=not}"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+
+        <!-- The step shown -->
+        <DockPanel Grid.Column="1">
+            <Border DockPanel.Dock="Bottom" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="28,12">
+                <DockPanel>
+                    <Button DockPanel.Dock="Left" Content="Back" Style="{StaticResource SecondaryButton}" Command="{Binding BackCommand}"
+                            Visibility="{Binding IsFirst, Converter={StaticResource VisibleIf}, ConverterParameter=not}"/>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <TextBlock Text="Working…" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,12,0"
+                                   Visibility="{Binding Busy, Converter={StaticResource VisibleIf}}"/>
+                        <Button Content="Next" Style="{StaticResource PrimaryButton}" Command="{Binding NextCommand}" Margin="0"
+                                Visibility="{Binding IsLast, Converter={StaticResource VisibleIf}, ConverterParameter=not}"/>
+                        <Button Content="Finish" Style="{StaticResource PrimaryButton}" Command="{Binding FinishCommand}" Margin="0"
+                                Visibility="{Binding IsLast, Converter={StaticResource VisibleIf}}"/>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel Margin="36,30" MaxWidth="820" HorizontalAlignment="Left">
+                    <TextBlock Style="{StaticResource Label}">
+                        <Run Text="STEP"/> <Run Text="{Binding Step.Number, Mode=OneWay}"/> <Run Text="OF 12"/>
+                    </TextBlock>
+                    <TextBlock Text="{Binding Step.Title}" Style="{StaticResource H1}"/>
+                    <TextBlock Text="{Binding Step.Help}" Style="{StaticResource Muted}" Margin="0,4,0,16"/>
+
+                    <Border Style="{StaticResource NoticeBad}" Visibility="{Binding Error, Converter={StaticResource VisibleIf}}">
+                        <TextBlock Text="{Binding Error}" Foreground="{StaticResource BadDarkBrush}" TextWrapping="Wrap"/>
+                    </Border>
+                    <Border Style="{StaticResource NoticeInfo}" Visibility="{Binding Notice, Converter={StaticResource VisibleIf}}">
+                        <TextBlock Text="{Binding Notice}" Foreground="{StaticResource InfoDarkBrush}" TextWrapping="Wrap"/>
+                    </Border>
+                    <Border CornerRadius="8" Padding="12,8" Margin="0,0,0,14"
+                            Background="{Binding Step.Level, Converter={StaticResource LevelBrush}, ConverterParameter=light}"
+                            Visibility="{Binding Step.Message, Converter={StaticResource VisibleIf}}">
+                        <TextBlock Text="{Binding Step.Message}" TextWrapping="Wrap" Foreground="{Binding Step.Level, Converter={StaticResource LevelBrush}, ConverterParameter=dark}"/>
+                    </Border>
+
+                    <!-- 1 -->
+                    <StackPanel Visibility="{Binding Step.Number, Converter={StaticResource VisibleWhen}, ConverterParameter=1}">
+                        <TextBlock Text="SERVER ADDRESS" Style="{StaticResource Label}"/>
+                        <TextBox Text="{Binding ErpUrl, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8" AutomationProperties.Name="Server address"/>
+                        <TextBlock Style="{StaticResource Muted}" Text="For IlmForge online this is https://ilmforge-erp.onrender.com. It must start with https:// so that passwords and fingerprints travel encrypted. (The website address, ilmforge-erp.vercel.app, does not work here.)"/>
+                    </StackPanel>
+
+                    <!-- 2 -->
+                    <StackPanel Visibility="{Binding Step.Number, Converter={StaticResource VisibleWhen}, ConverterParameter=2}">
+                        <TextBlock Style="{StaticResource Body}" Margin="0,0,0,10"><Run Text="Server:"/> <Run Text="{Binding ErpUrl, Mode=OneWay}" FontWeight="SemiBold"/></TextBlock>
+                        <Button Content="Test again" Style="{StaticResource SecondaryButton}" Command="{Binding TestConnectionCommand}" HorizontalAlignment="Left"/>
+                    </StackPanel>
+
+                    <!-- 3 -->
+                    <StackPanel Visibility="{Binding Step.Number, Converter={StaticResource VisibleWhen}, ConverterParameter=3}">
+                        <TextBlock Text="EMAIL OR PHONE" Style="{StaticResource Label}"/>
+                        <TextBox Text="{Binding Identifier, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,10" AutomationProperties.Name="Email or phone"/>
+                        <TextBlock Text="PASSWORD" Style="{StaticResource Label}"/>
+                        <PasswordBox x:Name="Pw" PasswordChanged="OnPassword" Margin="0,0,0,10" AutomationProperties.Name="Password"/>
+                        <TextBlock Text="SCHOOL CODE (only if your account is in more than one school)" Style="{StaticResource Label}"/>
+                        <TextBox Text="{Binding SchoolCode, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,12" AutomationProperties.Name="School code"/>
+                        <Button Content="Sign in" Style="{StaticResource PrimaryButton}" Command="{Binding SignInCommand}" HorizontalAlignment="Left"/>
+                        <TextBlock Text="{Binding SignedInText}" Style="{StaticResource Body}" Margin="0,12,0,0" Foreground="{StaticResource OkDarkBrush}"/>
+                        <TextBlock Style="{StaticResource Muted}" Margin="0,12,0,0" FontSize="12"
+                                   Text="Only an administrator or principal can set up the connector. The password is sent once, over HTTPS, and never stored; the sign-in ends after 15 minutes without use."/>
+                    </StackPanel>
+
+                    <!-- 4 -->
+                    <StackPanel Visibility="{Binding Step.Number, Converter={StaticResource VisibleWhen}, ConverterParameter=4}">
+                        <TextBlock Text="BRANCH" Style="{StaticResource Label}"/>
+                        <ComboBox ItemsSource="{Binding Campuses}" SelectedItem="{Binding Campus}" DisplayMemberPath="Name" Margin="0,0,0,4"/>
+                        <TextBlock Style="{StaticResource Muted}" FontSize="12" Margin="0,0,0,12" Text="With one branch chosen, only that branch's students are downloaded to this computer. Staff of every branch are downloaded."/>
+                        <TextBlock Text="NAME OF THIS CONNECTOR IN ILMFORGE" Style="{StaticResource Label}"/>
+                        <TextBox Text="{Binding ConnectorName, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,12" AutomationProperties.Name="Connector name"/>
+                        <TextBlock Text="{Binding EncryptionText}" Style="{StaticResource Muted}" FontSize="12" Margin="0,0,0,12"/>
+                        <Button Content="Pair this computer" Style="{StaticResource PrimaryButton}" Command="{Binding PairCommand}" HorizontalAlignment="Left"/>
+                    </StackPanel>
+
+                    <!-- 5 -->
+                    <StackPanel Visibility="{Binding Step.Number, Converter={StaticResource VisibleWhen}, ConverterParameter=5}">
+                        <Border Style="{StaticResource Card}" BorderBrush="{Binding ReaderLevel, Converter={StaticResource LevelBrush}}" BorderThickness="0,4,0,0">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse Style="{StaticResource Dot}" Fill="{Binding ReaderLevel, Converter={StaticResource LevelBrush}}"/>
+                                    <TextBlock Text="{Binding ReaderText}" Style="{StaticResource Body}" FontWeight="SemiBold"/>
+                                </StackPanel>
+                                <TextBlock Text="{Binding ReaderDetail}" Style="{StaticResource Muted}" FontSize="12" Margin="18,4,0,0"/>
+                            </StackPanel>
+                        </Border>
+                        <Button Content="Look for the reader again" Style="{StaticResource SecondaryButton}" Command="{Binding ReconnectCommand}" HorizontalAlignment="Left" Margin="0,0,0,12"/>
+                        <TextBlock Style="{StaticResource Muted}" Margin="0,0,0,12"
+                                   Text="Install the reader's driver from its maker first (for ZKTeco: the ZKFinger SDK / driver package — see Device setup in the guide), then plug the reader into a USB port of this computer itself (not a hub)."/>
+                        <CheckBox IsChecked="{Binding UseSimulated}" Content="No reader yet? Use the SIMULATED reader (testing only — reads no real fingerprints)" Foreground="{StaticResource BadDarkBrush}"/>
+                    </StackPanel>
+
+                    <!-- 6 -->
+                    <StackPanel Visibility="{Binding Step.Number, Converter={StaticResource VisibleWhen}, ConverterParameter=6}">
+                        <ItemsControl ItemsSource="{Binding Checks}" Margin="0,0,0,12">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="0,8">
+                                        <DockPanel>
+                                            <Ellipse DockPanel.Dock="Left" Style="{StaticResource Dot}" Fill="{Binding Level, Converter={StaticResource LevelBrush}}" VerticalAlignment="Top" Margin="0,4,10,0"/>
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
+                                                <TextBlock Text="{Binding Result}" Style="{StaticResource Muted}"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Button Content="Check again" Style="{StaticResource SecondaryButton}" Command="{Binding CheckDriverCommand}" HorizontalAlignment="Left"/>
+                    </StackPanel>
+
+                    <!-- 7 -->
+                    <StackPanel Visibility="{Binding Step.Number, Converter={StaticResource VisibleWhen}, ConverterParameter=7}">
+                        <TextBlock Style="{StaticResource Body}" Margin="0,0,0,12" Text="Press Start, then press any finger flat on the reader. Nothing is kept: this only checks that the reader reads fingers."/>
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="Start the test" Style="{StaticResource PrimaryButton}" Command="{Binding TestPressCommand}"/>
+                            <Button Content="Simulate a press (testing only)" Style="{StaticResource SecondaryButton}" Command="{Binding SimulatePressCommand}"
+                                    Foreground="{StaticResource BadDarkBrush}" Visibility="{Binding UseSimulated, Converter={StaticResource VisibleIf}}"/>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <!-- 8 -->
+                    <StackPanel Visibility="{Binding Step.Number, Converter={StaticResource VisibleWhen}, ConverterParameter=8}">
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="THE SCHOOL'S RULES (FROM ILMFORGE)" Style="{StaticResource Label}"/>
+                                <TextBlock Text="{Binding RulesText}" Style="{StaticResource Body}"/>
+                                <TextBlock Style="{StaticResource Muted}" FontSize="12" Margin="0,6,0,0" Text="IlmForge applies them when it marks each scan (present or late, check-in or check-out, shifts). Change them in IlmForge: Settings → Attendance devices."/>
+                            </StackPanel>
+                        </Border>
+                        <TextBlock Text="EACH SCAN ON THIS COMPUTER COUNTS AS" Style="{StaticResource Label}"/>
+                        <ComboBox ItemsSource="{Binding Modes}" SelectedItem="{Binding Mode}" Width="360" HorizontalAlignment="Left" Margin="0,0,0,12"/>
+                        <TextBlock Text="'ALREADY SCANNED' FOR (SECONDS)" Style="{StaticResource Label}"/>
+                        <TextBox Text="{Binding DebounceSeconds, UpdateSourceTrigger=PropertyChanged}" Width="120" HorizontalAlignment="Left"/>
+                    </StackPanel>
+
+                    <!-- 9 -->
+                    <StackPanel Visibility="{Binding Step.Number, Converter={StaticResource VisibleWhen}, ConverterParameter=9}">
+                        <TextBlock Text="{Binding StorageText}" Style="{StaticResource Body}" Margin="0,0,0,12"/>
+                        <CheckBox IsChecked="{Binding AutoBackup}" Content="Back up the connector's data every day (the last 7 are kept)"/>
+                        <Button Content="Check again" Style="{StaticResource SecondaryButton}" Command="{Binding CheckStorageCommand}" HorizontalAlignment="Left" Margin="0,12,0,0"/>
+                    </StackPanel>
+
+                    <!-- 10 -->
+                    <StackPanel Visibility="{Binding Step.Number, Converter={StaticResource VisibleWhen}, ConverterParameter=10}">
+                        <TextBlock Style="{StaticResource Body}" Margin="0,0,0,12" Text="Checks in with IlmForge with this computer's key, downloads the school's rules and fingerprints, and sends any scans waiting."/>
+                        <Button Content="Test sync" Style="{StaticResource PrimaryButton}" Command="{Binding TestSyncCommand}" HorizontalAlignment="Left"/>
+                    </StackPanel>
+
+                    <!-- 11 -->
+                    <StackPanel Visibility="{Binding Step.Number, Converter={StaticResource VisibleWhen}, ConverterParameter=11}">
+                        <CheckBox IsChecked="{Binding StartWithWindows}" Content="Start the connector when this Windows user signs in (recommended)" Margin="0,0,0,12"/>
+                        <Button Content="Save securely" Style="{StaticResource PrimaryButton}" Command="{Binding SaveSecurelyCommand}" HorizontalAlignment="Left"/>
+                    </StackPanel>
+
+                    <!-- 12 -->
+                    <StackPanel Visibility="{Binding Step.Number, Converter={StaticResource VisibleWhen}, ConverterParameter=12}">
+                        <Border CornerRadius="8" Padding="14,10" Margin="0,0,0,14">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="Background" Value="{StaticResource BadLightBrush}"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding CanFinish}" Value="True">
+                                            <Setter Property="Background" Value="{StaticResource OkLightBrush}"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <TextBlock Text="{Binding Summary}" TextWrapping="Wrap" FontWeight="SemiBold"/>
+                        </Border>
+                        <ItemsControl ItemsSource="{Binding Steps}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="0,8">
+                                        <DockPanel>
+                                            <Ellipse DockPanel.Dock="Left" Style="{StaticResource Dot}" Fill="{Binding Level, Converter={StaticResource LevelBrush}}" VerticalAlignment="Top" Margin="0,4,10,0"/>
+                                            <StackPanel>
+                                                <TextBlock FontWeight="SemiBold"><Run Text="{Binding Number, Mode=OneWay}"/><Run Text=". "/><Run Text="{Binding Title, Mode=OneWay}"/></TextBlock>
+                                                <TextBlock Text="{Binding Message}" Style="{StaticResource Muted}" FontSize="12"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+        </DockPanel>
+    </Grid>
+</UserControl>

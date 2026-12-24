@@ -1145,6 +1145,11 @@ model BiometricDevice {
   // listening to its own secret link), web (any machine or software posting
   // to its secret link), file (a log file from the machine, uploaded)
   kind       String    @default("zkteco")
+  // connector: the IlmForge Biometric Connector on a school computer, with a
+  // USB fingerprint reader. Known by its key, of which only the SHA-256 is
+  // kept; removing the device ends the key at once.
+  keyHash    String?   @unique
+  campusId   Int? // the branch it serves; null = the whole school
 
   @@index([schoolId])
 }
@@ -1160,7 +1165,11 @@ model BiometricPunch {
   direction  String   @default("in") // in|out
   matched    Boolean  @default(true)
   pin        String? // the user number on the machine
+  // The connector's own id for this scan: the same scan sent again (a retry
+  // after the internet came back) is received once.
+  eventId    String?
 
+  @@unique([schoolId, eventId])
   @@index([schoolId, personType, personId])
   @@index([schoolId, punchTime])
   @@index([schoolId, pin])
@@ -1186,6 +1195,12 @@ model BiometricUser {
   onDevices   String? // JSON: ids of the machines this user is on
   waiting     Int       @default(0) // punches kept until the PIN is linked
   lastPunchAt DateTime?
+  // Agreement to keep this person's fingerprint (the connector asks before
+  // enrolling): a parent or guardian for a student, the person for staff.
+  consentBy   String?
+  consentRel  String? // father|mother|guardian|self
+  consentAt   DateTime?
+  consentUser Int? // the IlmForge user who recorded it
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 

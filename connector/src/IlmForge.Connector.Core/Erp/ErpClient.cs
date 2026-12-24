@@ -1,0 +1,207 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Net.Sockets;
+using System.Text.Json;
+
+namespace IlmForge.Connector.Core.Erp;
+
+/// <summary>
+/// IlmForge's API over HTTPS. Tokens and keys go in the Authorization header,
+/// never in an address. Every failure becomes an <see cref="ErpException"/>
+/// whose message school staff can act on; the technical cause stays in
+/// <see cref="Exception.InnerException"/> for the log.
+/// </summary>
+public sealed class ErpClient : IErpClient
+{
+    private readonly HttpClient _http;
+    private Uri? _base;
+
+    public ErpClient(HttpClient http)
+    {
+        _http = http;
+        _http.Timeout = Timeout.InfiniteTimeSpan; // each call sets its own
+    }
+
+    public Uri? BaseUri
+    {
+        get => _base;
+        set => _base = value;
+    }
+
+    /// <summary>
+    /// The server address as typed ("ilmforge-erp.onrender.com", ".../api/v1/")
+    /// made into https://host[:port]. HTTPS is required, except for this
+    /// computer itself (testing).
+    /// </summary>
+    public static Uri NormalizeBaseUrl(string? text)
+    {
+        var s = (text ?? "").Trim();
+        if (s.Length == 0) throw new ErpException(ErpErrorKind.Validation, "Enter the IlmForge server address, for example https://ilmforge-erp.onrender.com.");
+        if (!s.Contains("://", StringComparison.Ordinal)) s = "https://" + s;
+        if (!Uri.TryCreate(s, UriKind.Absolute, out var u) || (u.Scheme != Uri.UriSchemeHttps && u.Scheme != Uri.UriSchemeHttp) || string.IsNullOrEmpty(u.Host))
+            throw new ErpException(ErpErrorKind.Validation, "That is not a web address. Enter the IlmForge server address, for example https://ilmforge-erp.onrender.com.");
+        var local = u.IsLoopback;
+        if (u.Scheme == Uri.UriSchemeHttp && !local)
+            throw new ErpException(ErpErrorKind.Validation, "The address must start with https:// so that passwords and fingerprints travel encrypted.");
+        var path = u.AbsolutePath.TrimEnd('/');
+        foreach (var tail in new[] { "/api/v1", "/api" })
+            if (path.EndsWith(tail, StringComparison.OrdinalIgnoreCase)) path = path[..^tail.Length];
+        var b = new UriBuilder(u.Scheme, u.Host, u.IsDefaultPort ? -1 : u.Port, path.Length == 0 ? "/" : path + "/");
+        return b.Uri;
+    }
+
+    private Uri Url(string relative)
+    {
+        if (_base is null) throw new ErpException(ErpErrorKind.Validation, "The IlmForge server address is not set.");
+        return new Uri(_base, relative);
+    }
+
+    public async Task<HealthResult> CheckHealthAsync(CancellationToken ct = default)
+    {
+        using var req = new HttpRequestMessage(HttpMethod.Get, Url("health"));
+        // A free server asleep takes up to a minute to wake.
+        using var res = await SendAsync(req, TimeSpan.FromSeconds(75), ct).ConfigureAwait(false);
+        var body = await res.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+        JsonElement j;
+        try { j = JsonDocument.Parse(body).RootElement; }
+        catch (JsonException)
+        {
+            throw new ErpException(ErpErrorKind.BadResponse, body.TrimStart().StartsWith('<')
+                ? "This address is IlmForge's website, not its server. Enter the server address (for example https://ilmforge-erp.onrender.com)."
+                : "This address is not an IlmForge server.");
+        }
+        var status = j.TryGetProperty("status", out var st) ? st.GetString() : null;
+        var version = j.TryGetProperty("version", out var v) ? v.GetString() : null;
+        if (res.StatusCode == HttpStatusCode.ServiceUnavailable || status == "error")
+            return new HealthResult(false, "The IlmForge server is running but cannot reach its database right now. Try again in a few minutes.", version);
+        if (!res.IsSuccessStatusCode || status != "ok")
+            throw new ErpException(ErpErrorKind.BadResponse, "This address is not an IlmForge server.", (int)res.StatusCode);
+        return new HealthResult(true, "Connected to the IlmForge server.", version);
+    }
+
+    public Task<LoginResult> LoginAsync(string identifier, string password, string? schoolCode, CancellationToken ct = default)
+    {
+        var id = (identifier ?? "").Trim();
+        object body = id.Contains('@', StringComparison.Ordinal)
+            ? new { email = id, password, schoolSlug = string.IsNullOrWhiteSpace(schoolCode) ? null : schoolCode.Trim() }
+            : new { phone = id, password, schoolSlug = string.IsNullOrWhiteSpace(schoolCode) ? null : schoolCode.Trim() };
+        return CallAsync<LoginResult>(HttpMethod.Post, "api/v1/auth/login", body, null, Who.User, TimeSpan.FromSeconds(75), ct);
+    }
+
+    public Task<LoginResult> RefreshAsync(string refreshToken, CancellationToken ct = default)
+        => CallAsync<LoginResult>(HttpMethod.Post, "api/v1/auth/refresh", new { refreshToken }, null, Who.User, TimeSpan.FromSeconds(30), ct);
+
+    public Task<SetupInfo> GetSetupAsync(string accessToken, CancellationToken ct = default)
+        => CallAsync<SetupInfo>(HttpMethod.Get, "api/v1/biometric/connector/setup", null, accessToken, Who.User, TimeSpan.FromSeconds(30), ct);
+
+    public Task<PairResult> PairAsync(string accessToken, PairRequest request, CancellationToken ct = default)
+        => CallAsync<PairResult>(HttpMethod.Post, "api/v1/biometric/connector/pair", request, accessToken, Who.User, TimeSpan.FromSeconds(30), ct);
+
+    public async Task<IReadOnlyList<ErpPerson>> SearchPeopleAsync(string accessToken, string type, string search, CancellationToken ct = default)
+    {
+        var t = type == "staff" ? "staff" : "students";
+        var q = $"api/v1/biometric/people?type={t}&search={Uri.EscapeDataString((search ?? "").Trim())}";
+        return await CallAsync<List<ErpPerson>>(HttpMethod.Get, q, null, accessToken, Who.User, TimeSpan.FromSeconds(45), ct).ConfigureAwait(false);
+    }
+
+    public Task<EnrolmentInfo> GetEnrolmentAsync(string accessToken, string kind, int personId, CancellationToken ct = default)
+        => CallAsync<EnrolmentInfo>(HttpMethod.Get, $"api/v1/biometric/connector/enrolment/{Kind(kind)}/{personId}", null, accessToken, Who.User, TimeSpan.FromSeconds(30), ct);
+
+    public Task<EnrolResult> EnrolAsync(string accessToken, int? deviceId, EnrolRequest request, CancellationToken ct = default)
+        => CallAsync<EnrolResult>(HttpMethod.Post, "api/v1/biometric/connector/enrol", request, accessToken, Who.User, TimeSpan.FromSeconds(45), ct,
+            deviceId is int id ? ("X-Connector-Device", id.ToString(System.Globalization.CultureInfo.InvariantCulture)) : null);
+
+    public Task<RemoveResult> RemoveFingersAsync(string accessToken, string kind, int personId, int? finger, bool withdraw, CancellationToken ct = default)
+    {
+        var q = new List<string>();
+        if (finger is int f) q.Add($"finger={f}");
+        if (withdraw) q.Add("withdraw=1");
+        var url = $"api/v1/biometric/connector/enrol/{Kind(kind)}/{personId}" + (q.Count > 0 ? "?" + string.Join('&', q) : "");
+        return CallAsync<RemoveResult>(HttpMethod.Delete, url, null, accessToken, Who.User, TimeSpan.FromSeconds(30), ct);
+    }
+
+    public Task<HelloResult> HelloAsync(string deviceKey, HelloRequest request, CancellationToken ct = default)
+        => CallAsync<HelloResult>(HttpMethod.Post, "machine/connector/v1/hello", request, deviceKey, Who.Device, TimeSpan.FromSeconds(60), ct);
+
+    public Task<TemplatesResult> GetTemplatesAsync(string deviceKey, string format, DateTimeOffset? since, CancellationToken ct = default)
+    {
+        var url = $"machine/connector/v1/templates?format={Uri.EscapeDataString(format)}";
+        if (since is DateTimeOffset s) url += "&since=" + Uri.EscapeDataString(s.UtcDateTime.ToString("O", System.Globalization.CultureInfo.InvariantCulture));
+        return CallAsync<TemplatesResult>(HttpMethod.Get, url, null, deviceKey, Who.Device, TimeSpan.FromSeconds(120), ct);
+    }
+
+    public async Task<IReadOnlyList<EventResult>> SendEventsAsync(string deviceKey, IReadOnlyList<EventDto> events, CancellationToken ct = default)
+    {
+        var body = await CallAsync<EventsBody>(HttpMethod.Post, "machine/connector/v1/events", new { events }, deviceKey, Who.Device, TimeSpan.FromSeconds(60), ct).ConfigureAwait(false);
+        return body.Results;
+    }
+
+    private static string Kind(string kind) => kind == "staff" ? "staff" : "student";
+
+    private enum Who { User, Device }
+
+    private async Task<T> CallAsync<T>(HttpMethod method, string relative, object? body, string? bearer, Who who, TimeSpan timeout, CancellationToken ct, (string Name, string Value)? header = null)
+    {
+        using var req = new HttpRequestMessage(method, Url(relative));
+        if (bearer is not null) req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", bearer);
+        if (header is { } h) req.Headers.TryAddWithoutValidation(h.Name, h.Value);
+        req.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+        if (body is not null) req.Content = JsonContent.Create(body, body.GetType(), options: Json.Options);
+        using var res = await SendAsync(req, timeout, ct).ConfigureAwait(false);
+        var text = await res.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+        Envelope<T>? env = null;
+        try { env = JsonSerializer.Deserialize<Envelope<T>>(text, Json.Options); }
+        catch (JsonException e)
+        {
+            if (res.IsSuccessStatusCode)
+                throw new ErpException(ErpErrorKind.BadResponse, "The server's answer could not be read. Is the address IlmForge's server?", (int)res.StatusCode, inner: e);
+        }
+        if (res.IsSuccessStatusCode && env is { Success: true, Data: not null }) return env.Data;
+        throw Failure(res.StatusCode, env?.Message, env?.Code, who);
+    }
+
+    private async Task<HttpResponseMessage> SendAsync(HttpRequestMessage req, TimeSpan timeout, CancellationToken ct)
+    {
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        cts.CancelAfter(timeout);
+        try
+        {
+            var res = await _http.SendAsync(req, HttpCompletionOption.ResponseContentRead, cts.Token).ConfigureAwait(false);
+            return res;
+        }
+        catch (OperationCanceledException e) when (!ct.IsCancellationRequested)
+        {
+            throw new ErpException(ErpErrorKind.Timeout, "The IlmForge server took too long to answer. If it was asleep it is waking up: try again in a minute.", inner: e);
+        }
+        catch (HttpRequestException e) when (e.InnerException is System.Security.Authentication.AuthenticationException)
+        {
+            throw new ErpException(ErpErrorKind.Offline, "The server's security certificate could not be checked. Check this computer's date and time.", inner: e);
+        }
+        catch (HttpRequestException e)
+        {
+            var dns = e.InnerException is SocketException { SocketErrorCode: SocketError.HostNotFound };
+            throw new ErpException(ErpErrorKind.Offline, dns
+                ? "The IlmForge server's address was not found. Check the address, and that this computer has internet."
+                : "No internet connection, or the IlmForge server cannot be reached.", inner: e);
+        }
+    }
+
+    private static ErpException Failure(HttpStatusCode status, string? message, string? code, Who who)
+    {
+        var n = (int)status;
+        var msg = string.IsNullOrWhiteSpace(message) ? null : message;
+        return n switch
+        {
+            401 when who == Who.Device => new ErpException(ErpErrorKind.Revoked, msg ?? "This connector is not paired any more: sign in to pair it again.", n, code),
+            401 => new ErpException(ErpErrorKind.Unauthorized, msg ?? "Your sign-in has ended: sign in again.", n, code),
+            403 => new ErpException(ErpErrorKind.Forbidden, msg ?? "Not allowed.", n, code),
+            404 => new ErpException(ErpErrorKind.NotFound, msg ?? "Not found on the server. The server may be an older IlmForge: update it.", n, code),
+            400 or 409 or 413 or 422 => new ErpException(ErpErrorKind.Validation, msg ?? "The server refused this.", n, code),
+            429 => new ErpException(ErpErrorKind.Server, "The server asked to slow down: trying again shortly.", n, code),
+            >= 500 => new ErpException(ErpErrorKind.Server, "The IlmForge server had a problem. It is tried again by itself.", n, code),
+            >= 200 and < 300 => new ErpException(ErpErrorKind.BadResponse, msg ?? "The server's answer could not be read.", n, code),
+            _ => new ErpException(ErpErrorKind.BadResponse, msg ?? $"The server answered {n}.", n, code),
+        };
+    }
+}

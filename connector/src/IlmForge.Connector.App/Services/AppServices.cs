@@ -1,0 +1,224 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.Media;
+using System.Net.NetworkInformation;
+using System.Windows;
+using IlmForge.Connector.Core.Attendance;
+using IlmForge.Connector.Core.Config;
+using IlmForge.Connector.Core.Devices;
+using IlmForge.Connector.Core.Sync;
+using IlmForge.Connector.Data;
+using Microsoft.Extensions.Logging;
+using Microsoft.Win32;
+
+namespace IlmForge.Connector.App.Services;
+
+/// <summary>Runs work on the screen's thread (events come from the reader and sync threads).</summary>
+public static class Ui
+{
+    public static void Post(Action action)
+    {
+        var d = Application.Current?.Dispatcher;
+        if (d is null) return;
+        if (d.CheckAccess()) action();
+        else d.BeginInvoke(action);
+    }
+}
+
+/// <summary>Moves between pages.</summary>
+public sealed class Navigator
+{
+    public event Action<string>? Requested;
+
+    public void Go(string page) => Requested?.Invoke(page);
+}
+
+/// <summary>Times shown in the school's own time zone.</summary>
+public static class Times
+{
+    public static string Time(DateTimeOffset? utc, TimeSpan offset)
+        => utc is DateTimeOffset t ? t.ToOffset(offset).ToString("h:mm:ss tt", CultureInfo.InvariantCulture) : "—";
+
+    public static string DateTime(DateTimeOffset? utc, TimeSpan offset)
+        => utc is DateTimeOffset t ? t.ToOffset(offset).ToString("d MMM yyyy, h:mm tt", CultureInfo.InvariantCulture) : "—";
+
+    public static string Ago(DateTimeOffset? utc)
+    {
+        if (utc is not DateTimeOffset t) return "never";
+        var d = DateTimeOffset.UtcNow - t;
+        if (d < TimeSpan.FromSeconds(45)) return "just now";
+        if (d < TimeSpan.FromMinutes(60)) return $"{(int)d.TotalMinutes} min ago";
+        if (d < TimeSpan.FromHours(24)) return $"{(int)d.TotalHours} h ago";
+        return $"{(int)d.TotalDays} days ago";
+    }
+
+    /// <summary>The start and end of today in the school's time zone, in UTC.</summary>
+    public static (DateTimeOffset Start, DateTimeOffset End) Today(TimeSpan offset)
+    {
+        var local = DateTimeOffset.UtcNow.ToOffset(offset);
+        var start = new DateTimeOffset(local.Year, local.Month, local.Day, 0, 0, 0, offset);
+        return (start.ToUniversalTime(), start.AddDays(1).ToUniversalTime());
+    }
+}
+
+/// <summary>"Start with Windows" for this Windows user (HKCU\…\Run): no administrator rights needed.</summary>
+public static class StartWithWindows
+{
+    private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
+    private const string Name = "IlmForgeBiometricConnector";
+
+    public static bool IsOn()
+    {
+        using var k = Registry.CurrentUser.OpenSubKey(RunKey);
+        return k?.GetValue(Name) is string;
+    }
+
+    public static void Set(bool on)
+    {
+        using var k = Registry.CurrentUser.CreateSubKey(RunKey);
+        if (on)
+        {
+            var exe = Environment.ProcessPath ?? Process.GetCurrentProcess().MainModule?.FileName;
+            if (exe is null) return;
+            k.SetValue(Name, $"\"{exe}\" --minimized");
+        }
+        else if (k.GetValue(Name) is not null)
+        {
+            k.DeleteValue(Name, false);
+        }
+    }
+}
+
+/// <summary>Opens web links (https only) and folders with Windows.</summary>
+public static class Shell
+{
+    public static bool OpenUrl(string? url)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var u) || u.Scheme != Uri.UriSchemeHttps) return false;
+        Process.Start(new ProcessStartInfo(u.ToString()) { UseShellExecute = true });
+        return true;
+    }
+
+    public static void OpenFolder(string folder)
+    {
+        Directory.CreateDirectory(folder);
+        Process.Start(new ProcessStartInfo("explorer.exe", $"\"{folder}\"") { UseShellExecute = true });
+    }
+
+    public static void Restart()
+    {
+        var exe = Environment.ProcessPath;
+        if (exe is not null) Process.Start(new ProcessStartInfo(exe, "--restarted") { UseShellExecute = true });
+        Application.Current.Shutdown();
+    }
+}
+
+/// <summary>Where the program keeps its files.</summary>
+public sealed record AppPaths(string Folder, string Database, string Logs)
+{
+    public static AppPaths Default()
+    {
+        var folder = SqliteConnectorStore.AppFolder;
+        return new AppPaths(folder, SqliteConnectorStore.DefaultPath, Path.Combine(folder, "logs"));
+    }
+}
+
+/// <summary>
+/// The connector running in the background: the reader, sync with IlmForge,
+/// the daily backup, sync when the internet comes back, and the attendance
+/// sounds. Started once the window is shown, stopped when the program closes.
+/// </summary>
+public sealed class ConnectorRuntime : IDisposable
+{
+    private readonly DeviceManager _devices;
+    private readonly SyncEngine _sync;
+    private readonly SettingsProvider _settings;
+    private readonly PressRouter _router;
+    private readonly BackupService _backups;
+    private readonly SqliteConnectorStore _store;
+    private readonly AttendanceService _attendance;
+    private readonly ILogger _log;
+    private readonly CancellationTokenSource _stop = new();
+
+    public ConnectorRuntime(DeviceManager devices, SyncEngine sync, SettingsProvider settings, PressRouter router, BackupService backups, SqliteConnectorStore store, AttendanceService attendance, ILogger<ConnectorRuntime> log)
+    {
+        _devices = devices;
+        _sync = sync;
+        _settings = settings;
+        _router = router;
+        _backups = backups;
+        _store = store;
+        _attendance = attendance;
+        _log = log;
+    }
+
+    public void Start()
+    {
+        Apply(_settings.Current);
+        _settings.Changed += (_, s) => Apply(s);
+        NetworkChange.NetworkAvailabilityChanged += OnNetwork;
+        _attendance.Feedback += (_, f) => Sound(f);
+        _devices.Start();
+        _sync.Start();
+        _ = Task.Run(() => BackupLoopAsync(_stop.Token));
+        _log.LogInformation("Connector started");
+    }
+
+    private void Apply(ConnectorSettings s)
+    {
+        _devices.UseSimulated = s.UseSimulatedReader;
+        // Before the set-up is finished a press is never attendance.
+        _router.AttendanceEnabled = s.Setup.Completed && s.IsPaired;
+    }
+
+    private void OnNetwork(object? sender, NetworkAvailabilityEventArgs e)
+    {
+        if (e.IsAvailable)
+        {
+            _log.LogInformation("The network is back: syncing");
+            _sync.Trigger();
+        }
+    }
+
+    private void Sound(ScanFeedback f)
+    {
+        if (!_settings.Current.Sound) return;
+        try
+        {
+            switch (f.Kind)
+            {
+                case ScanKind.Recorded:
+                    SystemSounds.Asterisk.Play();
+                    break;
+                case ScanKind.Unknown:
+                case ScanKind.PoorQuality:
+                case ScanKind.ReaderProblem:
+                case ScanKind.NotAccepted:
+                    SystemSounds.Hand.Play();
+                    break;
+            }
+        }
+        catch (Exception e) { _log.LogDebug(e, "No sound"); }
+    }
+
+    private async Task BackupLoopAsync(CancellationToken ct)
+    {
+        await Task.Delay(TimeSpan.FromMinutes(2), ct).ConfigureAwait(false);
+        while (!ct.IsCancellationRequested)
+        {
+            try { _backups.AutoBackupIfDue(_store, _settings); }
+            catch (Exception e) { _log.LogWarning(e, "The daily backup failed"); }
+            try { await Task.Delay(TimeSpan.FromHours(1), ct).ConfigureAwait(false); }
+            catch (OperationCanceledException) { break; }
+        }
+    }
+
+    public void Dispose()
+    {
+        // The reader, sync and press router are stopped by the host, which owns them.
+        if (_stop.IsCancellationRequested) return;
+        NetworkChange.NetworkAvailabilityChanged -= OnNetwork;
+        _stop.Cancel();
+        _log.LogInformation("Connector stopping");
+    }
+}

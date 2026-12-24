@@ -1,0 +1,56 @@
+# Troubleshooting
+
+Messages are shown as the connector shows them. **Logs** (in the connector) lists what happened;
+**Copy selected** or **Open the logs folder** gives the files to send to IlmForge support. Logs never
+contain fingerprints, passwords, keys or sign-in tokens.
+
+## Reader
+
+| Message | What to do |
+|---|---|
+| *No fingerprint reader is plugged in…* | Check the cable; use a USB port on the computer itself; try another port; check the reader's light comes on |
+| *A ZKTeco fingerprint reader is plugged in, but Windows has no working driver for it…* | Install the ZKFinger SDK ([DEVICE-SETUP.md](DEVICE-SETUP.md)), then unplug and plug the reader in |
+| *The ZKTeco fingerprint library (libzkfp.dll) is not installed…* | Install the ZKFinger SDK (x64), then **Reconnect** |
+| *…is for a different kind of Windows (32/64-bit)…* | Install the **64-bit** ZKFinger SDK |
+| *…could not be opened: another program is using it…* | Close ZKTeco's demo, ZKTime / ZKBio Time, IlmForge Desktop's USB reader; **Reconnect** |
+| *The ZKTeco library sees no reader…* | Unplug, wait 5 seconds, plug in directly (not through a hub) |
+| *The fingerprint reader stopped answering…* / stops after a while | Windows USB power saving off and sleep **Never** ([DEVICE-SETUP.md](DEVICE-SETUP.md)) |
+| *Fingerprint device is not supported. Please install the correct driver or SDK.* | The reader is not a supported make (DigitalPersona, SecuGen…): use a ZKTeco Live20R / SLK20R, ZK9500 or ZK4500 |
+| Red banner *SIMULATED READER — TESTING ONLY* | **Fingerprint reader** page → switch the simulated reader off |
+
+## Attendance screen
+
+| Message | What to do |
+|---|---|
+| *Fingerprint not recognised* | Press again, flat and still. If it keeps failing for one person, enrol that finger again or a second finger; check they are enrolled (Enrol page) |
+| *Not recognised* for everybody | Wipe the reader's glass with a soft dry cloth; check **Dashboard → People enrolled** is not 0; **Sync now** |
+| *The finger could not be read clearly…* | Clean, dry finger, flat and still, covering the reader |
+| *Already scanned* | The same person pressed again within the "already scanned" time (Settings): nothing new is sent |
+| *Saved on this computer: it is sent to IlmForge when the internet is back.* | Nothing: it is sent by itself. **Sync** shows what is waiting |
+| *Not marked* / rejected scans on the Dashboard | IlmForge refused them (for example the person left, or the scan was older than 30 days); see **History** for the reason |
+| *No fingerprints are loaded yet…* | Enrol people, or wait for the first sync |
+| Attendance does not start | Set-up is not finished (every required step green), or the reader is not connected |
+
+## IlmForge connection
+
+| Message | What to do |
+|---|---|
+| *The address must start with https://…* | Use the HTTPS address (`https://ilmforge-erp.onrender.com` for IlmForge online). The website address (`…vercel.app`) does not work here |
+| Connection test slow, then OK | Normal: a sleeping server can take up to a minute to wake |
+| *This connector is not paired any more…* | It was re-paired elsewhere or removed in IlmForge: **Settings → Pair again** (administrator) |
+| *The email/phone or password is not right.* | Check them; an account in several schools needs the **school code** |
+| *Only the administrator can do this.* | Sign in with an admin or principal account |
+| Sign-in asked again | The administrator's sign-in ends after 15 minutes without use; scans carry on without it |
+| Enrolment says it needs the internet | Enrolment saves the fingerprint in IlmForge first: connect, then enrol |
+| *This IlmForge server does not accept this reader's fingerprints. Update IlmForge.* | The server is older than the connector: update IlmForge |
+
+## Data
+
+| Situation | What happens / what to do |
+|---|---|
+| Power cut during the day | Scans are written to disk before the screen confirms them; on restart the database is checked |
+| *The connector's database … is damaged* | It is moved aside (kept as `damaged-…db`) and the newest good backup is used; you are told. Scans after that backup may need to be pressed again |
+| Restored a backup on a new computer | Scans waiting are kept; fingerprints are downloaded again; pair again if asked |
+| Moving to a new computer | Install the connector there and run the set-up (pair again). The old connector: check *0 scans waiting*, then remove it from IlmForge's **Machines** page |
+
+Support: send the files from **Logs → Open the logs folder** and a screenshot of the Dashboard.

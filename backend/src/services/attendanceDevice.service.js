@@ -178,10 +178,12 @@ function refuseCaller(user, kind, at) {
  * @param {number} [o.markedBy]      user id of whoever scanned
  * @param {'in'|'out'} [o.direction] the gate's explicit choice; else decided by time
  * @param {string} [o.lateAfter]     a scanner screen's own late time (else the school's)
+ * @param {string} [o.eventId]       the connector's own id for the scan, kept on the punch (received once)
  * @returns result: { kind, action: 'in'|'out'|'again', already, status, markedAt, person, message, duplicate? }
  */
 async function markPass(o) {
   const { schoolId, kind, person, method, deviceId = null, markedBy = null } = o;
+  const eventId = typeof o.eventId === 'string' && o.eventId ? o.eventId : null;
   const at = passTime(o.at);
   const rules = await deviceSettings(schoolId);
   const gapMs = rules.gapMinutes * 60e3;
@@ -205,7 +207,7 @@ async function markPass(o) {
   let status;
   let markedAt = at;
   const record = (direction) => prisma.biometricPunch.create({
-    data: { schoolId, deviceId: deviceId || null, personType: kind, personId: person.id, method, direction, punchTime: at },
+    data: { schoolId, deviceId: deviceId || null, personType: kind, personId: person.id, method, direction, punchTime: at, ...(eventId && { eventId }) },
   });
 
   if (kind === 'student') {

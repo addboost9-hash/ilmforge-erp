@@ -1,0 +1,52 @@
+<UserControl x:Class="IlmForge.Connector.App.Views.AboutView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="28,24" MaxWidth="900" HorizontalAlignment="Left">
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                <Image Source="/Assets/icon.ico" Width="48" Height="48" Margin="0,0,14,0"/>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="IlmForge Biometric Connector" Style="{StaticResource H1}"/>
+                    <TextBlock Style="{StaticResource Muted}"><Run Text="Version"/> <Run Text="{Binding Version, Mode=OneWay}"/><Run Text="  ·  "/><Run Text="{Binding Runtime, Mode=OneWay}"/></TextBlock>
+                </StackPanel>
+            </StackPanel>
+            <Border Style="{StaticResource NoticeBad}" Visibility="{Binding Error, Converter={StaticResource VisibleIf}}">
+                <TextBlock Text="{Binding Error}" Foreground="{StaticResource BadDarkBrush}" TextWrapping="Wrap"/>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="Updates" Style="{StaticResource H2}"/>
+                    <TextBlock Text="{Binding UpdateText}" Style="{StaticResource Body}" Margin="0,0,0,10"/>
+                    <WrapPanel>
+                        <Button Content="Download the update" Style="{StaticResource PrimaryButton}" Command="{Binding DownloadCommand}" Margin="0,0,8,8"
+                                Visibility="{Binding UpdateAvailable, Converter={StaticResource VisibleIf}}"/>
+                        <Button Content="Check now" Style="{StaticResource SecondaryButton}" Command="{Binding CheckCommand}" Margin="0,0,8,8"/>
+                    </WrapPanel>
+                    <TextBlock Style="{StaticResource Muted}" FontSize="12" Text="The connector never installs anything by itself: an update is offered by your school's IlmForge server and installed by you."/>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="Privacy and fingerprints" Style="{StaticResource H2}"/>
+                    <TextBlock Style="{StaticResource Body}" Margin="0,0,0,6" Text="• A fingerprint is kept as a template made by the reader's library (numbers describing the ridges), never as a picture, and only for attendance."/>
+                    <TextBlock Style="{StaticResource Body}" Margin="0,0,0,6" Text="• On this computer templates are encrypted (AES-256-GCM) with a key protected by Windows for this user. In IlmForge they can be sealed with the school's own key, and no normal IlmForge page or report shows them."/>
+                    <TextBlock Style="{StaticResource Body}" Margin="0,0,0,6" Text="• A student's fingerprint is kept only after a parent or guardian agrees; the agreement is recorded with who gave it. Withdrawing it removes the fingerprints everywhere."/>
+                    <TextBlock Style="{StaticResource Body}" Margin="0,0,0,6" Text="• Only the school's administrator or principal can enrol or remove fingerprints; every change is in IlmForge's audit log."/>
+                    <TextBlock Style="{StaticResource Body}" Margin="0,0,0,6" Text="• This connector downloads only its own school's fingerprints (and only its branch's students when it is set to one branch). People who left are not downloaded, and their fingerprints can be removed from IlmForge."/>
+                    <TextBlock Style="{StaticResource Body}" Text="• The diagnostic log never contains fingerprints, passwords, keys or sign-in tokens."/>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="Where the data is" Style="{StaticResource H2}"/>
+                    <TextBlock Style="{StaticResource Body}" Margin="0,0,0,8"><Run Text="{Binding DataFolder, Mode=OneWay}"/></TextBlock>
+                    <Button Content="Open the data folder" Style="{StaticResource SecondaryButton}" Command="{Binding OpenFolderCommand}" HorizontalAlignment="Left"/>
+                    <TextBlock Style="{StaticResource Muted}" FontSize="12" Margin="0,10,0,0" Text="Uninstalling the connector keeps this folder, so nothing waiting to be sent is lost. Delete it yourself to remove everything from this computer."/>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

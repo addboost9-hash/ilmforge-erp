@@ -1,0 +1,141 @@
+<UserControl x:Class="IlmForge.Connector.App.Views.DashboardView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="28,24">
+            <DockPanel Margin="0,0,0,16">
+                <StackPanel>
+                    <TextBlock Text="Dashboard" Style="{StaticResource H1}"/>
+                    <TextBlock Style="{StaticResource Muted}">
+                        <Run Text="{Binding School, Mode=OneWay}"/><Run Text="  ·  Connector "/><Run Text="{Binding Connector, Mode=OneWay}"/>
+                    </TextBlock>
+                </StackPanel>
+            </DockPanel>
+
+            <Border Style="{StaticResource NoticeInfo}" Visibility="{Binding UpdateText, Converter={StaticResource VisibleIf}}">
+                <TextBlock Text="{Binding UpdateText}" Foreground="{StaticResource InfoDarkBrush}" TextWrapping="Wrap"/>
+            </Border>
+            <Border Style="{StaticResource NoticeBad}" Visibility="{Binding Error, Converter={StaticResource VisibleIf}}">
+                <TextBlock Text="{Binding Error}" Foreground="{StaticResource BadDarkBrush}" TextWrapping="Wrap"/>
+            </Border>
+            <Border Style="{StaticResource NoticeOk}" Visibility="{Binding Notice, Converter={StaticResource VisibleIf}}">
+                <TextBlock Text="{Binding Notice}" Foreground="{StaticResource OkDarkBrush}" TextWrapping="Wrap"/>
+            </Border>
+
+            <!-- Green / yellow / red -->
+            <UniformGrid Columns="3" Margin="0,0,-14,0">
+                <Border Style="{StaticResource Card}" Margin="0,0,14,14" BorderBrush="{Binding ReaderLevel, Converter={StaticResource LevelBrush}}" BorderThickness="0,4,0,0">
+                    <StackPanel>
+                        <TextBlock Text="FINGERPRINT READER" Style="{StaticResource Label}"/>
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse Style="{StaticResource Dot}" Fill="{Binding ReaderLevel, Converter={StaticResource LevelBrush}}"/>
+                            <TextBlock Text="{Binding ReaderTitle}" Style="{StaticResource H2}" Margin="0"/>
+                        </StackPanel>
+                        <TextBlock Text="{Binding ReaderDetail}" Style="{StaticResource Muted}" Margin="0,6,0,0"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Card}" Margin="0,0,14,14" BorderBrush="{Binding ErpLevel, Converter={StaticResource LevelBrush}}" BorderThickness="0,4,0,0">
+                    <StackPanel>
+                        <TextBlock Text="ILMFORGE" Style="{StaticResource Label}"/>
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse Style="{StaticResource Dot}" Fill="{Binding ErpLevel, Converter={StaticResource LevelBrush}}"/>
+                            <TextBlock Text="{Binding ErpTitle}" Style="{StaticResource H2}" Margin="0"/>
+                        </StackPanel>
+                        <TextBlock Text="{Binding ErpDetail}" Style="{StaticResource Muted}" Margin="0,6,0,0"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Card}" Margin="0,0,14,14" BorderBrush="{Binding SyncLevel, Converter={StaticResource LevelBrush}}" BorderThickness="0,4,0,0">
+                    <StackPanel>
+                        <TextBlock Text="SCANS TO SEND" Style="{StaticResource Label}"/>
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse Style="{StaticResource Dot}" Fill="{Binding SyncLevel, Converter={StaticResource LevelBrush}}"/>
+                            <TextBlock Text="{Binding SyncTitle}" Style="{StaticResource H2}" Margin="0"/>
+                        </StackPanel>
+                        <TextBlock Text="{Binding SyncDetail}" Style="{StaticResource Muted}" Margin="0,6,0,0"/>
+                    </StackPanel>
+                </Border>
+            </UniformGrid>
+
+            <!-- Buttons used most -->
+            <WrapPanel Margin="0,0,0,14">
+                <Button Content="Start attendance" Style="{StaticResource PrimaryButton}" Command="{Binding StartAttendanceCommand}" Margin="0,0,8,8"/>
+                <Button Content="Enrol a fingerprint" Style="{StaticResource SecondaryButton}" Command="{Binding RegisterCommand}" Margin="0,0,8,8"/>
+                <Button Content="Sync now" Style="{StaticResource SecondaryButton}" Command="{Binding SyncNowCommand}" Margin="0,0,8,8"/>
+                <Button Content="Connect reader" Style="{StaticResource SecondaryButton}" Command="{Binding ConnectCommand}" Margin="0,0,8,8"/>
+                <Button Content="View attendance" Style="{StaticResource SecondaryButton}" Command="{Binding ViewAttendanceCommand}" Margin="0,0,8,8"/>
+                <Button Content="Settings" Style="{StaticResource SecondaryButton}" Command="{Binding OpenSettingsCommand}" Margin="0,0,8,8"/>
+                <Button Content="Logs" Style="{StaticResource SecondaryButton}" Command="{Binding OpenLogsCommand}" Margin="0,0,8,8"/>
+            </WrapPanel>
+
+            <!-- Today -->
+            <UniformGrid Columns="5" Margin="0,0,-14,0">
+                <Border Style="{StaticResource Card}" Margin="0,0,14,14">
+                    <StackPanel><TextBlock Text="STUDENTS TODAY" Style="{StaticResource Label}"/><TextBlock Text="{Binding StudentsToday}" Style="{StaticResource BigNumber}"/></StackPanel>
+                </Border>
+                <Border Style="{StaticResource Card}" Margin="0,0,14,14">
+                    <StackPanel><TextBlock Text="STAFF TODAY" Style="{StaticResource Label}"/><TextBlock Text="{Binding StaffToday}" Style="{StaticResource BigNumber}"/></StackPanel>
+                </Border>
+                <Border Style="{StaticResource Card}" Margin="0,0,14,14">
+                    <StackPanel><TextBlock Text="SCANS TODAY" Style="{StaticResource Label}"/><TextBlock Text="{Binding ScansToday}" Style="{StaticResource BigNumber}"/></StackPanel>
+                </Border>
+                <Border Style="{StaticResource Card}" Margin="0,0,14,14">
+                    <StackPanel><TextBlock Text="WAITING / NOT MARKED" Style="{StaticResource Label}"/>
+                        <TextBlock Style="{StaticResource BigNumber}"><Run Text="{Binding Pending, Mode=OneWay}"/><Run Text=" / " Foreground="{StaticResource FaintBrush}"/><Run Text="{Binding Rejected, Mode=OneWay}"/></TextBlock>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Card}" Margin="0,0,14,14">
+                    <StackPanel><TextBlock Text="PEOPLE ENROLLED" Style="{StaticResource Label}"/><TextBlock Text="{Binding EnrolledPeople}" Style="{StaticResource BigNumber}"/>
+                        <TextBlock Style="{StaticResource Muted}" FontSize="11.5"><Run Text="{Binding FingerprintsLoaded, Mode=OneWay}"/><Run Text=" fingerprints in the reader"/></TextBlock>
+                    </StackPanel>
+                </Border>
+            </UniformGrid>
+
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="2*"/>
+                    <ColumnDefinition Width="14"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="Recent scans" Style="{StaticResource H2}"/>
+                        <TextBlock Text="No scans yet." Style="{StaticResource Muted}" Visibility="{Binding RecentScans.Count, Converter={StaticResource VisibleIf}, ConverterParameter=not}"/>
+                        <DataGrid ItemsSource="{Binding RecentScans}" Visibility="{Binding RecentScans.Count, Converter={StaticResource VisibleIf}}" MaxHeight="320">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Time" Binding="{Binding Time}" Width="150"/>
+                                <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="*"/>
+                                <DataGridTextColumn Header="ID / Roll" Binding="{Binding Code}" Width="90"/>
+                                <DataGridTextColumn Header="Class" Binding="{Binding Class}" Width="90"/>
+                                <DataGridTemplateColumn Header="Result" Width="140">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Ellipse Style="{StaticResource Dot}" Width="8" Height="8" Fill="{Binding Level, Converter={StaticResource LevelBrush}}"/>
+                                                <TextBlock Text="{Binding Result}"/>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </StackPanel>
+                </Border>
+                <Border Grid.Column="2" Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="Problems" Style="{StaticResource H2}"/>
+                        <TextBlock Text="No problems." Style="{StaticResource Muted}" Visibility="{Binding Problems.Count, Converter={StaticResource VisibleIf}, ConverterParameter=not}"/>
+                        <ItemsControl ItemsSource="{Binding Problems}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource NoticeWarn}" Margin="0,0,0,6">
+                                        <TextBlock Text="{Binding}" Foreground="{StaticResource WarnDarkBrush}" TextWrapping="Wrap" FontSize="12"/>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

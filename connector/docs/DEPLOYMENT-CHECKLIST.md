@@ -1,0 +1,73 @@
+# Deployment checklist
+
+From a tested commit to schools using the connector. Tick each line.
+
+## A. Before pushing the server change
+
+- [ ] Backend tests pass: `cd backend && npx vitest run` (the connector's own: `tests/attendance/connector.test.mjs`).
+- [ ] The commit contains `backend/prisma/schema.prisma` with `provider = "postgresql"` (the desktop
+      working copy uses `sqlite`: never commit that one).
+- [ ] A Neon backup or branch exists from today (Neon console → Branches), in case anything must be undone.
+- [ ] Decide on the template sealing key (section C) **before** the first school enrols with the connector.
+
+## B. What the deploy does to the database
+
+The Render build in the repository runs `npx prisma db push --accept-data-loss`. For this change it:
+
+- adds `BiometricDevice.keyHash` (unique), `BiometricDevice.campusId`, `BiometricPunch.eventId`
+  (unique with `schoolId`), and `BiometricUser.consentBy / consentRel / consentAt / consentUser`;
+- drops, renames or rewrites nothing. The two "unique constraint will be added" warnings are expected:
+  the columns are new and empty, and PostgreSQL allows many NULLs in a unique index.
+
+This was checked on PostgreSQL 18 from the previous schema (see TESTING.md). The same change is
+recorded as the migration `backend/prisma/migrations/20261224000000_biometric_connector`, written with
+`IF NOT EXISTS`, so when the build switches to `prisma migrate deploy` it changes nothing on a database
+that `db push` already updated. Undo by hand: `backend/prisma/rollbacks/20261224000000_biometric_connector.down.sql`
+(read its header first).
+
+## C. Server settings (Render → the backend service → Environment)
+
+| Variable | Value | Notes |
+|---|---|---|
+| `BIOMETRIC_TEMPLATE_KEY` | 32 random bytes as 64 hex digits | Seals reader fingerprints at rest (AES-256-GCM). Generate once: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` |
+| `CONNECTOR_LATEST_VERSION` | e.g. `1.0.0` | Optional. Connectors older than this show *a newer version is available* |
+| `CONNECTOR_DOWNLOAD_URL` | `https://…/IlmForgeBiometricConnectorSetup.exe` | Optional; must be HTTPS. Shown with the update |
+
+About `BIOMETRIC_TEMPLATE_KEY`:
+
+- Keep a copy in the team's password manager. **If it is lost or changed, every fingerprint sealed
+  with it becomes unreadable** (connectors report them as unreadable) and those people must enrol again.
+- Without it, fingerprints are kept as before (not sealed); the connector's set-up says so. Fingerprints
+  saved before the key was set stay readable after it is set.
+- It applies to USB-reader fingerprints (connector and IlmForge Desktop's reader), not to wall machines.
+
+## D. After the deploy
+
+- [ ] `GET https://ilmforge-erp.onrender.com/health` → `{"status":"ok"…}`.
+- [ ] Render logs show no Prisma error during the build.
+- [ ] IlmForge (browser) → **Attendance Tracker → Fingerprint Machines → Machines** opens normally.
+- [ ] With a test school and the connector's **simulated reader**: set-up steps 1–12 pass, enrol one
+      person, press, and the attendance appears in IlmForge. Then remove that finger and the
+      connector from **Machines**. (Or run the live check against a staging copy — BUILD-RELEASE.md.)
+
+## E. Rolling out to a school
+
+- [ ] A ZKTeco Live20R / SLK20R, ZK9500 or ZK4500 reader; Windows 10/11 64-bit computer.
+- [ ] ZKFinger SDK (x64) installed; reader visible in Device Manager without a warning ([DEVICE-SETUP.md](DEVICE-SETUP.md)).
+- [ ] Windows: sleep *Never*, USB power saving off.
+- [ ] Connector installed; set-up passed with the **real** reader (step 6 green, not *skipped*).
+- [ ] The school's attendance rules checked in IlmForge (late-after time, staff shifts).
+- [ ] Parents' or guardians' agreement collected for students before enrolling them.
+- [ ] Two or three people enrolled and tested: present / late, check-in / check-out, *already scanned*.
+- [ ] Unplug the network for a few minutes, press, plug it back: the scans arrive in IlmForge.
+- [ ] *Start with Windows* on; staff know to minimise, not close, the program.
+- [ ] Office staff shown **Enrol fingerprints**, **Attendance → Full screen**, the Dashboard.
+
+## F. If something goes wrong
+
+| Problem | Action |
+|---|---|
+| The build fails at Prisma | Read the Render log and check which of the new columns exist; re-running the migration SQL (it uses `IF NOT EXISTS`) completes a partial change. Restore the Neon branch if data was touched |
+| Connectors cannot pair (500) | Check the deploy finished and the columns exist (`keyHash` on `BiometricDevice`) |
+| Fingerprints reported *unreadable* | `BIOMETRIC_TEMPLATE_KEY` was changed or removed: put the original back |
+| The connector must be taken out | Remove connectors on the **Machines** page; schools uninstall the program. Database columns can stay (unused) or be removed with the rollback script after deploying code without them |

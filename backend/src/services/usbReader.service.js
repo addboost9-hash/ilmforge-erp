@@ -27,6 +27,7 @@ const { spawn, execFile } = require('child_process');
 const prisma = require('../config/prisma');
 const M = require('./biometricMachines.service');
 const { markPass, devicePin } = require('./attendanceDevice.service');
+const T = require('../utils/templateCrypto');
 
 const CS = path.join(__dirname, 'usbReader', 'ZkReader.cs');
 const FORMAT = 'reader';
@@ -273,7 +274,13 @@ async function loadTemplates() {
   loadedSig = await sigOf(state.schoolId);
   const done = next((e) => e.ev === 'db', 30e3).catch(() => null);
   send('clear');
-  for (const r of rows) send(`load ${r.id} ${String(r.data).replace(/\s+/g, '')}`);
+  for (const r of rows) {
+    // Sealed when the server has BIOMETRIC_TEMPLATE_KEY (utils/templateCrypto);
+    // one that cannot be opened is left out, as a damaged one would be.
+    let data;
+    try { data = T.open(String(r.data)); } catch (err) { log(`fingerprint ${r.id} not loaded: ${err.message}`); continue; }
+    send(`load ${r.id} ${String(data).replace(/\s+/g, '')}`);
+  }
   send('loaded');
   await done;
 }
@@ -361,10 +368,11 @@ async function saveEnrolled(e) {
     });
     const key = { schoolId_pin_kind_slot: { schoolId, pin: en.pin, kind: 'finger', slot: SLOT + en.finger } };
     const had = await prisma.biometricTemplate.findUnique({ where: key, select: { id: true } });
+    const sealed = T.seal(e.tmpl);
     const t = await prisma.biometricTemplate.upsert({
       where: key,
-      update: { data: e.tmpl, size: e.size, format: FORMAT, valid: 1, deviceId, majorVer: null, minorVer: null, bioType: null },
-      create: { schoolId, pin: en.pin, kind: 'finger', slot: SLOT + en.finger, data: e.tmpl, size: e.size, format: FORMAT, valid: 1, deviceId },
+      update: { data: sealed, size: e.size, format: FORMAT, valid: 1, deviceId, majorVer: null, minorVer: null, bioType: null },
+      create: { schoolId, pin: en.pin, kind: 'finger', slot: SLOT + en.finger, data: sealed, size: e.size, format: FORMAT, valid: 1, deviceId },
     });
     await M.recount(schoolId, [en.pin]);
     if (deviceId) await M.setDevices(schoolId, en.pin, deviceId, true);

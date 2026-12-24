@@ -37,6 +37,10 @@ async function schoolTz(schoolId) {
 const shorten = (buf, n = 200) => String(Buffer.isBuffer(buf) ? buf.toString('utf8') : buf || '')
   .replace(/[^\x20-\x7E؀-ۿ]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
 
+// The IlmForge Biometric Connector (its key in the Authorization header):
+// /machine/connector/v1/… "connector" is never a link key (24 capitals and digits).
+router.use('/connector', require('./connectorDevice.routes'));
+
 router.all('/:key', wrap(async (req, res) => {
   const key = registry.cleanSerial(req.params.key);
   const found = await registry.lookupSerial(key);

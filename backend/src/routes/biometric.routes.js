@@ -124,9 +124,15 @@ const ONLINE_MS = 2 * 60e3;
 const KINDS = ['zkteco', 'hikvision', 'web', 'file'];
 const LINK_KINDS = ['hikvision', 'web'];
 // "reader": the USB fingerprint reader on the desktop, added by itself
-// (usbReader.service), never through Add machine.
-const kindOf = (d) => (d?.kind === 'reader' ? 'reader' : KINDS.includes(d?.kind) ? d.kind : 'zkteco');
-const KIND_NAME = { zkteco: 'ZKTeco', hikvision: 'Hikvision', web: 'web link', file: 'log file', reader: 'USB reader' };
+// (usbReader.service), never through Add machine. "connector": the IlmForge
+// Biometric Connector on a school computer, added by pairing it
+// (biometricConnector.service), never through Add machine either.
+const OWN_KINDS = ['reader', 'connector'];
+const kindOf = (d) => (OWN_KINDS.includes(d?.kind) ? d.kind : KINDS.includes(d?.kind) ? d.kind : 'zkteco');
+const KIND_NAME = { zkteco: 'ZKTeco', hikvision: 'Hikvision', web: 'web link', file: 'log file', reader: 'USB reader', connector: 'Biometric Connector' };
+
+// The connector's set-up, pairing and enrolling, by the administrator.
+router.use('/connector', require('./biometricConnector.routes'));
 
 /* A secret link key: 24 letters and digits that cannot be mistaken for one
    another (about 120 bits), so nobody can guess another school's link. */
@@ -164,7 +170,9 @@ async function deviceRows(schoolId, { admin = false } = {}) {
     const lastSeen = plugged ? new Date() : st?.lastSeen ? new Date(st.lastSeen) : d.lastSyncAt;
     const info = { ...M.deviceInfo(d), ...(st?.info || {}) };
     const mine = linkedOn.filter((u) => M.listOf(u.onDevices).includes(d.id));
-    const { infoJson, ...rest } = d;
+    // keyHash: a connector's key, hashed; never leaves the server.
+    // eslint-disable-next-line no-unused-vars
+    const { infoJson, keyHash, ...rest } = d;
     // Read over the network: a failed read after the last contact means it
     // is not connected now (no waiting two minutes to say so).
     const lan = L.statusOf(d);
@@ -191,6 +199,11 @@ async function deviceRows(schoolId, { admin = false } = {}) {
       punchesToday: C.get(d.id) || 0, notLinkedToday: U.get(d.id) || 0,
       refused: st?.refused || 0,
       known: { users: mine.length, linked: mine.filter((u) => u.personId).length, withFinger: mine.filter((u) => u.fingers > 0).length },
+      // The connector: its computer, version, reader and scans not sent yet.
+      connector: kind === 'connector' ? {
+        computer: info.computer || null, appVersion: info.appVersion || null, reader: info.reader || null,
+        pending: info.pending ?? null, rejected: info.rejected ?? null, lastError: info.lastError || null,
+      } : null,
       work: await M.progress(d.id),
     });
   }

@@ -1,0 +1,368 @@
+/**
+ * The IlmForge Biometric Connector against an in-memory database: pairing
+ * and the key, enrolling with a guardian's agreement, the fingerprints a
+ * connector downloads (branch, people who left, sealing), scans marked by
+ * markPass and received once, and one school never reaching another's.
+ */
+import { describe, it, expect, beforeEach, afterAll, afterEach } from 'vitest';
+import { createRequire } from 'module';
+import crypto from 'crypto';
+import { installFakeDb, call, yesterdayAt } from './fakeDb.mjs';
+
+const require = createRequire(import.meta.url);
+const db = installFakeDb();
+const biometric = require('../../src/routes/biometric.routes.js');
+const machine = require('../../src/routes/machinePush.routes.js');
+const C = require('../../src/services/biometricConnector.service.js');
+const T = require('../../src/utils/templateCrypto.js');
+afterAll(() => db.restore());
+
+const admin = { id: 1, role: 'admin', email: 'office@school.pk' };
+const teacher = { id: 2, role: 'teacher' };
+const TMPL = Buffer.from('ZKFinger10 template for tests '.repeat(8)).toString('base64');
+const TMPL2 = Buffer.from('another finger template for tests '.repeat(8)).toString('base64');
+const settings = JSON.stringify({ attendanceDevices: { lateAfter: '08:00', staffLateAfter: '08:30', gapMinutes: 30 } });
+const consent = { by: 'Raza Ahmed', relation: 'father', confirmed: true };
+const sha = (k) => crypto.createHash('sha256').update(k).digest('hex');
+
+beforeEach(() => db.reset({
+  school: [{ id: 1, name: 'Future Foundation School', slug: 'ffs', settingsJson: settings }, { id: 2, name: 'Other School', slug: 'other', settingsJson: settings }],
+  campus: [{ id: 1, schoolId: 1, name: 'Main', isMain: true }, { id: 2, schoolId: 1, name: 'Girls branch', isMain: false }, { id: 9, schoolId: 2, name: 'Other main' }],
+  student: [
+    { id: 7, schoolId: 1, campusId: 1, name: 'Ali Raza', rollNo: '25', status: 'active', deletedAt: null, classId: 3, sectionId: 4, class: { name: 'Class 5' }, section: { name: 'A' } },
+    { id: 8, schoolId: 1, campusId: 2, name: 'Hina Khan', rollNo: '26', status: 'active', deletedAt: null, class: { name: 'Class 6' }, section: { name: 'B' } },
+    { id: 9, schoolId: 1, campusId: 1, name: 'Usman Ali', rollNo: '27', status: 'passout', deletedAt: null, class: { name: 'Class 10' }, section: null },
+    { id: 50, schoolId: 2, campusId: 9, name: 'Other Student', rollNo: '25', status: 'active', deletedAt: null, class: { name: 'One' }, section: null },
+  ],
+  staff: [{ id: 5, schoolId: 1, campusId: 2, name: 'Sana Bibi', empCode: 'T5', designation: 'Teacher', isActive: true, deletedAt: null }],
+}));
+afterEach(() => { delete process.env.BIOMETRIC_TEMPLATE_KEY; });
+
+async function pairAs(schoolId = 1, body = {}) {
+  const r = await call(biometric, { method: 'POST', url: '/connector/pair', user: admin, schoolId, body: { name: 'Office PC', computer: 'OFFICE-1', appVersion: '1.0.0', ...body } });
+  expect(r.status).toBe(201);
+  return r.body.data;
+}
+const dev = (key, opts) => call(machine, { ...opts, headers: { Authorization: `Bearer ${key}` } });
+const json = (o) => Buffer.from(JSON.stringify(o));
+const enrolAs = (body, user = admin, schoolId = 1) => call(biometric, { method: 'POST', url: '/connector/enrol', user, schoolId, body: { format: 'reader', template: TMPL, ...body } });
+const scan = (key, events) => dev(key, { method: 'POST', url: '/connector/v1/events', body: json({ events }) });
+const ev = (pin, at, extra = {}) => ({ eventId: crypto.randomUUID(), pin, at: at.toISOString(), ...extra });
+
+describe('pairing', () => {
+  it('gives the computer a key once and keeps only its hash', async () => {
+    const { key, device, school } = await pairAs(1, { campusId: 2 });
+    expect(key).toMatch(/^ifc_[A-Za-z0-9_-]{40,}$/);
+    expect(school).toMatchObject({ id: 1, name: 'Future Foundation School' });
+    const row = db.store.biometricDevice.find((d) => d.id === device.id);
+    expect(row).toMatchObject({ kind: 'connector', schoolId: 1, campusId: 2, keyHash: sha(key) });
+    expect(JSON.stringify(db.store)).not.toContain(key);
+    expect(db.store.auditLog.at(-1)).toMatchObject({ action: 'BIOMETRIC_CONNECTOR_PAIRED', schoolId: 1, userId: 1 });
+  });
+
+  it('is for the administrator only, and only to a branch of the school', async () => {
+    const r = await call(biometric, { method: 'POST', url: '/connector/pair', user: teacher, body: {} });
+    expect(r.status).toBe(403);
+    const other = await call(biometric, { method: 'POST', url: '/connector/pair', user: admin, body: { campusId: 9 } });
+    expect(other.status).toBe(404);
+    expect(db.store.biometricDevice).toHaveLength(0);
+  });
+
+  it('pairing the same computer again ends the old key', async () => {
+    const first = await pairAs();
+    const again = await pairAs(1, { replaceId: first.device.id });
+    expect(again.device.id).toBe(first.device.id);
+    expect((await dev(first.key, { method: 'POST', url: '/connector/v1/hello', body: json({}) })).status).toBe(401);
+    expect((await dev(again.key, { method: 'POST', url: '/connector/v1/hello', body: json({}) })).status).toBe(200);
+  });
+
+  it('the machines list shows the connector but never its key hash', async () => {
+    const { key } = await pairAs();
+    await dev(key, { method: 'POST', url: '/connector/v1/hello', body: json({ appVersion: '1.0.0', computer: 'OFFICE-1', pending: 3, reader: { vendor: 'ZKTeco', model: 'Live20R', connected: true } }) });
+    const r = await call(biometric, { url: '/devices', user: admin });
+    const row = r.body.data.find((d) => d.kind === 'connector');
+    expect(row).toMatchObject({ kindName: 'Biometric Connector', online: true, connector: { computer: 'OFFICE-1', appVersion: '1.0.0', pending: 3 } });
+    expect(row.connector.reader).toMatchObject({ model: 'Live20R', connected: true });
+    expect(JSON.stringify(r.body)).not.toContain('keyHash');
+    expect(JSON.stringify(r.body)).not.toContain(sha(key));
+  });
+});
+
+describe('the key', () => {
+  it('no key, a wrong key, a removed or switched-off connector', async () => {
+    expect((await call(machine, { method: 'POST', url: '/connector/v1/hello', body: json({}) })).body.code).toBe('unpaired');
+    expect((await dev('ifc_thisIsNotTheRightKeyAtAll000000', { method: 'POST', url: '/connector/v1/hello', body: json({}) })).body.code).toBe('revoked');
+    const { key, device } = await pairAs();
+    await call(biometric, { method: 'PUT', url: `/devices/${device.id}`, user: admin, body: { isActive: false } });
+    const off = await dev(key, { method: 'POST', url: '/connector/v1/hello', body: json({}) });
+    expect([off.status, off.body.code]).toEqual([403, 'off']);
+    await call(biometric, { method: 'DELETE', url: `/devices/${device.id}`, user: admin });
+    const gone = await dev(key, { method: 'POST', url: '/connector/v1/events', body: json({ events: [] }) });
+    expect([gone.status, gone.body.code]).toEqual([401, 'revoked']);
+  });
+
+  it('hello: the school, its rules, the clock and whether fingerprints changed', async () => {
+    const { key, device } = await pairAs();
+    const r = await dev(key, { method: 'POST', url: '/connector/v1/hello', body: json({ clockUtc: new Date(Date.now() - 120e3).toISOString() }) });
+    expect(r.status).toBe(200);
+    expect(r.body.data).toMatchObject({ school: { id: 1, name: 'Future Foundation School' }, device: { id: device.id }, encryption: false });
+    expect(r.body.data.rules).toMatchObject({ lateAfter: '08:00', gapMinutes: 30, timeZone: '+05:00' });
+    expect(r.body.data.clockOffsetSec).toBeGreaterThanOrEqual(119);
+    const sig = r.body.data.templates.signature;
+    await enrolAs({ personType: 'student', personId: 7, finger: 6, consent });
+    const r2 = await dev(key, { method: 'POST', url: '/connector/v1/hello', body: json({}) });
+    expect(r2.body.data.templates.signature).not.toBe(sig);
+    expect(db.store.biometricDevice[0].lastSyncAt).toBeInstanceOf(Date);
+  });
+
+  it('an unreadable body is refused, not guessed at', async () => {
+    const { key } = await pairAs();
+    const r = await dev(key, { method: 'POST', url: '/connector/v1/events', body: Buffer.from('{not json') });
+    expect(r.status).toBe(400);
+  });
+});
+
+describe('enrolling', () => {
+  it("a student's fingerprint needs a parent's or guardian's agreement", async () => {
+    const r = await enrolAs({ personType: 'student', personId: 7, finger: 6 });
+    expect([r.status, r.body.code]).toEqual([400, 'consent']);
+    const half = await enrolAs({ personType: 'student', personId: 7, finger: 6, consent: { by: 'Raza Ahmed', relation: 'father' } });
+    expect(half.status).toBe(400);
+    expect(db.store.biometricTemplate).toHaveLength(0);
+  });
+
+  it('keeps it as a reader fingerprint under the Device ID, with the agreement', async () => {
+    const { device } = await pairAs();
+    const r = await call(biometric, { method: 'POST', url: '/connector/enrol', user: admin, headers: { 'X-Connector-Device': String(device.id) }, body: { personType: 'student', personId: 7, finger: 6, format: 'reader', template: TMPL, consent } });
+    expect(r.status).toBe(201);
+    expect(r.body.data).toMatchObject({ pin: '17', finger: 6, fingerName: 'right index', replaced: false, person: { name: 'Ali Raza', code: '25', className: 'Class 5' } });
+    expect(db.store.biometricTemplate[0]).toMatchObject({ schoolId: 1, pin: '17', kind: 'finger', slot: 106, format: 'reader', data: TMPL, deviceId: device.id });
+    expect(db.store.biometricUser[0]).toMatchObject({ pin: '17', personType: 'student', personId: 7, consentBy: 'Raza Ahmed', consentRel: 'father', consentUser: 1 });
+    const log = db.store.auditLog.find((a) => a.action === 'BIOMETRIC_ENROLLED');
+    expect(log).toMatchObject({ resource: 'biometric_student', resourceId: 7 });
+    expect(log.details).not.toContain(TMPL.slice(0, 20));
+  });
+
+  it('the same finger again needs Re-enrol', async () => {
+    await enrolAs({ personType: 'student', personId: 7, finger: 6, consent });
+    const again = await enrolAs({ personType: 'student', personId: 7, finger: 6, consent, template: TMPL2 });
+    expect([again.status, again.body.code]).toEqual([409, 'enrolled']);
+    const re = await enrolAs({ personType: 'student', personId: 7, finger: 6, consent, template: TMPL2, replace: true });
+    expect(re.body.data.replaced).toBe(true);
+    expect(db.store.biometricTemplate).toHaveLength(1);
+    expect(db.store.biometricTemplate[0].data).toBe(TMPL2);
+    expect(db.store.auditLog.some((a) => a.action === 'BIOMETRIC_REENROLLED')).toBe(true);
+  });
+
+  it('staff agree for themselves; people who left and other schools are refused', async () => {
+    const staff = await enrolAs({ personType: 'staff', personId: 5, finger: 5, consent: { confirmed: true } });
+    expect(staff.status).toBe(201);
+    expect(db.store.biometricUser.find((u) => u.personType === 'staff')).toMatchObject({ pin: '25', consentRel: 'self', consentBy: 'Sana Bibi' });
+    expect((await enrolAs({ personType: 'student', personId: 9, finger: 6, consent })).status).toBe(409);
+    expect((await enrolAs({ personType: 'student', personId: 50, finger: 6, consent })).status).toBe(404);
+    expect((await enrolAs({ personType: 'student', personId: 7, finger: 6, consent }, teacher)).status).toBe(403);
+  });
+
+  it('refuses what is not a fingerprint, or another format', async () => {
+    expect((await enrolAs({ personType: 'student', personId: 7, finger: 6, consent, template: 'short' })).status).toBe(400);
+    expect((await enrolAs({ personType: 'student', personId: 7, finger: 6, consent, template: '<script>'.repeat(20) })).status).toBe(400);
+    expect((await enrolAs({ personType: 'student', personId: 7, finger: 6, consent, format: 'iso19794' })).status).toBe(400);
+    expect((await enrolAs({ personType: 'student', personId: 7, finger: 12, consent })).status).toBe(400);
+  });
+
+  it('status, removing one finger, all fingers, and withdrawing the agreement', async () => {
+    await enrolAs({ personType: 'student', personId: 7, finger: 6, consent });
+    await enrolAs({ personType: 'student', personId: 7, finger: 3, consent, template: TMPL2 });
+    let s = await call(biometric, { url: '/connector/enrolment/student/7', user: admin });
+    expect(s.body.data.fingers.map((f) => f.finger)).toEqual([3, 6]);
+    expect(s.body.data.consent).toMatchObject({ by: 'Raza Ahmed', relation: 'father' });
+    const one = await call(biometric, { method: 'DELETE', url: '/connector/enrol/student/7', user: admin, query: { finger: '3' } });
+    expect(one.body.data.removed).toBe(1);
+    const all = await call(biometric, { method: 'DELETE', url: '/connector/enrol/student/7', user: admin, query: { withdraw: '1' } });
+    expect(all.body.data).toEqual({ removed: 1, withdrawn: true });
+    s = await call(biometric, { url: '/connector/enrolment/student/7', user: admin });
+    expect(s.body.data.fingers).toEqual([]);
+    expect(s.body.data.consent).toBeNull();
+    expect(db.store.auditLog.map((a) => a.action)).toEqual(expect.arrayContaining(['BIOMETRIC_DELETED', 'BIOMETRIC_CONSENT_WITHDRAWN']));
+  });
+});
+
+describe('the fingerprints a connector downloads', () => {
+  beforeEach(async () => {
+    await enrolAs({ personType: 'student', personId: 7, finger: 6, consent });
+    await enrolAs({ personType: 'student', personId: 8, finger: 6, consent, template: TMPL2 });
+    await enrolAs({ personType: 'staff', personId: 5, finger: 5, consent: { confirmed: true } });
+  });
+
+  it('everyone of the school, with who they are', async () => {
+    const { key } = await pairAs();
+    const r = await dev(key, { url: '/connector/v1/templates', query: { format: 'reader' } });
+    expect(r.status).toBe(200);
+    expect(r.body.data.templates.map((t) => [t.pin, t.finger, !!t.data])).toEqual([['17', 6, true], ['18', 6, true], ['25', 5, true]]);
+    expect(r.body.data.people.find((p) => p.pin === '17')).toMatchObject({ kind: 'student', id: 7, name: 'Ali Raza', code: '25', className: 'Class 5', sectionName: 'A' });
+  });
+
+  it("a branch's connector: its own students, and all staff", async () => {
+    const { key } = await pairAs(1, { campusId: 1 });
+    const r = await dev(key, { url: '/connector/v1/templates', query: {} });
+    expect(r.body.data.templates.map((t) => t.pin)).toEqual(['17', '25']);
+  });
+
+  it('after a download, only what changed comes with its data', async () => {
+    const { key } = await pairAs();
+    const first = await dev(key, { url: '/connector/v1/templates', query: {} });
+    for (const t of db.store.biometricTemplate) t.updatedAt = new Date(Date.now() - 60e3);
+    db.store.biometricTemplate.find((t) => t.pin === '18').updatedAt = new Date(Date.now() + 1000);
+    const next = await dev(key, { url: '/connector/v1/templates', query: { since: first.body.data.serverTime } });
+    expect(next.body.data.templates.map((t) => [t.pin, !!t.data])).toEqual([['17', false], ['18', true], ['25', false]]);
+  });
+
+  it('leaves out people who left, and another format', async () => {
+    db.store.student.find((s) => s.id === 7).status = 'inactive';
+    const { key } = await pairAs();
+    const r = await dev(key, { url: '/connector/v1/templates', query: {} });
+    expect(r.body.data.templates.map((t) => t.pin)).toEqual(['18', '25']);
+    expect((await dev(key, { url: '/connector/v1/templates', query: { format: 'fp' } })).status).toBe(400);
+  });
+
+  it("another school's connector gets none of them", async () => {
+    const { key } = await pairAs(2);
+    const r = await dev(key, { url: '/connector/v1/templates', query: {} });
+    expect(r.body.data.templates).toEqual([]);
+    expect(r.body.data.people).toEqual([]);
+  });
+});
+
+describe('sealed fingerprints (BIOMETRIC_TEMPLATE_KEY)', () => {
+  it('kept sealed, opened only for a connector', async () => {
+    process.env.BIOMETRIC_TEMPLATE_KEY = crypto.randomBytes(32).toString('hex');
+    await enrolAs({ personType: 'student', personId: 7, finger: 6, consent });
+    const stored = db.store.biometricTemplate[0].data;
+    expect(stored.startsWith('enc1:')).toBe(true);
+    expect(stored).not.toContain(TMPL.slice(0, 16));
+    const { key } = await pairAs();
+    const r = await dev(key, { url: '/connector/v1/templates', query: {} });
+    expect(r.body.data.templates[0].data).toBe(TMPL);
+    // The key lost: a sealed fingerprint is left out, never sent broken.
+    delete process.env.BIOMETRIC_TEMPLATE_KEY;
+    const lost = await dev(key, { url: '/connector/v1/templates', query: {} });
+    expect(lost.body.data.templates).toEqual([]);
+    expect(lost.body.data.unreadable).toBe(1);
+  });
+
+  it('seal and open; plain without a key; a wrong-size key is reported', () => {
+    expect(T.seal('abc')).toBe('abc');
+    process.env.BIOMETRIC_TEMPLATE_KEY = crypto.randomBytes(32).toString('base64');
+    const s = T.seal('abc');
+    expect(s).not.toBe(T.seal('abc')); // a new IV each time
+    expect(T.open(s)).toBe('abc');
+    expect(T.open('plain')).toBe('plain');
+    const tampered = `enc1:${Buffer.from(Buffer.from(s.slice(5), 'base64').map((b, i) => (i === 30 ? b ^ 1 : b))).toString('base64')}`;
+    expect(() => T.open(tampered)).toThrow();
+    process.env.BIOMETRIC_TEMPLATE_KEY = 'too-short';
+    expect(T.status()).toMatchObject({ sealed: false });
+    expect(T.status().problem).toMatch(/32 bytes/);
+  });
+});
+
+describe('scans', () => {
+  let key;
+  let deviceId;
+  beforeEach(async () => {
+    ({ key, device: { id: deviceId } } = await pairAs());
+    await enrolAs({ personType: 'student', personId: 7, finger: 6, consent });
+    await enrolAs({ personType: 'staff', personId: 5, finger: 5, consent: { confirmed: true } });
+  });
+
+  it('a student: marked present at the time of the scan, by markPass', async () => {
+    const e = ev('17', yesterdayAt('07:40'));
+    const r = await scan(key, [e]);
+    expect(r.status).toBe(200);
+    expect(r.body.data.results).toEqual([expect.objectContaining({ eventId: e.eventId, result: 'marked', action: 'in', status: 'present', person: expect.objectContaining({ name: 'Ali Raza' }) })]);
+    expect(db.store.attendance).toHaveLength(1);
+    expect(db.store.attendance[0]).toMatchObject({ studentId: 7, status: 'present', method: 'biometric' });
+    expect(db.store.biometricPunch[0]).toMatchObject({ eventId: e.eventId, deviceId, method: 'fingerprint', personType: 'student', personId: 7 });
+  });
+
+  it('the same scan sent again is received once', async () => {
+    const e = ev('17', yesterdayAt('07:40'));
+    await scan(key, [e]);
+    const again = await scan(key, [e]);
+    expect(again.body.data.results[0]).toMatchObject({ eventId: e.eventId, result: 'duplicate' });
+    expect(db.store.biometricPunch).toHaveLength(1);
+    expect(db.store.attendance).toHaveLength(1);
+  });
+
+  it('late after the school time; quick second scans are "already marked"', async () => {
+    const r = await scan(key, [ev('17', yesterdayAt('08:20')), ev('17', yesterdayAt('08:21')), ev('17', yesterdayAt('08:22'))]);
+    expect(r.body.data.results.map((x) => [x.result, x.action, x.status])).toEqual([['marked', 'in', 'late'], ['marked', 'again', 'late'], ['marked', 'again', 'late']]);
+    expect(db.store.attendance).toHaveLength(1);
+    expect(db.store.attendance[0].status).toBe('late');
+  });
+
+  it('staff: checked in, then checked out after the gap', async () => {
+    const r = await scan(key, [ev('25', yesterdayAt('08:10')), ev('25', yesterdayAt('14:05'))]);
+    expect(r.body.data.results.map((x) => x.action)).toEqual(['in', 'out']);
+    expect(db.store.staffAttendance[0]).toMatchObject({ staffId: 5, status: 'present' });
+    expect(db.store.staffAttendance[0].checkOut).toEqual(yesterdayAt('14:05'));
+  });
+
+  it('a check-in / check-out screen sends its direction', async () => {
+    const r = await scan(key, [ev('25', yesterdayAt('08:10'), { direction: 'out' })]);
+    expect(r.body.data.results[0].action).toBe('out');
+  });
+
+  it('a user number linked to nobody is kept, and received once', async () => {
+    const e = ev('999', yesterdayAt('07:50'));
+    const r = await scan(key, [e]);
+    expect(r.body.data.results[0]).toMatchObject({ result: 'unlinked' });
+    expect(db.store.biometricPunch.find((p) => p.pin === '999')).toMatchObject({ matched: false, eventId: e.eventId });
+    expect((await scan(key, [e])).body.data.results[0].result).toBe('duplicate');
+  });
+
+  it('too old, ahead of the clock, not a scan, a student who left', async () => {
+    db.store.student.find((s) => s.id === 7).status = 'inactive';
+    const old = ev('17', new Date(Date.now() - 40 * 864e5));
+    const ahead = ev('17', new Date(Date.now() + 3600e3));
+    const r = await scan(key, [old, ahead, { eventId: 'x', pin: '17', at: new Date().toISOString() }, { eventId: crypto.randomUUID(), at: 'yesterday' }, ev('17', yesterdayAt('07:30'))]);
+    expect(r.body.data.results.map((x) => x.result)).toEqual(['refused', 'refused', 'invalid', 'invalid', 'refused']);
+    expect(r.body.data.results[4].message).toMatch(/left the school/);
+    expect(db.store.attendance).toHaveLength(0);
+  });
+
+  it('at most 200 at a time', async () => {
+    const many = Array.from({ length: 201 }, () => ev('17', yesterdayAt('07:30')));
+    expect((await scan(key, many)).status).toBe(413);
+  });
+
+  it("another school's connector cannot mark this school's people", async () => {
+    const other = await pairAs(2);
+    const r = await scan(other.key, [ev('17', yesterdayAt('07:40'))]);
+    expect(r.body.data.results[0].result).toBe('unlinked');
+    expect(db.store.attendance).toHaveLength(0);
+    expect(db.store.biometricPunch.every((p) => p.schoolId === 2)).toBe(true);
+  });
+});
+
+describe('people who left', () => {
+  it('their fingerprints are counted and can be deleted', async () => {
+    await enrolAs({ personType: 'student', personId: 7, finger: 6, consent });
+    await enrolAs({ personType: 'staff', personId: 5, finger: 5, consent: { confirmed: true } });
+    db.store.student.find((s) => s.id === 7).status = 'inactive';
+    const o = await call(biometric, { url: '/connector/overview', user: admin });
+    expect(o.body.data).toMatchObject({ enrolledPeople: 2, leftWithFingers: 1, encryption: { sealed: false } });
+    const p = await call(biometric, { method: 'POST', url: '/connector/purge-left', user: admin });
+    expect(p.body.data).toEqual({ removed: 1, people: 1 });
+    expect(db.store.biometricTemplate.map((t) => t.pin)).toEqual(['25']);
+  });
+});
+
+describe('set-up', () => {
+  it('the school and its branches', async () => {
+    const r = await call(biometric, { url: '/connector/setup', user: admin });
+    expect(r.body.data.school).toMatchObject({ id: 1, name: 'Future Foundation School' });
+    expect(r.body.data.campuses.map((c) => c.name)).toEqual(['Main', 'Girls branch']);
+    expect(r.body.data.formats).toEqual(['reader']);
+    expect(C.FINGER[6]).toBe('right index');
+  });
+});

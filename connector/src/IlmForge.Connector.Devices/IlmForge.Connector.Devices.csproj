@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Fingerprint readers: finding them on USB (Windows), the ZKTeco adapter
+       (ZKTeco's own libzkfp.dll), the clearly labelled simulated reader for
+       testing, and detection of makes that have no adapter yet. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <RootNamespace>IlmForge.Connector.Devices</RootNamespace>
+    <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\IlmForge.Connector.Core\IlmForge.Connector.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="System.Management" Version="8.0.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="IlmForge.Connector.Tests" />
+  </ItemGroup>
+</Project>

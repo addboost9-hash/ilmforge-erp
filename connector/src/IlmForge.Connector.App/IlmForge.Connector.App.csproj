@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The Windows program: IlmForge Biometric Connector (WPF, MVVM). -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>IlmForge.Connector.App</RootNamespace>
+    <AssemblyName>IlmForgeBiometricConnector</AssemblyName>
+    <ApplicationIcon>Assets\icon.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+    <Product>IlmForge Biometric Connector</Product>
+    <Description>Connects a USB fingerprint reader on this computer to IlmForge School ERP for attendance.</Description>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.3.2" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="8.0.1" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\IlmForge.Connector.Core\IlmForge.Connector.Core.csproj" />
+    <ProjectReference Include="..\IlmForge.Connector.Data\IlmForge.Connector.Data.csproj" />
+    <ProjectReference Include="..\IlmForge.Connector.Devices\IlmForge.Connector.Devices.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Resource Include="Assets\icon.ico" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- WPF's implicit usings leave System.IO out (it clashes with Shapes.Path in XAML code). -->
+    <Using Include="System.IO" />
+  </ItemGroup>
+</Project>

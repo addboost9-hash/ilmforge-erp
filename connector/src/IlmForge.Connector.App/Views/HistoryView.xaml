@@ -1,0 +1,50 @@
+<UserControl x:Class="IlmForge.Connector.App.Views.HistoryView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <DockPanel Margin="28,24">
+        <StackPanel DockPanel.Dock="Top">
+            <TextBlock Text="History" Style="{StaticResource H1}"/>
+            <TextBlock Style="{StaticResource Muted}" Margin="0,2,0,12" Text="Every scan made on this computer and what IlmForge did with it. The school's full attendance is in IlmForge."/>
+            <Border Style="{StaticResource NoticeBad}" Visibility="{Binding Error, Converter={StaticResource VisibleIf}}">
+                <TextBlock Text="{Binding Error}" Foreground="{StaticResource BadDarkBrush}" TextWrapping="Wrap"/>
+            </Border>
+            <Border Style="{StaticResource NoticeOk}" Visibility="{Binding Notice, Converter={StaticResource VisibleIf}}">
+                <TextBlock Text="{Binding Notice}" Foreground="{StaticResource OkDarkBrush}" TextWrapping="Wrap"/>
+            </Border>
+            <WrapPanel Margin="0,0,0,10">
+                <StackPanel Margin="0,0,12,8"><TextBlock Text="WHEN" Style="{StaticResource Label}"/><ComboBox ItemsSource="{Binding Ranges}" SelectedItem="{Binding Range}" Width="150"/></StackPanel>
+                <StackPanel Margin="0,0,12,8"><TextBlock Text="WHO" Style="{StaticResource Label}"/><ComboBox ItemsSource="{Binding Kinds}" SelectedItem="{Binding Kind}" Width="130"/></StackPanel>
+                <StackPanel Margin="0,0,12,8"><TextBlock Text="STATE" Style="{StaticResource Label}"/><ComboBox ItemsSource="{Binding States}" SelectedItem="{Binding State}" Width="150"/></StackPanel>
+                <StackPanel Margin="0,0,12,8"><TextBlock Text="SEARCH (NAME, ID, CLASS)" Style="{StaticResource Label}"/>
+                    <TextBox Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" Width="220">
+                        <TextBox.InputBindings><KeyBinding Key="Enter" Command="{Binding LoadCommand}"/></TextBox.InputBindings>
+                    </TextBox>
+                </StackPanel>
+                <Button Content="Show" Style="{StaticResource PrimaryButton}" Command="{Binding LoadCommand}" VerticalAlignment="Bottom" Margin="0,0,8,8"/>
+                <Button Content="Export CSV" Style="{StaticResource SecondaryButton}" Command="{Binding ExportCommand}" VerticalAlignment="Bottom" Margin="0,0,8,8"/>
+            </WrapPanel>
+            <TextBlock Text="{Binding Summary}" Style="{StaticResource Muted}" FontSize="12" Margin="0,0,0,8"/>
+        </StackPanel>
+        <DataGrid ItemsSource="{Binding Rows}" EnableRowVirtualization="True">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Time" Binding="{Binding Time}" Width="160"/>
+                <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="*"/>
+                <DataGridTextColumn Header="ID / Roll" Binding="{Binding Code}" Width="100"/>
+                <DataGridTextColumn Header="Class" Binding="{Binding Class}" Width="110"/>
+                <DataGridTextColumn Header="Type" Binding="{Binding Kind}" Width="70"/>
+                <DataGridTemplateColumn Header="Result" Width="150">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Ellipse Style="{StaticResource Dot}" Width="8" Height="8" Fill="{Binding Level, Converter={StaticResource LevelBrush}}"/>
+                                <TextBlock Text="{Binding Result}"/>
+                            </StackPanel>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTextColumn Header="Sync" Binding="{Binding State}" Width="130"/>
+                <DataGridTextColumn Header="Message" Binding="{Binding Message}" Width="2*"/>
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</UserControl>
