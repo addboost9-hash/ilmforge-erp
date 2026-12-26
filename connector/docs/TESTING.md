@@ -68,6 +68,18 @@ Not tested: a real reader (as above). The 1.1.0 installer was later built from a
 6836388 (132 / 132 tests passed) and published as the pre-release `connector-v1.1.0`; its download was checked
 against its SHA-256.
 
+## 1c. Connector 1.2.0 (the fingerprint audit) — 26 December 2026
+
+| Check | How | Result |
+|---|---|---|
+| Connector tests | `dotnet test` (Release) | **185 / 185 passed** (132 before; 53 new: address clean-up, the "not sent" banner and clock messages, update offers, the unreadable-fingerprint loop, enrolment page refresh, pairing again, set-up Next and Finish, settings key, sounds), 0 warnings |
+| Installer | `build.ps1 -Iscc` from a clean checkout of commit 1c8b2ce (Inno Setup 6.7.3) | Compiled with no warnings; `IlmForgeBiometricConnectorSetup.exe` 48.2 MB, version 1.2.0, SHA-256 `D73E791CB540E8D576FE96A4E4F9D1D48904BC759C6D253DF6147826BC684600`. Not code-signed, not published |
+| Backend with it | `vitest run` | **690 passed** (634 in a clean checkout of the backend commit) |
+| Website with it | Playwright (local only) against a scratch PostgreSQL server with a stand-in connector | **28 / 28**: Add a machine or reader → Small USB fingerprint reader (steps, download, guide, server address), "paired on {computer}" by itself, update offered only to an older connector, "Reader unplugged", Switch off / Remove asked first, People & fingers enrol message, Visitor Desk reader name and "Not this person? Clear", phone width |
+
+Not run: the connector's windows themselves (layout is unchecked), the installer on a computer (closing
+an open connector, the driver page's guide button), and a real reader (section 4).
+
 ## 2. Problems found by this testing, and fixed
 
 | Found by | Problem | Fix |
