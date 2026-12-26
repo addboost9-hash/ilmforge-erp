@@ -1,6 +1,6 @@
 # Testing report
 
-Date: 24 December 2026. Connector version 1.0.0. Build computer: Windows 11 Pro 24H2 (26100), x64,
+Date: 24 December 2026, updated 26 December 2026 after a review of the fingerprint features. Connector version 1.0.0. Build computer: Windows 11 Pro 24H2 (26100), x64,
 .NET SDK 9.0.302 targeting .NET 8.
 
 **No fingerprint reader and no ZKFinger SDK (`libzkfp.dll`) were available on the build computer.
@@ -11,27 +11,31 @@ local server. The hardware test plan is in section 4; its results are still to b
 
 | Check | How | Result |
 |---|---|---|
-| Connector unit and integration tests | `dotnet test` (xUnit): simulated reader, fake IlmForge server, real SQLite and DPAPI in temporary folders | **104 / 104 passed**, Debug and Release, 0 build warnings (warnings are errors) |
-| Backend connector tests | `vitest` `tests/attendance/connector.test.mjs`, in-memory database fake | **31 / 31 passed** |
-| Whole backend suite, clean checkout of the commit | `vitest run` in a fresh git worktree of the commit | **43 files, 567 tests passed** |
+| Connector unit and integration tests | `dotnet test` (xUnit): simulated reader, fake IlmForge server, real SQLite and DPAPI in temporary folders | **113 / 113 passed**, Debug and Release, 0 build warnings (warnings are errors); the 9 reader-timing tests run 5 times in a row, all passed |
+| Backend connector tests | `vitest` `tests/attendance/connector.test.mjs`, in-memory database fake | **35 / 35 passed** |
+| Whole backend suite, clean checkout of the commit | `vitest run` in a fresh git worktree of the commit | **43 files, 571 tests passed** |
 | Frontend production build, clean checkout | `vite build` | **Built**, no errors |
 | Live contract check | `tools/IlmForge.Connector.LiveCheck`: the real connector services against the real backend (local, loopback only), on a **copy** of a development database, simulated reader | **28 / 28 checks passed** (run twice) |
+| Live contract check on **PostgreSQL** | The committed backend (a clean checkout, production mode, no `.env`) against a throwaway PostgreSQL 18 database made by `db push` and the seed, as Render and Neon run it | **28 / 28, twice.** Without `BIOMETRIC_ALLOW_SIMULATED` the same server refuses the simulated reader's fingerprints with its message, as the live server will |
+| ZKTeco wall machine (ADMS) on PostgreSQL | A machine's own requests played by hand: start-up options, `getrequest`, `ATTLOG` lines for a student, a staff member and an unknown number, then the same lines again | Options sent; punches saved at the school's time (+05:00); the unknown number kept unmatched; the repeat saved nothing new |
+| People search on PostgreSQL | `Ali`, `ali`, `ALI`, part of a name | Same results in every case |
 | Set-up wizard and every page, through the real UI | Windows UI Automation drove the program: all 12 set-up steps against the local server, then each of the 10 pages; screenshots reviewed | **All steps passed, all pages shown**; no errors and no data-binding errors in the log |
 | Data-binding error detection | A deliberately broken binding, built and run once, then removed | Caught and logged — so the clean logs above are meaningful |
 | Database change on PostgreSQL | Throwaway PostgreSQL 18 cluster: previous schema → deploy as Render does (`db push`) → migration SQL → rollback → migration again → compare with the schema | Additive only; migration a no-op after `db push`; rollback and re-apply clean; **no difference** from the schema at the end |
 | Self-contained program | `dotnet publish -r win-x64 --self-contained`, started against an empty data folder | Starts, opens the set-up, runs |
-| Installer | Inno Setup 6.7.3 compiled `IlmForgeBiometricConnectorSetup.exe` (50.5 MB) from a clean checkout | **Compiled. Not installed or run** (see section 3) |
+| Installer | Inno Setup 6.7.3 compiled `IlmForgeBiometricConnectorSetup.exe` (48.2 MB, SHA-256 `0384DB80…3EAC92`) from a clean checkout of the 26 December commit; its program started against an empty data folder | **Compiled. Not installed or run** (see section 3) |
 
-### Connector tests by area (104 cases)
+### Connector tests by area (113 cases)
 
 | Area | Covers |
 |---|---|
 | Device (13) | no reader; reader without a driver; ZKTeco reader without ZKTeco's library; 32-bit library only (bitness read from the file header); a file that is not ZKTeco's library refused; DigitalPersona and SecuGen → the exact "not supported" message; failing USB listing does not stop the program; USB rows of one device merged; unplug and find again; work on a missing reader fails cleanly; one finger = one press; simulated templates never match real ones |
 | Enrolment (16) | three presses enrolled and usable at once; a different finger or poor press asked again; one finger never kept for two people; same finger again needs re-enrol; parent/guardian agreement for students, staff for themselves; sign-in needed, ended sign-in told; already enrolled in IlmForge told; needs the internet, keeps nothing offline; timeout and cancel keep nothing; presses during enrolment never count as attendance; removal here and in IlmForge; capture test keeps nothing |
 | Attendance and sync (17) | fingerprints downloaded and loaded into the reader; known finger saved, then marked by IlmForge; staff; unknown finger and poor press save nothing; pressing again at once is *already scanned*; many people in a row each recorded once; nothing recorded before pairing; check-out-only direction sent; no internet → scans wait and are sent later; a scan sent twice is marked once; refused scans kept as not marked, unanswered ones retried; removed connector keeps its scans and stops calling; connector switched off in IlmForge; only changed fingerprints downloaded, removed ones forgotten; reader unplugged and back gets its fingerprints again; matching works with no internet from the start |
-| ERP client and sign-in (18) | address rules (HTTPS required except localhost; website address vs server explained); server answers mapped (401 removed vs sign-in ended, 403, 404, 409, 429, 5xx, offline, timeout); key only in the header; token renewal, idle sign-out, refused renewal signs out; wrong password, must-change password; only admin / principal / super admin can sign in; another school's account refused once paired |
+| ERP client and sign-in (18) | address rules (HTTPS required except localhost; website address vs server explained); server answers mapped (401 removed vs sign-in ended, 403, 404, 409, 429, 5xx, offline, timeout); key only in the header; token renewal, idle sign-out, refused renewal signs out; wrong password, must-change password; only admin and super admin can sign in (a principal is refused, as IlmForge's fingerprint routes refuse them); another school's account refused once paired |
 | Store (9) | a scan survives closing the program; the same scan cannot be written twice; oldest first, waiting after a failure; clearing old scans never deletes an unsent one; counts; templates and the key encrypted on disk; downloaded templates replace old ones in one go; damaged database reported, not used; settings saved |
 | Backup and logs (7) | backup holds waiting scans and restores; a non-backup file refused; daily backup once a day; damaged database replaced by the newest backup; logs never keep a fingerprint; redaction of keys, tokens, passwords, bearer headers |
+| Reader timing (9) | a real reader's looks played by a scripted reader: an unclear first look followed by a clear one is one press, not "poor"; an empty look in the middle of a press is not a second press; lifting and pressing again is; lifted after only unclear looks → one *press again*; held unclear → told once while still down; an unexpected library code is logged once and the next press counts; one status check that misses the reader does not unplug it, two do; unplugging during an enrolment or the capture test ends it at once |
 | Other (4) | a database restored on another computer keeps its scans and downloads fingerprints again; display names; data-folder override |
 
 ### Live contract check (28)
@@ -63,6 +67,17 @@ re-paired; no leftover templates.
 | DB check | The rollback stopped on databases without Prisma's migration table (as production today) | Guarded |
 | Review | Restoring a backup on another computer or Windows user would have broken fingerprint storage permanently (key not readable) | Detected at start: local fingerprints cleared and downloaded again, scans kept, user told; with a test |
 | Review | Pairing audit entries had no device id | Device id recorded |
+| Review (26 Dec) | An unclear first look as a finger lands showed *Poor scan* and hid the clear look after it (set-up step 7 could fail at once) | *Press again* only when lifted with no clear look, or after 1.2 s of unclear looks |
+| Review (26 Dec) | One empty look while a finger rolls re-armed the reader: one press counted twice (*Already scanned* right after *Recorded*; two enrolment samples from one press) | The reader must look empty for 250 ms before the next press |
+| Review (26 Dec) | Unexpected library codes were never logged | Logged with the code (first time, then every 500th); recognised fingers logged with number and score |
+| Review (26 Dec) | One status check missing the reader unplugged it | Two in a row needed |
+| Review (26 Dec) | Unplugging during an enrolment waited a minute | Ends at once with a clear message |
+| Review (26 Dec) | A principal could sign in, then was refused when pairing (IlmForge's fingerprint routes leave out the principal) | Connector signs in admin and super admin only, and says so |
+| Review (26 Dec) | The server kept the simulated reader's test fingerprints as real ones | Refused unless `BIOMETRIC_ALLOW_SIMULATED=1` (never on the live server) |
+| Review (26 Dec) | A connector computer's clock 4+ minutes fast lost every scan; slow clocks shifted arrivals; no clock warning on the card | Scan times corrected by the clock offset of the last hello (2 min to 2 days); the offset shown on the card |
+| Review (26 Dec) | A branch's connector accepted another branch's student, whose finger then never loaded on it | Refused with the reason; students with no branch load on every branch's connector |
+| Review (26 Dec) | *People & fingers → Enrol* offered the connector and then failed with advice for wall machines | Connector left out; the row says to enrol from the connector app |
+| SDK check (26 Dec) | ZK4500 was listed as supported, but ZKTeco does not list it for ZKFinger SDK 5.x | Removed from every list; ZK6500 / ZK8500R noted as listed by ZKTeco but untried |
 
 ## 3. Not tested
 
@@ -100,3 +115,6 @@ Windows 11 computer. Record pass/fail, date, tester, reader serial and SDK versi
 | H14 | Sleep/resume and a full school day running | Reader still works; no growth of memory beyond normal |
 | H15 | Upgrade with a newer installer; uninstall | Data kept; uninstall leaves data folder, removes start-up entry |
 | H16 | Enrol on IlmForge Desktop's USB reader, scan on the connector (same school) | Recognised (shared `reader` format) |
+| H17 | Hold a finger on the reader for 3 seconds, rolling it a little; then press quickly 5 times | One scan for the long press; each quick press after lifting is its own press |
+| H18 | After a day, **Logs**: lines *Finger recognised … score*, *Enrolment press … scored*, *Reader answered library code …* | Note the scores (to set thresholds) and any codes, and send them to IlmForge support |
+| H19 | Unplug the reader in the middle of an enrolment | Enrolment ends at once: *unplugged … Nothing was saved* |
