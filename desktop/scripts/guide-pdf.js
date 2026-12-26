@@ -5,6 +5,8 @@
  *                                          (the release page and the online app's "Setup guide (PDF)")
  *   node scripts/guide-pdf.js usb-reader   USB_READER_GUIDE.md → docs/IlmForge-USB-Fingerprint-Reader-Guide.pdf,
  *                                          also copied to frontend/public/guides/ (the reader panel's link)
+ *   node scripts/guide-pdf.js connector    CONNECTOR_GUIDE.md → docs/IlmForge-Biometric-Connector-Guide.pdf,
+ *                                          also copied to frontend/public/guides/ (Add machine → USB reader)
  *
  * The Markdown is the one source; this turns the few kinds of block it uses
  * (headings, paragraphs, lists, tables, code, quotes) into a printable page
@@ -23,9 +25,18 @@ const GUIDES = {
   },
   'usb-reader': {
     src: 'USB_READER_GUIDE.md', pdf: 'IlmForge-USB-Fingerprint-Reader-Guide.pdf', short: 'USB fingerprint reader',
-    title: 'USB fingerprint reader (ZKTeco Live20R)',
+    title: 'USB fingerprint reader on IlmForge Desktop (ZKTeco Live20R)',
     sub: "ZKTeco's driver · computer settings · connect · enrol fingers · every day · problems",
     copyTo: path.join('frontend', 'public', 'guides'),
+  },
+  connector: {
+    src: 'CONNECTOR_GUIDE.md', pdf: 'IlmForge-Biometric-Connector-Guide.pdf', short: 'setup guide',
+    title: 'USB fingerprint reader with IlmForge online',
+    sub: 'Which option · what to buy · driver · install · pair · enrol · every day · Visitor Desk · problems',
+    copyTo: path.join('frontend', 'public', 'guides'),
+    product: 'IlmForge Biometric Connector',
+    // For every version from 1.1.0: the guide does not change with each release.
+    version: () => '1.1.0 and later',
   },
 };
 const name = process.argv.slice(2).find((a) => !a.startsWith('--')) || 'offline';
@@ -33,7 +44,8 @@ const G = GUIDES[name];
 if (!G) { console.error(`No guide "${name}": use one of ${Object.keys(GUIDES).join(', ')}`); process.exit(2); }
 const SRC = path.join(ROOT, G.src);
 const OUT = path.join(ROOT, 'docs', G.pdf);
-const version = require('../package.json').version;
+const version = G.version ? G.version() : require('../package.json').version;
+const product = G.product || 'IlmForge desktop';
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const slug = (s) => s.toLowerCase().replace(/<[^>]+>/g, '').replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, '-');
@@ -96,8 +108,15 @@ function render(md) {
       }
       const li = items.map((parts) => {
         const [first, ...rest] = parts;
-        const nested = rest.filter((r) => /^\s+(\d+\.|-) /.test(r));
-        const cont = rest.filter((r) => !/^\s+(\d+\.|-) /.test(r)).map((r) => r.trim());
+        // A line under a list inside continues that inner item when indented as far as its text.
+        const nested = [];
+        const cont = [];
+        let depth = 0;
+        for (const r of rest) {
+          const m = /^(\s+)(\d+\.|-) /.exec(r);
+          if (m) { nested.push(r); depth = m[0].length; } else if (nested.length && /^\s*/.exec(r)[0].length >= depth) nested[nested.length - 1] += ` ${r.trim()}`;
+          else cont.push(r.trim());
+        }
         let html = inline([first, ...cont].join(' '));
         if (nested.length) {
           const nOrdered = /^\s+\d+\./.test(nested[0]);
@@ -148,8 +167,8 @@ a { color: #0f766e; }
 (async () => {
   const md = fs.readFileSync(SRC, 'utf8');
   const body = render(md.replace(/^# .*\n/, '')); // the cover has the title
-  const html = `<!doctype html><html><head><meta charset="utf-8"><title>IlmForge desktop: ${esc(G.short)}</title><style>${CSS}</style></head><body>
-<div class="cover"><div class="tag">IlmForge desktop ${version}</div><h1>${esc(G.title)}</h1><p>${esc(G.sub)}</p></div>
+  const html = `<!doctype html><html><head><meta charset="utf-8"><title>${esc(product)}: ${esc(G.short)}</title><style>${CSS}</style></head><body>
+<div class="cover"><div class="tag">${esc(product)} ${version}</div><h1>${esc(G.title)}</h1><p>${esc(G.sub)}</p></div>
 ${body}</body></html>`;
   const browser = await chromium.launch();
   const page = await browser.newPage();
@@ -158,7 +177,7 @@ ${body}</body></html>`;
   await page.pdf({
     path: OUT, format: 'A4', printBackground: true, displayHeaderFooter: true,
     headerTemplate: '<span></span>',
-    footerTemplate: `<div style="font-size:8px;color:#64748b;width:100%;padding:0 15mm;display:flex;justify-content:space-between"><span>IlmForge desktop ${version} — ${esc(G.short)}</span><span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>`,
+    footerTemplate: `<div style="font-size:8px;color:#64748b;width:100%;padding:0 15mm;display:flex;justify-content:space-between"><span>${esc(product)} ${version} — ${esc(G.short)}</span><span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>`,
     margin: { top: '16mm', bottom: '18mm', left: '15mm', right: '15mm' },
   });
   if (process.argv.includes('--html')) fs.writeFileSync(OUT.replace(/\.pdf$/, '.html'), html);

@@ -747,11 +747,12 @@ and **Delete their face data** removes them for anyone (for example when a paren
 face and card machines of any make mark attendance in IlmForge. Students are marked present
 (late after the school's time); staff are checked in and out. The page has five tabs.
 
-**Which machine:** **Add machine** asks which kind the school has:
+**Which machine:** **Add a machine or reader** asks which kind the school has:
 
 | Kind | How its punches reach IlmForge | What IlmForge can do with it |
 |---|---|---|
 | **ZKTeco (or eSSL)** with **Comm. → Cloud Server Setting** (ADMS) in its menu: K40, MB160, MB20, uFace, SpeedFace… | It sends every punch by itself over the internet | Everything below: put names on it, copy fingers, fetch punches again, set its clock |
+| **Small USB fingerprint reader** without a screen (ZKTeco **Live20R** / SLK20R, ZK9500), plugged into a Windows computer | Online: the free **IlmForge Biometric Connector** on that computer sends each press within seconds (and keeps them when the internet is down). On IlmForge Desktop: Desktop reads it itself | Enrol on the connector (or Desktop); every press marks attendance; the same reader serves the Visitor Desk |
 | **Hikvision** face or fingerprint terminal (DS-K1T…) | **HTTP Listening** set to the machine's own private link | Marks each recognised face, finger or card; names are added on the machine |
 | **Another make, or attendance software**, whose settings take a server, push, HTTP or webhook address | It posts each punch to the machine's own private link | As Hikvision |
 | **Any machine at all**: older ZKTeco or eSSL without Cloud Server, or any make | The office uploads the attendance log from a USB stick | Marks the punches in the file (the last 30 days) |
@@ -763,7 +764,7 @@ fingerprints are worn.
 
 **1. Machines: connect one**
 
-1. **Add machine**, choose the kind, give it a name ("Main gate"); a ZKTeco also needs its serial
+1. **Add a machine or reader**, choose the kind, give it a name ("Main gate"); a ZKTeco also needs its serial
    number (on the machine: **Menu → System Info → Device Info**, or the sticker on the back).
 2. The next step shows exactly what to type into the machine, with copy buttons:
    - ZKTeco: **Menu → Comm. → Cloud Server Setting**, the server address and port, HTTPS on.
@@ -817,7 +818,12 @@ again. The bell tells the office when a ZKTeco has been silent for 15 minutes in
 - Tick **No fingerprint kept yet** and **Print list** for the people still to enrol.
 - **Enrol** starts enrolment from the office: the connected machine asks for the finger
   three times. Some models cannot be started this way; then enrol on the machine
-  (**Menu → User Mgt.**).
+  (**Menu → User Mgt.**). With the Biometric Connector, enrol on the connector itself
+  (**Enrol fingerprints**); the row says so.
+- **Plan enrolment by class.** About one minute per person: a class of 40 takes 40–45
+  minutes. Enrol staff first, then one class at a time with the class teacher calling names;
+  **No fingerprint kept yet** → **Print list** shows who is left. Enrol a second finger for
+  children whose first finger reads poorly.
 - **Users on the machines**: everyone enrolled, by user number. A machine that had users
   before IlmForge: press **Get users and fingers** on it, then link each user here once (by the
   suggested name, or **Find…**); **Link clear matches by name** links all the sure ones. Their
@@ -858,12 +864,12 @@ internet (online edition) or on the same network as the school's computer (deskt
 **USB fingerprint reader on the school's computer (IlmForge Desktop)**
 
 A small ZKTeco reader without a screen (**Live20R**, also sold as **SLK20R**; ZK9500)
-plugged into the computer where IlmForge Desktop runs. A browser cannot reach a USB reader, so
-online the Machines tab only mentions it. The full guide, from installing the driver to
-troubleshooting, is `USB_READER_GUIDE.md` (PDF: **Guide** on the reader's panel).
+plugged into the computer where IlmForge Desktop runs. (Online, the same reader works through
+the IlmForge Biometric Connector: next section.) The full guide, from installing the driver to
+troubleshooting, opens with **Guide** on the reader's panel (PDF).
 
-1. Install ZKTeco's driver once: **ZKFinger SDK for Windows** (on the reader's CD, from the
-   seller, or ZKTeco's website); choose **x64** if asked.
+1. Install ZKTeco's driver once: **ZKFinger SDK 5 for Windows** (on the reader's CD, from the
+   seller, or ZKTeco's website); choose **x64 (64-bit)** if asked.
 2. Plug the reader in. **Machines → Fingerprint reader on this computer (USB)** shows
    **Connected** within a minute (**Driver needed** when the SDK is missing). Nothing is added
    or typed; it is found again after being unplugged.
@@ -875,9 +881,38 @@ troubleshooting, is `USB_READER_GUIDE.md` (PDF: **Guide** on the reader's panel)
    the Punch log lists them under the machine **Fingerprint reader (USB)**.
 
 IlmForge keeps the reader's fingerprints (in its backups too), so a replaced reader works at
-once; they are not copied to wall machines. **Take their fingers off the reader** removes a
-person's fingers to enrol again. Keep IlmForge open during school hours, Windows sleep on
-**Never**, and USB power saving off.
+once; they are not copied to wall machines. **Delete their fingerprints…** (it asks first)
+removes a person's fingers to enrol again. Keep IlmForge open during school hours, Windows
+sleep on **Never**, and USB power saving off.
+
+On IlmForge Desktop the Machines tab also lists **Machines on this school network**: IlmForge
+looks for ZKTeco machines on the school's own network by itself (no internet needed) and adds
+the one you choose (**Search again**; **Connect by address** when you know its IP address).
+Nothing is typed into the machine: IlmForge reads its punches every few seconds, keeps its
+clock right, and finds it again when the router gives it a new address.
+
+**USB fingerprint reader with IlmForge online (IlmForge Biometric Connector)**
+
+The same small reader works with IlmForge online through a free Windows program, the
+**IlmForge Biometric Connector**, on the computer the reader is plugged into. The full guide
+for the school, from buying to troubleshooting, is the **Setup guide (PDF)** under
+**Add a machine or reader → Small USB fingerprint reader**.
+
+1. On that computer install ZKTeco's driver once (**ZKFinger SDK 5, 64-bit**) and plug the
+   reader into the computer itself (not a hub).
+2. **Fingerprint Machines → Add a machine or reader → Small USB fingerprint reader →
+   Download the connector**, and run it. If Windows says *Windows protected your PC*:
+   **More info → Run anyway**.
+3. The connector's set-up asks for the **server address** shown on that page
+   (`https://ilmforge-erp.onrender.com`) and the school admin's email and password, then
+   **Pair this computer**. IlmForge's page says *"… is paired on …"* by itself.
+4. In the connector: **Enrol fingerprints** → find the person → **Enrol** → press the same
+   finger three times. Then leave its **Attendance** page open in school hours.
+
+The connector shows on the Machines tab as a card: **Connected**, **Reader unplugged**
+(yellow) or **Last heard …** (red). Presses made with no internet are kept on that
+computer and sent when it comes back. The same connector reads visitors' fingerprints at
+the Visitor Desk (Part 15).
 
 ### The attendance register
 
@@ -1879,6 +1914,22 @@ then press **Refresh**. **Later** hides the bar for 30 minutes.
 Still seeing the old screen? Press **Ctrl + Shift + R** on the page, or close every IlmForge tab
 and open it again.
 
+### Fingerprint attendance: when something does not work
+
+| You see | What to do |
+|---|---|
+| A machine's card: **Not connected** or **Last heard …** (red) | A wall machine: check its power and network cable or Wi-Fi, and its Cloud Server setting. A connector: check that its computer is on and the IlmForge Biometric Connector is open. Punches made meanwhile are kept and sent by themselves |
+| **Reader unplugged** (yellow) | Plug the USB reader into the computer itself; in the connector, **Reconnect reader** (on its Attendance or Fingerprint reader page) |
+| **Waiting for its first call** / **Waiting for the connector** | It was added but has not called yet: type the settings shown on its card into the machine, or finish the connector's set-up |
+| Someone pressed but is not in the register | **Punch log** → *Not linked yet*: link that user number on **People & fingers**. With a connector, its **History** page says why a scan was not accepted |
+| Times are minutes or hours off | **Set clock** on a ZKTeco's card; on a connector's computer set the date, time and time zone to automatic |
+| **Driver needed** (IlmForge Desktop's reader) | Install the ZKFinger SDK, choosing 64-bit (x64) |
+| Two cards for the same computer | **Remove** the older one |
+
+The setup guides (PDF) are on the Fingerprint Machines page: **Setup guide (PDF)** at the top
+(wall machines and ID-card scanners), and under **Add a machine or reader → Small USB
+fingerprint reader** (the Biometric Connector).
+
 **"The server could not complete that request"**
 The system could not reach the server. Check the internet connection and try again. If it
 continues, contact your IT support — nothing you did caused it, and no data was lost.
@@ -2136,8 +2187,12 @@ gives it.
    - A student's or staff member's finger is refused (it is enrolled for attendance), and a
      visitor's finger never marks attendance.
    - This needs the **IlmForge Biometric Connector 1.1.0** (or later) with a USB fingerprint
-     reader, open and paired, on the desk's computer (its installation guide: `connector/docs/INSTALL.md`). Without it, the panel says what to
-     install; everything else works as before. With two connectors, choose the reader.
+     reader, open and paired, on the desk's computer (to install it: **Attendance Tracker →
+     Fingerprint Machines → Add a machine or reader → Small USB fingerprint reader**). Without
+     it, the panel says what to install; everything else works as before. With two
+     connectors, choose the reader.
+   - The panel shows **Reader: {name} on {computer}**. A visitor found by mistake: **Not this
+     person? Clear** empties what the fingerprint filled in.
    - Only an admin can take a visitor's fingerprint away: **Visitors by day** → open the visit →
      **Remove fingerprint** (for example when the visitor asks, or it was the wrong person's).
 3. The **address** and city (optional). A **photo** of the visitor and of the **CNIC card** can be

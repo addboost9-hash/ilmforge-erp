@@ -1,4 +1,4 @@
-# IlmForge — USB fingerprint reader (ZKTeco Live20R)
+# IlmForge Desktop — USB fingerprint reader (ZKTeco Live20R)
 
 This guide is for the person who sets up a small USB fingerprint reader at a school, and
 for the office staff who enrol students and staff on it. It goes from start to end: what
@@ -59,10 +59,10 @@ ya Late, aur chhutti ke waqt dobara rakhne par Left. IlmForge ka koi bhi page kh
 | IlmForge | **IlmForge Desktop**, installed and activated, with the school set up | See the *Offline Setup Guide*. One school on the computer. |
 | Who | An admin or principal account in IlmForge | Only they can enrol fingers. |
 
-> The reader works with **IlmForge Desktop only**. A web browser (IlmForge online) cannot
-> reach a USB device, so in the online version the Machines page only says that a USB
-> reader works with IlmForge Desktop. A school on IlmForge online that wants fingerprint
-> attendance uses a wall-mounted machine (Attendance Devices Guide) or IlmForge Desktop.
+> This guide is for **IlmForge Desktop**, which reads the reader itself. A school on
+> **IlmForge online** (in a browser) uses the same reader with the free **IlmForge Biometric
+> Connector** instead: see the *Biometric Connector guide* (IlmForge online → Attendance
+> Tracker → Fingerprint Machines → Add a machine or reader → Small USB fingerprint reader).
 
 The reader must be plugged into **the computer that runs IlmForge Desktop**. Other
 computers that open IlmForge over the school network (in a browser) cannot use a reader
@@ -98,8 +98,9 @@ You install it **once per computer**.
 - Plug the reader in. In **Device Manager** (right-click **Start** → **Device Manager**) the
   reader is listed (for example as *Live20R* or *SLK20R*) **without a yellow warning
   sign**.
-- The file `C:\Windows\System32\libzkfp.dll` exists. (A 32-bit setup puts it in
-  `C:\Windows\SysWOW64` instead; IlmForge uses either.)
+- The file `C:\Windows\System32\libzkfp.dll` exists. IlmForge needs this 64-bit one: if the
+  file is only in `C:\Windows\SysWOW64`, the 32-bit setup was installed. Run the SDK setup
+  again and choose **x64**.
 
 > Do not leave another fingerprint program open on that computer (ZKTime, ZKBio Time, the
 > SDK's own demo program): only one program can use the reader at a time.
@@ -274,7 +275,7 @@ that is not.
 | The reader stops working after some time | Section 3: USB power saving off, sleep **Never** |
 | **Not recognised** often for one person | Clean, dry finger, flat and still; **Take their fingers off the reader** and enrol again; enrol a second finger |
 | **Not recognised** for everybody | Wipe the reader's glass with a soft dry cloth; check that the people are enrolled on this reader (the panel shows how many fingers are saved) |
-| The reader's panel is not on the Machines page | You are in IlmForge online (a browser): use IlmForge Desktop on the computer the reader is plugged into |
+| The reader's panel is not on the Machines page | You are in IlmForge online (a browser): use the IlmForge Biometric Connector (its own guide), or IlmForge Desktop on the computer the reader is plugged into |
 | *The reader works for one school on this computer* | IlmForge Desktop holds more than one school: the reader is used only where there is one school |
 | Presses stop being marked when the window is closed | IlmForge was closed. Keep it open (minimised), or tick **School network → Let other computers and phones in the school use IlmForge** so closing keeps it running (section 3) |
 
@@ -285,7 +286,7 @@ the files to IlmForge support (WhatsApp 0346-5146609) with a photo of the reader
 
 ## 11. What the reader does not do
 
-- It does not work with **IlmForge online** in a browser (section 1).
+- It is not read by **IlmForge online** in a browser: online, the IlmForge Biometric Connector reads it (section 1).
 - It does not read **cards or faces** (the Live20R reads fingers only).
 - Fingers saved with it are not sent to **wall-mounted machines** (section 9).
 - One reader per computer: if two are plugged in, the first one found is used.
