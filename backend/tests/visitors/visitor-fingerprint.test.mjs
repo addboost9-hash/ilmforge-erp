@@ -6,9 +6,10 @@
  * visit is saved with it; a visitor's fingerprint goes to connectors that ask
  * for visitors and never marks attendance. Also: a visit with only a name.
  */
+import crypto from 'crypto';
 import { describe, it, expect, beforeEach, afterAll, afterEach } from 'vitest';
 import { createRequire } from 'module';
-import { installFakeDb, call } from '../attendance/fakeDb.mjs';
+import { installFakeDb, call, prisma } from '../attendance/fakeDb.mjs';
 
 const require = createRequire(import.meta.url);
 const db = installFakeDb();
@@ -30,7 +31,7 @@ beforeEach(() => db.reset({
   campus: [{ id: 1, schoolId: 1, name: 'Main', isMain: true }],
   user: [{ id: 1, schoolId: 1, name: 'Office', role: 'admin' }, { id: 3, schoolId: 1, name: 'Gate', role: 'gatekeeper' }],
 }));
-afterEach(() => { delete process.env.BIOMETRIC_ALLOW_SIMULATED; });
+afterEach(() => { delete process.env.BIOMETRIC_ALLOW_SIMULATED; delete process.env.BIOMETRIC_TEMPLATE_KEY; });
 
 const json = (o) => Buffer.from(JSON.stringify(o));
 const dev = (key, opts) => call(machine, { ...opts, headers: { Authorization: `Bearer ${key}` } });
@@ -104,13 +105,37 @@ describe('the desk asks a connector', () => {
     expect((await ask(other.id)).status).toBe(404);
   });
 
-  it('a newer request replaces one still waiting on the same connector', async () => {
+  it('the same desk asking again replaces its own request on that connector', async () => {
     const c = await connector();
     const first = (await ask(c.id)).body.data.token;
     const second = (await ask(c.id)).body.data.token;
-    expect((await status(first)).body.data.status).toBe('cancelled');
+    expect((await status(first)).body.data).toMatchObject({ status: 'cancelled', message: 'Stopped: a newer fingerprint request was made on this connector.' });
     expect((await status(second)).body.data.status).toBe('waiting');
     expect(db.store.auditLog.filter((a) => a.action === 'VISITOR_FINGERPRINT_REQUESTED')).toHaveLength(2);
+  });
+
+  it("another desk does not cancel a request that is still running: it is asked to wait", async () => {
+    const c = await connector();
+    const mine = (await ask(c.id)).body.data.token;
+    await jobs(c.key, 0); // the connector is reading it
+    const other = await ask(c.id, {}, admin);
+    expect(other.status).toBe(409);
+    expect(other.body.code).toBe('busy');
+    expect(other.body.message).toMatch(/^Reception PC is reading another visitor's finger now \(started \d+ seconds? ago\)\. Wait a moment, or cancel it on that desk\.$/);
+    expect((await status(mine)).body.data.status).toBe('taken');
+    // Once it ran too long (it ends by itself), the other desk may ask.
+    db.store.fingerprintRequest.find((r) => r.token === mine).takenAt = new Date(Date.now() - VF.RUN_MS - 1000);
+    expect((await ask(c.id, {}, admin)).status).toBe(201);
+    expect((await status(mine)).body.data.status).toBe('failed');
+  });
+
+  it('a finished request is no obstacle for another desk', async () => {
+    const c = await connector();
+    const mine = (await ask(c.id)).body.data.token;
+    await jobs(c.key, 0);
+    await report(c.key, mine, { state: 'new', template: TMPL });
+    expect((await ask(c.id, {}, admin)).status).toBe(201);
+    expect((await status(mine)).body.data.status).toBe('done');
   });
 
   it('a request is the school\'s own: another school does not find it', async () => {
@@ -328,5 +353,145 @@ describe('versions', () => {
     expect(VF.isVisitorPin('V12')).toBe(true);
     expect(VF.isVisitorPin('1012')).toBe(false);
     expect(VF.isVisitorPin('VX')).toBe(false);
+  });
+});
+
+describe('the connector collecting a request at the moment its wait ends', () => {
+  // take() marks the request "taken" slowly (a slow database), so the wait
+  // ends while it is still running: the request must reach the connector, or
+  // go back to waiting, never be lost as "taken" by nobody.
+  const slowTake = () => {
+    const real = prisma.fingerprintRequest.updateMany;
+    prisma.fingerprintRequest.updateMany = async (a) => { if (a?.data?.status === 'taken') await new Promise((r) => setTimeout(r, 200)); return real(a); };
+    return () => { prisma.fingerprintRequest.updateMany = real; };
+  };
+
+  it('a look still running when the wait ends is waited for, and its request delivered', async () => {
+    const c = await connector();
+    const device = db.store.biometricDevice.find((d) => d.id === c.id);
+    const restore = slowTake();
+    try {
+      const waiting = VF.nextJob(device, { waitMs: 300 });
+      await new Promise((r) => setTimeout(r, 150));
+      const { token } = (await ask(c.id)).body.data; // rings: a look starts, still running at 300 ms
+      const job = await waiting;
+      expect(job).toMatchObject({ id: token, kind: 'visitor-finger' });
+      expect((await status(token)).body.data.status).toBe('taken');
+    } finally { restore(); }
+  });
+
+  it('taken after the connector went away: back to waiting, and its next ask gets it', async () => {
+    const c = await connector();
+    const device = db.store.biometricDevice.find((d) => d.id === c.id);
+    const restore = slowTake();
+    const stop = new AbortController();
+    let token;
+    try {
+      const waiting = VF.nextJob(device, { waitMs: 5000, signal: stop.signal });
+      await new Promise((r) => setTimeout(r, 50));
+      ({ token } = (await ask(c.id)).body.data);
+      setTimeout(() => stop.abort(), 50); // gone while take() is still marking it
+      expect(await waiting).toBeNull();
+    } finally { restore(); }
+    expect(db.store.fingerprintRequest.find((r) => r.token === token)).toMatchObject({ status: 'waiting', takenAt: null });
+    expect((await jobs(c.key, 0)).body.data.job).toMatchObject({ id: token });
+  });
+
+  it('release puts back only a request nothing was read for yet', async () => {
+    const c = await connector();
+    const device = db.store.biometricDevice.find((d) => d.id === c.id);
+    const { token } = (await ask(c.id)).body.data;
+    await jobs(c.key, 0);
+    await report(c.key, token, { state: 'progress', step: 1, of: 3 });
+    expect(await VF.release(device, token)).toBe(false);
+    expect(db.store.fingerprintRequest[0].status).toBe('taken');
+  });
+});
+
+describe('a new fingerprint for a visitor who already has one kept', () => {
+  const TMPL_B = Buffer.from('a different finger, same mobile number '.repeat(6)).toString('base64');
+  async function readNew(c, template) {
+    const { token } = (await ask(c.id)).body.data;
+    await jobs(c.key, 0);
+    await report(c.key, token, { state: 'new', template });
+    return token;
+  }
+
+  it('is refused (409, in the fingerprint box): the old one is not replaced', async () => {
+    const c = await connector();
+    await checkIn({ visitor: { name: 'Arshad', phone: '03465146609' }, fingerprintToken: await readNew(c, TMPL) });
+    const kept = db.store.visitorFingerprint[0].data;
+    // Someone else (or the same person's finger not matching) with Arshad's mobile number.
+    const token = await readNew(c, TMPL_B);
+    const r = await checkIn({ visitor: { name: 'Bilal', phone: '0346 5146609' }, fingerprintToken: token });
+    expect(r.status).toBe(409);
+    expect(r.body.errors.fingerprint).toBe(VF.alreadyKept('Arshad'));
+    expect(r.body.errors.fingerprint).toMatch(/^Arshad already has a fingerprint kept, and this finger did not match it\. If this is someone else, clear the mobile number and CNIC\./);
+    expect(r.body.errors.fingerprint).toMatch(/Visitors by day → open the visit → Remove fingerprint/);
+    expect(db.store.visitorFingerprint).toHaveLength(1);
+    expect(db.store.visitorFingerprint[0].data).toBe(kept);
+    expect(db.store.visitorLog).toHaveLength(1);
+    // Without the mobile number it is a new visitor, with this fingerprint.
+    const ok = await checkIn({ visitor: { name: 'Bilal' }, fingerprintToken: token });
+    expect(ok.status).toBe(201);
+    expect(db.store.visitorFingerprint).toHaveLength(2);
+  });
+
+  it('also when found only while saving (kept from another desk a moment before)', async () => {
+    const c = await connector();
+    await checkIn({ visitor: { name: 'Arshad', cnic: '35202-1234567-1' }, fingerprintToken: await readNew(c, TMPL) });
+    const token = await readNew(c, TMPL_B);
+    const realHas = VF.has;
+    VF.has = async () => false; // the desk's check saw none yet
+    try {
+      const r = await checkIn({ visitor: { name: 'Arshad', cnic: '35202-1234567-1' }, fingerprintToken: token });
+      expect(r.status).toBe(409);
+      expect(r.body.errors.fingerprint).toMatch(/already has a fingerprint kept/);
+    } finally { VF.has = realHas; }
+    expect(db.store.visitorFingerprint).toHaveLength(1);
+  });
+
+  it('two desks keeping a first fingerprint for the same visitor at once: no "duplicate entry"', async () => {
+    const c = await connector();
+    const token = await readNew(c, TMPL);
+    const real = prisma.visitorFingerprint.create;
+    prisma.visitorFingerprint.create = async () => { throw Object.assign(new Error('Unique constraint failed'), { code: 'P2002' }); };
+    try {
+      const r = await checkIn({ visitor: { name: 'Arshad' }, fingerprintToken: token });
+      expect(r.status).toBe(409);
+      expect(r.body.errors.fingerprint).toMatch(/^Arshad already has a fingerprint kept/);
+      expect(r.body.message).not.toMatch(/duplicate/i);
+    } finally { prisma.visitorFingerprint.create = real; }
+  });
+
+  it('the same fingerprint read used twice is told in the fingerprint box', async () => {
+    const c = await connector();
+    const token = await readNew(c, TMPL);
+    const realPeek = VF.peek;
+    const row = { ...db.store.fingerprintRequest[0] };
+    VF.peek = async () => ({ row, visitorId: null }); // as if read before the other desk used it
+    try {
+      db.store.fingerprintRequest[0].status = 'used';
+      const r = await checkIn({ visitor: { name: 'Arshad' }, fingerprintToken: token });
+      expect(r.status).toBe(409);
+      expect(r.body.errors.fingerprint).toMatch(/just saved with another visit/);
+    } finally { VF.peek = realPeek; }
+  });
+});
+
+describe("a visitor's fingerprint the server cannot unseal", () => {
+  it('is listed without data, so the connector keeps its copy', async () => {
+    process.env.BIOMETRIC_TEMPLATE_KEY = crypto.randomBytes(32).toString('hex');
+    const c = await connector();
+    const { token } = (await ask(c.id)).body.data;
+    await jobs(c.key, 0);
+    await report(c.key, token, { state: 'new', template: TMPL });
+    await checkIn({ visitor: { name: 'Arshad' }, fingerprintToken: token });
+    delete process.env.BIOMETRIC_TEMPLATE_KEY;
+    const r = await dev(c.key, { method: 'GET', url: '/connector/v1/templates', query: { format: 'reader', visitors: '1' } });
+    expect(r.body.data.people).toEqual([expect.objectContaining({ kind: 'visitor', name: 'Arshad' })]);
+    expect(r.body.data.templates).toHaveLength(1);
+    expect(r.body.data.templates[0]).not.toHaveProperty('data');
+    expect(r.body.data.unreadable).toBe(1);
   });
 });

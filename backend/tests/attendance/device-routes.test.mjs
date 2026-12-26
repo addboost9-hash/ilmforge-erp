@@ -3,10 +3,13 @@
  * who sees a machine's serial number, who may mark staff and with what time,
  * a ZKTeco upload with old, future and unreadable lines, the old face
  * enrolment, changing a serial number, and unlinked punches on the kiosk.
+ * Also: an upload where a punch cannot be saved, fingerprints a machine may
+ * not write, a machine's clock set right by itself, and a silent Biometric
+ * Connector on the dashboard bell.
  */
-import { describe, it, expect, beforeEach, afterAll } from 'vitest';
+import { describe, it, expect, beforeEach, afterAll, vi } from 'vitest';
 import { createRequire } from 'module';
-import { installFakeDb, call, pkStamp } from './fakeDb.mjs';
+import { installFakeDb, call, pkStamp, prisma } from './fakeDb.mjs';
 
 const require = createRequire(import.meta.url);
 const db = installFakeDb();
@@ -15,6 +18,8 @@ const attendance = require('../../src/routes/attendance.routes.js');
 const face = require('../../src/routes/face.routes.js');
 const iclock = require('../../src/routes/iclock.routes.js');
 const registry = require('../../src/services/deviceRegistry.js');
+const M = require('../../src/services/biometricMachines.service.js');
+const dashboard = require('../../src/routes/dashboard.routes.js');
 afterAll(() => db.restore());
 
 const SN = 'ABC123';
@@ -190,5 +195,121 @@ describe('the kiosk feed', () => {
     for (const x of [a, b]) expect(x.message).not.toMatch(/Unknown|marked present/);
     expect(c).toMatchObject({ kind: 'student', person: { name: 'Ali Raza' } });
     expect(c.unlinked).toBeUndefined();
+  });
+});
+
+describe('a ZKTeco upload where one punch cannot be saved now', () => {
+  const upload = (lines) => call(iclock, { method: 'POST', url: '/cdata', query: { SN, table: 'ATTLOG' }, body: lines.join('\n') });
+  const at = (min) => new Date(Date.now() - min * 60e3);
+
+  it('is not answered OK, so the machine sends the batch again; the rest is saved once', async () => {
+    const lines = [`25\t${pkStamp(at(30))}\t0\t1`, `25\t${pkStamp(at(3))}\t0\t1`];
+    const real = prisma.biometricPunch.findFirst;
+    const failAt = Math.floor(at(3).getTime() / 1000) * 1000;
+    prisma.biometricPunch.findFirst = async (a) => {
+      if (a?.where?.personType === 'staff' && a?.where?.punchTime?.getTime?.() === failAt) throw new Error('Connection lost');
+      return real(a);
+    };
+    let r;
+    try { r = await upload(lines); } finally { prisma.biometricPunch.findFirst = real; }
+    expect(r.status).toBe(503);
+    expect(r.body).toMatch(/^ERROR: /);
+    expect(registry.logOf(SN)[0].note).toMatch(/1 could not be saved now: the machine sends them again/);
+    expect(db.store.biometricPunch).toHaveLength(1);
+    const again = await upload(lines);
+    expect(again).toMatchObject({ status: 200, body: 'OK: 2' });
+    expect(db.store.biometricPunch).toHaveLength(2);
+  });
+});
+
+describe('fingerprints a machine uploads', () => {
+  const TMP = 'TU9TUzIxAAAD9vsECAUHCc7QAAAb9mkBAAAAgx8Z';
+  const bio = (pin, no, index) => `BIODATA Pin=${pin}\tNo=${no}\tIndex=${index}\tValid=1\tDuress=0\tType=1\tMajorVer=10\tMinorVer=0\tFormat=0\tTmp=${TMP}`;
+
+  it("a finger with an index above 0 never overwrites the USB reader's finger (slot 100)", async () => {
+    db.store.biometricTemplate.push({ id: 1, schoolId: 1, pin: '17', kind: 'finger', slot: 100, format: 'reader', data: 'READER-TEMPLATE', valid: 1 });
+    const r = await call(iclock, { method: 'POST', url: '/cdata', query: { SN, table: 'BIODATA' }, body: [bio('17', 0, 10), bio('17', 6, 0)].join('\n') });
+    expect(r.status).toBe(200);
+    expect(db.store.biometricTemplate.find((t) => t.slot === 100)).toMatchObject({ format: 'reader', data: 'READER-TEMPLATE' });
+    expect(db.store.biometricTemplate.find((t) => t.slot === 6)).toMatchObject({ pin: '17', format: 'bio' });
+    expect(db.store.biometricTemplate).toHaveLength(2);
+  });
+
+  it('one upload adds at most so many new ones; the next adds the rest', async () => {
+    const lines = ['31', '32', '33', '34', '35'].map((pin) => `FP PIN=${pin}\tFID=1\tSize=30\tValid=1\tTMP=${TMP}`);
+    const first = await M.ingestRecords(1, 10, lines, {}, { maxNew: 3 });
+    expect(first).toMatchObject({ templates: 5, capped: 2 });
+    expect(db.store.biometricTemplate).toHaveLength(3);
+    const second = await M.ingestRecords(1, 10, lines, {}, { maxNew: 3 });
+    expect(second.capped).toBe(0);
+    expect(db.store.biometricTemplate).toHaveLength(5);
+  });
+});
+
+describe("a ZKTeco machine's clock", () => {
+  const poll = () => call(iclock, { method: 'GET', url: '/getrequest', query: { SN } });
+  const clockJobs = () => db.store.deviceCommand.filter((c) => c.job === 'clock');
+  beforeEach(async () => {
+    await poll(); // known to the registry
+    registry.patch(SN, { clockFixAt: 0, lags: [], clockOffsetSec: null });
+  });
+
+  it('ten minutes fast: set right by itself, once', async () => {
+    registry.clockSample(SN, -600);
+    await poll();
+    // Queued for the machine (it collects it at this poll or the next).
+    expect(clockJobs()).toEqual([expect.objectContaining({ deviceId: 10, cmd: expect.stringMatching(/^SET OPTION DateTime=\d+$/) })]);
+    expect(registry.statusOf(SN).clockOffsetSec).toBeNull(); // measured again from now on
+    expect(registry.logOf(SN)[0].note).toMatch(/about 10 min fast: set to the right time/);
+    // Still off by the next samples: not again within the hour…
+    registry.clockSample(SN, -600);
+    await poll();
+    expect(clockJobs()).toHaveLength(1);
+    // …nor after a restart of the server (the queued one is in the database).
+    registry.patch(SN, { clockFixAt: 0 });
+    await poll();
+    expect(clockJobs()).toHaveLength(1);
+  });
+
+  it('right, or the school turned "Keep machines\' clocks right" off: left alone', async () => {
+    await poll();
+    expect(clockJobs()).toHaveLength(0);
+    const school = db.store.school.find((x) => x.id === 1);
+    school.settingsJson = JSON.stringify({ ...JSON.parse(school.settingsJson), attendanceDevices: { autoClock: false } });
+    registry.clockSample(SN, -600);
+    await poll();
+    expect(clockJobs()).toHaveLength(0);
+  });
+});
+
+describe('the dashboard bell and a Biometric Connector', () => {
+  const at = (iso) => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(iso)); };
+  const connector = (id, minutesAgo, computer) => ({
+    id, schoolId: 1, kind: 'connector', name: `Desk ${id}`, isActive: true, lastSyncAt: new Date(Date.now() - minutesAgo * 60e3),
+    infoJson: JSON.stringify(computer ? { computer } : {}),
+  });
+
+  it('silent for more than 10 minutes in school hours: "not connected", with the computer to check', async () => {
+    at('2026-12-28T05:00:00Z'); // a Monday, 10:00 in Pakistan
+    try {
+      db.store.biometricDevice.push(connector(30, 15, 'RECEPTION-1'), connector(31, 5, 'GATE-PC'), connector(32, 20, null));
+      const items = await dashboard.machineAlerts(1);
+      const off = items.filter((i) => /^machine-off-3\d-/.test(i.id));
+      expect(off.map((i) => i.title)).toEqual(['Desk 30 is not connected', 'Desk 32 is not connected']);
+      expect(off[0].body).toMatch(/^No contact since 09:45\. Check that RECEPTION-1 is switched on and the IlmForge Biometric Connector is open on it\.$/);
+      expect(off[1].body).toMatch(/Check that the computer it runs on is switched on/);
+    } finally { vi.useRealTimers(); }
+  });
+
+  it('not on a Sunday or after school', async () => {
+    for (const iso of ['2026-12-27T05:00:00Z', '2026-12-28T13:00:00Z']) {
+      at(iso);
+      try {
+        db.store.biometricDevice = db.store.biometricDevice.filter((d) => d.kind !== 'connector');
+        db.store.biometricDevice.push(connector(30, 30, 'RECEPTION-1'));
+        const items = await dashboard.machineAlerts(1);
+        expect(items.filter((i) => i.id.startsWith('machine-off-30-'))).toEqual([]);
+      } finally { vi.useRealTimers(); }
+    }
   });
 });

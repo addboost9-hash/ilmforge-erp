@@ -114,6 +114,9 @@ router.get('/connection', wrap(async (req, res) => {
       edition: 'online', host: host.replace(/:\d+$/, ''), port: https ? 443 : (parseInt(host.split(':')[1], 10) || 80), https,
       linkBase: host ? `${https ? 'https' : 'http'}://${host}/machine/` : null, linkPath: '/machine/',
       note: 'The machine needs the internet. Turn on HTTPS (or "SSL") in its Cloud Server Setting and enter the address without https://.',
+      // A USB reader on a school computer: the connector to download, and the
+      // server address its set-up asks for (this server, not the website's).
+      connector: { ...require('../services/biometricConnector.service').download(), server: host ? `${https ? 'https' : 'http'}://${host}` : null },
     },
   });
 }));
@@ -121,6 +124,9 @@ router.get('/connection', wrap(async (req, res) => {
 /* ══ Machines ══ */
 
 const ONLINE_MS = 2 * 60e3;
+// A connector says hello every minute: connected while heard within three
+// (as the Visitor Desk and the connector overview count it).
+const CONNECTOR_ONLINE_MS = 3 * 60e3;
 const KINDS = ['zkteco', 'hikvision', 'web', 'file'];
 const LINK_KINDS = ['hikvision', 'web'];
 // "reader": the USB fingerprint reader on the desktop, added by itself
@@ -185,7 +191,7 @@ async function deviceRows(schoolId, { admin = false } = {}) {
       hasLink: LINK_KINDS.includes(kind) && !!serial,
       lastImport: info.lastImport || null,
       lastSeen,
-      online: kind === 'reader' ? plugged : !!(lastSeen && Date.now() - new Date(lastSeen).getTime() < ONLINE_MS) && !lanDown,
+      online: kind === 'reader' ? plugged : !!(lastSeen && Date.now() - new Date(lastSeen).getTime() < (kind === 'connector' ? CONNECTOR_ONLINE_MS : ONLINE_MS)) && !lanDown,
       ip: st?.ip || info.ip || null, pushver: st?.pushver || info.pushver || null,
       info: {
         model: info.model || null, firmware: info.firmware || null, users: info.users ?? null, fingers: info.fingers ?? null,
@@ -204,6 +210,7 @@ async function deviceRows(schoolId, { admin = false } = {}) {
       connector: kind === 'connector' ? {
         computer: info.computer || null, appVersion: info.appVersion || null, reader: info.reader || null,
         pending: info.pending ?? null, rejected: info.rejected ?? null, lastError: info.lastError || null,
+        pairedAt: info.pairedAt || null,
       } : null,
       work: await M.progress(d.id),
     });
@@ -391,7 +398,7 @@ router.post('/devices/:id/read-now', adminOnly, desktopOnly, wrap(async (req, re
   if (!device) return bad(res, 'Device not found.', 404);
   const r = await L.pullNow(device.id, { users: true });
   if (!r.ok) return bad(res, r.error || `${device.name} could not be read.`);
-  res.json({ success: true, data: r.result, message: r.result ? `${device.name}: ${I.summaryText(r.result)}.` : `${device.name} answers: nothing new.` });
+  res.json({ success: true, data: r.result, message: r.result ? `${device.name}: ${I.summaryText(r.result, { again: 'press Read now again in a minute' })}.` : `${device.name} answers: nothing new.` });
 }));
 
 // The last USB stick read by itself.
@@ -478,7 +485,7 @@ router.post('/devices/:id/send-people', adminOnly, wrap(async (req, res) => {
   res.json({
     success: true,
     data: { queued: items.length, students: students.length, staff: staff.length, clashes: clashes.slice(0, 50), clashCount: clashes.length },
-    message: whenText(m, `${items.length} people are being put on ${m.device.name}.${clashes.length ? ` ${clashes.length} not sent: their Device ID is used on the machine by someone else (see People → Users on the machines).` : ''}`),
+    message: whenText(m, `${items.length} people are being put on ${m.device.name}.${clashes.length ? ` ${clashes.length} not sent: their Device ID is used on the machine by someone else (link or remove them in Attendance Tracker → Fingerprint Machines → People & fingers → Users on the machines).` : ''}`),
   });
 }));
 
@@ -512,7 +519,7 @@ router.post('/devices/:id/fetch-punches', adminOnly, wrap(async (req, res) => {
     const tz = ((await readSettings(req.schoolId)).attendanceDevices || {}).timeZone || '+05:00';
     const r = await L.pullNow(m.device.id, { since: new Date(`${from}T00:00:00${tz}`), until: new Date(Math.min(Date.now() + 4 * 60e3, new Date(`${to}T23:59:59${tz}`).getTime())) });
     if (!r.ok) return bad(res, r.error || `${m.device.name} could not be read.`);
-    return res.json({ success: true, data: r.result, message: r.result ? `Read from ${m.device.name}: ${I.summaryText(r.result)}.` : `Nothing new on ${m.device.name} for those days.` });
+    return res.json({ success: true, data: r.result, message: r.result ? `Read from ${m.device.name}: ${I.summaryText(r.result, { again: 'press Fetch again in a minute' })}.` : `Nothing new on ${m.device.name} for those days.` });
   }
   registry.allowOld(m.serial, 60 * 60e3);
   await M.enqueue({ schoolId: req.schoolId, deviceId: m.device.id, job: 'fetch', items: [{ cmd: P.cmds.fetchPunches(from, to) }], createdBy: req.user?.id });
@@ -525,14 +532,14 @@ router.post('/devices/:id/fetch-users', adminOnly, wrap(async (req, res) => {
   if (m.lan) {
     const r = await L.pullNow(m.device.id, { users: true });
     if (!r.ok) return bad(res, r.error || `${m.device.name} could not be read.`);
-    return res.json({ success: true, message: `${m.device.name}'s ${r.info?.users ?? ''} users are in IlmForge: link them under People → Users on the machines. (Fingerprints stay on the machine: copying them between machines needs Cloud Server mode.)` });
+    return res.json({ success: true, message: `${m.device.name}'s ${r.info?.users ?? ''} users are in IlmForge: link them in Attendance Tracker → Fingerprint Machines → People & fingers → Users on the machines. (Fingerprints stay on the machine: copying them between machines needs Cloud Server mode.)` });
   }
   registry.wantEverything(m.serial, true);
   await M.enqueue({
     schoolId: req.schoolId, deviceId: m.device.id, job: 'users', createdBy: req.user?.id,
     items: [{ cmd: P.cmds.queryUsers() }, { cmd: P.cmds.queryFingers() }, { cmd: P.cmds.check() }],
   });
-  res.json({ success: true, message: whenText(m, `${m.device.name} will send everyone on it, with their fingerprints and faces. Then see People → Users on the machines.`).replace(/ It takes about a minute for every 300 people\./, ' This can take a few minutes.') });
+  res.json({ success: true, message: whenText(m, `${m.device.name} will send everyone on it, with their fingerprints and faces. Then link them in Attendance Tracker → Fingerprint Machines → People & fingers → Users on the machines.`).replace(/ It takes about a minute for every 300 people\./, ' This can take a few minutes.') });
 }));
 
 router.get('/devices/:id/left', adminOnly, wrap(async (req, res) => {
@@ -566,7 +573,7 @@ router.post('/devices/:id/enrol', adminOnly, wrap(async (req, res) => {
   const pin = link?.pin || devicePin(kind, person.id);
   if (!link) {
     const { items, clashes } = await M.peopleCommands({ schoolId: req.schoolId, device: m.device, pushver: m.pushver, people: [[kind, person]] });
-    if (clashes.length) return bad(res, `Device ID ${pin} is used on the machine by someone else. Link or remove that user first (People → Users on the machines).`, 409);
+    if (clashes.length) return bad(res, `Device ID ${pin} is used on the machine by someone else. Link or remove that user first (Attendance Tracker → Fingerprint Machines → People & fingers → Users on the machines).`, 409);
     await M.enqueue({ schoolId: req.schoolId, deviceId: m.device.id, job: 'people', items, createdBy: req.user?.id });
   } else {
     await M.enqueue({ schoolId: req.schoolId, deviceId: m.device.id, job: 'people', items: [{ pin, cmd: P.userCmd(m.pushver, pin, person.name, link.card) }], createdBy: req.user?.id });
@@ -640,7 +647,7 @@ router.post('/devices/:id/import', adminOnly, wrap(async (req, res) => {
   const add = (k) => (prev?.[k] || 0) + (r[k] || 0);
   const lastImport = {
     id: importId, file: text(req.body?.file, 80) || prev?.file || null, at: new Date(), by: req.user?.id || null,
-    received: add('received'), marked: add('marked'), again: add('again'), notLinked: add('notLinked'), refused: add('refused'), old: add('old'), future: add('future'), bad: add('bad'),
+    received: add('received'), marked: add('marked'), again: add('again'), notLinked: add('notLinked'), refused: add('refused'), old: add('old'), future: add('future'), bad: add('bad'), failed: add('failed'),
     first: [prev?.first, r.first].filter(Boolean).map((d) => new Date(d)).sort((a, b) => a - b)[0] || null,
     last: [prev?.last, r.last].filter(Boolean).map((d) => new Date(d)).sort((a, b) => b - a)[0] || null,
   };
@@ -648,7 +655,7 @@ router.post('/devices/:id/import', adminOnly, wrap(async (req, res) => {
     where: { id: device.id },
     data: { infoJson: JSON.stringify({ ...info, lastImport }), ...(kindOf(device) === 'file' && { lastSyncAt: new Date() }) },
   });
-  res.json({ success: true, data: r, message: I.summaryText(r) });
+  res.json({ success: true, data: r, message: I.summaryText(r, { again: 'upload the file again; punches already saved are not counted twice' }) });
 }));
 
 // Who the user numbers in a file are, before anything is marked.

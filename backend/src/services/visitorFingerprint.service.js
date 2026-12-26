@@ -17,10 +17,15 @@
  *      is kept for the visitor (VisitorFingerprint, one per visitor), "used".
  *
  * The desk can cancel; a request nobody collects in 45 s, or that runs
- * longer than 3 minutes, ends by itself. A visitor's fingerprint never marks
- * attendance: the connector downloads it (only when it asks for visitors)
- * under the user number "V<visitorId>", which no student or staff member has,
- * and a template id above VISITOR_ID_BASE, which no BiometricTemplate reaches.
+ * longer than 3 minutes, ends by itself. One request runs per connector: the
+ * same desk asking again replaces its own, another desk is asked to wait. A
+ * new fingerprint never replaces one a visitor already has (keep()).
+ *
+ * A visitor's fingerprint never marks attendance: the connector downloads it
+ * (only when it asks for visitors) under the user number "V<visitorId>",
+ * which no student or staff member has on a connector (enrol() never uses
+ * such a number for them), and a template id above VISITOR_ID_BASE, which no
+ * BiometricTemplate reaches.
  */
 const crypto = require('crypto');
 const { EventEmitter } = require('events');
@@ -102,17 +107,32 @@ async function request({ schoolId, user, body = {} }) {
   const d = id ? await prisma.biometricDevice.findFirst({ where: { id, schoolId, kind: KIND } }) : null;
   if (!d) return fail('Choose the fingerprint connector the visitor will press on.', 404);
   const [r] = (await readers(schoolId)).filter((x) => x.id === d.id);
-  if (!r) return fail(`${d.name} is switched off in IlmForge (Attendance → Biometric → Machines).`, 409);
+  if (!r) return fail(`${d.name} is switched off in IlmForge: switch it on in Attendance Tracker → Fingerprint Machines → Machines.`, 409);
   if (!r.supports) {
     return fail(`${d.name} runs connector version ${r.version || 'unknown'}: install version ${MIN_VERSION} or later on ${r.computer || 'that computer'} to read visitors' fingerprints.`, 409, { code: 'version' });
   }
   if (!r.online) return fail(`${d.name} is offline: open the IlmForge Biometric Connector on ${r.computer || 'its computer'} and check its internet.`, 409, { code: 'offline' });
   const now = new Date();
-  // One request at a time per connector: a newer one replaces the older.
-  await prisma.fingerprintRequest.updateMany({
-    where: { schoolId, deviceId: d.id, status: { in: ACTIVE } },
-    data: { status: 'cancelled', message: 'Replaced by a newer request.', endedAt: now, data: null },
-  });
+  // One request at a time per connector. The same desk asking again (the
+  // visitor pressed too soon, or another visitor came) replaces its own; a
+  // request another person's desk started is not cancelled under them while
+  // it is still running (a finished or expired one is no obstacle).
+  const mine = (row) => (row.createdBy || null) === (user?.id || null);
+  const active = await prisma.fingerprintRequest.findMany({ where: { schoolId, deviceId: d.id, status: { in: ACTIVE } }, orderBy: { id: 'desc' } });
+  for (const row of active) {
+    if (mine(row)) continue;
+    const still = await expire(row);
+    if (ACTIVE.includes(still?.status)) {
+      const secs = Math.max(1, Math.round((now.getTime() - new Date(row.createdAt).getTime()) / 1000));
+      return fail(`${d.name} is reading another visitor's finger now (started ${secs} second${secs === 1 ? '' : 's'} ago). Wait a moment, or cancel it on that desk.`, 409, { code: 'busy' });
+    }
+  }
+  if (active.some(mine)) {
+    await prisma.fingerprintRequest.updateMany({
+      where: { id: { in: active.filter(mine).map((x) => x.id) }, status: { in: ACTIVE } },
+      data: { status: 'cancelled', message: 'Stopped: a newer fingerprint request was made on this connector.', endedAt: now, data: null },
+    });
+  }
   await prisma.fingerprintRequest.deleteMany({ where: { schoolId, createdAt: { lt: new Date(now.getTime() - 864e5) } } }).catch(() => null);
   const token = crypto.randomBytes(18).toString('base64url');
   await prisma.fingerprintRequest.create({
@@ -175,26 +195,38 @@ async function peek(schoolId, token) {
 }
 
 /**
- * Inside the visit's transaction: keep a new fingerprint for the visitor (one
- * per visitor: it replaces an older one) and use the request up.
- * Returns 'new' | 'replaced' | 'found'.
+ * What the desk is told when a new fingerprint is for a visitor (found by
+ * their CNIC or mobile) who already has one kept: the finger did not match
+ * it, so it may be someone else using their number.
  */
-async function keep(tx, { schoolId, row, visitorId, userId }) {
+const alreadyKept = (name) => `${name || 'This visitor'} already has a fingerprint kept, and this finger did not match it. If this is someone else, clear the mobile number and CNIC. If it is the same person, check them in without the fingerprint (clear it), or ask an admin to remove the old one first (Visitors by day → open the visit → Remove fingerprint).`;
+
+/* An error for the desk's fingerprint box (errors.fingerprint), thrown inside the visit's transaction. */
+const fingerError = (message) => Object.assign(new Error(message), { status: 409, expose: true, field: 'fingerprint' });
+
+/**
+ * Inside the visit's transaction: keep a new fingerprint for the visitor (one
+ * per visitor) and use the request up. One already kept is never replaced
+ * here: the new finger did not match it (else the connector had said
+ * "found"), so it may be another person's; the admin removes the old one
+ * first if it really is the same visitor.
+ * Returns 'new' | 'found'.
+ */
+async function keep(tx, { schoolId, row, visitorId, userId, visitorName = '' }) {
   // Used once, even when Check in is pressed twice: the second visit is not saved.
   const { count } = await tx.fingerprintRequest.updateMany({ where: { id: row.id, status: 'done' }, data: { status: 'used', data: null, visitorId } });
-  if (!count) throw Object.assign(new Error('This fingerprint was just saved with another visit.'), { status: 409, expose: true });
-  let result = 'found';
-  if (row.data) {
-    const had = await tx.visitorFingerprint.findFirst({ where: { schoolId, visitorId }, select: { id: true } });
-    if (had) {
-      await tx.visitorFingerprint.update({ where: { id: had.id }, data: { data: row.data, size: row.size, format: FORMAT, deviceId: row.deviceId, createdBy: userId || null } });
-      result = 'replaced';
-    } else {
-      await tx.visitorFingerprint.create({ data: { schoolId, visitorId, format: FORMAT, data: row.data, size: row.size, deviceId: row.deviceId, createdBy: userId || null } });
-      result = 'new';
-    }
+  if (!count) throw fingerError('This fingerprint was just saved with another visit: read the finger again, or check in without it.');
+  if (!row.data) return 'found';
+  const had = await tx.visitorFingerprint.findFirst({ where: { schoolId, visitorId }, select: { id: true } });
+  if (had) throw fingerError(alreadyKept(visitorName));
+  try {
+    await tx.visitorFingerprint.create({ data: { schoolId, visitorId, format: FORMAT, data: row.data, size: row.size, deviceId: row.deviceId, createdBy: userId || null } });
+  } catch (err) {
+    // Kept for them from another desk at this very moment (one per visitor).
+    if (err?.code === 'P2002') throw fingerError(alreadyKept(visitorName));
+    throw err;
   }
-  return result;
+  return 'new';
 }
 
 /** Does this visitor have a fingerprint kept? */
@@ -230,16 +262,33 @@ async function take(device) {
 }
 
 /**
+ * A request this connector took but never received (it went away before
+ * the answer reached it): back to waiting, so its next ask collects it.
+ * Only while nothing was read for it yet (step 0).
+ */
+async function release(device, token) {
+  const { count } = await prisma.fingerprintRequest.updateMany({
+    where: { schoolId: device.schoolId, deviceId: device.id, token: String(token || ''), status: 'taken', step: 0 },
+    data: { status: 'waiting', takenAt: null, message: `Waiting for ${device.name || 'the connector'}…` },
+  });
+  return count > 0;
+}
+
+/**
  * Work for this connector: answered at once when there is some, else held
  * open up to waitMs (woken when a desk asks it; looked for again every few
  * seconds, for a request made on another server instance). null: none.
+ * A look still running when the wait ends (or the connector goes away) is
+ * waited for, never left behind: it may already have marked a request
+ * "taken", which would then be lost. Taken after the connector went away,
+ * the request goes back to waiting (release).
  */
 async function nextJob(device, { waitMs = 25e3, signal } = {}) {
   const first = await take(device);
   if (first || waitMs <= 0) return first;
   return new Promise((resolve) => {
     let done = false;
-    let looking = false;
+    let looking = null; // the take() now running
     const end = (job) => {
       if (done) return;
       done = true;
@@ -249,18 +298,25 @@ async function nextJob(device, { waitMs = 25e3, signal } = {}) {
       signal?.removeEventListener?.('abort', onAbort);
       resolve(job);
     };
-    const look = async () => {
-      if (done || looking) return;
-      looking = true;
-      try { const job = await take(device); if (job) end(job); } catch { /* looked again soon */ } finally { looking = false; }
+    const deliver = async (job) => {
+      if (!job) return;
+      if (done || signal?.aborted) { await release(device, job.id).catch(() => null); return; }
+      end(job);
+    };
+    const look = () => {
+      if (done) return Promise.resolve();
+      if (!looking) {
+        looking = take(device).then(deliver, () => { /* looked again soon */ }).finally(() => { looking = null; });
+      }
+      return looking;
     };
     const onRing = () => { look(); };
-    const onAbort = () => end(null);
+    const onAbort = () => { (looking || Promise.resolve()).finally(() => end(null)); };
     const timer = setTimeout(() => { look().finally(() => end(null)); }, waitMs);
     const poll = setInterval(look, 5e3);
     bell.on(`d${device.id}`, onRing);
     signal?.addEventListener?.('abort', onAbort);
-    if (signal?.aborted) end(null);
+    if (signal?.aborted) onAbort();
   });
 }
 
@@ -343,11 +399,20 @@ async function signaturePart(schoolId) {
  * only when changed after `since`.
  */
 async function forConnector(schoolId, { since = null } = {}) {
-  const rows = await prisma.visitorFingerprint.findMany({ where: { schoolId, format: FORMAT }, select: { id: true, visitorId: true, data: true, updatedAt: true }, orderBy: { id: 'asc' } });
+  // The list without the data first; the data only of what changed since
+  // the connector's last download (as the staff and students' fingerprints).
+  const rows = await prisma.visitorFingerprint.findMany({ where: { schoolId, format: FORMAT }, select: { id: true, visitorId: true, updatedAt: true }, orderBy: { id: 'asc' } });
   if (!rows.length) return { people: [], templates: [], unreadable: 0 };
   const visitors = await prisma.visitor.findMany({ where: { schoolId, id: { in: rows.map((r) => r.visitorId) } }, select: { id: true, name: true } });
   const V = new Map(visitors.map((v) => [v.id, v]));
   const after = since ? new Date(since).getTime() : NaN;
+  const changed = (r) => Number.isNaN(after) || new Date(r.updatedAt).getTime() > after;
+  const wanted = rows.filter((r) => V.has(r.visitorId) && changed(r)).map((r) => r.id);
+  const data = new Map();
+  for (let i = 0; i < wanted.length; i += 500) {
+    const part = await prisma.visitorFingerprint.findMany({ where: { schoolId, id: { in: wanted.slice(i, i + 500) } }, select: { id: true, data: true } });
+    for (const d of part) data.set(d.id, d.data);
+  }
   const people = [];
   const templates = [];
   let unreadable = 0;
@@ -355,8 +420,10 @@ async function forConnector(schoolId, { since = null } = {}) {
     const v = V.get(r.visitorId);
     if (!v) continue;
     const item = { id: VISITOR_ID_BASE + r.id, pin: pinOf(v.id), finger: FINGER, updatedAt: r.updatedAt };
-    if (Number.isNaN(after) || new Date(r.updatedAt).getTime() > after) {
-      try { item.data = T.open(r.data); } catch { unreadable++; continue; }
+    if (changed(r)) {
+      if (!data.has(r.id)) continue; // removed while this was read
+      // Cannot be unsealed: listed without data, so the connector keeps its copy.
+      try { item.data = T.open(data.get(r.id)); } catch { unreadable++; }
     }
     people.push({ pin: pinOf(v.id), kind: 'visitor', id: v.id, name: v.name, code: '', className: '', sectionName: '' });
     templates.push(item);
@@ -366,6 +433,6 @@ async function forConnector(schoolId, { since = null } = {}) {
 
 module.exports = {
   MIN_VERSION, VISITOR_ID_BASE, PIN_PREFIX, TAKE_MS, RUN_MS, KEEP_MS,
-  versionAtLeast, isVisitorPin, readers, request, status, cancel, peek, keep, has, remove,
-  nextJob, updateJob, signaturePart, forConnector,
+  versionAtLeast, isVisitorPin, readers, request, status, cancel, peek, keep, has, remove, alreadyKept,
+  nextJob, release, updateJob, signaturePart, forConnector,
 };

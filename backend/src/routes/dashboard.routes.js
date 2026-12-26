@@ -234,7 +234,7 @@ async function machineAlerts(schoolId) {
   const schoolHours = pk.getUTCDay() !== 0 && pkMin >= 6 * 60 + 30 && pkMin <= 17 * 60;
   const today = dayStart(new Date());
   const [devices, serials, unknown, lastUnknown, settings] = await Promise.all([
-    prisma.biometricDevice.findMany({ where: { schoolId, isActive: true }, select: { id: true, name: true, lastSyncAt: true, kind: true } }),
+    prisma.biometricDevice.findMany({ where: { schoolId, isActive: true }, select: { id: true, name: true, lastSyncAt: true, kind: true, infoJson: true } }),
     registry.serialsOf(schoolId),
     prisma.biometricPunch.count({ where: { schoolId, matched: false, punchTime: { gte: today } } }),
     prisma.biometricPunch.findFirst({ where: { schoolId, matched: false, punchTime: { gte: today } }, orderBy: { punchTime: 'desc' }, select: { punchTime: true } }),
@@ -245,14 +245,24 @@ async function machineAlerts(schoolId) {
     const serial = Object.keys(serials).find((k) => Number(serials[k]) === d.id);
     const st = serial ? registry.statusOf(serial) : null;
     const seen = st?.lastSeen || (d.lastSyncAt ? new Date(d.lastSyncAt).getTime() : 0);
-    // Only a ZKTeco calls every few seconds: other makes are heard only when
-    // someone punches, and a file machine never calls.
-    const calls = !d.kind || d.kind === 'zkteco';
-    if (calls && schoolHours && seen && now - seen > 15 * 60e3) {
+    // Only a ZKTeco calls every few seconds, and the Biometric Connector (a
+    // USB reader on a school computer) says hello every minute: other makes
+    // are heard only when someone punches, and a file machine never calls.
+    // Its card says "not connected" after 3 minutes; the bell waits 10, so a
+    // computer restarting (a Windows update) does not ring it.
+    const connector = d.kind === 'connector';
+    const calls = !d.kind || d.kind === 'zkteco' || connector;
+    const quietMs = connector ? 10 * 60e3 : 15 * 60e3;
+    if (calls && schoolHours && seen && now - seen > quietMs) {
+      let computer = '';
+      if (connector) { try { computer = String(JSON.parse(d.infoJson || '{}')?.computer || '').trim(); } catch { computer = ''; } }
+      const since = `No contact since ${new Date(seen + 5 * 3600e3).toISOString().slice(11, 16)}.`;
       items.push({
         type: 'machine', id: `machine-off-${d.id}-${seen}`, title: `${d.name} is not connected`,
-        body: `No contact since ${new Date(seen + 5 * 3600e3).toISOString().slice(11, 16)}. Check its power, network cable or Wi-Fi.`,
-        at: new Date(seen + 15 * 60e3), link: MACHINE_LINK,
+        body: connector
+          ? `${since} Check that ${computer || 'the computer it runs on'} is switched on and the IlmForge Biometric Connector is open on it.`
+          : `${since} Check its power, network cable or Wi-Fi.`,
+        at: new Date(seen + quietMs), link: MACHINE_LINK,
       });
     }
     const off = st?.clockOffsetSec;
@@ -366,3 +376,4 @@ router.get('/alerts', wrap(async (req, res) => {
 }));
 
 module.exports = router;
+module.exports.machineAlerts = machineAlerts;

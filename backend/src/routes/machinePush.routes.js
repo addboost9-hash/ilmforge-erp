@@ -91,6 +91,12 @@ router.all('/:key', wrap(async (req, res) => {
     await prisma.biometricDevice.update({ where: { id: dev.id }, data: { lastSyncAt: new Date() } }).catch(() => {});
   }
   const note = `${I.summaryText(r)}${got.ignored.length ? ` · ignored: ${got.ignored.slice(0, 2).join('; ')}` : ''}`;
+  // Some could not be saved now: not OK, so a machine that retries sends
+  // them again (those already saved are not counted twice).
+  if (r.failed) {
+    log('not saved: send again', { lines: got.punches.length, note });
+    return res.status(503).json({ ok: false, marked: r.marked, failed: r.failed, message: `${r.failed} punch${r.failed === 1 ? '' : 'es'} could not be saved now: send them again.` });
+  }
   log('OK', { lines: got.punches.length, note });
   return res.json({ ok: true, marked: r.marked, already: r.again, notLinked: r.notLinked, message: note });
 }));

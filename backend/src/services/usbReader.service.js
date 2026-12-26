@@ -328,7 +328,7 @@ async function enrol({ schoolId, kind, personId, finger, userId = null }) {
   if (!link) {
     const other = await prisma.biometricUser.findUnique({ where: { schoolId_pin: { schoolId, pin } } });
     if (other?.personId && !(other.personType === k && other.personId === person.id)) {
-      return { error: `User number ${pin} belongs to someone else on the machines. Link or remove that user first (People & fingers → Users on the machines).`, status: 409 };
+      return { error: `User number ${pin} belongs to someone else on the machines. Link or remove that user first (Attendance Tracker → Fingerprint Machines → People & fingers → Users on the machines).`, status: 409 };
     }
   }
   const token = crypto.randomBytes(6).toString('hex');

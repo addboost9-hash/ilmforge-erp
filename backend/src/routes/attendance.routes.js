@@ -597,7 +597,7 @@ router.get('/kiosk/feed', staffOnly, wrap(async (req, res) => {
       return {
         id: r.id, kind: 'unknown', method: r.method, action: 'in', already: false, unlinked: true, status: null, markedAt: r.punchTime,
         person: { id: 0, kind: 'unknown', name, className: `User ${pin} on the machine, not linked`, devicePin: r.pin || '' },
-        message: `${U.get(r.pin) ? `${name} (user ${pin} on the machine)` : name} is not linked to anyone yet, so nothing was marked. The office links it under Fingerprint machines → People → Users on the machines.`,
+        message: `${U.get(r.pin) ? `${name} (user ${pin} on the machine)` : name} is not linked to anyone yet, so nothing was marked. The office links it in Attendance Tracker → Fingerprint Machines → People & fingers → Users on the machines.`,
       };
     }
     const raw = r.personType === 'staff' ? T.get(r.personId) : S.get(r.personId);

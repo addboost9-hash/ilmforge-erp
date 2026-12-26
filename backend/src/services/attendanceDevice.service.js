@@ -19,7 +19,9 @@
  *   a fingerprint machine's user number: 1<student no.> or 2<staff no.>
  * A machine's user number (machine: true) tries its Device ID before the
  * roll number / employee code: staff #5 is 25 on the machine, which must not
- * be taken for the student whose roll number is 25.
+ * be taken for the student whose roll number is 25. A machine's number that
+ * is both a roll number and an employee code is refused until the office
+ * links it (People & fingers → Users on the machines).
  */
 const prisma = require('../config/prisma');
 const { readSettings } = require('../utils/schoolSettings');
@@ -109,6 +111,16 @@ async function findPerson(schoolId, rawCode, { machine = false } = {}) {
   if (machine) { const hit = await byDeviceId(); if (hit) return hit; }
 
   const sIds = await idsByCode('Student', 'rollNo', schoolId, code);
+  // A machine's number that is both a roll number and an employee code is
+  // not guessed (it used to go to the student, and was remembered): the
+  // office links it once, and its punches are kept and marked then.
+  if (machine && sIds.length && (await idsByCode('Staff', 'empCode', schoolId, code)).length) {
+    return {
+      error: `User number ${code} is both a student's roll number and a staff member's code: link it once in Attendance Tracker → Fingerprint Machines → People & fingers → Users on the machines.`,
+      status: 409,
+      ambiguous: true,
+    };
+  }
   if (sIds.length) {
     const list = await prisma.student.findMany({ where: { id: { in: sIds } }, select: STUDENT_SELECT });
     const active = list.filter((s) => s.status === 'active');
@@ -222,6 +234,19 @@ async function markPass(o) {
       status = existing.status;
       const firstPunch = await firstIn();
       const first = firstPunch || existing.createdAt;
+      // Marked on the register (no scan or punch at all today): this scan is
+      // their arrival, not "left" counted from when the teacher marked them.
+      // The register's present / late stays.
+      const onRegister = !firstPunch && o.direction !== 'out' && !(await prisma.biometricPunch.findFirst({
+        where: { schoolId, personType: kind, personId: person.id, punchTime: { gte: date, lt: next } }, select: { id: true },
+      }));
+      if (onRegister) {
+        await record('in');
+        return {
+          kind, action: 'in', already: false, status, markedAt: at, person: view,
+          message: `${person.name} arrived at ${pkClock(at)} (already marked ${status} on the register).`,
+        };
+      }
       if (firstPunch && at < firstPunch && o.direction !== 'out') {
         // An earlier arrival uploaded late by a machine (or an offline
         // scanner): it is the arrival now, so present / late is decided again.

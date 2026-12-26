@@ -134,12 +134,16 @@ async function importFile(schoolId, file) {
   const info = M.deviceInfo(device);
   const lastImport = {
     id: `usb-${hash.slice(0, 12)}`, file: name.slice(0, 80), at: new Date(), by: null, usb: true,
-    received: r.received + bad, marked: r.marked, again: r.again, notLinked: r.notLinked, refused: r.refused, old: r.old, future: r.future, bad: r.bad, first: r.first, last: r.last,
+    received: r.received + bad, marked: r.marked, again: r.again, notLinked: r.notLinked, refused: r.refused, old: r.old, future: r.future, bad: r.bad, failed: r.failed, first: r.first, last: r.last,
   };
   await prisma.biometricDevice.update({ where: { id: device.id }, data: { infoJson: JSON.stringify({ ...info, lastImport }), ...(device.kind === 'file' && { lastSyncAt: new Date() }) } }).catch(() => {});
-  seenHashes.add(hash);
-  await mergeSettings(schoolId, { usbImports: [{ hash, file: name.slice(0, 80), at: new Date().toISOString(), marked: r.marked }, ...done].slice(0, 40) });
-  return { file, device: { id: device.id, name: device.name }, ...r, summary: I.summaryText(r) };
+  // Some punches could not be saved now: the file is not noted as read, so
+  // putting the stick in again reads it again (those saved count once).
+  if (!r.failed) {
+    seenHashes.add(hash);
+    await mergeSettings(schoolId, { usbImports: [{ hash, file: name.slice(0, 80), at: new Date().toISOString(), marked: r.marked }, ...done].slice(0, 40) });
+  }
+  return { file, device: { id: device.id, name: device.name }, ...r, summary: I.summaryText(r, { again: 'take the stick out and put it in again' }) };
 }
 
 /* A stick (or any drive) that just appeared. */
@@ -157,10 +161,13 @@ async function readDrive(root) {
   last = { at: new Date(), drive: root, files: out.map((x) => ({ ...x, file: path.basename(x.file) })) };
   const marked = read.reduce((n, x) => n + (x.marked || 0), 0);
   const total = read.reduce((n, x) => n + (x.received || 0), 0);
+  const failed = read.reduce((n, x) => n + (x.failed || 0), 0);
   notify({
     type: 'notice',
     title: 'Attendance read from the USB stick',
-    body: read.length ? `${marked} punch${marked === 1 ? '' : 'es'} marked (${total} in the file${read.length > 1 ? 's' : ''}). You can take the stick out.` : 'The file on the stick could not be read. Upload it on the Fingerprint machines page.',
+    body: read.length
+      ? `${marked} punch${marked === 1 ? '' : 'es'} marked (${total} in the file${read.length > 1 ? 's' : ''}). ${failed ? `${failed} could not be saved now: take the stick out and put it in again (punches already saved are not counted twice).` : 'You can take the stick out.'}`
+      : 'The file on the stick could not be read. Upload it on the Fingerprint machines page.',
   });
   return last;
 }

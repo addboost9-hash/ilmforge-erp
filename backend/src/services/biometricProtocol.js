@@ -81,6 +81,11 @@ function readRecord(line) {
     const no = int(f.no, 0);
     const index = int(f.index, 0);
     if (!data || !kind || no < 0 || no > 9 || index < 0 || index > 99) return null;
+    // A finger is always index 0 (faces use the index for their parts).
+    // Another index would make a slot of 10 or more: 100-109 are the USB
+    // reader's fingers (biometricConnector SLOT), which a machine's upload
+    // must never overwrite.
+    if (kind === 'finger' && index !== 0) return null;
     return {
       what: 'template', pin, kind, slot: no + index * 10, format: 'bio', bioType,
       majorVer: cleanText(f.majorver, 8) || null, minorVer: cleanText(f.minorver, 8) || null,

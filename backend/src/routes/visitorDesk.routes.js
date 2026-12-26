@@ -161,6 +161,7 @@ async function createVisit(req, res, { late }) {
 
   // A fingerprint read on a connector: the visitor it found, or a new one to keep.
   let finger = null;
+  let fingerKept = false; // a new finger for a visitor who has one kept already
   if (!late && req.body?.fingerprintToken) {
     finger = await VF.peek(schoolId, req.body.fingerprintToken);
     if (finger.error) errors.fingerprint = finger.error;
@@ -171,6 +172,15 @@ async function createVisit(req, res, { late }) {
       if (d.cnic) {
         const other = await prisma.visitor.findFirst({ where: { schoolId, cnic: d.cnic, id: { not: d.visitorId } }, select: { name: true } });
         if (other) errors.cnic = `This CNIC is kept for another visitor (${other.name}) than the fingerprint's. Check the CNIC, or clear the fingerprint.`;
+      }
+    } else {
+      // A new fingerprint goes to the visitor the CNIC or mobile finds. One
+      // who has a fingerprint kept already is not given this one in its place:
+      // the finger did not match theirs, so it may be someone else.
+      const same = await vd.visitorFor(prisma, schoolId, d);
+      if (same && await VF.has(schoolId, same.id)) {
+        errors.fingerprint = VF.alreadyKept(same.name);
+        fingerKept = true;
       }
     }
   }
@@ -184,11 +194,15 @@ async function createVisit(req, res, { late }) {
     if (Number.isNaN(checkinAt.getTime()) || checkinAt.getTime() > Date.now() + 60e3 || checkinAt.getTime() < week) errors.checkinAt = 'The time they came: within the last week, not later than now.';
     else if (checkoutAt && (Number.isNaN(checkoutAt.getTime()) || checkoutAt < checkinAt || checkoutAt.getTime() > Date.now() + 60e3)) errors.checkoutAt = 'The time they left is after the time they came, and not later than now.';
   }
-  if (Object.keys(errors).length) return bad(res, firstError(errors), 400, { errors });
+  if (Object.keys(errors).length) {
+    // Only the fingerprint already kept: 409, as when it is found while saving.
+    const status = fingerKept && Object.keys(errors).length === 1 ? 409 : 400;
+    return bad(res, firstError(errors), status, { errors });
+  }
 
   const result = await prisma.$transaction(async (tx) => {
     const visitor = await vd.saveVisitor(tx, schoolId, d, checkinAt);
-    const fingerprint = finger?.row ? await VF.keep(tx, { schoolId, row: finger.row, visitorId: visitor.id, userId: req.user.id }) : null;
+    const fingerprint = finger?.row ? await VF.keep(tx, { schoolId, row: finger.row, visitorId: visitor.id, userId: req.user.id, visitorName: visitor.name }) : null;
     const visit = await tx.visitorLog.create({
       data: {
         schoolId, campusId: req.campusId || null,
@@ -218,15 +232,24 @@ async function createVisit(req, res, { late }) {
       updates += 1;
     }
     return { visit: saved, work, updates, fingerprint, visitorId: visitor.id };
+  }).catch((err) => {
+    // The fingerprint could not be kept (used just now, or one kept for this
+    // visitor meanwhile): answered below, in the desk's fingerprint box.
+    if (err?.field === 'fingerprint') return { fingerError: err };
+    throw err;
   });
+  if (result.fingerError) {
+    const err = result.fingerError;
+    return bad(res, err.message, err.status || 409, { errors: { fingerprint: err.message } });
+  }
 
   await audit(req, late ? 'VISITOR_LATE_ENTRY' : 'VISITOR_CHECKIN', result.visit.id, { reason: d.reason, students: d.studentIds, ...(result.fingerprint && { fingerprint: result.fingerprint }) });
-  if (result.fingerprint === 'new' || result.fingerprint === 'replaced') {
-    await audit(req, 'VISITOR_FINGERPRINT_SAVED', result.visitorId, { visitId: result.visit.id, replaced: result.fingerprint === 'replaced' });
+  if (result.fingerprint === 'new') {
+    await audit(req, 'VISITOR_FINGERPRINT_SAVED', result.visitorId, { visitId: result.visit.id });
   }
   const [view] = await vd.visitViews(schoolId, [result.visit], { fullCnic: isAdmin(req) });
   const notes = [];
-  if (result.fingerprint === 'new' || result.fingerprint === 'replaced') notes.push('Fingerprint kept: on the next visit a press finds them.');
+  if (result.fingerprint === 'new') notes.push('Fingerprint kept: on the next visit a press finds them.');
   if (result.work.linkType === 'lead') notes.push('An admission lead was added to Admission CRM.');
   if (result.work.linkType === 'complaint') notes.push('The complaint was sent to the principal (Complaints).');
   if (result.work.gatePasses.length) notes.push(`Gate pass: ${result.work.gatePasses.map((g) => `${g.name} ${g.passCode}`).join(', ')}.`);

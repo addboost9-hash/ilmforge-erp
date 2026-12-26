@@ -184,10 +184,12 @@ async function pullOnce(device, st, { since: askedSince = null, until = null, fu
     const punches = res.batch.records.map((x) => ({ pin: x.pin, stamp: x.stamp, method: METHOD[x.verify] || 'fingerprint' }));
     if (punches.length) {
       marked = await I.takePunches({ schoolId, deviceId: device.id, punches, tz, since, ...(until && { until }) });
-      st.lastBatch = { at: Date.now(), read: punches.length, marked: marked.marked, again: marked.again, notLinked: marked.notLinked, summary: I.summaryText(marked) };
+      st.lastBatch = { at: Date.now(), read: punches.length, marked: marked.marked, again: marked.again, notLinked: marked.notLinked, failed: marked.failed, summary: I.summaryText(marked, { again: 'they are read again in a minute' }) };
       if (serial) registry.log(serial, { method: 'LAN', path: `read ${device.ipAddress}`, table: 'ATTLOG', lines: punches.length, sample: `${punches[punches.length - 1].pin} ${punches[punches.length - 1].stamp}`, reply: 'OK', note: st.lastBatch.summary });
     }
-    Object.assign(st, { count: res.batch.total, size: res.batch.size, lastKey: res.batch.lastKey });
+    // Where reading got to moves on only when every punch was saved: some
+    // not saved now are read again next time (those saved are not counted twice).
+    if (!marked?.failed) Object.assign(st, { count: res.batch.total, size: res.batch.size, lastKey: res.batch.lastKey });
   }
   if (res.users) {
     const lines = userLines(res.users);

@@ -318,15 +318,22 @@ async function findVisitor(schoolId, { cnic, phone }) {
   return null;
 }
 
-/* The visitor's record: the one their fingerprint found (d.visitorId), else
-   found by CNIC (else mobile), brought up to date; or made. A visit to the
-   desk only adds what is new; an empty field keeps what was there. With only
-   a name, a new record is made each time (nothing else tells them apart). */
-async function saveVisitor(tx, schoolId, d, at = new Date()) {
+/* The record a visit goes to: the one their fingerprint found (d.visitorId),
+   else found by CNIC (else mobile, for a record with no CNIC), else none.
+   The desk asks before saving too (a new fingerprint for someone who has one). */
+async function visitorFor(db, schoolId, d) {
   let v = null;
-  if (d.visitorId) v = await tx.visitor.findFirst({ where: { schoolId, id: d.visitorId } });
-  if (!v && d.cnic) v = await tx.visitor.findFirst({ where: { schoolId, cnic: d.cnic } });
-  if (!v && d.phone) v = await tx.visitor.findFirst({ where: { schoolId, cnic: null, OR: phoneUtil.variants(d.phone).map((p) => ({ phone: p })) } });
+  if (d.visitorId) v = await db.visitor.findFirst({ where: { schoolId, id: d.visitorId } });
+  if (!v && d.cnic) v = await db.visitor.findFirst({ where: { schoolId, cnic: d.cnic } });
+  if (!v && d.phone) v = await db.visitor.findFirst({ where: { schoolId, cnic: null, OR: phoneUtil.variants(d.phone).map((p) => ({ phone: p })) } });
+  return v;
+}
+
+/* The visitor's record (visitorFor), brought up to date; or made. A visit to
+   the desk only adds what is new; an empty field keeps what was there. With
+   only a name, a new record is made each time (nothing else tells them apart). */
+async function saveVisitor(tx, schoolId, d, at = new Date()) {
+  const v = await visitorFor(tx, schoolId, d);
   const fields = {
     name: d.name,
     // A CNIC already kept for this person stays (the desk checks a clash first).
@@ -522,6 +529,6 @@ module.exports = {
   realPhone, lastFourMatches, pkDayStart, pkDayRange,
   slipNo, newPassCode, parseSlip, qrText, checkVisit, parseIds,
   STUDENT_SELECT, fullName, classOf, childView, childrenByCnic, searchStudents, duesOf,
-  findVisitor, saveVisitor, startWork, visitViews, applyRecordUpdate,
+  findVisitor, visitorFor, saveVisitor, startWork, visitViews, applyRecordUpdate,
   hashToken, newKioskToken,
 };

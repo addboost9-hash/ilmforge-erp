@@ -125,8 +125,10 @@ async function personForPin(schoolId, pin, { remember = true } = {}) {
   }
   if (u && u.linkHow === 'manual' && !u.personId) return { error: 'not linked', user: u }; // the office unlinked it
   // A machine number: its Device ID before any roll number (findPerson).
+  // Both a roll number and an employee code: an error, so nothing is
+  // remembered and the punch waits for the office's link like an unknown one.
   const found = await findPerson(schoolId, pin, { machine: true });
-  if (found.error) return { error: found.error, user: u };
+  if (found.error) return { error: found.error, user: u, ...(found.ambiguous && { ambiguous: true }) };
   if (remember) {
     await prisma.biometricUser.upsert({
       where: { schoolId_pin: { schoolId, pin } },
@@ -139,16 +141,26 @@ async function personForPin(schoolId, pin, { remember = true } = {}) {
 
 /* ══ What the machines upload ══ */
 
+/* New fingerprints and faces one upload may add. A machine with thousands of
+   people sends them over several uploads, and unchanged ones are not
+   written again, so a second "Get users and fingers" adds the rest. More in
+   one upload is not a real machine's, and must not fill the database. */
+const MAX_NEW_TEMPLATES = 2000;
+// Finger slots 100-109 are the USB reader's (biometricConnector / usbReader SLOT).
+const READER_SLOTS = 100;
+
 /**
  * Users, fingerprints and faces from a machine (OPERLOG, BIODATA, USERINFO
  * uploads and answers to queries). A machine sends everything again when it
  * restarts, so what is unchanged is not written again: one read for the
  * batch, then only the changes.
- * @returns {{ users: number, templates: number, written: number }}
+ * @returns {{ users: number, templates: number, written: number, capped: number }}
  */
-async function ingestRecords(schoolId, deviceId, lines, info = {}) {
-  const recs = lines.map((l) => P.readRecord(l)).filter(Boolean);
-  if (!recs.length) return { users: 0, templates: 0, written: 0 };
+async function ingestRecords(schoolId, deviceId, lines, info = {}, { maxNew = MAX_NEW_TEMPLATES } = {}) {
+  // A machine's finger never goes into the USB reader's slots (readRecord
+  // refuses them; this is the last guard).
+  const recs = lines.map((l) => P.readRecord(l)).filter((r) => r && !(r.what === 'template' && r.kind === 'finger' && r.slot >= READER_SLOTS));
+  if (!recs.length) return { users: 0, templates: 0, written: 0, capped: 0 };
   const pins = [...new Set(recs.map((r) => r.pin))];
   const known = new Map();
   for (const part of chunks(pins, 500)) {
@@ -165,6 +177,8 @@ async function ingestRecords(schoolId, deviceId, lines, info = {}) {
   let users = 0;
   let templates = 0;
   let written = 0;
+  let added = 0;
+  let capped = 0;
   const touched = new Set();
   const pending = new Map(); // pin -> changes to the user row
   const change = (pin, patch) => pending.set(pin, { ...(pending.get(pin) || {}), ...patch });
@@ -203,6 +217,8 @@ async function ingestRecords(schoolId, deviceId, lines, info = {}) {
     if (!known.has(r.pin) && !pending.has(r.pin)) change(r.pin, { create: true, onDevices: JSON.stringify([deviceId]) });
     else if (known.has(r.pin)) onDevice(r.pin);
     if (before && before.data === r.data) continue; // the same template sent again
+    if (!before && added >= maxNew) { capped++; continue; }
+    if (!before) added++;
     const data = { format: r.format, bioType: r.bioType, majorVer, minorVer: r.minorVer, size: r.size, valid: r.valid, data: r.data, deviceId };
     await prisma.biometricTemplate.upsert({
       where: { schoolId_pin_kind_slot: { schoolId, pin: r.pin, kind: r.kind, slot: r.slot } },
@@ -224,7 +240,8 @@ async function ingestRecords(schoolId, deviceId, lines, info = {}) {
     written++;
   }
   if (touched.size) await recount(schoolId, [...touched]);
-  return { users, templates, written };
+  if (capped) console.warn(`[machines] school ${schoolId}, machine ${deviceId}: ${capped} new fingerprints/faces not kept (more than ${maxNew} in one upload)`);
+  return { users, templates, written, capped };
 }
 
 /** Fingers and faces kept for these PINs. */

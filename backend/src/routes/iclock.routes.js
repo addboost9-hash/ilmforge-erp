@@ -142,7 +142,8 @@ async function ingest(req, res, sn, lines) {
   if (!dev || !dev.isActive) return text(res, `OK: ${lines.length}`);
   const info = { ...M.deviceInfo(dev), ...(registry.statusOf(sn)?.info || {}) };
   const r = await M.ingestRecords(device.schoolId, device.deviceId, lines, info);
-  logIt(sn, req, `OK: ${lines.length}`, { lines: lines.length, sample: P.redact(lines[0], 200), note: `${r.users} users, ${r.templates} fingers/faces` });
+  const capped = r.capped ? `, ${r.capped} not kept (too many new in one upload: use "Get users and fingers" again for the rest)` : '';
+  logIt(sn, req, `OK: ${lines.length}`, { lines: lines.length, sample: P.redact(lines[0], 200), note: `${r.users} users, ${r.templates} fingers/faces${capped}` });
   return text(res, `OK: ${lines.length}`);
 }
 
@@ -160,7 +161,7 @@ router.post('/cdata', wrap(async (req, res) => {
   if (!device) {
     registry.touch(sn, req, { refused: (registry.statusOf(sn)?.refused || 0) + lines.length });
     // Not OK: the machine keeps these punches and sends them again later.
-    const reply = 'ERROR: this machine is not added in IlmForge (Attendance → Fingerprint machines)';
+    const reply = 'ERROR: this machine is not added in IlmForge (Attendance Tracker → Fingerprint Machines → Add machine)';
     logIt(sn, req, reply, { lines: lines.length, sample: lines[0] });
     return text(res, reply, 403);
   }
@@ -194,9 +195,45 @@ router.post('/cdata', wrap(async (req, res) => {
     registry.touch(sn, req, { savedSeen: Date.now() });
     await prisma.biometricDevice.update({ where: { id: device.deviceId }, data: { lastSyncAt: new Date() } }).catch(() => {});
   }
+  // Some punches could not be saved now: not OK, so the machine keeps the
+  // batch and sends it again (those already saved are not counted twice).
+  if (r.failed) {
+    const reply = 'ERROR: some punches could not be saved now; send them again';
+    logIt(sn, req, reply, { lines: lines.length, sample: lines[0], note: I.summaryText(r, { again: 'the machine sends them again in a minute' }) });
+    return text(res, reply, 503);
+  }
   logIt(sn, req, `OK: ${lines.length}`, { lines: lines.length, sample: lines[0], note: I.summaryText(r) });
   return text(res, `OK: ${lines.length}`);
 }));
+
+/* A machine whose clock is a minute or more off (registry.clockSample, from
+   punches sent the moment they happen) is set right by itself: punch times
+   come from its clock, so a fast or slow clock marks children late or early.
+   At most once an hour (a clock set from the machine page counts too), and
+   not when the school turned off "Keep machines' clocks right" (Machines
+   tab: attendanceDevices.autoClock), as for machines read over the network. */
+const CLOCK_FIX_SEC = 60;
+const CLOCK_FIX_EVERY_MS = 3600e3;
+async function fixClock(sn, device) {
+  const st = registry.statusOf(sn) || {};
+  const off = st.clockOffsetSec;
+  if (!Number.isFinite(off) || Math.abs(off) < CLOCK_FIX_SEC) return false;
+  if (st.clockFixAt && Date.now() - st.clockFixAt < CLOCK_FIX_EVERY_MS) return false;
+  // Looked at once an hour, not at every poll (every few seconds).
+  registry.patch(sn, { clockFixAt: Date.now() });
+  const s = (await readSettings(device.schoolId)).attendanceDevices || {};
+  if (s.autoClock === false) return false;
+  const recent = await prisma.deviceCommand.findFirst({
+    where: { deviceId: device.deviceId, job: 'clock', createdAt: { gte: new Date(Date.now() - CLOCK_FIX_EVERY_MS) } }, select: { id: true },
+  });
+  if (recent) return false;
+  const tz = /^[+-]\d{2}:\d{2}$/.test(s.timeZone || '') ? s.timeZone : '+05:00';
+  await M.enqueue({ schoolId: device.schoolId, deviceId: device.deviceId, job: 'clock', items: [{ cmd: P.cmds.setClock(new Date(), tz) }] });
+  // The old samples were taken with the wrong clock: measured again from here.
+  registry.patch(sn, { lags: [], clockOffsetSec: null });
+  registry.log(sn, { method: 'AUTO', path: 'clock', reply: 'clock set queued', note: `its clock was about ${Math.max(1, Math.round(Math.abs(off) / 60))} min ${off > 0 ? 'slow' : 'fast'}: set to the right time` });
+  return true;
+}
 
 // The machine asks for work, and says how it is (INFO).
 router.get('/getrequest', wrap(async (req, res) => {
@@ -214,6 +251,7 @@ router.get('/getrequest', wrap(async (req, res) => {
   }
   const dev = await prisma.biometricDevice.findFirst({ where: { id: device.deviceId, schoolId: device.schoolId }, select: { isActive: true } });
   if (!dev?.isActive) return text(res, 'OK');
+  await fixClock(sn, device).catch((e) => console.error('[iclock] clock not set:', e?.message));
   const cmds = await M.nextFor(device.deviceId);
   if (!cmds.length) return text(res, 'OK');
   const reply = cmds.map((c) => `C:${c.id}:${c.cmd}`).join('\n');

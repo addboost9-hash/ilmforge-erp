@@ -74,11 +74,25 @@ router.post('/v1/events', wrap(async (req, res) => {
 router.get('/v1/jobs', wrap(async (req, res) => {
   const wait = Math.min(Math.max(parseInt(req.query?.wait, 10) || 0, 0), 30) * 1000;
   const stop = new AbortController();
-  // The connector went away (res, not req: a request's "close" comes as soon as its body is read).
-  res.on?.('close', () => { if (!res.writableEnded) stop.abort(); });
-  const job = await VF.nextJob(req.connector, { waitMs: wait, signal: stop.signal });
-  if (stop.signal.aborted && !job) return undefined;
-  return reply(res, 200, { success: true, data: { job } });
+  let job = null;
+  // The connector went away (res, not req: a request's "close" comes as soon
+  // as its body is read). Gone before the answer, or before the answer
+  // reached it: a request it took goes back to waiting for its next ask.
+  res.on?.('close', () => {
+    if (!res.writableEnded) stop.abort();
+    else if (job && res.writableFinished === false) VF.release(req.connector, job.id).catch(() => null);
+  });
+  job = await VF.nextJob(req.connector, { waitMs: wait, signal: stop.signal });
+  if (stop.signal.aborted) {
+    if (job) await VF.release(req.connector, job.id).catch(() => null);
+    return undefined;
+  }
+  try {
+    return reply(res, 200, { success: true, data: { job } });
+  } catch (err) {
+    if (job) await VF.release(req.connector, job.id).catch(() => null);
+    throw err;
+  }
 }));
 
 router.post('/v1/jobs/:id', wrap(async (req, res) => {

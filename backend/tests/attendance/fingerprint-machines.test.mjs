@@ -33,6 +33,13 @@ describe('records a machine uploads', () => {
       .toMatchObject({ kind: 'face', slot: 40, bioType: 9 });
   });
 
+  it("a finger with an index above 0 is refused: it would land in the USB reader's slots (100+)", () => {
+    expect(P.readRecord(`BIODATA Pin=1843\tNo=0\tIndex=10\tValid=1\tDuress=0\tType=1\tMajorVer=10\tMinorVer=0\tFormat=0\tTmp=${TMP}`)).toBeNull();
+    expect(P.readRecord(`BIODATA Pin=1843\tNo=3\tIndex=1\tValid=1\tDuress=0\tType=1\tMajorVer=10\tMinorVer=0\tFormat=0\tTmp=${TMP}`)).toBeNull();
+    // Faces keep using the index for their parts.
+    expect(P.readRecord(`BIODATA Pin=1843\tNo=0\tIndex=12\tValid=1\tDuress=0\tType=9\tMajorVer=5\tMinorVer=8\tFormat=0\tTmp=${TMP}`)).toMatchObject({ kind: 'face', slot: 120 });
+  });
+
   it('leaves out what is not a user or a template, and anything broken', () => {
     expect(P.readRecord('OPLOG 4\t0\t2026-11-10 07:52:10\t0\t0\t0\t0')).toBeNull();
     expect(P.readRecord('FP PIN=1843\tFID=12\tSize=10\tValid=1\tTMP=abc')).toBeNull(); // finger 12

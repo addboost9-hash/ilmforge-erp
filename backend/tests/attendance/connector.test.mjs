@@ -7,13 +7,14 @@
 import { describe, it, expect, beforeEach, afterAll, afterEach } from 'vitest';
 import { createRequire } from 'module';
 import crypto from 'crypto';
-import { installFakeDb, call, yesterdayAt } from './fakeDb.mjs';
+import { installFakeDb, call, yesterdayAt, prisma } from './fakeDb.mjs';
 
 const require = createRequire(import.meta.url);
 const db = installFakeDb();
 const biometric = require('../../src/routes/biometric.routes.js');
 const machine = require('../../src/routes/machinePush.routes.js');
 const C = require('../../src/services/biometricConnector.service.js');
+const M = require('../../src/services/biometricMachines.service.js');
 const T = require('../../src/utils/templateCrypto.js');
 afterAll(() => db.restore());
 
@@ -36,7 +37,7 @@ beforeEach(() => db.reset({
   ],
   staff: [{ id: 5, schoolId: 1, campusId: 2, name: 'Sana Bibi', empCode: 'T5', designation: 'Teacher', isActive: true, deletedAt: null }],
 }));
-afterEach(() => { delete process.env.BIOMETRIC_TEMPLATE_KEY; });
+afterEach(() => { delete process.env.BIOMETRIC_TEMPLATE_KEY; delete process.env.CONNECTOR_LATEST_VERSION; });
 
 async function pairAs(schoolId = 1, body = {}) {
   const r = await call(biometric, { method: 'POST', url: '/connector/pair', user: admin, schoolId, body: { name: 'Office PC', computer: 'OFFICE-1', appVersion: '1.0.0', ...body } });
@@ -271,10 +272,12 @@ describe('sealed fingerprints (BIOMETRIC_TEMPLATE_KEY)', () => {
     const { key } = await pairAs();
     const r = await dev(key, { url: '/connector/v1/templates', query: {} });
     expect(r.body.data.templates[0].data).toBe(TMPL);
-    // The key lost: a sealed fingerprint is left out, never sent broken.
+    // The key lost: never sent broken, but still listed (without data), so a
+    // connector keeps the copy it has instead of forgetting it.
     delete process.env.BIOMETRIC_TEMPLATE_KEY;
     const lost = await dev(key, { url: '/connector/v1/templates', query: {} });
-    expect(lost.body.data.templates).toEqual([]);
+    expect(lost.body.data.templates).toEqual([expect.objectContaining({ pin: '17', finger: 6 })]);
+    expect(lost.body.data.templates[0]).not.toHaveProperty('data');
     expect(lost.body.data.unreadable).toBe(1);
   });
 
@@ -416,5 +419,135 @@ describe('set-up', () => {
     expect(r.body.data.campuses.map((c) => c.name)).toEqual(['Main', 'Girls branch']);
     expect(r.body.data.formats).toEqual(['reader']);
     expect(C.FINGER[6]).toBe('right index');
+  });
+});
+
+describe('the update offered to a connector', () => {
+  const offer = async (key, appVersion) => (await dev(key, { method: 'POST', url: '/connector/v1/hello', body: json({ appVersion }) })).body.data.update;
+
+  it('only to one older than the release: 1.0.0 yes, 1.1.0 and a newer 1.2.0 no', async () => {
+    process.env.CONNECTOR_LATEST_VERSION = '1.1.0';
+    const { key } = await pairAs();
+    const dl = C.download();
+    expect(dl).toMatchObject({ version: '1.1.0', url: expect.stringMatching(/^https:\/\//) });
+    expect(await offer(key, '1.0.0')).toEqual({ version: '1.1.0', url: dl.url });
+    expect(await offer(key, '1.1.0')).toBeNull();
+    expect(await offer(key, '1.2.0')).toBeNull();
+  });
+
+  it('the release published with the server when nothing is set', () => {
+    expect(C.download()).toMatchObject({ version: expect.stringMatching(/^\d+\.\d+\.\d+$/), url: expect.stringMatching(/^https:\/\/.+\.exe$/) });
+  });
+});
+
+describe('what the connector downloads, and when it downloads again', () => {
+  beforeEach(async () => {
+    await enrolAs({ personType: 'student', personId: 7, finger: 6, consent });
+    await enrolAs({ personType: 'student', personId: 8, finger: 6, consent, template: TMPL2 });
+  });
+  const sig = () => C._test.signature(1);
+
+  it('after a download, the data of only what changed is read from the database', async () => {
+    const { key } = await pairAs();
+    const first = await dev(key, { url: '/connector/v1/templates', query: {} });
+    for (const t of db.store.biometricTemplate) t.updatedAt = new Date(Date.now() - 60e3);
+    const changed = db.store.biometricTemplate.find((t) => t.pin === '18');
+    changed.updatedAt = new Date(Date.now() + 1000);
+    db.calls.length = 0;
+    const next = await dev(key, { url: '/connector/v1/templates', query: { since: first.body.data.serverTime } });
+    expect(next.body.data.templates.map((t) => [t.pin, !!t.data])).toEqual([['17', false], ['18', true]]);
+    const reads = db.calls.filter((c) => c.model === 'biometricTemplate' && c.op === 'findMany');
+    // The list is read without the fingerprint data; the data of the changed one only.
+    const list = reads.find((c) => c.args.where?.format === 'reader');
+    expect(list.args.select.data).toBeUndefined();
+    const withData = reads.filter((c) => c.args.select?.data);
+    expect(withData).toHaveLength(1);
+    expect(withData[0].args.where.id.in).toEqual([changed.id]);
+  });
+
+  it('one that cannot be unsealed is listed without data after a download too', async () => {
+    process.env.BIOMETRIC_TEMPLATE_KEY = crypto.randomBytes(32).toString('hex');
+    await enrolAs({ personType: 'student', personId: 7, finger: 6, consent, replace: true });
+    const { key } = await pairAs();
+    const since = new Date(Date.now() - 1000).toISOString();
+    db.store.biometricTemplate.find((t) => t.pin === '17').updatedAt = new Date(); // re-enrolled after the last download
+    delete process.env.BIOMETRIC_TEMPLATE_KEY;
+    const r = await dev(key, { url: '/connector/v1/templates', query: { since } });
+    const t17 = r.body.data.templates.find((t) => t.pin === '17');
+    expect(t17).toBeTruthy();
+    expect(t17).not.toHaveProperty('data');
+    expect(r.body.data.unreadable).toBe(1);
+  });
+
+  it('a punch from an unknown number does not make connectors download again', async () => {
+    // The machine users' own rows change with every unknown punch (as the database's updatedAt would).
+    const realAggregate = prisma.biometricUser.aggregate;
+    prisma.biometricUser.aggregate = async () => ({ _max: { updatedAt: db.store.biometricUser.reduce((m, u) => (u.updatedAt > m ? u.updatedAt : m), new Date(0)) } });
+    try {
+      const before = await sig();
+      await M.keepUnmatched({ schoolId: 1, deviceId: null, pin: '999', at: yesterdayAt('07:50'), method: 'fingerprint' });
+      for (const u of db.store.biometricUser) u.updatedAt = new Date(Date.now() + 5000);
+      expect(await sig()).toBe(before);
+    } finally { prisma.biometricUser.aggregate = realAggregate; }
+  });
+
+  it('a student who leaves, moves branch or is renamed does', async () => {
+    const before = await sig();
+    const ali = db.store.student.find((s) => s.id === 7);
+    Object.assign(ali, { status: 'inactive', updatedAt: new Date(Date.now() + 1000) });
+    const left = await sig();
+    expect(left).not.toBe(before);
+    Object.assign(db.store.student.find((s) => s.id === 8), { name: 'Hina Bibi', updatedAt: new Date(Date.now() + 2000) });
+    expect(await sig()).not.toBe(left);
+  });
+
+  it('so does a finger linked to someone else', async () => {
+    const before = await sig();
+    db.store.biometricUser.find((u) => u.pin === '18').personId = 9;
+    expect(await sig()).not.toBe(before);
+  });
+});
+
+describe('a person whose number on a wall machine looks like a visitor\'s ("V12")', () => {
+  it('is enrolled on a connector under their Device ID instead', async () => {
+    db.store.biometricUser.push({ id: 90, schoolId: 1, pin: 'V12', personType: 'student', personId: 7, linkHow: 'manual', linkedAt: new Date() });
+    const r = await enrolAs({ personType: 'student', personId: 7, finger: 6, consent });
+    expect(r.status).toBe(201);
+    expect(r.body.data.pin).toBe('17');
+    expect(db.store.biometricTemplate).toEqual([expect.objectContaining({ pin: '17', slot: 106, format: 'reader' })]);
+    const s = await call(biometric, { url: '/connector/enrolment/student/7', user: admin });
+    expect(s.body.data.pin).toBe('17');
+  });
+
+  it('a reader fingerprint kept under such a number earlier is not sent to connectors', async () => {
+    db.store.biometricUser.push({ id: 90, schoolId: 1, pin: 'V12', personType: 'student', personId: 7, linkHow: 'manual', linkedAt: new Date() });
+    db.store.biometricTemplate.push({ id: 91, schoolId: 1, pin: 'V12', kind: 'finger', slot: 106, format: 'reader', data: TMPL, valid: 1, updatedAt: new Date() });
+    const { key } = await pairAs();
+    const r = await dev(key, { url: '/connector/v1/templates', query: {} });
+    expect(r.body.data.templates).toEqual([]);
+    expect(r.body.data.people).toEqual([]);
+  });
+});
+
+describe('two computers enrolling the same person at once', () => {
+  it('the link made by the other one a moment ago: tried once more, and saved', async () => {
+    const real = prisma.biometricUser.upsert;
+    let tries = 0;
+    prisma.biometricUser.upsert = async (a) => { tries += 1; if (tries === 1) throw Object.assign(new Error('Unique constraint failed'), { code: 'P2002' }); return real(a); };
+    try {
+      const r = await enrolAs({ personType: 'student', personId: 7, finger: 6, consent });
+      expect(r.status).toBe(201);
+      expect(tries).toBe(2);
+    } finally { prisma.biometricUser.upsert = real; }
+  });
+
+  it('the finger saved by the other one a moment ago: not overwritten, the office is told', async () => {
+    const real = prisma.biometricTemplate.upsert;
+    prisma.biometricTemplate.upsert = async () => { throw Object.assign(new Error('Unique constraint failed'), { code: 'P2002' }); };
+    try {
+      const r = await enrolAs({ personType: 'student', personId: 7, finger: 6, consent });
+      expect(r.status).toBe(409);
+      expect(r.body.message).toBe("Ali Raza's fingerprint was just saved from another computer: refresh and try again.");
+    } finally { prisma.biometricTemplate.upsert = real; }
   });
 });

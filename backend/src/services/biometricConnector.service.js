@@ -127,7 +127,7 @@ async function deviceForKey(header) {
   if (!key.startsWith(KEY_PREFIX) || key.length < 20 || key.length > 100) return fail('This connector is not paired: sign in on it to pair it.', 401, { code: 'unpaired' });
   const device = await prisma.biometricDevice.findUnique({ where: { keyHash: hashKey(key) } });
   if (!device || device.kind !== KIND) return fail('This connector was removed in IlmForge: sign in on it to pair it again.', 401, { code: 'revoked' });
-  if (!device.isActive) return fail('This connector is switched off in IlmForge (Attendance → Fingerprint machines).', 403, { code: 'off' });
+  if (!device.isActive) return fail('This connector is switched off in IlmForge: switch it on in Attendance Tracker → Fingerprint Machines → Machines.', 403, { code: 'off' });
   return { device };
 }
 
@@ -143,19 +143,34 @@ async function rulesOf(schoolId) {
 }
 
 /* A short fingerprint of what the connector would download now: it asks for
-   the fingerprints again when this changes. */
+   the fingerprints again when this changes. Made of what templates() reads:
+   the reader fingerprints, who each of their numbers is linked to, and when
+   those students and staff last changed (left, moved branch, renamed). Not
+   the machine users' own rows: those change with every punch from a number
+   nobody is linked to (keepUnmatched counts it), which sent every connector
+   to download again for nothing. Small columns only, no fingerprint data. */
 async function signature(schoolId) {
-  const [rows, users, visitors] = await Promise.all([
-    prisma.biometricTemplate.findMany({ where: { schoolId, kind: 'finger', format: { in: FORMATS } }, select: { id: true, updatedAt: true } }),
-    prisma.biometricUser.aggregate({ where: { schoolId }, _max: { updatedAt: true } }).catch(() => null),
+  const [rows, visitors] = await Promise.all([
+    prisma.biometricTemplate.findMany({ where: { schoolId, kind: 'finger', format: { in: FORMATS } }, select: { id: true, pin: true, updatedAt: true } }),
+    // Visitors' fingerprints too (a connector that downloads them notices a new one).
     VF.signaturePart(schoolId),
   ]);
+  const pins = [...new Set(rows.map((r) => r.pin))];
+  const links = pins.length ? await prisma.biometricUser.findMany({ where: { schoolId, pin: { in: pins } }, select: { pin: true, personType: true, personId: true } }) : [];
+  const idsOf = (k) => [...new Set(links.filter((l) => l.personType === k && l.personId).map((l) => l.personId))];
+  const [sIds, tIds] = [idsOf('student'), idsOf('staff')];
+  const [students, staff] = await Promise.all([
+    sIds.length ? prisma.student.findMany({ where: { schoolId, id: { in: sIds } }, select: { updatedAt: true } }) : [],
+    tIds.length ? prisma.staff.findMany({ where: { schoolId, id: { in: tIds } }, select: { updatedAt: true } }) : [],
+  ]);
+  const ms = (d) => new Date(d || 0).getTime() || 0;
   let ids = 0;
   let newest = 0;
-  for (const r of rows) { ids += r.id; newest = Math.max(newest, new Date(r.updatedAt || 0).getTime() || 0); }
-  const linked = users?._max?.updatedAt ? new Date(users._max.updatedAt).getTime() : 0;
-  // Visitors' fingerprints too (a connector that downloads them notices a new one).
-  return `${rows.length}.${ids}.${newest}.${linked}.${visitors}`;
+  for (const r of rows) { ids += r.id; newest = Math.max(newest, ms(r.updatedAt)); }
+  let people = 0;
+  for (const p of [...students, ...staff]) people = Math.max(people, ms(p.updatedAt));
+  const who = crypto.createHash('sha1').update(links.map((l) => `${l.pin}:${l.personType || ''}:${l.personId || ''}`).sort().join('|')).digest('base64url').slice(0, 12);
+  return `${rows.length}.${ids}.${newest}.${who}.${people}.${visitors}`;
 }
 
 /**
@@ -190,12 +205,37 @@ async function hello(device, body = {}) {
     rulesOf(device.schoolId),
     signature(device.schoolId),
   ]);
-  const latest = text(process.env.CONNECTOR_LATEST_VERSION, 20);
-  const url = text(process.env.CONNECTOR_DOWNLOAD_URL, 300);
+  // A newer connector, offered only when it is newer than this one (an older
+  // connector's dashboard showed any version offered as "available").
+  const dl = download();
+  const newer = info.appVersion && dl.version !== info.appVersion && VF.versionAtLeast(dl.version, info.appVersion);
   return {
     serverTime: now, school, device: { id: device.id, name: device.name, campusId: device.campusId || null },
     rules, templates: { signature: sig, formats: FORMATS }, encryption: T.status().sealed, clockOffsetSec,
-    update: latest ? { version: latest, url: /^https:\/\//i.test(url) ? url : null } : null,
+    update: newer ? { version: dl.version, url: dl.url } : null,
+  };
+}
+
+/**
+ * Where a school downloads the connector: the website's Add machine → USB
+ * reader, the Visitor Desk, and the update offered to older connectors.
+ * CONNECTOR_LATEST_VERSION and CONNECTOR_DOWNLOAD_URL (HTTPS) override the
+ * release published with this server.
+ */
+const RELEASE = {
+  version: '1.1.0',
+  url: 'https://github.com/addboost9-hash/ilmforge-erp/releases/download/connector-v1.1.0/IlmForgeBiometricConnectorSetup.exe',
+  page: 'https://github.com/addboost9-hash/ilmforge-erp/releases/tag/connector-v1.1.0',
+};
+function download() {
+  const version = text(process.env.CONNECTOR_LATEST_VERSION, 20);
+  const url = text(process.env.CONNECTOR_DOWNLOAD_URL, 300);
+  if (!version && !url) return { ...RELEASE };
+  const https = /^https:\/\/[^\s]+$/i.test(url || '');
+  return {
+    version: /^\d+(\.\d+){1,3}$/.test(version || '') ? version : RELEASE.version,
+    url: https ? url : RELEASE.url,
+    page: https ? url : RELEASE.page,
   };
 }
 
@@ -204,7 +244,9 @@ async function hello(device, body = {}) {
  * whose finger was pressed on the connector (also with no internet).
  * Every fingerprint is listed; its data only when changed after `since`
  * (the serverTime of the connector's last download). A fingerprint not
- * listed is to be forgotten by the connector (removed, or the person left).
+ * listed is to be forgotten by the connector (removed, or the person left);
+ * one the server cannot unseal is listed without data and counted in
+ * `unreadable`, so the connector keeps its copy.
  * Students of another branch are left out of a branch's connector; staff are
  * not (they may work at several branches). With visitors (connector 1.1.0
  * and later asks), the Visitor Desk's visitors' fingerprints too, as people
@@ -214,9 +256,14 @@ async function templates(device, { format = 'reader', since = null, visitors = f
   if (!FORMATS.includes(format)) return fail(`Fingerprints of the format "${text(format, 20)}" are not kept by IlmForge.`, 400);
   const { schoolId } = device;
   const serverTime = new Date();
+  // The list without the fingerprint data: after a download, only what
+  // changed since is read with its data (below), not every fingerprint each
+  // time. A number like "V12" is a visitor's on a connector: a student's or
+  // staff member's fingerprint kept under one (from before enrol() refused
+  // them) would clash with that visitor, so it is left out.
   const rows = (await prisma.biometricTemplate.findMany({
-    where: { schoolId, kind: 'finger', format }, select: { id: true, pin: true, slot: true, data: true, updatedAt: true, valid: true }, orderBy: { id: 'asc' },
-  })).filter((r) => r.valid !== 0 && r.slot >= SLOT && r.slot <= SLOT + 9);
+    where: { schoolId, kind: 'finger', format }, select: { id: true, pin: true, slot: true, updatedAt: true, valid: true }, orderBy: { id: 'asc' },
+  })).filter((r) => r.valid !== 0 && r.slot >= SLOT && r.slot <= SLOT + 9 && !VF.isVisitorPin(r.pin));
   const pins = [...new Set(rows.map((r) => r.pin))];
   const links = pins.length ? await prisma.biometricUser.findMany({ where: { schoolId, pin: { in: pins } }, select: { pin: true, personType: true, personId: true } }) : [];
   const L = new Map(links.filter((l) => l.personType && l.personId).map((l) => [l.pin, l]));
@@ -238,13 +285,24 @@ async function templates(device, { format = 'reader', since = null, visitors = f
     people.push({ pin, ...brief(personView(l.personType, p)) });
   }
   const after = since ? new Date(since).getTime() : NaN;
+  const changed = (r) => Number.isNaN(after) || new Date(r.updatedAt).getTime() > after;
+  const data = new Map();
+  const wanted = rows.filter((r) => known.has(r.pin) && changed(r)).map((r) => r.id);
+  for (let i = 0; i < wanted.length; i += 500) {
+    const part = await prisma.biometricTemplate.findMany({ where: { schoolId, id: { in: wanted.slice(i, i + 500) } }, select: { id: true, data: true } });
+    for (const d of part) data.set(d.id, d.data);
+  }
   let unreadable = 0;
   const list = [];
   for (const r of rows) {
     if (!known.has(r.pin)) continue;
     const item = { id: r.id, pin: r.pin, finger: r.slot - SLOT, updatedAt: r.updatedAt };
-    if (Number.isNaN(after) || new Date(r.updatedAt).getTime() > after) {
-      try { item.data = T.open(r.data); } catch { unreadable++; continue; }
+    if (changed(r)) {
+      if (!data.has(r.id)) continue; // removed while this was read
+      // One that cannot be unsealed (the server's key was changed or lost) is
+      // listed without data, as an unchanged one is: the connector keeps the
+      // copy it has instead of forgetting it (not listed means "forget").
+      try { item.data = T.open(data.get(r.id)); } catch { unreadable++; }
     }
     list.push(item);
   }
@@ -313,7 +371,13 @@ async function takeEvents(device, events) {
       if (found.error) {
         await M.keepUnmatched({ schoolId, deviceId: device.id, pin: p.pin, at: p.at, method: 'fingerprint' });
         await prisma.biometricPunch.updateMany({ where: { schoolId, pin: p.pin, punchTime: p.at, matched: false, eventId: null }, data: { eventId: p.eventId } });
-        results.set(p.eventId, { eventId: p.eventId, result: 'unlinked', message: `User number ${p.pin} is not linked to anyone now: the scan is kept and marked when the office links it.` });
+        results.set(p.eventId, {
+          eventId: p.eventId,
+          result: 'unlinked',
+          message: found.ambiguous
+            ? `${found.error} The scan is kept and marked once it is linked.`
+            : `User number ${p.pin} is not linked to anyone now: the scan is kept and marked when the office links it.`,
+        });
         continue;
       }
       const r = await markPass({
@@ -390,12 +454,16 @@ async function enrol({ schoolId, user, body, deviceId = null, campusId = null, i
   }
 
   // Their own number if they have one (an old machine's), else the Device ID.
-  const link = await prisma.biometricUser.findFirst({ where: { schoolId, personType: kind, personId: person.id }, orderBy: { linkedAt: 'desc' } });
+  // Never a number like "V12" (a wall machine allows letters): on a
+  // connector that is a visitor's number (Visitor Desk), whose scans mark no
+  // attendance, so the Device ID is used instead.
+  const links = await prisma.biometricUser.findMany({ where: { schoolId, personType: kind, personId: person.id }, orderBy: { linkedAt: 'desc' } });
+  const link = links.find((l) => !VF.isVisitorPin(l.pin)) || null;
   const pin = link?.pin || devicePin(kind, person.id);
   if (!link) {
     const other = await prisma.biometricUser.findUnique({ where: { schoolId_pin: { schoolId, pin } } });
     if (other?.personId && !(other.personType === kind && other.personId === person.id)) {
-      return fail(`User number ${pin} belongs to someone else on the machines. Link or remove that user first (Fingerprint machines → People & fingers).`, 409);
+      return fail(`User number ${pin} belongs to someone else on the machines. Link or remove that user first (Attendance Tracker → Fingerprint Machines → People & fingers → Users on the machines).`, 409);
     }
   }
   const slot = SLOT + finger;
@@ -406,18 +474,35 @@ async function enrol({ schoolId, user, body, deviceId = null, campusId = null, i
   }
   const now = new Date();
   const consent = { consentBy: by, consentRel: rel, consentAt: now, consentUser: user?.id || null };
-  await prisma.biometricUser.upsert({
+  // Two computers saving the same person at the same moment: an upsert finds
+  // no row, then cannot create it (P2002, shown as "duplicate entry"). The
+  // link is tried once more (it then finds the row); a finger saved meanwhile
+  // is not overwritten without Re-enrol: the office is told instead.
+  const busy = () => fail(`${person.name}'s fingerprint was just saved from another computer: refresh and try again.`, 409);
+  const saveLink = () => prisma.biometricUser.upsert({
     where: { schoolId_pin: { schoolId, pin } },
     update: { personType: kind, personId: person.id, ...consent, ...(!link && { linkHow: 'sent', linkedBy: user?.id || null, linkedAt: now }) },
     create: { schoolId, pin, personType: kind, personId: person.id, linkHow: 'sent', linkedBy: user?.id || null, linkedAt: now, machineName: person.name.slice(0, 40), ...consent },
   });
+  try {
+    await saveLink().catch((e) => { if (e?.code === 'P2002') return saveLink(); throw e; });
+  } catch (e) {
+    if (e?.code === 'P2002') return busy();
+    throw e;
+  }
   const size = Buffer.from(tmpl, 'base64').length;
   const data = T.seal(tmpl);
-  const t = await prisma.biometricTemplate.upsert({
-    where: key,
-    update: { data, size, format, valid: 1, deviceId, majorVer: null, minorVer: null, bioType: null },
-    create: { schoolId, pin, kind: 'finger', slot, data, size, format, valid: 1, deviceId },
-  });
+  let t;
+  try {
+    t = await prisma.biometricTemplate.upsert({
+      where: key,
+      update: { data, size, format, valid: 1, deviceId, majorVer: null, minorVer: null, bioType: null },
+      create: { schoolId, pin, kind: 'finger', slot, data, size, format, valid: 1, deviceId },
+    });
+  } catch (e) {
+    if (e?.code === 'P2002') return busy();
+    throw e;
+  }
   await M.recount(schoolId, [pin]);
   await audit({ schoolId, user, action: had ? 'BIOMETRIC_REENROLLED' : 'BIOMETRIC_ENROLLED', kind, personId: person.id, details: { finger, fingerName: FINGER[finger], pin, deviceId, consentBy: by, consentRel: rel }, ip, ua });
   return { data: { templateId: t.id, pin, finger, fingerName: FINGER[finger], replaced: !!had, person: brief(personView(kind, person)) } };
@@ -468,7 +553,8 @@ async function enrolment({ schoolId, kind: rawKind, personId: rawId }) {
   return {
     data: {
       person: { ...brief(view), active: kind === 'student' ? person.status === 'active' : person.isActive !== false, devicePin: view.devicePin },
-      pin: links[0]?.pin || devicePin(kind, person.id),
+      // The number a connector enrols them under (never a visitor-like "V12": enrol()).
+      pin: links.find((l) => !VF.isVisitorPin(l.pin))?.pin || devicePin(kind, person.id),
       fingers: rows.filter((r) => r.slot >= SLOT && r.slot <= SLOT + 9).map((r) => ({ finger: r.slot - SLOT, fingerName: FINGER[r.slot - SLOT], enrolledAt: r.createdAt, updatedAt: r.updatedAt })),
       consent: withConsent ? { by: withConsent.consentBy, relation: withConsent.consentRel, at: withConsent.consentAt } : null,
       history: history.map((h) => {
@@ -536,6 +622,6 @@ async function purgeLeft({ schoolId, user, ip, ua }) {
 
 module.exports = {
   KIND, FORMATS, SLOT, FINGER, MAX_EVENTS,
-  setup, pair, deviceForKey, hello, templates, takeEvents, ownConnector, enrol, removeFingers, enrolment, overview, purgeLeft,
+  setup, pair, deviceForKey, hello, download, templates, takeEvents, ownConnector, enrol, removeFingers, enrolment, overview, purgeLeft,
   _test: { hashKey, newKey, signature, leftPins },
 };
