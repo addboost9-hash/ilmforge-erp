@@ -755,7 +755,7 @@ model VisitorLog {
   visitorId    Int?
   cnic         String? // as given at this visit: 35202-1234567-1
   relation     String? // to the children: father|mother|guardian|grandparent|uncle|brother|other
-  reason       String? // admission|complaint|fee|meet_teacher|meet_principal|early_pickup|result|documents|interview|vendor|other
+  reason       String? // admission|complaint|fee|meet_teacher|meet_principal|early_pickup|result|documents|fun_fair|interview|vendor|other
   detail       String? // the complaint's category, the class asked about…
   childName    String? // admission: the child to be admitted
   studentIds   String? // JSON list of the children's ids

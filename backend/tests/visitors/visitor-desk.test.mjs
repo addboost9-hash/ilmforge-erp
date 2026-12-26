@@ -77,6 +77,15 @@ describe('what a visit must have', () => {
     expect(checkVisit({ visitor: { name: 'Ahmed' }, noCnic: true }).errors).toEqual({});
   });
 
+  it('fun fair is a reason of its own, with only the name needed and no child asked for', () => {
+    expect(vd.REASONS.fun_fair).toBe('Fun fair');
+    expect(vd.CHILD_REASONS).not.toContain('fun_fair');
+    const fair = checkVisit({ visitor: { name: 'Sana Bibi' }, reason: 'fun_fair' });
+    expect(fair.errors).toEqual({});
+    expect(fair.data.reason).toBe('fun_fair');
+    expect(checkVisit({ ...base, reason: 'fun_fair' }, { kiosk: true }).errors).toEqual({});
+  });
+
   it('what is typed must still be right, and a reason typed must be one of the list', () => {
     expect(checkVisit({ visitor: { name: 'Ahmed', cnic: '35202-12345' } }).errors.cnic).toBeTruthy();
     expect(checkVisit({ visitor: { name: 'Ahmed', phone: '0300 12' } }).errors.phone).toBeTruthy();

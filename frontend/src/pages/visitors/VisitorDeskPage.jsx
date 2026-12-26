@@ -20,7 +20,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
   ArrowLeft, UserCheck, LogOut, QrCode, Printer, Search, X, CheckCircle2, AlertTriangle, Clock, Tablet,
-  ClipboardList, Radio, ShieldCheck, FileText, Copy, Trash2, Users, Plus, Fingerprint,
+  ClipboardList, Radio, ShieldCheck, FileText, Copy, Trash2, Users, Plus, Fingerprint, Volume2,
 } from 'lucide-react';
 import api from '../../api/client';
 import useAuthStore from '../../store/auth.store';
@@ -31,6 +31,7 @@ import {
 } from '../../utils/visitorDesk';
 import CameraCapture from '../../components/visitors/CameraCapture';
 import VisitorFingerprint from '../../components/visitors/VisitorFingerprint';
+import { speakGreeting, canSpeak, voices, hasUrduVoice, voiceChoice, setVoiceChoice, VOICE_CHOICES } from '../../utils/speak';
 import QrScanner from '../../components/visitors/QrScanner';
 import VisitorFeed, { FEED_KEY } from '../../components/visitors/VisitorFeed';
 
@@ -184,6 +185,7 @@ const optional = <span style={{ fontWeight: 400, color: '#94A3B8' }}>(optional)<
 
 function NewVisit({ options, onSaved }) {
   const qc = useQueryClient();
+  const school = useAuthStore((s) => s.school);
   const [f, setF] = useState(EMPTY);
   const [found, setFound] = useState(null); // { visitor, children, filler, byFinger }
   const [method, setMethod] = useState('manual');
@@ -260,18 +262,23 @@ function NewVisit({ options, onSaved }) {
   }, [chosen, f.relation]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const save = useMutation({
-    mutationFn: () => api.post('/visitor-desk/visits', {
+    mutationFn: () => {
+      const returning = !!found?.visitor;
+      return api.post('/visitor-desk/visits', {
       visitor: { name: f.name, cnic: f.cnic, phone: f.phone, address: f.address, city: f.city, photoUrl: f.photoUrl, cnicPhotoUrl: f.cnicPhotoUrl },
       reason: f.reason, detail: f.detail, childName: f.childName, hostName: f.hostName, vehicleNo: f.vehicleNo,
       relation: f.relation, fatherCnic: f.fatherCnic || f.cnic, studentIds: chosen.map((c) => c.id),
       remarks: f.remarks, staffNotes: f.staffNotes, method,
       ...(finger?.token && { fingerprintToken: finger.token }),
       recordUpdates: chosen.map((c) => ({ studentId: c.id, ...(updates[c.id] || {}) })).filter((u) => u.save !== false),
-    }).then((r) => r.data),
+      }).then((r) => ({ ...r.data, returning }));
+    },
     onSuccess: async (r) => {
+      // Said at once, while the visitor is still at the desk: their name, welcome, thank you.
+      speakGreeting({ name: r.data.visit?.visitorName || f.name, school: school?.name, returning: r.returning });
       refreshLists(qc);
       const qr = await qrPicture(r.data.qr).catch(() => '');
-      onSaved({ ...r.data, qr, message: r.message });
+      onSaved({ ...r.data, qr, message: r.message, returning: r.returning });
       reset();
     },
     onError: (e) => {
@@ -366,7 +373,7 @@ function NewVisit({ options, onSaved }) {
             </label>
           </div>
         )}
-        {f.reason && f.reason !== 'admission' && (
+        {f.reason && !['admission', 'fun_fair'].includes(f.reason) && (
           <label style={{ ...label, maxWidth: 360 }}>{f.reason === 'meet_teacher' ? 'Which teacher' : 'To meet (optional)'}
             <input className="form-input" list="vd-staff" value={f.hostName} maxLength={80} onChange={(e) => set({ hostName: e.target.value })} />
             <datalist id="vd-staff">{(o.staff || []).map((s) => <option key={s} value={s} />)}</datalist>
@@ -407,11 +414,42 @@ function NewVisit({ options, onSaved }) {
         </div>
       </section>
 
-      <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', flexWrap: 'wrap', alignItems: 'center' }}>
+        <VoiceSetting />
         <button type="button" className="btn btn-outline" onClick={reset}>Clear</button>
         <button type="submit" className="btn btn-primary" disabled={save.isPending}><UserCheck size={15} /> {save.isPending ? 'Saving…' : 'Check in'}</button>
       </div>
     </form>
+  );
+}
+
+/* The spoken greeting after a check-in: English, Urdu or off, kept on this computer. */
+function VoiceSetting() {
+  const [choice, setChoice] = useState(voiceChoice);
+  const [, setVoicesReady] = useState(0);
+  useEffect(() => {
+    if (!canSpeak()) return undefined;
+    const on = () => { voices(); setVoicesReady((n) => n + 1); };
+    on();
+    window.speechSynthesis.addEventListener?.('voiceschanged', on);
+    return () => window.speechSynthesis.removeEventListener?.('voiceschanged', on);
+  }, []);
+  if (!canSpeak()) return null;
+  const change = (v) => { setChoice(v); setVoiceChoice(v); };
+  return (
+    <span style={{ display: 'flex', gap: 6, alignItems: 'center', marginRight: 'auto', flexWrap: 'wrap' }}>
+      <Volume2 size={15} color="#64748B" aria-hidden="true" />
+      <label htmlFor="vd-voice" style={{ fontSize: 12.5, color: '#475569' }}>Greeting voice</label>
+      <select id="vd-voice" className="form-select" style={{ width: 'auto', padding: '4px 8px', fontSize: 12.5 }} value={choice} onChange={(e) => change(e.target.value)}>
+        {Object.entries(VOICE_CHOICES).map(([k, t]) => <option key={k} value={k}>{t}</option>)}
+      </select>
+      {choice !== 'off' && (
+        <button type="button" className="btn btn-outline btn-sm" style={{ padding: '3px 8px' }} onClick={() => speakGreeting({ name: 'Ahmed Raza', school: useAuthStore.getState().school?.name, lang: choice })}>Test</button>
+      )}
+      {choice === 'ur' && !hasUrduVoice() && (
+        <span style={{ fontSize: 11.5, color: '#B45309', flexBasis: '100%' }}>No Urdu voice on this computer, so English is used. Windows: Settings → Time &amp; language → Speech → Add voices → Urdu.</span>
+      )}
+    </span>
   );
 }
 
@@ -435,6 +473,9 @@ function Saved({ result, onNext }) {
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         <button ref={printRef} type="button" className="btn btn-primary" onClick={() => printSlip(result, school)}><Printer size={15} /> Print the slip</button>
         <button type="button" className="btn btn-outline" onClick={onNext}><Plus size={15} /> Next visitor</button>
+        {canSpeak() && voiceChoice() !== 'off' && (
+          <button type="button" className="btn btn-outline" onClick={() => speakGreeting({ name: v.visitorName, school: school?.name, returning: result.returning })}><Volume2 size={15} /> Say again</button>
+        )}
       </div>
       <span style={{ fontSize: 12, color: '#64748B' }}>No printer? Tell the visitor the number <strong>{v.slipNo}</strong>: at the gate, the number checks them out.</span>
     </div>
@@ -625,6 +666,7 @@ function DayList({ options }) {
     onError: (e) => toast.error(e.response?.data?.message || 'Could not save.'),
   });
   const rows = (data?.data || []).filter((v) => !reason || v.reason === reason);
+  const counted = rows.filter((v) => v.status !== 'cancelled').length;
   return (
     <div style={{ ...panel, display: 'grid', gap: 12 }}>
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'flex-end' }}>
@@ -639,6 +681,10 @@ function DayList({ options }) {
       </div>
       {isLoading ? <span style={{ fontSize: 13, color: '#64748B' }}>Loading…</span> : !rows.length ? <span style={{ fontSize: 13, color: '#64748B' }}>No visitors on {dayOf(`${date}T12:00:00+05:00`)}.</span> : (
         <div style={{ overflowX: 'auto' }}>
+          {/* How many: all of the day, or those who came for one thing (a fun fair, admissions…). */}
+          <div style={{ fontSize: 12.5, color: '#475569', marginBottom: 6 }} aria-live="polite">
+            <strong>{counted}</strong> visitor{counted === 1 ? '' : 's'}{reason ? ` came for ${(options?.reasons || {})[reason] || reason}` : ''} on {dayOf(`${date}T12:00:00+05:00`)}
+          </div>
           <table className="table" style={{ width: '100%', fontSize: 12.5, borderCollapse: 'collapse' }} aria-label="Visitors of the day">
             <thead><tr style={{ textAlign: 'left', color: '#64748B' }}>{['In', 'Slip', 'Visitor', 'CNIC', 'Came for', 'Child', 'Remarks', 'Out', 'Result'].map((h) => <th key={h} style={{ padding: '6px 8px', borderBottom: '1px solid #E2E8F0' }}>{h}</th>)}</tr></thead>
             <tbody>

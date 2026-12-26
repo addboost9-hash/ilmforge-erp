@@ -35,6 +35,7 @@ const REASONS = {
   early_pickup: 'Take a child early',
   result: 'Result / report card',
   documents: 'Certificate / documents',
+  fun_fair: 'Fun fair',
   interview: 'Job interview',
   vendor: 'Vendor / delivery',
   other: 'Other',

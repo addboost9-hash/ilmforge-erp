@@ -55,6 +55,7 @@ export const REASON_STYLE = {
   early_pickup: { color: '#EA580C', icon: '🚸' },
   result: { color: '#0891B2', icon: '📄' },
   documents: { color: '#0D9488', icon: '📁' },
+  fun_fair: { color: '#DB2777', icon: '🎡' },
   interview: { color: '#9333EA', icon: '💼' },
   vendor: { color: '#64748B', icon: '📦' },
   other: { color: '#475569', icon: '💬' },
@@ -177,8 +178,8 @@ export const KIOSK_TEXT = {
   },
 };
 export const KIOSK_REASONS = {
-  en: { admission: 'Admission', complaint: 'Complaint', fee: 'Pay the fee', meet_teacher: 'Meet a teacher', meet_principal: 'Meet the principal', early_pickup: 'Take my child early', result: 'Result / report card', documents: 'Certificate / documents', interview: 'Job interview', other: 'Something else' },
-  ur: { admission: 'داخلہ', complaint: 'شکایت', fee: 'فیس جمع کروانا', meet_teacher: 'ٹیچر سے ملنا', meet_principal: 'پرنسپل سے ملنا', early_pickup: 'بچے کو جلدی لے جانا', result: 'رزلٹ / رپورٹ کارڈ', documents: 'سرٹیفکیٹ / دستاویزات', interview: 'ملازمت کا انٹرویو', other: 'کچھ اور' },
+  en: { admission: 'Admission', complaint: 'Complaint', fee: 'Pay the fee', meet_teacher: 'Meet a teacher', meet_principal: 'Meet the principal', early_pickup: 'Take my child early', result: 'Result / report card', documents: 'Certificate / documents', fun_fair: 'Fun fair', interview: 'Job interview', other: 'Something else' },
+  ur: { admission: 'داخلہ', complaint: 'شکایت', fee: 'فیس جمع کروانا', meet_teacher: 'ٹیچر سے ملنا', meet_principal: 'پرنسپل سے ملنا', early_pickup: 'بچے کو جلدی لے جانا', result: 'رزلٹ / رپورٹ کارڈ', documents: 'سرٹیفکیٹ / دستاویزات', fun_fair: 'فن فیئر', interview: 'ملازمت کا انٹرویو', other: 'کچھ اور' },
 };
 export const KIOSK_COMPLAINTS = {
   en: { teacher: "Teacher's behaviour", studies: 'Studies / homework', transport: 'Transport / van', fee: 'Fee / billing', cleanliness: 'Cleanliness', safety: 'Bullying / safety', uniform: 'Uniform / books', other: 'Other' },

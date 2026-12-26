@@ -2133,7 +2133,10 @@ gives it.
    taken with the computer's camera. Both are optional: no camera, no photo.
 4. Choose **why they came** (optional: left empty, it is kept as *Other*): Admission, Complaint,
    Fee, Meet a teacher, Meet the principal, Take a child early, Result, Certificate / documents,
-   Job interview, Vendor, Other.
+   Fun fair, Job interview, Vendor, Other.
+   - **Fun fair**: people who come for the school's fun fair. The name is enough (no child, no
+     one to meet). **Visitors by day → Came for: Fun fair** lists them and says how many came
+     that day (*2 visitors came for Fun fair on 26 Dec 2026*). The kiosk tablet has it too.
    - **Complaint**: choose what it is about (teacher, studies, transport, fee, cleanliness,
      bullying / safety, uniform / books). It goes to **Complaints** for the principal.
    - **Admission**: the child's name and class. It becomes a lead in **Admission CRM**.
@@ -2146,6 +2149,21 @@ gives it.
 6. **Remarks**: what the visitor said (it shows on the admin's live feed, and in the
    complaint), and **office notes**, which only the office ever sees.
 7. **Check in**, then **Print the slip**. The slip has a number (V-1042) and a QR code.
+   On **Check in** the computer greets the visitor by name: *"Sana Bibi, welcome to Demo
+   School. Your check-in is complete. Thank you."* (*welcome back* for someone who came
+   before). **Say again** repeats it.
+
+### The greeting voice
+
+Next to **Check in**: **Greeting voice** → **English**, **اردو (Urdu)** or **Off**. **Test** says
+a sample greeting. The choice stays on that computer.
+
+- The voice is the computer's own (Windows): no internet is needed and the name is not sent
+  anywhere. Turn up the computer's speakers.
+- **Urdu** needs an Urdu voice on the computer: Windows **Settings → Time & language → Speech
+  → Add voices → Urdu**. Until one is added, the desk says so and greets in English.
+- A British English voice is used when the computer has one (Windows: add **English (United
+  Kingdom)** under the same **Add voices**); otherwise the computer's English voice.
 
 The visitors' own tablet (the kiosk) still asks for the CNIC and mobile, since nobody at the
 desk checks what is typed there.
