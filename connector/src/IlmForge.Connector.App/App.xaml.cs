@@ -15,6 +15,7 @@ using IlmForge.Connector.Core.Erp;
 using IlmForge.Connector.Core.Matching;
 using IlmForge.Connector.Core.Storage;
 using IlmForge.Connector.Core.Sync;
+using IlmForge.Connector.Core.Visitors;
 using IlmForge.Connector.Data;
 using IlmForge.Connector.Devices;
 using Microsoft.Extensions.DependencyInjection;
@@ -157,6 +158,9 @@ public partial class App : Application
         s.AddSingleton(sp => new AdminSession(sp.GetRequiredService<IErpClient>(), sp.GetRequiredService<SettingsProvider>()));
         s.AddSingleton(sp => new EnrollmentService(sp.GetRequiredService<PressRouter>(), sp.GetRequiredService<DeviceManager>(), sp.GetRequiredService<TemplateLibrary>(),
             sp.GetRequiredService<IErpClient>(), sp.GetRequiredService<AdminSession>(), store, sp.GetRequiredService<SettingsProvider>(), sp.GetRequiredService<ILogger<EnrollmentService>>()));
+        // Visitors' fingerprints for IlmForge's Visitor Desk (asked for through the server).
+        s.AddSingleton(sp => new VisitorFingerService(sp.GetRequiredService<PressRouter>(), sp.GetRequiredService<DeviceManager>(), sp.GetRequiredService<TemplateLibrary>(),
+            sp.GetRequiredService<IErpClient>(), store, sp.GetRequiredService<SettingsProvider>(), sp.GetRequiredService<ILogger<VisitorFingerService>>()));
         s.AddSingleton<ConnectorRuntime>();
 
         // Screens

@@ -1,7 +1,7 @@
 ; IlmForge Biometric Connector — Windows installer (Inno Setup 6).
 ;
 ; Build with build.ps1 (it publishes the program first), or by hand:
-;   ISCC.exe /DAppVersion=1.0.0 /DPublishDir=..\artifacts\publish IlmForgeBiometricConnector.iss
+;   ISCC.exe /DAppVersion=1.1.0 /DPublishDir=..\artifacts\publish IlmForgeBiometricConnector.iss
 ;
 ; What it does
 ;   - Installs for the current Windows user only: no administrator rights.
@@ -15,7 +15,7 @@
 ;     reader's maker. It only checks for ZKTeco's library and explains.
 
 #ifndef AppVersion
-  #define AppVersion "1.0.0"
+  #define AppVersion "1.1.0"
 #endif
 #ifndef PublishDir
   #define PublishDir "..\artifacts\publish"

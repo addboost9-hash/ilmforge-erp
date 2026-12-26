@@ -20,7 +20,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
   ArrowLeft, UserCheck, LogOut, QrCode, Printer, Search, X, CheckCircle2, AlertTriangle, Clock, Tablet,
-  ClipboardList, Radio, ShieldCheck, FileText, Copy, Trash2, Users, Plus,
+  ClipboardList, Radio, ShieldCheck, FileText, Copy, Trash2, Users, Plus, Fingerprint,
 } from 'lucide-react';
 import api from '../../api/client';
 import useAuthStore from '../../store/auth.store';
@@ -30,6 +30,7 @@ import {
   reasonStyle, qrPicture, slipDocument, paperRegisterDocument,
 } from '../../utils/visitorDesk';
 import CameraCapture from '../../components/visitors/CameraCapture';
+import VisitorFingerprint from '../../components/visitors/VisitorFingerprint';
 import QrScanner from '../../components/visitors/QrScanner';
 import VisitorFeed, { FEED_KEY } from '../../components/visitors/VisitorFeed';
 
@@ -176,15 +177,18 @@ function RecordUpdates({ chosen, updates, setUpdates }) {
 /* ═══ A new visit ══════════════════════════════════════════════════════ */
 
 const EMPTY = {
-  cnic: '', noCnic: false, name: '', phone: '', address: '', city: '', photoUrl: null, cnicPhotoUrl: null,
+  cnic: '', name: '', phone: '', address: '', city: '', photoUrl: null, cnicPhotoUrl: null,
   reason: '', detail: '', childName: '', hostName: '', vehicleNo: '', relation: '', fatherCnic: '', remarks: '', staffNotes: '',
 };
+const optional = <span style={{ fontWeight: 400, color: '#94A3B8' }}>(optional)</span>;
 
 function NewVisit({ options, onSaved }) {
   const qc = useQueryClient();
   const [f, setF] = useState(EMPTY);
-  const [found, setFound] = useState(null); // { visitor, children, filler }
+  const [found, setFound] = useState(null); // { visitor, children, filler, byFinger }
   const [method, setMethod] = useState('manual');
+  const [finger, setFinger] = useState(null); // { token, kind: 'found' | 'new' }
+  const [fingerKey, setFingerKey] = useState(0);
   const [chosen, setChosen] = useState([]);
   const [updates, setUpdates] = useState({});
   const [errors, setErrors] = useState({});
@@ -194,22 +198,48 @@ function NewVisit({ options, onSaved }) {
 
   // A CNIC (or, without one, a mobile) finds a visitor who came before.
   useEffect(() => {
-    const byCnic = !f.noCnic && cnicDigits(f.cnic).length === 13;
-    const byPhone = f.noCnic && f.phone.replace(/\D/g, '').length >= 11;
-    if (!byCnic && !byPhone) { setFound(null); return undefined; }
+    const byCnic = cnicDigits(f.cnic).length === 13;
+    const byPhone = !byCnic && !cnicDigits(f.cnic).length && f.phone.replace(/\D/g, '').length >= 11;
+    if (!byCnic && !byPhone) { setFound((x) => (x?.byFinger ? x : null)); return undefined; }
     const t = setTimeout(async () => {
       try {
         const r = await api.get('/visitor-desk/lookup', { params: byCnic ? { cnic: f.cnic } : { phone: f.phone }, silent: true });
         const d = r.data.data;
-        setFound(d);
-        if (d.visitor) {
+        // A visitor found by the fingerprint stays, unless the CNIC finds the same one with children.
+        setFound((x) => (x?.byFinger && (!d.visitor || d.visitor.id === x.visitor?.id) ? { ...x, children: d.children?.length ? d.children : x.children } : d));
+        if (d.visitor && !finger) {
           setMethod(byCnic ? 'cnic' : 'phone');
           setF((x) => ({ ...x, name: x.name || d.visitor.name, phone: x.phone || typePhone(d.visitor.phone.replace(/^\+92/, '0')), city: x.city || d.visitor.city }));
         }
-      } catch { setFound(null); }
+      } catch { setFound((x) => (x?.byFinger ? x : null)); }
     }, 350);
     return () => clearTimeout(t);
-  }, [f.cnic, f.noCnic, f.phone]);
+  }, [f.cnic, f.phone]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The fingerprint found a visitor who came before: their details fill what is empty.
+  const onFingerFound = ({ visitor, children, token }) => {
+    setFinger({ token, kind: 'found' });
+    setMethod('thumb');
+    setFound({ visitor, children, filler: false, byFinger: true });
+    setErrors((e) => ({ ...e, fingerprint: undefined }));
+    setF((x) => ({
+      ...x,
+      name: x.name || visitor.name,
+      phone: x.phone || (visitor.phone ? typePhone(visitor.phone.replace(/^\+92/, '0')) : ''),
+      city: x.city || visitor.city || '',
+      // The whole CNIC only when the desk may see it (the admin); a masked one is not typed in.
+      cnic: x.cnic || (isRealCnic(visitor.cnic) ? visitor.cnic : ''),
+    }));
+  };
+  const onFingerNew = (token) => { setFinger({ token, kind: 'new' }); setErrors((e) => ({ ...e, fingerprint: undefined })); };
+  const onFingerClear = () => {
+    setFinger(null);
+    setMethod('manual');
+    setFound((x) => (x?.byFinger ? null : x));
+  };
+  const reset = () => {
+    setF(EMPTY); setFound(null); setChosen([]); setUpdates({}); setErrors({}); setMethod('manual'); setFinger(null); setFingerKey((k) => k + 1);
+  };
 
   // The father's details offered for the records: the visitor's own when he
   // is the father (the mobile also when the mother came). Only empty boxes
@@ -231,17 +261,18 @@ function NewVisit({ options, onSaved }) {
 
   const save = useMutation({
     mutationFn: () => api.post('/visitor-desk/visits', {
-      visitor: { name: f.name, cnic: f.noCnic ? '' : f.cnic, phone: f.phone, address: f.address, city: f.city, photoUrl: f.photoUrl, cnicPhotoUrl: f.cnicPhotoUrl },
-      noCnic: f.noCnic, reason: f.reason, detail: f.detail, childName: f.childName, hostName: f.hostName, vehicleNo: f.vehicleNo,
+      visitor: { name: f.name, cnic: f.cnic, phone: f.phone, address: f.address, city: f.city, photoUrl: f.photoUrl, cnicPhotoUrl: f.cnicPhotoUrl },
+      reason: f.reason, detail: f.detail, childName: f.childName, hostName: f.hostName, vehicleNo: f.vehicleNo,
       relation: f.relation, fatherCnic: f.fatherCnic || f.cnic, studentIds: chosen.map((c) => c.id),
       remarks: f.remarks, staffNotes: f.staffNotes, method,
+      ...(finger?.token && { fingerprintToken: finger.token }),
       recordUpdates: chosen.map((c) => ({ studentId: c.id, ...(updates[c.id] || {}) })).filter((u) => u.save !== false),
     }).then((r) => r.data),
     onSuccess: async (r) => {
       refreshLists(qc);
       const qr = await qrPicture(r.data.qr).catch(() => '');
       onSaved({ ...r.data, qr, message: r.message });
-      setF(EMPTY); setFound(null); setChosen([]); setUpdates({}); setErrors({}); setMethod('manual');
+      reset();
     },
     onError: (e) => {
       setErrors(e.response?.data?.errors || {});
@@ -255,44 +286,42 @@ function NewVisit({ options, onSaved }) {
     <form onSubmit={(e) => { e.preventDefault(); save.mutate(); }} style={{ display: 'grid', gap: 14 }} aria-label="New visitor">
       {/* Who */}
       <section style={{ display: 'grid', gap: 10 }}>
-        <h3 style={{ margin: 0, fontSize: 14, color: NAVY }}>1. The visitor</h3>
+        <h3 style={{ margin: 0, fontSize: 14, color: NAVY }}>1. The visitor <span style={hint}>Only the name is needed; write the rest when the visitor gives it.</span></h3>
         <div style={{ display: 'grid', gap: 10, gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}>
+          <label style={label}><span>Name <span style={{ color: '#B91C1C' }} aria-hidden="true">*</span></span>
+            <input className="form-input" value={f.name} maxLength={80} autoFocus required aria-required="true" aria-invalid={!!errors.name} onChange={(e) => set({ name: e.target.value })} />
+            <Err msg={errors.name} />
+          </label>
           <div style={label}>
-            <label htmlFor="vd-cnic">CNIC</label>
-            <input id="vd-cnic" className="form-input" inputMode="numeric" autoFocus value={f.cnic} disabled={f.noCnic} placeholder="35202-1234567-1" onChange={(e) => set({ cnic: typeCnic(e.target.value) })} aria-invalid={!!errors.cnic} />
-            <span style={{ display: 'flex', gap: 6, alignItems: 'center', fontWeight: 400 }}>
-              <input type="checkbox" id="vd-nocnic" checked={f.noCnic} onChange={(e) => set({ noCnic: e.target.checked, cnic: '' })} />
-              <label htmlFor="vd-nocnic" style={{ fontSize: 12 }}>No CNIC (the mobile number finds them instead)</label>
-            </span>
+            <label htmlFor="vd-cnic">CNIC {optional}</label>
+            <input id="vd-cnic" className="form-input" inputMode="numeric" value={f.cnic} placeholder="35202-1234567-1" onChange={(e) => set({ cnic: typeCnic(e.target.value) })} aria-invalid={!!errors.cnic} />
             <Err msg={errors.cnic} />
             {found?.filler && <span style={{ fontSize: 12, color: '#B45309' }}>This is a stand-in CNIC, not a real one.</span>}
           </div>
-          <label style={label}>Mobile
+          <label style={label}><span>Mobile {optional} <span style={hint}>Without a CNIC, it finds them next time.</span></span>
             <input className="form-input" inputMode="tel" value={f.phone} placeholder="0300 1234567" onChange={(e) => set({ phone: typePhone(e.target.value) })} />
             <Err msg={errors.phone} />
           </label>
-          <label style={label}>Name
-            <input className="form-input" value={f.name} maxLength={80} onChange={(e) => set({ name: e.target.value })} />
-            <Err msg={errors.name} />
-          </label>
         </div>
+        <VisitorFingerprint key={fingerKey} onFound={onFingerFound} onNew={onFingerNew} onClear={onFingerClear} error={errors.fingerprint} />
         {v && (
           <div style={{ display: 'flex', gap: 10, alignItems: 'center', background: '#F0FDF4', border: '1px solid #BBF7D0', borderRadius: 10, padding: '8px 12px' }}>
             {v.photoUrl ? <img src={v.photoUrl} alt="" style={{ width: 40, height: 40, objectFit: 'cover', borderRadius: 999 }} /> : <UserCheck size={22} color="#15803D" />}
             <span style={{ fontSize: 13, color: '#14532D' }}>
-              <strong>Came before:</strong> {v.name}, {v.visitCount} visit{v.visitCount === 1 ? '' : 's'}{v.lastVisitAt ? `, last on ${dayOf(v.lastVisitAt)}` : ''}
+              <strong>Came before{found?.byFinger ? ' (found by fingerprint)' : ''}:</strong> {v.name}, {v.visitCount} visit{v.visitCount === 1 ? '' : 's'}{v.lastVisitAt ? `, last on ${dayOf(v.lastVisitAt)}` : ''}
               {v.recent?.[0] && ` (${v.recent[0].reasonLabel}${v.recent[0].outcomeLabel ? `, ${v.recent[0].outcomeLabel.toLowerCase()}` : ''})`}.
+              {v.cnic && !isRealCnic(f.cnic) && <> CNIC: {v.cnic}.</>}
               {v.address && <> Address: {v.address}{v.city ? `, ${v.city}` : ''}.</>}
             </span>
           </div>
         )}
         {isNew && (
           <div style={{ display: 'grid', gap: 10, gridTemplateColumns: 'minmax(200px, 2fr) minmax(140px, 1fr)' }}>
-            <label style={label}>Address <span style={hint}>First visit: needed (not for a delivery).</span>
+            <label style={label}><span>Address {optional}</span>
               <input className="form-input" value={f.address} maxLength={200} onChange={(e) => set({ address: e.target.value })} />
               <Err msg={errors.address} />
             </label>
-            <label style={label}>City<input className="form-input" value={f.city} maxLength={60} onChange={(e) => set({ city: e.target.value })} /></label>
+            <label style={label}><span>City {optional}</span><input className="form-input" value={f.city} maxLength={60} onChange={(e) => set({ city: e.target.value })} /></label>
           </div>
         )}
         <div style={{ display: 'flex', gap: 24, flexWrap: 'wrap' }}>
@@ -303,7 +332,7 @@ function NewVisit({ options, onSaved }) {
 
       {/* Why */}
       <section style={{ display: 'grid', gap: 10 }}>
-        <h3 style={{ margin: 0, fontSize: 14, color: NAVY }}>2. Why they came</h3>
+        <h3 style={{ margin: 0, fontSize: 14, color: NAVY }}>2. Why they came <span style={hint}>(optional: left empty, it is kept as Other)</span></h3>
         <div role="radiogroup" aria-label="Why they came" style={{ display: 'grid', gap: 6, gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))' }}>
           {Object.entries(o.reasons || {}).map(([k, t]) => {
             const st = reasonStyle(k);
@@ -318,7 +347,7 @@ function NewVisit({ options, onSaved }) {
         </div>
         <Err msg={errors.reason} />
         {f.reason === 'complaint' && (
-          <label style={{ ...label, maxWidth: 320 }}>What is the complaint about?
+          <label style={{ ...label, maxWidth: 320 }}><span>What is the complaint about? {optional}</span>
             <select className="form-select" value={f.detail} onChange={(e) => set({ detail: e.target.value })}>
               <option value="">Choose…</option>
               {Object.entries(o.complaintTypes || {}).map(([k, t]) => <option key={k} value={k}>{t}</option>)}
@@ -348,10 +377,10 @@ function NewVisit({ options, onSaved }) {
       {/* Which child */}
       {childReason && (
         <section style={{ display: 'grid', gap: 10 }}>
-          <h3 style={{ margin: 0, fontSize: 14, color: NAVY }}>3. The child {(o.needsChild || []).includes(f.reason) ? '' : <span style={hint}>(if it is about a child)</span>}</h3>
+          <h3 style={{ margin: 0, fontSize: 14, color: NAVY }}>3. The child <span style={hint}>(if it is about a child)</span></h3>
           <ChildPicker reason={f.reason} ownKids={found?.children} fatherCnic={f.fatherCnic} setFatherCnic={(c) => set({ fatherCnic: c })} chosen={chosen} setChosen={setChosen} error={errors.studentIds} isAdmin={o.isAdmin} />
           {chosen.length > 0 && (
-            <label style={{ ...label, maxWidth: 260 }}>The visitor is the child's
+            <label style={{ ...label, maxWidth: 260 }}><span>The visitor is the child's {optional}</span>
               <select className="form-select" value={f.relation} onChange={(e) => set({ relation: e.target.value })}>
                 <option value="">Choose…</option>
                 {Object.entries(o.relations || {}).map(([k, t]) => <option key={k} value={k}>{t}</option>)}
@@ -379,7 +408,7 @@ function NewVisit({ options, onSaved }) {
       </section>
 
       <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
-        <button type="button" className="btn btn-outline" onClick={() => { setF(EMPTY); setFound(null); setChosen([]); setUpdates({}); setErrors({}); }}>Clear</button>
+        <button type="button" className="btn btn-outline" onClick={reset}>Clear</button>
         <button type="submit" className="btn btn-primary" disabled={save.isPending}><UserCheck size={15} /> {save.isPending ? 'Saving…' : 'Check in'}</button>
       </div>
     </form>
@@ -582,6 +611,14 @@ function DayList({ options }) {
     enabled: !!open,
   });
   useEffect(() => { if (detail) setEdit({ staffNotes: detail.staffNotes || '', outcome: detail.outcome || '' }); }, [detail]);
+  const [askRemove, setAskRemove] = useState(false);
+  useEffect(() => setAskRemove(false), [open]);
+  // Only an admin takes a visitor's fingerprint away (they asked, or it was the wrong person's).
+  const removeFinger = useMutation({
+    mutationFn: () => api.delete(`/visitor-desk/visitors/${detail.visitorId}/fingerprint`).then((r) => r.data),
+    onSuccess: (r) => { toast.success(r.message || 'Fingerprint removed.'); setAskRemove(false); refreshLists(qc); },
+    onError: (e) => toast.error(e.response?.data?.message || 'Could not remove the fingerprint.'),
+  });
   const saveNotes = useMutation({
     mutationFn: () => api.put(`/visitor-desk/visits/${open}/notes`, edit).then((r) => r.data),
     onSuccess: () => { toast.success('Saved.'); refreshLists(qc); },
@@ -631,6 +668,19 @@ function DayList({ options }) {
               <strong>{detail.visitorName} <span style={{ fontFamily: 'Consolas, monospace', color: '#64748B' }}>{detail.slipNo}</span></strong>
               <span>{[detail.phone, detail.address, detail.city].filter(Boolean).join(' · ') || '—'}</span>
               <span>{detail.visitCount ? `${detail.visitCount} visit${detail.visitCount === 1 ? '' : 's'} in all` : ''}{detail.recordedByName ? ` · written by ${detail.recordedByName}` : ''}</span>
+              {detail.hasFingerprint && (
+                <span style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', color: '#15803D' }}>
+                  <Fingerprint size={14} /> Fingerprint kept: a press on the reader finds them next time.
+                  {options?.isAdmin && !askRemove && <button type="button" className="btn btn-outline btn-sm" style={{ padding: '2px 8px' }} onClick={() => setAskRemove(true)}><Trash2 size={12} /> Remove fingerprint</button>}
+                  {options?.isAdmin && askRemove && (
+                    <span style={{ display: 'flex', gap: 6, alignItems: 'center', color: '#B91C1C' }}>
+                      Remove {detail.visitorName}'s fingerprint?
+                      <button type="button" className="btn btn-sm" style={{ padding: '2px 8px', background: '#B91C1C', color: '#fff' }} disabled={removeFinger.isPending} onClick={() => removeFinger.mutate()}>Yes, remove</button>
+                      <button type="button" className="btn btn-outline btn-sm" style={{ padding: '2px 8px' }} onClick={() => setAskRemove(false)}>No</button>
+                    </span>
+                  )}
+                </span>
+              )}
               {detail.link?.type === 'complaint' && <Link to="/complaints">Open the complaint</Link>}
               {detail.link?.type === 'lead' && <Link to="/admissions/crm">Open the admission lead</Link>}
             </div>
@@ -689,12 +739,12 @@ function LaterEntry({ options }) {
           <label style={label}>Time out <span style={hint}>Empty: still inside</span><input type="time" className="form-input" value={f.out} onChange={(e) => set({ out: e.target.value })} /><Err msg={errors.checkoutAt} /></label>
         </div>
         <div style={{ display: 'grid', gap: 10, gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))' }}>
-          <label style={label}>Name<input className="form-input" value={f.name} onChange={(e) => set({ name: e.target.value })} /><Err msg={errors.name} /></label>
-          <label style={label}>CNIC <span style={hint}>If written</span><input className="form-input" inputMode="numeric" value={f.cnic} onChange={(e) => set({ cnic: typeCnic(e.target.value) })} /><Err msg={errors.cnic} /></label>
-          <label style={label}>Mobile<input className="form-input" inputMode="tel" value={f.phone} onChange={(e) => set({ phone: typePhone(e.target.value) })} /><Err msg={errors.phone} /></label>
-          <label style={label}>Came for
+          <label style={label}><span>Name <span style={{ color: '#B91C1C' }} aria-hidden="true">*</span></span><input className="form-input" value={f.name} required aria-required="true" onChange={(e) => set({ name: e.target.value })} /><Err msg={errors.name} /></label>
+          <label style={label}><span>CNIC {optional}</span><input className="form-input" inputMode="numeric" value={f.cnic} onChange={(e) => set({ cnic: typeCnic(e.target.value) })} /><Err msg={errors.cnic} /></label>
+          <label style={label}><span>Mobile {optional}</span><input className="form-input" inputMode="tel" value={f.phone} onChange={(e) => set({ phone: typePhone(e.target.value) })} /><Err msg={errors.phone} /></label>
+          <label style={label}><span>Came for {optional}</span>
             <select className="form-select" value={f.reason} onChange={(e) => set({ reason: e.target.value, detail: '' })}>
-              <option value="">Choose…</option>
+              <option value="">Other / not written</option>
               {Object.entries(options?.reasons || {}).map(([k, t]) => <option key={k} value={k}>{t}</option>)}
             </select>
             <Err msg={errors.reason} />

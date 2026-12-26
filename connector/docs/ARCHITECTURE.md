@@ -45,6 +45,17 @@
   `refused` / `invalid` → kept as rejected; anything else → retried with backoff
   (5 s doubling to 10 min). *Sync now* sends everything at once. A refused key (401) stops sync and
   asks for pairing; network changes trigger a sync.
+- **VisitorFingerService** (1.1.0) reads a visitor's finger for IlmForge's Visitor Desk. A browser
+  cannot reach a USB reader, so the desk makes a request on the server and the connector, paired and
+  set up, waits for one with a long poll (`GET /jobs?wait=25`, held open by the server). It takes the
+  reader exclusively (the press is never attendance), identifies the first press among the loaded
+  fingerprints — a visitor's → `found` (visitor id only), a student's or staff member's → `failed`,
+  nobody's → two more presses of the same finger, joined by the SDK → `new` (the template) — and
+  reports progress at each step and every 8 s while waiting, stopping when the server says the
+  request is no longer `taken` (the desk cancelled). Nothing is stored locally: a visitor's template
+  arrives with the next download once the desk has saved the visit. Visitors' templates are listed as
+  people of kind `visitor` (PIN `V<id>`, template id 1,000,000,000 + id); a match in attendance shows
+  "Visitor" and makes no event, and enrolling a finger kept as a visitor's is refused.
 
 ## Local storage
 
@@ -98,8 +109,10 @@ People search reuses `GET /api/v1/biometric/people?type=students|staff&search=`.
 | Method and path | Body / query | Returns |
 |---|---|---|
 | `POST /hello` | `{ computer, appVersion, os, reader {…}, pending, rejected, fingers, lastError, clockUtc }` | server time, school, device, rules, template signature, `update { version, url }` |
-| `GET /templates` | `?format=reader&since=` | people (PIN, name, roll, class, section) and templates (decrypted for the connector), `unreadable` count |
-| `POST /events` | `{ events: [{ eventId, pin, at, direction? }] }` | per event: `result` (marked / duplicate / unlinked / refused / invalid), action, status, person |
+| `GET /templates` | `?format=reader&since=&visitors=1` | people (PIN, name, roll, class, section) and templates (decrypted for the connector), `unreadable` count; `visitors=1` (1.1.0+) adds the Visitor Desk's visitors (kind `visitor`) |
+| `POST /events` | `{ events: [{ eventId, pin, at, direction? }] }` | per event: `result` (marked / duplicate / unlinked / refused / invalid), action, status, person; a visitor's PIN (`V<id>`) is refused |
+| `GET /jobs` | `?wait=0-30` (seconds held open) | `{ job: { id, kind: "visitor-finger", of, at } \| null }` — a Visitor Desk request, now `taken` |
+| `POST /jobs/:id` | `{ state: "progress", step, of, message? }` \| `{ state: "found", visitorId }` \| `{ state: "new", template, format }` \| `{ state: "failed", message }` | `{ status, message }` — anything but `taken` (after progress) or `done` (after found/new) means stop |
 
 Bodies over 512 KB are refused; the `/machine` rate limit applies.
 

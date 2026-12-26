@@ -2110,26 +2110,45 @@ account (make one for the receptionist under Staff) → **Visitor** tab → **Op
 
 ### A visitor comes in
 
-1. Type their **CNIC** (the dashes come by themselves). Someone who came before is found at
-   once: name, mobile, address, how many visits and the last one. No CNIC? Tick **No CNIC**:
-   the mobile number finds them instead.
-2. A first visit: write the **name**, **mobile** and **address** (not needed for a delivery).
-   A **photo** of the visitor and of the **CNIC card** can be taken with the computer's camera.
-   Both are optional: no camera, no photo.
-3. Choose **why they came**: Admission, Complaint, Fee, Meet a teacher, Meet the principal,
-   Take a child early, Result, Certificate / documents, Job interview, Vendor, Other.
+Only the **name** is needed: a visit with just a name is saved. Write the rest when the visitor
+gives it.
+
+1. Write the **name**. Then, if they give them, the **CNIC** (the dashes come by themselves) and
+   the **mobile**. Someone who came before is found at once by the CNIC (or, without one, the
+   mobile): name, mobile, address, how many visits and the last one.
+2. **Fingerprint** (optional): tick **The visitor agrees to give their fingerprint**, then
+   **Read fingerprint**, and ask the visitor to press a finger on the fingerprint reader.
+   - Someone who came before is found with **one press**: their name and details fill the form
+     (*Came before (found by fingerprint)*), and the visit goes on their record.
+   - A new visitor presses the **same finger three times**. The fingerprint is kept with the
+     visit when you **Check in**, so a press finds them next time.
+   - A student's or staff member's finger is refused (it is enrolled for attendance), and a
+     visitor's finger never marks attendance.
+   - This needs the **IlmForge Biometric Connector 1.1.0** (or later) with a USB fingerprint
+     reader, open and paired, on the desk's computer (its installation guide: `connector/docs/INSTALL.md`). Without it, the panel says what to
+     install; everything else works as before. With two connectors, choose the reader.
+   - Only an admin can take a visitor's fingerprint away: **Visitors by day** → open the visit →
+     **Remove fingerprint** (for example when the visitor asks, or it was the wrong person's).
+3. The **address** and city (optional). A **photo** of the visitor and of the **CNIC card** can be
+   taken with the computer's camera. Both are optional: no camera, no photo.
+4. Choose **why they came** (optional: left empty, it is kept as *Other*): Admission, Complaint,
+   Fee, Meet a teacher, Meet the principal, Take a child early, Result, Certificate / documents,
+   Job interview, Vendor, Other.
    - **Complaint**: choose what it is about (teacher, studies, transport, fee, cleanliness,
      bullying / safety, uniform / books). It goes to **Complaints** for the principal.
    - **Admission**: the child's name and class. It becomes a lead in **Admission CRM**.
    - **Take a child early**: a **gate pass** is made for each child whose record has the
      visitor's CNIC (or the father's typed). Any other child: the desk is told not to release
      the child until the office has checked.
-4. **The child**: a CNIC finds the children whose record has it as the father's CNIC, so
-   whoever comes (mother, uncle) types the **father's CNIC**. Or find the child by **name, roll
-   number or B-Form**. For a fee visit, the fee still due shows with each child.
-5. **Remarks**: what the visitor said (it shows on the admin's live feed, and in the
+5. **The child** (if it is about a child): a CNIC finds the children whose record has it as the
+   father's CNIC, so whoever comes (mother, uncle) types the **father's CNIC**. Or find the child
+   by **name, roll number or B-Form**. For a fee visit, the fee still due shows with each child.
+6. **Remarks**: what the visitor said (it shows on the admin's live feed, and in the
    complaint), and **office notes**, which only the office ever sees.
-6. **Check in**, then **Print the slip**. The slip has a number (V-1042) and a QR code.
+7. **Check in**, then **Print the slip**. The slip has a number (V-1042) and a QR code.
+
+The visitors' own tablet (the kiosk) still asks for the CNIC and mobile, since nobody at the
+desk checks what is typed there.
 
 ### Gate passes
 

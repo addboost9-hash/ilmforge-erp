@@ -7,6 +7,7 @@ using IlmForge.Connector.Core.Attendance;
 using IlmForge.Connector.Core.Config;
 using IlmForge.Connector.Core.Devices;
 using IlmForge.Connector.Core.Sync;
+using IlmForge.Connector.Core.Visitors;
 using IlmForge.Connector.Data;
 using Microsoft.Extensions.Logging;
 using Microsoft.Win32;
@@ -137,10 +138,11 @@ public sealed class ConnectorRuntime : IDisposable
     private readonly BackupService _backups;
     private readonly SqliteConnectorStore _store;
     private readonly AttendanceService _attendance;
+    private readonly VisitorFingerService _visitors;
     private readonly ILogger _log;
     private readonly CancellationTokenSource _stop = new();
 
-    public ConnectorRuntime(DeviceManager devices, SyncEngine sync, SettingsProvider settings, PressRouter router, BackupService backups, SqliteConnectorStore store, AttendanceService attendance, ILogger<ConnectorRuntime> log)
+    public ConnectorRuntime(DeviceManager devices, SyncEngine sync, SettingsProvider settings, PressRouter router, BackupService backups, SqliteConnectorStore store, AttendanceService attendance, VisitorFingerService visitors, ILogger<ConnectorRuntime> log)
     {
         _devices = devices;
         _sync = sync;
@@ -149,6 +151,7 @@ public sealed class ConnectorRuntime : IDisposable
         _backups = backups;
         _store = store;
         _attendance = attendance;
+        _visitors = visitors;
         _log = log;
     }
 
@@ -158,8 +161,10 @@ public sealed class ConnectorRuntime : IDisposable
         _settings.Changed += (_, s) => Apply(s);
         NetworkChange.NetworkAvailabilityChanged += OnNetwork;
         _attendance.Feedback += (_, f) => Sound(f);
+        _visitors.Changed += (_, c) => Sound(c);
         _devices.Start();
         _sync.Start();
+        _visitors.Start();
         _ = Task.Run(() => BackupLoopAsync(_stop.Token));
         _log.LogInformation("Connector started");
     }
@@ -191,12 +196,24 @@ public sealed class ConnectorRuntime : IDisposable
                     SystemSounds.Asterisk.Play();
                     break;
                 case ScanKind.Unknown:
+                case ScanKind.Visitor:
                 case ScanKind.PoorQuality:
                 case ScanKind.ReaderProblem:
                 case ScanKind.NotAccepted:
                     SystemSounds.Hand.Play();
                     break;
             }
+        }
+        catch (Exception e) { _log.LogDebug(e, "No sound"); }
+    }
+
+    private void Sound(VisitorCapture c)
+    {
+        if (!_settings.Current.Sound || c.Active || c.Ok is null) return;
+        try
+        {
+            if (c.Ok == true) SystemSounds.Asterisk.Play();
+            else SystemSounds.Hand.Play();
         }
         catch (Exception e) { _log.LogDebug(e, "No sound"); }
     }

@@ -4,8 +4,10 @@
  * the attendance screen all day without anyone signed in.
  *
  *   POST /machine/connector/v1/hello       alive: version, reader, scans waiting → school, rules, changes
- *   GET  /machine/connector/v1/templates   ?format=reader&since=<serverTime> the fingerprints to match against
+ *   GET  /machine/connector/v1/templates   ?format=reader&since=<serverTime>&visitors=1 the fingerprints to match against
  *   POST /machine/connector/v1/events      { events: [{ eventId, pin, at, direction? }] } → a result for each
+ *   GET  /machine/connector/v1/jobs        ?wait=25 work from the Visitor Desk (read a visitor's finger), held open until there is some
+ *   POST /machine/connector/v1/jobs/:id    { state: progress|found|new|failed, … } how far it got → its status (anything but "taken": stop)
  *
  * The key goes in the Authorization header (Bearer ifc_…), never in the
  * address, so it is not written to access logs. Mounted inside
@@ -14,6 +16,7 @@
  */
 const express = require('express');
 const C = require('../services/biometricConnector.service');
+const VF = require('../services/visitorFingerprint.service');
 
 const router = express.Router();
 const wrap = (fn) => (req, res, next) => fn(req, res, next).catch(next);
@@ -53,7 +56,7 @@ router.post('/v1/hello', wrap(async (req, res) => {
 }));
 
 router.get('/v1/templates', wrap(async (req, res) => {
-  const r = await C.templates(req.connector, { format: String(req.query?.format || 'reader'), since: req.query?.since || null });
+  const r = await C.templates(req.connector, { format: String(req.query?.format || 'reader'), since: req.query?.since || null, visitors: req.query?.visitors === '1' });
   if (r.error) return reply(res, r.status, { success: false, message: r.error });
   return reply(res, 200, { success: true, data: r });
 }));
@@ -65,6 +68,25 @@ router.post('/v1/events', wrap(async (req, res) => {
   const r = await C.takeEvents(req.connector, body.events);
   if (r.error) return reply(res, r.status, { success: false, message: r.error });
   return reply(res, 200, { success: true, data: r });
+}));
+
+// Held open until a desk asks this connector for something (or wait seconds pass).
+router.get('/v1/jobs', wrap(async (req, res) => {
+  const wait = Math.min(Math.max(parseInt(req.query?.wait, 10) || 0, 0), 30) * 1000;
+  const stop = new AbortController();
+  // The connector went away (res, not req: a request's "close" comes as soon as its body is read).
+  res.on?.('close', () => { if (!res.writableEnded) stop.abort(); });
+  const job = await VF.nextJob(req.connector, { waitMs: wait, signal: stop.signal });
+  if (stop.signal.aborted && !job) return undefined;
+  return reply(res, 200, { success: true, data: { job } });
+}));
+
+router.post('/v1/jobs/:id', wrap(async (req, res) => {
+  const body = bodyOf(req);
+  if (!body || body.tooBig) return reply(res, 400, { success: false, message: 'The connector sent something unreadable.' });
+  const r = await VF.updateJob(req.connector, req.params.id, body);
+  if (r.error) return reply(res, r.status, { success: false, message: r.error });
+  return reply(res, 200, { success: true, data: r.data });
 }));
 
 router.use((req, res) => reply(res, 404, { success: false, message: 'Not a connector address.' }));

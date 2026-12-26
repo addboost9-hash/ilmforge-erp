@@ -67,12 +67,19 @@ describe('a day in Pakistan (UTC+5), whatever the server\'s clock', () => {
 describe('what a visit must have', () => {
   const base = { visitor: { name: 'Ahmed Raza', cnic: '35202-1234567-1', phone: '0300 1234567' }, reason: 'meet_principal' };
 
-  it('a name, a CNIC (or "No CNIC" and a mobile) and why they came', () => {
+  it('at the desk only the name: no CNIC, mobile, address or reason needed', () => {
     expect(checkVisit(base).errors).toEqual({});
     expect(checkVisit({ ...base, visitor: { ...base.visitor, name: '' } }).errors.name).toBeTruthy();
-    expect(checkVisit({ ...base, visitor: { name: 'Ahmed' } }).errors.cnic).toMatch(/No CNIC/);
-    expect(checkVisit({ ...base, visitor: { name: 'Ahmed' }, noCnic: true }).errors.phone).toMatch(/Without a CNIC/);
-    expect(checkVisit({ ...base, visitor: { name: 'Ahmed', phone: '03001234567' }, noCnic: true }).errors).toEqual({});
+    expect(checkVisit({ ...base, visitor: { ...base.visitor, name: '1234' } }).errors.name).toBeTruthy();
+    const only = checkVisit({ visitor: { name: 'Arshad' } });
+    expect(only.errors).toEqual({});
+    expect(only.data).toMatchObject({ name: 'Arshad', cnic: '', phone: '', address: '', reason: 'other' });
+    expect(checkVisit({ visitor: { name: 'Ahmed' }, noCnic: true }).errors).toEqual({});
+  });
+
+  it('what is typed must still be right, and a reason typed must be one of the list', () => {
+    expect(checkVisit({ visitor: { name: 'Ahmed', cnic: '35202-12345' } }).errors.cnic).toBeTruthy();
+    expect(checkVisit({ visitor: { name: 'Ahmed', phone: '0300 12' } }).errors.phone).toBeTruthy();
     expect(checkVisit({ ...base, reason: 'shopping' }).errors.reason).toBeTruthy();
   });
 
@@ -86,16 +93,22 @@ describe('what a visit must have', () => {
     expect(checkVisit({ ...base, visitor: { ...base.visitor, cnic: '11111-1111111-1' } }).errors.cnic).toBeTruthy();
   });
 
-  it('a complaint says what it is about', () => {
-    expect(checkVisit({ ...base, reason: 'complaint' }).errors.detail).toBeTruthy();
+  it('a complaint with no topic is "Other"; a topic typed must be one of the list', () => {
+    const none = checkVisit({ ...base, reason: 'complaint' });
+    expect(none.errors).toEqual({});
+    expect(none.data.detail).toBe('other');
+    expect(checkVisit({ ...base, reason: 'complaint', detail: 'weather' }).errors.detail).toBeTruthy();
     const ok = checkVisit({ ...base, reason: 'complaint', detail: 'transport', remarks: 'Van roz late aati hai' });
     expect(ok.errors).toEqual({});
     expect(ok.data.remarks).toBe('Van roz late aati hai');
   });
 
-  it('the fee, a result or taking a child early need the child, and how the visitor is related', () => {
-    expect(checkVisit({ ...base, reason: 'fee' }).errors.studentIds).toBeTruthy();
-    expect(checkVisit({ ...base, reason: 'fee', studentIds: [7] }).errors.relation).toBeTruthy();
+  it('at the desk the child and the relation may be left out; a relation typed must be one of the list', () => {
+    expect(checkVisit({ ...base, reason: 'fee' }).errors).toEqual({});
+    const noRel = checkVisit({ ...base, reason: 'fee', studentIds: [7] });
+    expect(noRel.errors).toEqual({});
+    expect(noRel.data.relation).toBe('');
+    expect(checkVisit({ ...base, reason: 'fee', studentIds: [7], relation: 'neighbour' }).errors.relation).toBeTruthy();
     expect(checkVisit({ ...base, reason: 'fee', studentIds: [7, 7, 'x'], relation: 'mother' }).data.studentIds).toEqual([7]);
   });
 
@@ -103,19 +116,24 @@ describe('what a visit must have', () => {
     expect(checkVisit({ ...base, reason: 'interview', studentIds: [7], relation: 'father' }).data.studentIds).toEqual([]);
   });
 
-  it('admission needs a mobile to call back', () => {
+  it('admission keeps the child and class; the mobile is written when given', () => {
     const v = { visitor: { name: 'Farhan Ali', cnic: '35202-7654321-9' }, reason: 'admission', childName: 'Ali', detail: 'Class 3' };
-    expect(checkVisit(v).errors.phone).toMatch(/admission/);
+    expect(checkVisit(v).errors).toEqual({});
     const ok = checkVisit({ ...v, visitor: { ...v.visitor, phone: '03211234567' } });
     expect(ok.errors).toEqual({});
-    expect(ok.data).toMatchObject({ childName: 'Ali', detail: 'Class 3' });
+    expect(ok.data).toMatchObject({ childName: 'Ali', detail: 'Class 3', phone: '+923211234567' });
   });
 
-  it('the kiosk needs the CNIC and mobile, and has no office notes or record updates', () => {
+  it('the kiosk needs the CNIC, mobile, reason and child, and has no office notes or record updates', () => {
     const k = checkVisit({ visitor: { name: 'Ahmed' }, reason: 'meet_teacher', staffNotes: 'x', noCnic: true }, { kiosk: true });
     expect(k.errors.cnic).toBeTruthy();
     expect(k.errors.phone).toBeTruthy();
     expect(k.data.staffNotes).toBe('');
+    const kv = { visitor: { name: 'Ahmed', cnic: '35202-1234567-1', phone: '03001234567' } };
+    expect(checkVisit(kv, { kiosk: true }).errors.reason).toBeTruthy();
+    expect(checkVisit({ ...kv, reason: 'complaint' }, { kiosk: true }).errors.detail).toBeTruthy();
+    expect(checkVisit({ ...kv, reason: 'fee' }, { kiosk: true }).errors.studentIds).toBeTruthy();
+    expect(checkVisit({ ...kv, reason: 'fee', studentIds: [7] }, { kiosk: true }).errors.relation).toBeTruthy();
     const r = checkVisit({ ...base, reason: 'fee', studentIds: [7], relation: 'father', recordUpdates: [{ studentId: 7, fatherCnic: '35202-1234567-1' }] }, { kiosk: true });
     expect(r.data.recordUpdates).toEqual([]);
   });

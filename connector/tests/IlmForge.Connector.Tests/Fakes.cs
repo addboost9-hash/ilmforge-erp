@@ -74,6 +74,41 @@ public sealed class FakeErp : IErpClient
         return p;
     }
 
+    /// <summary>A visitor whose fingerprint the Visitor Desk kept (as the server lists them: pin V&lt;id&gt;, template 1,000,000,000 + id).</summary>
+    public RemotePerson AddVisitor(int id, string name, string simulatedFinger)
+    {
+        var p = new RemotePerson { Pin = $"V{id}", Kind = "visitor", Id = id, Name = name, Code = "" };
+        People[p.Pin] = p;
+        var t = new RemoteTemplate { Id = 1_000_000_000 + id, Pin = p.Pin, Finger = 6, UpdatedAt = DateTimeOffset.UtcNow, Data = Convert.ToBase64String(SimulatedDevice.Make(simulatedFinger, "enrolled")) };
+        Templates[t.Id] = t;
+        return p;
+    }
+
+    // Visitor Desk work (GET/POST /machine/connector/v1/jobs)
+    public ConcurrentQueue<JobDto> Jobs { get; } = new();
+    public ConcurrentQueue<(string Id, JobUpdate Update)> JobUpdates { get; } = new();
+    public ErpErrorKind? FailJobsWith { get; set; }
+    public int JobPolls;
+
+    /// <summary>The status the server answers an update with (default: progress → taken, found/new → done, failed → failed).</summary>
+    public Func<JobUpdate, string>? JobStatus { get; set; }
+
+    public Task<JobDto?> NextJobAsync(string deviceKey, TimeSpan wait, CancellationToken ct = default)
+    {
+        Interlocked.Increment(ref JobPolls);
+        Fail();
+        if (FailJobsWith is ErpErrorKind k) throw new ErpException(k, $"fake {k}");
+        return Task.FromResult(Jobs.TryDequeue(out var job) ? job : null);
+    }
+
+    public Task<JobAck> UpdateJobAsync(string deviceKey, string jobId, JobUpdate update, CancellationToken ct = default)
+    {
+        Fail();
+        JobUpdates.Enqueue((jobId, update));
+        var status = JobStatus?.Invoke(update) ?? update.State switch { "progress" => "taken", "failed" => "failed", _ => "done" };
+        return Task.FromResult(new JobAck { Status = status, Message = update.Message });
+    }
+
     public RemoteTemplate AddTemplate(string pin, int finger, string simulatedFinger)
     {
         var t = new RemoteTemplate { Id = ++_nextTemplate, Pin = pin, Finger = finger, UpdatedAt = DateTimeOffset.UtcNow, Data = Convert.ToBase64String(SimulatedDevice.Make(simulatedFinger, "enrolled")) };

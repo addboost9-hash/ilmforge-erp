@@ -25,6 +25,15 @@ recorded as the migration `backend/prisma/migrations/20261224000000_biometric_co
 that `db push` already updated. Undo by hand: `backend/prisma/rollbacks/20261224000000_biometric_connector.down.sql`
 (read its header first).
 
+### Visitor Desk fingerprints (connector 1.1.0)
+
+The same build (`db push`) adds two **new tables**, `VisitorFingerprint` and `FingerprintRequest`, with
+their indexes. Nothing existing changes. Checked on a throwaway PostgreSQL 18 database: previous
+schema → migration SQL → again (no-op) → no difference from the schema → rollback → back to the
+previous schema exactly. Migration: `backend/prisma/migrations/20261226000000_visitor_fingerprint`
+(`IF NOT EXISTS`); undo by hand: `backend/prisma/rollbacks/20261226000000_visitor_fingerprint.down.sql`.
+Visitors' fingerprints are sealed with the same `BIOMETRIC_TEMPLATE_KEY` as attendance fingerprints.
+
 ## C. Server settings (Render → the backend service → Environment)
 
 | Variable | Value | Notes |
@@ -51,6 +60,9 @@ About `BIOMETRIC_TEMPLATE_KEY`:
       person, press, and the attendance appears in IlmForge. Then remove that finger and the
       connector from **Machines**. (Or run the live check against a staging copy — BUILD-RELEASE.md.)
 
+- [ ] Visitor Desk (after connector 1.1.0 is installed somewhere): **Visitor Desk → Desk** shows the
+      Fingerprint panel with the connector; a visit with **only a name** checks in.
+
 ## E. Rolling out to a school
 
 - [ ] A ZKTeco Live20R / SLK20R or ZK9500 reader; Windows 10/11 64-bit computer.
@@ -63,6 +75,9 @@ About `BIOMETRIC_TEMPLATE_KEY`:
 - [ ] Unplug the network for a few minutes, press, plug it back: the scans arrive in IlmForge.
 - [ ] *Start with Windows* on; staff know to minimise, not close, the program.
 - [ ] Office staff shown **Enrol fingerprints**, **Attendance → Full screen**, the Dashboard.
+- [ ] Reception (if visitors' fingerprints are wanted): connector **1.1.0** on the desk's computer; one
+      new visitor read (3 presses) and checked in, then found again with one press; staff know the
+      visitor must agree first, and that an admin can remove a visitor's fingerprint.
 
 ## F. If something goes wrong
 

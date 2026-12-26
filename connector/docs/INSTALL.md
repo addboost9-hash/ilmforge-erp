@@ -84,6 +84,24 @@ Enrolling needs the internet (the fingerprint is saved in IlmForge first). Atten
 The **Dashboard** shows the reader, IlmForge and sync state (green / yellow / red), today's
 counts, people enrolled, recent scans and problems.
 
+## Visitors' fingerprints (Visitor Desk, version 1.1.0 and later)
+
+Put the connector and its reader at **reception** (or on the computer the Visitor Desk is used on).
+Nothing else to set up: once paired, the connector waits for the desk's requests by itself.
+
+1. On the website: **Visitor Desk → Desk**. The **Fingerprint** panel lists this connector (choose it
+   if there are several).
+2. Tick **The visitor agrees to give their fingerprint**, then **Read fingerprint**. The connector's
+   Attendance screen shows *Visitor Desk: Ask the visitor to press a finger on the reader*.
+3. A visitor who came before is found with one press (their details fill the desk's form). A new
+   visitor presses the same finger three times; the fingerprint is kept when the desk checks them in,
+   and reaches every connector of the school within a minute or two.
+
+While the desk is reading, the reader belongs to it: the press is never attendance. A student's or
+staff member's finger is refused; a visitor pressing for attendance sees *Visitor* and no scan is
+made. An older connector (1.0.0) keeps marking attendance but is not offered for visitors: install
+1.1.0 over it. The Visitor Desk needs the internet (attendance does not).
+
 ## Upgrade
 
 Run the new installer over the old one (close the connector first, or the installer asks). Settings,

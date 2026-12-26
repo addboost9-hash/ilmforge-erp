@@ -30,6 +30,20 @@ contain fingerprints, passwords, keys or sign-in tokens.
 | *Not marked* / rejected scans on the Dashboard | IlmForge refused them (for example the person left, or the scan was older than 30 days); see **History** for the reason |
 | *No fingerprints are loaded yet…* | Enrol people, or wait for the first sync |
 | Attendance does not start | Set-up is not finished (every required step green), or the reader is not connected |
+| *Visitor* — "… is a visitor (kept by the Visitor Desk)" | That finger is a visitor's: visitors check in at the desk, not here. If it is really a staff member or student, an admin removes it on the Visitor Desk (open the visit, **Remove fingerprint**), then enrols it |
+
+## Visitor Desk (visitors' fingerprints)
+
+| Message on the desk | What to do |
+|---|---|
+| *Update the IlmForge Biometric Connector … to version 1.1.0* | Install 1.1.0 over the old version on that computer (settings, fingerprints and scans are kept) |
+| *To read visitors' fingerprints, install the IlmForge Biometric Connector…* | No connector is paired with this school, or all are switched off (**Machines**) |
+| *… looks offline* | Open the connector on that computer and check its internet; it shows *Connected* on the Dashboard |
+| *The fingerprint reader on … is not connected* | Plug the reader in and wait for *Connected* |
+| *The reader on … is busy with …* | An enrolment or capture test is running on that computer: finish or cancel it, then read again |
+| *This finger is enrolled for attendance (…)* | It is a student's or staff member's finger: they are not kept as visitors |
+| *Nobody pressed a finger for a minute* / *The connector did not answer* | Read again; check the connector is open (it waits for the desk only while running) |
+| *…comes from the connector's simulated reader* | Turn the simulated reader off (Settings) and use the real reader |
 
 ## IlmForge connection
 

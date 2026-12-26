@@ -26,6 +26,9 @@ public enum ScanKind
     PoorQuality,
     ReaderProblem,
     NotReady,
+
+    /// <summary>A visitor's finger (kept by the Visitor Desk): visitors do not mark attendance.</summary>
+    Visitor,
 }
 
 /// <summary>What the attendance screen shows after a press.</summary>
@@ -106,6 +109,13 @@ public sealed class AttendanceService
         }
 
         var p = who.Person;
+        if (Visitors.VisitorFingerService.IsVisitor(p))
+        {
+            // Kept so that the Visitor Desk finds them on their next visit; never attendance.
+            Signal(false);
+            Emit(new ScanFeedback(ScanKind.Visitor, "Visitor", $"{p.Name} is a visitor (kept by the Visitor Desk): visitors do not mark attendance. Check in at the desk.", p, press.At));
+            return;
+        }
         var last = _store.LastEventFor(p.Kind, p.PersonId);
         if (last is not null && press.At - last.OccurredAtUtc < TimeSpan.FromSeconds(Math.Clamp(s.DebounceSeconds, 5, 3600)) && press.At >= last.OccurredAtUtc)
         {

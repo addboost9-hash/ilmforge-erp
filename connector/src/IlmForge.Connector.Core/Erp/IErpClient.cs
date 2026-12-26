@@ -78,7 +78,14 @@ public interface IErpClient
     // The connector, with its key
     Task<HelloResult> HelloAsync(string deviceKey, HelloRequest request, CancellationToken ct = default);
 
+    /// <summary>The school's fingerprints for this computer, visitors' (Visitor Desk) included.</summary>
     Task<TemplatesResult> GetTemplatesAsync(string deviceKey, string format, DateTimeOffset? since, CancellationToken ct = default);
 
     Task<IReadOnlyList<EventResult>> SendEventsAsync(string deviceKey, IReadOnlyList<EventDto> events, CancellationToken ct = default);
+
+    /// <summary>Work from the Visitor Desk, waited for up to <paramref name="wait"/> (null: none).</summary>
+    Task<JobDto?> NextJobAsync(string deviceKey, TimeSpan wait, CancellationToken ct = default);
+
+    /// <summary>How far a job got, or how it ended; answered with its status (anything but "taken": stop).</summary>
+    Task<JobAck> UpdateJobAsync(string deviceKey, string jobId, JobUpdate update, CancellationToken ct = default);
 }

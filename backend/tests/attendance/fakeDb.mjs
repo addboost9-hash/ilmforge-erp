@@ -12,12 +12,16 @@ export const prisma = require('../../src/config/prisma.js');
 const MODELS = [
   'school', 'student', 'staff', 'attendance', 'staffAttendance', 'biometricPunch', 'biometricUser',
   'biometricDevice', 'biometricTemplate', 'deviceCommand', 'faceEnrollment', 'auditLog', 'campus',
+  // The Visitor Desk (tests/visitors)
+  'visitor', 'visitorLog', 'visitorFingerprint', 'fingerprintRequest', 'visitorRecordUpdate', 'admissionLead',
+  'parentComplaint', 'parent', 'parentStudent', 'gatePass', 'feeInvoice', 'user',
 ];
 // Unique keys, so a second row is refused as the database would (P2002).
 const UNIQUE = {
   attendance: ['studentId', 'date'], staffAttendance: ['staffId', 'date'], biometricUser: ['schoolId', 'pin'],
   faceEnrollment: ['schoolId', 'personType', 'personId'],
   biometricTemplate: ['schoolId', 'pin', 'kind', 'slot'], biometricPunch: ['schoolId', 'eventId'], biometricDevice: ['keyHash'],
+  visitor: ['schoolId', 'cnic'], visitorFingerprint: ['schoolId', 'visitorId'], fingerprintRequest: ['token'],
 };
 
 const val = (x) => (x instanceof Date ? x.getTime() : x);
@@ -112,8 +116,10 @@ export function installFakeDb() {
     };
   };
   const originals = {};
-  for (const m of [...MODELS, '$queryRaw']) originals[m] = prisma[m];
+  for (const m of [...MODELS, '$queryRaw', '$transaction']) originals[m] = prisma[m];
   for (const m of MODELS) prisma[m] = delegate(m);
+  // A transaction runs on the same arrays (an error inside still reaches the caller).
+  prisma.$transaction = async (fn) => (typeof fn === 'function' ? fn(prisma) : Promise.all(fn));
   // Roll number / employee code, any capitals (attendanceDevice idsByCode).
   prisma.$queryRaw = async (strings, schoolId, code) => {
     const [m, col] = strings.join('?').includes('"Student"') ? ['student', 'rollNo'] : ['staff', 'empCode'];

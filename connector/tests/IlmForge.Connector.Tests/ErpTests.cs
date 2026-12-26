@@ -69,6 +69,39 @@ public class ErpClientTests
     }
 
     [Fact]
+    public async Task Visitor_Desk_work_is_waited_for_and_answered_as_the_server_expects()
+    {
+        var (c, h) = Client(r => r.Method == HttpMethod.Get
+            ? FakeHandler.Json(HttpStatusCode.OK, "{\"success\":true,\"data\":{\"job\":{\"id\":\"tok_1234567890\",\"kind\":\"visitor-finger\",\"of\":3}}}")
+            : FakeHandler.Json(HttpStatusCode.OK, "{\"success\":true,\"data\":{\"status\":\"done\",\"message\":\"Came before: Bilal.\"}}"));
+
+        var job = await c.NextJobAsync("ifc_secret", TimeSpan.FromSeconds(25));
+        var ack = await c.UpdateJobAsync("ifc_secret", job!.Id, new JobUpdate("found", VisitorId: 9));
+
+        Assert.Equal("tok_1234567890", job.Id);
+        Assert.Equal(3, job.Of);
+        Assert.Equal("done", ack.Status);
+        Assert.Equal("https://erp.test/machine/connector/v1/jobs?wait=25", h.Requests[0].RequestUri!.ToString());
+        Assert.Equal("https://erp.test/machine/connector/v1/jobs/tok_1234567890", h.Requests[1].RequestUri!.ToString());
+        Assert.Equal("{\"state\":\"found\",\"visitorId\":9}", h.Bodies[1]);
+        Assert.All(h.Requests, r => Assert.DoesNotContain("ifc_", r.RequestUri!.ToString()));
+    }
+
+    [Fact]
+    public async Task No_work_is_null_and_the_fingerprint_list_asks_for_visitors_too()
+    {
+        var (c, h) = Client(r => r.RequestUri!.AbsolutePath.EndsWith("/jobs", StringComparison.Ordinal)
+            ? FakeHandler.Json(HttpStatusCode.OK, "{\"success\":true,\"data\":{\"job\":null}}")
+            : FakeHandler.Json(HttpStatusCode.OK, "{\"success\":true,\"data\":{\"serverTime\":\"2026-12-26T10:00:00Z\",\"people\":[],\"templates\":[]}}"));
+
+        Assert.Null(await c.NextJobAsync("ifc_secret", TimeSpan.FromSeconds(99)));
+        await c.GetTemplatesAsync("ifc_secret", "reader", null);
+
+        Assert.EndsWith("jobs?wait=30", h.Requests[0].RequestUri!.ToString()); // never longer than the server holds
+        Assert.Contains("visitors=1", h.Requests[1].RequestUri!.Query);
+    }
+
+    [Fact]
     public async Task A_removed_connector_and_an_ended_sign_in_are_told_apart()
     {
         var (c, _) = Client(_ => FakeHandler.Json(HttpStatusCode.Unauthorized, "{\"success\":false,\"message\":\"This connector was removed.\",\"code\":\"revoked\"}"));

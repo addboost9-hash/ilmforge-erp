@@ -1,6 +1,7 @@
 # Testing report
 
-Date: 24 December 2026, updated 26 December 2026 after a review of the fingerprint features. Connector version 1.0.0. Build computer: Windows 11 Pro 24H2 (26100), x64,
+Date: 24 December 2026, updated 26 December 2026 after a review of the fingerprint features, and again for
+visitors' fingerprints at the Visitor Desk (connector 1.1.0, section 1b). Build computer: Windows 11 Pro 24H2 (26100), x64,
 .NET SDK 9.0.302 targeting .NET 8.
 
 **No fingerprint reader and no ZKFinger SDK (`libzkfp.dll`) were available on the build computer.
@@ -51,6 +52,19 @@ fingers; re-pairing keeps the connector but refuses the old key; new key accepte
 The scratch database afterwards held: only the key's SHA-256 (never the key); each punch with its
 event id; the attendance row; the audit actions paired, enrolled ×2, deleted, consent withdrawn,
 re-paired; no leftover templates.
+
+## 1b. Visitors' fingerprints (Visitor Desk, connector 1.1.0) — 26 December 2026
+
+| Check | How | Result |
+|---|---|---|
+| Connector tests | `dotnet test` (Release) | **132 / 132 passed** (113 before + 17 visitor + 2 ERP client), 0 warnings |
+| Backend tests | `vitest run` | **50 files, 652 tests passed**; `tests/visitors/visitor-fingerprint.test.mjs` 24 / 24 |
+| Live contract check on PostgreSQL | LiveCheck against the backend (clean checkout of the commit plus this change, production mode, no `.env`) on a throwaway PostgreSQL 18 database (`db push` + seed) | **40 / 40, twice**, including 12 new: connector listed as able and online; new visitor read (3 presses); visit saved with only a name and the fingerprint; the same read refused a second time; the fingerprint downloaded at the next sync; found again with one press; second visit on the same record; a staff member's finger refused; a visitor's press makes no attendance; the server refuses a visitor's PIN as a scan; the desk cancelling frees the reader; the admin's removal reaches the connector |
+| Visitor Desk in a browser | Playwright (local only, outside requests and service workers blocked) against the same server, with a stand-in 1.1.0 connector answering over the real connector API | **20 / 20**: Name marked needed, the rest optional, *No CNIC* gone; consent needed before reading; empty name sends nothing; name-only visit saved; new fingerprint read and kept; returning visitor found and the form filled; both visits on one record; *Fingerprint kept* and the admin's **Remove fingerprint**; phone width fits; no page errors |
+| Database change | previous schema → migration → again → compare → rollback → compare | Additive (two tables); idempotent; **no difference** either way |
+
+Found and fixed while testing: the desk's progress line repeated the press count ("(1 of 3 done). (1 of 3)").
+Not tested: a real reader (as above), and the 1.1.0 installer (not built yet).
 
 ## 2. Problems found by this testing, and fixed
 

@@ -837,6 +837,53 @@ model VisitorRecordUpdate {
   @@index([schoolId, studentId])
 }
 
+// A visitor's fingerprint, read at the Visitor Desk on an IlmForge Biometric
+// Connector's USB reader with the visitor's agreement: on the next visit a
+// press finds them. One finger per visitor, of the reader's format ("reader",
+// ZKTeco ZKFinger 10), sealed like every reader fingerprint
+// (BIOMETRIC_TEMPLATE_KEY). Only a paired connector downloads it, and a
+// visitor's finger never marks attendance.
+model VisitorFingerprint {
+  id        Int      @id @default(autoincrement())
+  schoolId  Int
+  visitorId Int
+  format    String   @default("reader")
+  data      String
+  size      Int      @default(0)
+  deviceId  Int? // the connector it was read on
+  createdBy Int?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([schoolId, visitorId])
+  @@index([schoolId])
+}
+
+// The Visitor Desk asking a connector to read a visitor's finger. The
+// connector collects it (it waits for one), says how far it got, and ends
+// it: the visitor whose finger it is (visitorId), or a new fingerprint
+// (data, sealed) kept until the visit is saved with it.
+model FingerprintRequest {
+  id        Int       @id @default(autoincrement())
+  schoolId  Int
+  deviceId  Int // the connector asked
+  token     String    @unique // the desk's handle: random, not guessable
+  status    String    @default("waiting") // waiting|taken|done|failed|cancelled|used
+  step      Int       @default(0)
+  of        Int       @default(3)
+  message   String?
+  visitorId Int? // done: found, this visitor's finger
+  data      String? // done: a new fingerprint (sealed), until the visit is saved
+  size      Int       @default(0)
+  createdBy Int?
+  createdAt DateTime  @default(now())
+  takenAt   DateTime?
+  endedAt   DateTime?
+
+  @@index([deviceId, status])
+  @@index([schoolId, createdAt])
+}
+
 // One row per student per promotion action. Backs the promotion history view
 // and the 24-hour undo, which need the student's pre-promotion class/section/
 // session — information the bulk AuditLog row does not retain per student.

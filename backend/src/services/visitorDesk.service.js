@@ -135,7 +135,13 @@ const idList = (v) => [...new Set((Array.isArray(v) ? v : []).map((x) => parseIn
 /**
  * Checks a visit as typed at the desk or on the kiosk. Returns
  * { errors: { field: message }, data } — data holds the tidy values.
- * { kiosk: true } is stricter: CNIC and mobile are required there.
+ *
+ * At the desk (and written in later) only the name is needed: everything
+ * else is written when the visitor gives it — a visit with no reason is
+ * "Other", a complaint with no topic "Other", a visit about a child may name
+ * none. What is typed must still be right (a CNIC of 13 digits, a mobile of
+ * 11). { kiosk: true } is stricter, as the visitor fills it alone: CNIC,
+ * mobile, why they came and the child it is about are required there.
  */
 function checkVisit(body = {}, { kiosk = false, late = false } = {}) {
   const errors = {};
@@ -162,24 +168,20 @@ function checkVisit(body = {}, { kiosk = false, late = false } = {}) {
     method: METHODS.includes(body.method) ? body.method : 'manual',
   };
 
-  if (!data.name || !/\p{L}/u.test(data.name)) errors.name = 'Write the visitor\'s name.';
+  if (!data.name || !/\p{L}/u.test(data.name)) errors.name = kiosk ? 'Write your name.' : 'Write the visitor\'s name.';
 
   if (v.cnic) {
     if (!isRealCnic(v.cnic)) errors.cnic = 'A CNIC has 13 digits, e.g. 35202-1234567-1.';
     else data.cnic = formatCnic(v.cnic);
-  } else if (!data.noCnic && !late) {
-    errors.cnic = kiosk ? 'Write your CNIC number.' : 'Write the CNIC, or tick "No CNIC".';
+  } else if (kiosk) {
+    errors.cnic = 'Write your CNIC number.';
   }
 
   if (v.phone) {
     data.phone = realPhone(v.phone);
     if (!data.phone) errors.phone = 'A mobile number has 11 digits, e.g. 0300 1234567.';
   }
-  if (!data.phone && !errors.phone) {
-    if (kiosk) errors.phone = 'Write your mobile number.';
-    else if (data.noCnic) errors.phone = 'Without a CNIC, the mobile number is needed.';
-    else if (data.reason === 'admission') errors.phone = 'For admission, the mobile number is needed to call back.';
-  }
+  if (!data.phone && !errors.phone && kiosk) errors.phone = 'Write your mobile number.';
 
   for (const k of ['photoUrl', 'cnicPhotoUrl']) {
     if (v[k]) {
@@ -188,16 +190,25 @@ function checkVisit(body = {}, { kiosk = false, late = false } = {}) {
     }
   }
 
-  if (!REASONS[data.reason]) errors.reason = 'Choose why they came.';
+  if (!REASONS[data.reason]) {
+    if (kiosk || data.reason) errors.reason = 'Choose why they came.';
+    else data.reason = 'other';
+  }
   if (data.reason === 'complaint') {
-    if (!COMPLAINT_TYPES[data.detail]) errors.detail = 'Choose what the complaint is about.';
+    if (!COMPLAINT_TYPES[data.detail]) {
+      if (kiosk || data.detail) errors.detail = 'Choose what the complaint is about.';
+      else data.detail = 'other';
+    }
   } else if (data.reason !== 'admission') {
     data.detail = '';
   }
   if (data.reason !== 'admission') data.childName = '';
   if (!CHILD_REASONS.has(data.reason)) data.studentIds = [];
-  if (NEEDS_CHILD.has(data.reason) && !data.studentIds.length) errors.studentIds = 'Choose the child.';
-  if (data.studentIds.length && !RELATIONS[data.relation]) errors.relation = 'Choose how the visitor is related to the child.';
+  if (kiosk && NEEDS_CHILD.has(data.reason) && !data.studentIds.length) errors.studentIds = 'Choose the child.';
+  if (data.studentIds.length && !RELATIONS[data.relation]) {
+    if (kiosk || data.relation) errors.relation = 'Choose how the visitor is related to the child.';
+    else data.relation = '';
+  }
   if (!data.studentIds.length) data.relation = '';
   if (body.fatherCnic && isRealCnic(body.fatherCnic)) data.fatherCnic = formatCnic(body.fatherCnic);
 
@@ -306,16 +317,19 @@ async function findVisitor(schoolId, { cnic, phone }) {
   return null;
 }
 
-/* The visitor's record: found by CNIC (else mobile) and brought up to date,
-   or made. A visit to the desk only adds what is new; an empty field keeps
-   what was there. */
+/* The visitor's record: the one their fingerprint found (d.visitorId), else
+   found by CNIC (else mobile), brought up to date; or made. A visit to the
+   desk only adds what is new; an empty field keeps what was there. With only
+   a name, a new record is made each time (nothing else tells them apart). */
 async function saveVisitor(tx, schoolId, d, at = new Date()) {
   let v = null;
-  if (d.cnic) v = await tx.visitor.findFirst({ where: { schoolId, cnic: d.cnic } });
+  if (d.visitorId) v = await tx.visitor.findFirst({ where: { schoolId, id: d.visitorId } });
+  if (!v && d.cnic) v = await tx.visitor.findFirst({ where: { schoolId, cnic: d.cnic } });
   if (!v && d.phone) v = await tx.visitor.findFirst({ where: { schoolId, cnic: null, OR: phoneUtil.variants(d.phone).map((p) => ({ phone: p })) } });
   const fields = {
     name: d.name,
-    ...(d.cnic && { cnic: d.cnic }),
+    // A CNIC already kept for this person stays (the desk checks a clash first).
+    ...(d.cnic && !(v?.cnic && v.cnic !== d.cnic) && { cnic: d.cnic }),
     ...(d.phone && { phone: d.phone }),
     ...(d.address && { address: d.address }),
     ...(d.city && { city: d.city }),

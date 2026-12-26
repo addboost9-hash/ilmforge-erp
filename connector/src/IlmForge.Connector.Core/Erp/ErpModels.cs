@@ -253,3 +253,32 @@ public sealed class EventResult
     public string? Message { get; set; }
     public PersonBrief? Person { get; set; }
 }
+
+// Work from IlmForge's Visitor Desk (GET/POST /machine/connector/v1/jobs).
+
+/// <summary>A request to read a visitor's finger on this computer's reader.</summary>
+public sealed class JobDto
+{
+    public string Id { get; set; } = "";
+    public string Kind { get; set; } = "";
+    public int Of { get; set; } = 3;
+    public DateTimeOffset? At { get; set; }
+}
+
+public sealed class JobPoll
+{
+    public JobDto? Job { get; set; }
+}
+
+/// <summary>
+/// How far a job got, or how it ended: progress (step, of, message), found
+/// (visitorId), new (template, format) or failed (message).
+/// </summary>
+public sealed record JobUpdate(string State, int? Step = null, int? Of = null, string? Message = null, int? VisitorId = null, string? Template = null, string? Format = null);
+
+/// <summary>The job's status on the server: anything but "taken" means stop.</summary>
+public sealed class JobAck
+{
+    public string Status { get; set; } = "";
+    public string? Message { get; set; }
+}

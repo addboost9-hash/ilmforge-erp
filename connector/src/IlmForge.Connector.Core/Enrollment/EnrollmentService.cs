@@ -172,6 +172,11 @@ public sealed class EnrollmentService
                             {
                                 _ = _devices.RunAsync(d => d.Signal(false));
                                 var mine = who.Person.Kind == req.PersonKind && who.Person.PersonId == req.PersonId;
+                                if (Visitors.VisitorFingerService.IsVisitor(who.Person))
+                                {
+                                    return new EnrollmentOutcome(EnrollmentResult.DuplicateFinger,
+                                        $"This finger is kept as a visitor's ({who.Person.Name}, Visitor Desk). A finger can belong to one person only: an administrator removes it on the Visitor Desk (open the visit, Remove fingerprint), then enrol again.", null, who.Person);
+                                }
                                 return new EnrollmentOutcome(EnrollmentResult.DuplicateFinger, mine
                                     ? $"This finger is already enrolled for {req.PersonName}{(sameSlot ? "" : " as another finger")}. Choose Re-enrol to replace it, or enrol a different finger."
                                     : $"This finger is already enrolled for {who.Person.Name}. A finger can belong to one person only.", null, who.Person);
@@ -291,45 +296,6 @@ public sealed class EnrollmentService
             {
                 return (false, "No finger was pressed. Press a finger on the reader within the time.");
             }
-        }
-    }
-
-    /// <summary>
-    /// Ends a wait for a press at once when the reader is unplugged or stops
-    /// answering, instead of after the press timeout.
-    /// </summary>
-    private sealed class ReaderWatch : IDisposable
-    {
-        public const string LostMessage = "The fingerprint reader was unplugged or stopped answering. Plug it in, wait until it shows Connected, and start again. Nothing was saved.";
-        private readonly DeviceManager _devices;
-        private readonly CancellationTokenSource _lost = new();
-
-        public ReaderWatch(DeviceManager devices)
-        {
-            _devices = devices;
-            _devices.StatusChanged += OnStatus;
-            if (!_devices.Status.IsConnected) Cancel();
-        }
-
-        public CancellationToken Lost => _lost.Token;
-
-        public bool IsLost => _lost.IsCancellationRequested;
-
-        private void OnStatus(object? sender, DeviceStatus status)
-        {
-            if (!status.IsConnected) Cancel();
-        }
-
-        private void Cancel()
-        {
-            try { _lost.Cancel(); }
-            catch (ObjectDisposedException) { }
-        }
-
-        public void Dispose()
-        {
-            _devices.StatusChanged -= OnStatus;
-            _lost.Dispose();
         }
     }
 

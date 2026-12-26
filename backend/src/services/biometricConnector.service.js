@@ -32,6 +32,7 @@ const { markPass, devicePin, deviceSettings, personView, STUDENT_SELECT, STAFF_S
 const { cleanPin } = require('./punchFormats');
 const { readSettings } = require('../utils/schoolSettings');
 const T = require('../utils/templateCrypto');
+const VF = require('./visitorFingerprint.service');
 
 const KIND = 'connector';
 // Fingerprint formats a connector may keep: "reader" is ZKTeco's ZKFinger
@@ -144,15 +145,17 @@ async function rulesOf(schoolId) {
 /* A short fingerprint of what the connector would download now: it asks for
    the fingerprints again when this changes. */
 async function signature(schoolId) {
-  const [rows, users] = await Promise.all([
+  const [rows, users, visitors] = await Promise.all([
     prisma.biometricTemplate.findMany({ where: { schoolId, kind: 'finger', format: { in: FORMATS } }, select: { id: true, updatedAt: true } }),
     prisma.biometricUser.aggregate({ where: { schoolId }, _max: { updatedAt: true } }).catch(() => null),
+    VF.signaturePart(schoolId),
   ]);
   let ids = 0;
   let newest = 0;
   for (const r of rows) { ids += r.id; newest = Math.max(newest, new Date(r.updatedAt || 0).getTime() || 0); }
   const linked = users?._max?.updatedAt ? new Date(users._max.updatedAt).getTime() : 0;
-  return `${rows.length}.${ids}.${newest}.${linked}`;
+  // Visitors' fingerprints too (a connector that downloads them notices a new one).
+  return `${rows.length}.${ids}.${newest}.${linked}.${visitors}`;
 }
 
 /**
@@ -203,9 +206,11 @@ async function hello(device, body = {}) {
  * (the serverTime of the connector's last download). A fingerprint not
  * listed is to be forgotten by the connector (removed, or the person left).
  * Students of another branch are left out of a branch's connector; staff are
- * not (they may work at several branches).
+ * not (they may work at several branches). With visitors (connector 1.1.0
+ * and later asks), the Visitor Desk's visitors' fingerprints too, as people
+ * of kind "visitor": an older connector would take them for attendance.
  */
-async function templates(device, { format = 'reader', since = null } = {}) {
+async function templates(device, { format = 'reader', since = null, visitors = false } = {}) {
   if (!FORMATS.includes(format)) return fail(`Fingerprints of the format "${text(format, 20)}" are not kept by IlmForge.`, 400);
   const { schoolId } = device;
   const serverTime = new Date();
@@ -243,6 +248,12 @@ async function templates(device, { format = 'reader', since = null } = {}) {
     }
     list.push(item);
   }
+  if (visitors) {
+    const v = await VF.forConnector(schoolId, { since });
+    people.push(...v.people);
+    list.push(...v.templates);
+    unreadable += v.unreadable;
+  }
   return { serverTime, format, signature: await signature(schoolId), people, templates: list, unreadable };
 }
 
@@ -277,6 +288,8 @@ async function takeEvents(device, events) {
     const raw = typeof e?.eventId === 'string' ? e.eventId.slice(0, 100) : null;
     if (!raw) continue;
     if (!ID_RE.test(raw)) { results.set(raw, { eventId: raw, result: 'invalid', message: 'The scan has no proper id.' }); continue; }
+    // A visitor's fingerprint (Visitor Desk) never marks attendance.
+    if (VF.isVisitorPin(e.pin)) { results.set(raw, { eventId: raw, result: 'refused', message: "This is a visitor's fingerprint (Visitor Desk): it does not mark attendance." }); continue; }
     const pin = cleanPin(e.pin);
     const sent = e.at ? new Date(e.at) : null;
     const at = sent && fix ? new Date(sent.getTime() + fix) : sent;

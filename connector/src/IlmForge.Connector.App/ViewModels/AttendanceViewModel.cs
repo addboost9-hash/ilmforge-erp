@@ -11,6 +11,7 @@ using IlmForge.Connector.Core.Config;
 using IlmForge.Connector.Core.Devices;
 using IlmForge.Connector.Core.Storage;
 using IlmForge.Connector.Core.Sync;
+using IlmForge.Connector.Core.Visitors;
 using Microsoft.Extensions.Logging;
 
 namespace IlmForge.Connector.App.ViewModels;
@@ -20,7 +21,8 @@ namespace IlmForge.Connector.App.ViewModels;
 /// roll number, class, section, time) and what happened: recorded, marked
 /// present / late / checked out, already scanned, not recognised, poor scan,
 /// reader disconnected. Presses are taken whatever page is open; this page
-/// shows them big, optionally full screen.
+/// shows them big, optionally full screen. While IlmForge's Visitor Desk reads
+/// a visitor's finger, it says so instead.
 /// </summary>
 public sealed partial class AttendanceViewModel : PageViewModel
 {
@@ -32,7 +34,9 @@ public sealed partial class AttendanceViewModel : PageViewModel
     private DateTime _clearAt = DateTime.MaxValue;
     private KioskWindow? _kiosk;
 
-    public AttendanceViewModel(AttendanceService attendance, SettingsProvider settings, DeviceManager devices, SyncEngine sync, IConnectorStore store, ILogger<AttendanceViewModel> log)
+    private VisitorCapture? _visitor;
+
+    public AttendanceViewModel(AttendanceService attendance, VisitorFingerService visitors, SettingsProvider settings, DeviceManager devices, SyncEngine sync, IConnectorStore store, ILogger<AttendanceViewModel> log)
         : base(log)
     {
         _settings = settings;
@@ -40,6 +44,7 @@ public sealed partial class AttendanceViewModel : PageViewModel
         _sync = sync;
         _store = store;
         attendance.Feedback += (_, f) => Ui.Post(() => Show(f));
+        visitors.Changed += (_, c) => Ui.Post(() => ShowVisitor(c));
         devices.StatusChanged += (_, _) => Ui.Post(RefreshReader);
         _clock.Tick += (_, _) => Tick();
         _clock.Start();
@@ -98,7 +103,8 @@ public sealed partial class AttendanceViewModel : PageViewModel
         var d = _devices.Status;
         var s = _settings.Current;
         Ready = d.IsConnected && s.IsPaired && s.Setup.Completed;
-        Prompt = Ready ? "Place your finger on the reader" : !d.IsConnected ? "The fingerprint reader is not connected" : "Finish the set-up first";
+        Prompt = _visitor is { Active: true } v ? $"Visitor Desk: {v.Message}"
+            : Ready ? "Place your finger on the reader" : !d.IsConnected ? "The fingerprint reader is not connected" : "Finish the set-up first";
         ReaderMessage = d.IsConnected ? (d.Info?.Simulated == true ? "SIMULATED READER — testing only" : "") : d.Message;
         Mode = s.Mode switch { AttendanceMode.CheckInOnly => "Check-in only", AttendanceMode.CheckOutOnly => "Check-out only", _ => "" };
     }
@@ -117,6 +123,7 @@ public sealed partial class AttendanceViewModel : PageViewModel
             ScanKind.Recorded or ScanKind.Marked => "ok",
             ScanKind.AlreadyScanned => "warn",
             ScanKind.NotReady => "warn",
+            ScanKind.Visitor => "warn",
             _ => "bad",
         };
         ResultTitle = f.Kind switch
@@ -130,7 +137,7 @@ public sealed partial class AttendanceViewModel : PageViewModel
         PersonName = f.Person?.Name;
         PersonCode = f.Person is null ? null : string.IsNullOrWhiteSpace(f.Person.Code) ? $"PIN {f.Person.Pin}" : f.Person.Code;
         PersonClass = f.Person is null ? null : string.Join(" · ", new[] { f.Person.ClassName, f.Person.SectionName }.Where(x => !string.IsNullOrWhiteSpace(x)));
-        PersonKind = f.Person is null ? null : f.Person.Kind == "staff" ? "Staff" : "Student";
+        PersonKind = f.Person is null ? null : f.Person.Kind switch { "staff" => "Staff", VisitorFingerService.VisitorKind => "Visitor", _ => "Student" };
         ScanTime = f.At.ToOffset(off).ToString("h:mm:ss tt", CultureInfo.InvariantCulture);
         Status = f.Status is { Length: > 0 } s ? char.ToUpperInvariant(s[0]) + s[1..] : null;
         Offline = f.Offline;
@@ -138,6 +145,27 @@ public sealed partial class AttendanceViewModel : PageViewModel
         _shownEventId = f.EventId;
         _clearAt = DateTime.UtcNow.AddSeconds(f.Kind is ScanKind.Recorded or ScanKind.Marked ? 6 : 5);
         if (f.Kind is ScanKind.Recorded or ScanKind.AlreadyScanned) LoadRecent();
+    }
+
+    /// <summary>The Visitor Desk reading a visitor's finger here: what to do, then how it ended.</summary>
+    private void ShowVisitor(VisitorCapture c)
+    {
+        _visitor = c;
+        RefreshReader();
+        if (c.Active || c.Ok is null) return;
+        Level = c.Ok == true ? "ok" : "bad";
+        ResultTitle = c.Ok == true ? "Visitor Desk: fingerprint read" : "Visitor Desk: not read";
+        ResultMessage = c.Message;
+        PersonName = c.VisitorName;
+        PersonCode = null;
+        PersonClass = null;
+        PersonKind = c.VisitorName is null ? null : "Visitor";
+        ScanTime = DateTimeOffset.UtcNow.ToOffset(_settings.Current.SchoolOffset).ToString("h:mm:ss tt", CultureInfo.InvariantCulture);
+        Status = null;
+        Offline = false;
+        Showing = true;
+        _shownEventId = null;
+        _clearAt = DateTime.UtcNow.AddSeconds(6);
     }
 
     private void LoadRecent()

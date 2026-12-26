@@ -8,6 +8,7 @@ using IlmForge.Connector.Core.Erp;
 using IlmForge.Connector.Core.Matching;
 using IlmForge.Connector.Core.Storage;
 using IlmForge.Connector.Core.Sync;
+using IlmForge.Connector.Core.Visitors;
 using IlmForge.Connector.Data;
 using IlmForge.Connector.Devices.Simulated;
 using Microsoft.Data.Sqlite;
@@ -55,6 +56,7 @@ public sealed class TestEnv : IDisposable
     public readonly AttendanceService Attendance;
     public readonly AdminSession Session;
     public readonly EnrollmentService Enrollment;
+    public readonly VisitorFingerService Visitors;
     public readonly ConcurrentQueue<ScanFeedback> Feedback = new();
 
     public TestEnv(bool paired = true, bool simulated = true)
@@ -82,6 +84,12 @@ public sealed class TestEnv : IDisposable
         Attendance.Feedback += (_, f) => Feedback.Enqueue(f);
         Session = new AdminSession(Erp, Settings);
         Enrollment = new EnrollmentService(Router, Devices, Library, Erp, Session, Store, Settings) { PressTimeout = TimeSpan.FromSeconds(10) };
+        Visitors = new VisitorFingerService(Router, Devices, Library, Erp, Store, Settings)
+        {
+            PressTimeout = TimeSpan.FromSeconds(10),
+            Heartbeat = TimeSpan.FromMilliseconds(200),
+            RetryWait = TimeSpan.FromMilliseconds(50),
+        };
     }
 
     public async Task StartReaderAsync()
@@ -107,6 +115,7 @@ public sealed class TestEnv : IDisposable
 
     public void Dispose()
     {
+        Visitors.Dispose();
         Sync.Dispose();
         Devices.Dispose();
         Router.Dispose();

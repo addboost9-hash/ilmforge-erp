@@ -11,6 +11,7 @@ const router = express.Router();
 const prisma = require('../config/prisma');
 const { contains: ciContains } = require('../utils/search');
 const vd = require('../services/visitorDesk.service');
+const VF = require('../services/visitorFingerprint.service');
 
 const wrap = (fn) => (req, res, next) => fn(req, res, next).catch(next);
 const DESK_ROLES = ['super_admin', 'admin', 'gatekeeper'];
@@ -52,35 +53,80 @@ async function childrenFor(schoolId, cnic) {
   return kids.map((k) => vd.childView(k, { dues: dues[k.id] || 0 }));
 }
 
+/* A visitor who came before, as the desk shows them. typedCnic: the CNIC
+   typed was this person's own (shown whole); otherwise only the admin sees
+   it whole, the desk part of it. */
+async function visitorView(req, visitor, { typedCnic = false } = {}) {
+  const rows = await prisma.visitorLog.findMany({ where: { schoolId: req.schoolId, visitorId: visitor.id, status: { not: 'pending' } }, orderBy: { checkinAt: 'desc' }, take: 5 });
+  const recent = await vd.visitViews(req.schoolId, rows, { fullCnic: isAdmin(req) });
+  return {
+    id: visitor.id, name: visitor.name,
+    cnic: isAdmin(req) || typedCnic ? (visitor.cnic || '') : vd.maskCnic(visitor.cnic),
+    cnicKnown: !!visitor.cnic,
+    phone: visitor.phone || '', address: visitor.address || '', city: visitor.city || '',
+    photoUrl: visitor.photoUrl || '', hasCnicPhoto: !!visitor.cnicPhotoUrl,
+    visitCount: visitor.visitCount, lastVisitAt: visitor.lastVisitAt, recent,
+    hasFingerprint: await VF.has(req.schoolId, visitor.id),
+  };
+}
+
 // GET /lookup?cnic=&phone= — a visitor who came before, and the children of a CNIC
 router.get('/lookup', wrap(async (req, res) => {
   const cnic = String(req.query.cnic || '');
   const phone = String(req.query.phone || '');
   const filler = vd.cnicDigits(cnic).length === 13 && !vd.isRealCnic(cnic);
   const visitor = await vd.findVisitor(req.schoolId, { cnic, phone });
-  let recent = [];
-  if (visitor) {
-    const rows = await prisma.visitorLog.findMany({ where: { schoolId: req.schoolId, visitorId: visitor.id, status: { not: 'pending' } }, orderBy: { checkinAt: 'desc' }, take: 5 });
-    recent = await vd.visitViews(req.schoolId, rows, { fullCnic: isAdmin(req) });
-  }
-  // The CNIC typed was this person's own: the admin sees it whole; a visitor
-  // found by mobile shows the desk only part of theirs.
   const typed = vd.isRealCnic(cnic) && visitor?.cnic === vd.formatCnic(cnic);
   res.json({
     success: true,
     data: {
       filler,
-      visitor: visitor && {
-        id: visitor.id, name: visitor.name,
-        cnic: isAdmin(req) || typed ? (visitor.cnic || '') : vd.maskCnic(visitor.cnic),
-        cnicKnown: !!visitor.cnic,
-        phone: visitor.phone || '', address: visitor.address || '', city: visitor.city || '',
-        photoUrl: visitor.photoUrl || '', hasCnicPhoto: !!visitor.cnicPhotoUrl,
-        visitCount: visitor.visitCount, lastVisitAt: visitor.lastVisitAt, recent,
-      },
+      visitor: visitor && await visitorView(req, visitor, { typedCnic: typed }),
       children: vd.isRealCnic(cnic) ? await childrenFor(req.schoolId, cnic) : [],
     },
   });
+}));
+
+/* ── A visitor's fingerprint, read on a connector's USB reader ─────────── */
+
+// GET /readers — the school's fingerprint connectors, to choose the one at the desk
+router.get('/readers', wrap(async (req, res) => {
+  res.json({ success: true, data: await VF.readers(req.schoolId), minVersion: VF.MIN_VERSION });
+}));
+
+// POST /fingerprint { deviceId, agreed } — ask that connector to read the visitor's finger
+router.post('/fingerprint', wrap(async (req, res) => {
+  const r = await VF.request({ schoolId: req.schoolId, user: req.user, body: req.body || {} });
+  if (r.error) return bad(res, r.error, r.status, { code: r.code });
+  res.status(201).json({ success: true, data: r.data });
+}));
+
+// GET /fingerprint/:token — how far it got; once found, the visitor (and their children)
+router.get('/fingerprint/:token', wrap(async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const r = await VF.status({ schoolId: req.schoolId, token: req.params.token });
+  if (r.error) return bad(res, r.error, r.status);
+  const out = { ...r.data, visitor: null, children: [] };
+  if (r.data.visitorId) {
+    const v = await prisma.visitor.findFirst({ where: { schoolId: req.schoolId, id: r.data.visitorId } });
+    if (v) {
+      out.visitor = await visitorView(req, v);
+      if (vd.isRealCnic(v.cnic)) out.children = await childrenFor(req.schoolId, v.cnic);
+    }
+  }
+  res.json({ success: true, data: out });
+}));
+
+// DELETE /fingerprint/:token — cancel it
+router.delete('/fingerprint/:token', wrap(async (req, res) => {
+  const r = await VF.cancel({ schoolId: req.schoolId, token: req.params.token });
+  res.json({ success: true, data: r.data });
+}));
+
+// DELETE /visitors/:id/fingerprint — the admin takes a visitor's fingerprint away
+router.delete('/visitors/:id/fingerprint', adminOnly, wrap(async (req, res) => {
+  const r = await VF.remove({ schoolId: req.schoolId, user: req.user, visitorId: req.params.id });
+  res.json({ success: true, data: r.data, message: r.data.removed ? 'Fingerprint removed: the connectors forget it within a minute.' : 'No fingerprint was kept for this visitor.' });
 }));
 
 // GET /children?cnic= — the children whose father's CNIC this is
@@ -112,8 +158,22 @@ async function createVisit(req, res, { late }) {
   const schoolId = req.schoolId;
   const students = await studentsOf(schoolId, d.studentIds);
   if (students.length !== d.studentIds.length) errors.studentIds = 'A child chosen is not on the register.';
-  const existing = await vd.findVisitor(schoolId, d);
-  if (!late && !existing && !d.address && d.reason !== 'vendor') errors.address = 'This is their first visit: write the address.';
+
+  // A fingerprint read on a connector: the visitor it found, or a new one to keep.
+  let finger = null;
+  if (!late && req.body?.fingerprintToken) {
+    finger = await VF.peek(schoolId, req.body.fingerprintToken);
+    if (finger.error) errors.fingerprint = finger.error;
+    else if (finger.visitorId) {
+      d.visitorId = finger.visitorId;
+      d.method = 'thumb';
+      // The CNIC typed must not be another visitor's.
+      if (d.cnic) {
+        const other = await prisma.visitor.findFirst({ where: { schoolId, cnic: d.cnic, id: { not: d.visitorId } }, select: { name: true } });
+        if (other) errors.cnic = `This CNIC is kept for another visitor (${other.name}) than the fingerprint's. Check the CNIC, or clear the fingerprint.`;
+      }
+    }
+  }
 
   let checkinAt = new Date();
   let checkoutAt = null;
@@ -128,6 +188,7 @@ async function createVisit(req, res, { late }) {
 
   const result = await prisma.$transaction(async (tx) => {
     const visitor = await vd.saveVisitor(tx, schoolId, d, checkinAt);
+    const fingerprint = finger?.row ? await VF.keep(tx, { schoolId, row: finger.row, visitorId: visitor.id, userId: req.user.id }) : null;
     const visit = await tx.visitorLog.create({
       data: {
         schoolId, campusId: req.campusId || null,
@@ -156,12 +217,16 @@ async function createVisit(req, res, { late }) {
       await tx.visitorRecordUpdate.create({ data: { schoolId, studentId: s.id, visitId: visit.id, ...fix, requestedBy: req.user.id } });
       updates += 1;
     }
-    return { visit: saved, work, updates };
+    return { visit: saved, work, updates, fingerprint, visitorId: visitor.id };
   });
 
-  await audit(req, late ? 'VISITOR_LATE_ENTRY' : 'VISITOR_CHECKIN', result.visit.id, { reason: d.reason, students: d.studentIds });
+  await audit(req, late ? 'VISITOR_LATE_ENTRY' : 'VISITOR_CHECKIN', result.visit.id, { reason: d.reason, students: d.studentIds, ...(result.fingerprint && { fingerprint: result.fingerprint }) });
+  if (result.fingerprint === 'new' || result.fingerprint === 'replaced') {
+    await audit(req, 'VISITOR_FINGERPRINT_SAVED', result.visitorId, { visitId: result.visit.id, replaced: result.fingerprint === 'replaced' });
+  }
   const [view] = await vd.visitViews(schoolId, [result.visit], { fullCnic: isAdmin(req) });
   const notes = [];
+  if (result.fingerprint === 'new' || result.fingerprint === 'replaced') notes.push('Fingerprint kept: on the next visit a press finds them.');
   if (result.work.linkType === 'lead') notes.push('An admission lead was added to Admission CRM.');
   if (result.work.linkType === 'complaint') notes.push('The complaint was sent to the principal (Complaints).');
   if (result.work.gatePasses.length) notes.push(`Gate pass: ${result.work.gatePasses.map((g) => `${g.name} ${g.passCode}`).join(', ')}.`);
@@ -221,6 +286,7 @@ router.get('/visits/:id', wrap(async (req, res) => {
       photoUrl: visitor?.photoUrl || kiosk?.photoUrl || '',
       cnicPhotoUrl: isAdmin(req) ? (visitor?.cnicPhotoUrl || kiosk?.cnicPhotoUrl || '') : '',
       visitCount: visitor?.visitCount || 0,
+      hasFingerprint: await VF.has(req.schoolId, visitor?.id),
     },
   });
 }));

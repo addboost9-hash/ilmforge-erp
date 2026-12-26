@@ -126,7 +126,8 @@ public sealed class ErpClient : IErpClient
 
     public Task<TemplatesResult> GetTemplatesAsync(string deviceKey, string format, DateTimeOffset? since, CancellationToken ct = default)
     {
-        var url = $"machine/connector/v1/templates?format={Uri.EscapeDataString(format)}";
+        // visitors=1: this connector knows visitors' fingerprints (1.1.0), so they are sent too.
+        var url = $"machine/connector/v1/templates?format={Uri.EscapeDataString(format)}&visitors=1";
         if (since is DateTimeOffset s) url += "&since=" + Uri.EscapeDataString(s.UtcDateTime.ToString("O", System.Globalization.CultureInfo.InvariantCulture));
         return CallAsync<TemplatesResult>(HttpMethod.Get, url, null, deviceKey, Who.Device, TimeSpan.FromSeconds(120), ct);
     }
@@ -136,6 +137,17 @@ public sealed class ErpClient : IErpClient
         var body = await CallAsync<EventsBody>(HttpMethod.Post, "machine/connector/v1/events", new { events }, deviceKey, Who.Device, TimeSpan.FromSeconds(60), ct).ConfigureAwait(false);
         return body.Results;
     }
+
+    public async Task<JobDto?> NextJobAsync(string deviceKey, TimeSpan wait, CancellationToken ct = default)
+    {
+        var secs = (int)Math.Clamp(wait.TotalSeconds, 0, 30);
+        // Held open by the server for up to the wait: a little longer before giving up.
+        var poll = await CallAsync<JobPoll>(HttpMethod.Get, $"machine/connector/v1/jobs?wait={secs}", null, deviceKey, Who.Device, TimeSpan.FromSeconds(secs + 20), ct).ConfigureAwait(false);
+        return poll.Job is { Id.Length: > 0 } job ? job : null;
+    }
+
+    public Task<JobAck> UpdateJobAsync(string deviceKey, string jobId, JobUpdate update, CancellationToken ct = default)
+        => CallAsync<JobAck>(HttpMethod.Post, $"machine/connector/v1/jobs/{Uri.EscapeDataString(jobId)}", update, deviceKey, Who.Device, TimeSpan.FromSeconds(30), ct);
 
     private static string Kind(string kind) => kind == "staff" ? "staff" : "student";
 

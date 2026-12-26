@@ -8,12 +8,16 @@
 //   dotnet run --project tools/IlmForge.Connector.LiveCheck -- --url http://127.0.0.1:5099 --user admin@school.pk [--school slug]
 //
 // It pairs a new connector, enrols simulated fingers for one student and one
-// staff member, marks their attendance, then removes the fingers again. Use it
+// staff member, marks their attendance, reads a visitor's finger for the
+// Visitor Desk (new, then found again), then removes the fingers again. Use it
 // on a local or staging server: it refuses any other address unless
 // --allow-remote is given. The server must run with BIOMETRIC_ALLOW_SIMULATED=1,
 // or it refuses the simulated fingerprints (as the live server does).
 
 using System.Collections.Concurrent;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
 using IlmForge.Connector.Core;
 using IlmForge.Connector.Core.Attendance;
 using IlmForge.Connector.Core.Config;
@@ -23,6 +27,7 @@ using IlmForge.Connector.Core.Erp;
 using IlmForge.Connector.Core.Matching;
 using IlmForge.Connector.Core.Storage;
 using IlmForge.Connector.Core.Sync;
+using IlmForge.Connector.Core.Visitors;
 using IlmForge.Connector.Data;
 using IlmForge.Connector.Devices.Simulated;
 using Microsoft.Data.Sqlite;
@@ -71,13 +76,59 @@ var devices = new DeviceManager(new IFingerprintAdapter[] { sim }, new NoUsb(), 
 }) { UseSimulated = true };
 var library = new TemplateLibrary(devices, store);
 var router = new PressRouter(devices);
-var app = new AppInfo("1.0.0-livecheck");
+var app = new AppInfo("1.1.0-livecheck");
 var sync = new SyncEngine(erp, store, library, settings, devices, app);
 var attendance = new AttendanceService(router, library, store, settings, sync, devices);
 var feedback = new ConcurrentQueue<ScanFeedback>();
 attendance.Feedback += (_, f) => feedback.Enqueue(f);
 var session = new AdminSession(erp, settings);
 var enrollment = new EnrollmentService(router, devices, library, erp, session, store, settings) { PressTimeout = TimeSpan.FromSeconds(20) };
+var visitors = new VisitorFingerService(router, devices, library, erp, store, settings) { Heartbeat = TimeSpan.FromSeconds(2) };
+var visitorPresses = new Queue<string>();
+visitors.Changed += (_, c) =>
+{
+    if (c.Active && !c.Message.StartsWith("Sending", StringComparison.Ordinal))
+        lock (visitorPresses) if (visitorPresses.Count > 0) devices.SimulatePress(visitorPresses.Dequeue());
+};
+using var desk = new HttpClient { BaseAddress = baseUri, Timeout = TimeSpan.FromSeconds(60) };
+
+// The Visitor Desk's own API (/api/v1/visitor-desk), as the website calls it.
+async Task<(int Code, JsonElement Body)> Desk(HttpMethod method, string path, object? body = null)
+{
+    using var req = new HttpRequestMessage(method, "api/v1/visitor-desk/" + path);
+    req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", await session.GetAccessTokenAsync());
+    if (body is not null) req.Content = JsonContent.Create(body);
+    using var res = await desk.SendAsync(req);
+    var text = await res.Content.ReadAsStringAsync();
+    JsonElement j;
+    try { j = JsonDocument.Parse(text.Length == 0 ? "{}" : text).RootElement.Clone(); }
+    catch (JsonException) { j = JsonDocument.Parse("{}").RootElement.Clone(); }
+    return ((int)res.StatusCode, j);
+}
+
+string Msg(JsonElement j) => j.TryGetProperty("message", out var m) ? m.GetString() ?? "" : "";
+
+// The desk asks for a finger; the connector (its loop) reads the presses; the desk polls the answer.
+async Task<(string Status, JsonElement Data, string? Token)> ReadFinger(int deviceId, params string[] fingers)
+{
+    lock (visitorPresses) { visitorPresses.Clear(); foreach (var f in fingers) visitorPresses.Enqueue(f); }
+    var (code, body) = await Desk(HttpMethod.Post, "fingerprint", new { deviceId, agreed = true });
+    if (code != 201) return ($"http {code}: {Msg(body)}", default, null);
+    var tok = body.GetProperty("data").GetProperty("token").GetString()!;
+    var until = DateTime.UtcNow.AddSeconds(60);
+    while (DateTime.UtcNow < until)
+    {
+        await Task.Delay(400);
+        var (c2, b2) = await Desk(HttpMethod.Get, $"fingerprint/{tok}");
+        if (c2 != 200) return ($"http {c2}: {Msg(b2)}", default, tok);
+        var d = b2.GetProperty("data");
+        var st = d.GetProperty("status").GetString() ?? "";
+        if (st is not ("waiting" or "taken")) return (st, d, tok);
+    }
+    return ("timed out", default, tok);
+}
+
+int? VisitorIdOf(JsonElement d) => d.ValueKind == JsonValueKind.Object && d.TryGetProperty("visitorId", out var v) && v.ValueKind == JsonValueKind.Number ? v.GetInt32() : null;
 
 async Task<ScanFeedback?> Press(string finger, Func<ScanFeedback, bool>? which = null)
 {
@@ -193,6 +244,55 @@ try
     var f5 = await Press(SimulatedDevice.PoorPress);
     Check("A poor press asks to press again", f5?.Kind == ScanKind.PoorQuality, f5?.Kind.ToString() ?? "no answer");
 
+    // Visitor Desk (1.1.0): a visitor's fingerprint, asked for by the website through the server
+    visitors.Start();
+    var (rc, rb) = await Desk(HttpMethod.Get, "readers");
+    var me = rc == 200 ? rb.GetProperty("data").EnumerateArray().FirstOrDefault(r => r.GetProperty("id").GetInt32() == pair.Device.Id) : default;
+    Check("Visitor Desk lists this connector as able and online", me.ValueKind == JsonValueKind.Object && me.GetProperty("supports").GetBoolean() && me.GetProperty("online").GetBoolean(),
+        me.ValueKind == JsonValueKind.Object ? $"version {me.GetProperty("version").GetString()}" : $"http {rc}: {Msg(rb)}");
+    var vFinger = $"lc-{runId}-visitor";
+    var (s1, d1, tok1) = await ReadFinger(pair.Device.Id, vFinger, vFinger, vFinger);
+    Check("A new visitor's finger is read (3 presses)", s1 == "done" && VisitorIdOf(d1) is null, s1);
+    var vName = $"Live check visitor {runId}";
+    var (vc, vb) = await Desk(HttpMethod.Post, "visits", new { visitor = new { name = vName }, fingerprintToken = tok1 });
+    var visitorId = vc == 201 ? vb.GetProperty("data").GetProperty("visit").GetProperty("visitorId").GetInt32() : 0;
+    Check("A visit with only a name is saved, with the fingerprint", vc == 201 && visitorId > 0, vc == 201 ? $"visitor #{visitorId}: {Msg(vb)}" : $"http {vc}: {Msg(vb)}");
+    var (uc, ub) = await Desk(HttpMethod.Post, "visits", new { visitor = new { name = vName }, fingerprintToken = tok1 });
+    Check("The same read fingerprint cannot be saved twice", uc is 400 or 409, $"http {uc}: {Msg(ub)}");
+
+    await sync.SyncNowAsync();
+    var kept = store.TemplatesWithPeople("reader").Any(x => x.Person.Kind == VisitorFingerService.VisitorKind && x.Person.PersonId == visitorId);
+    Check("The visitor's fingerprint comes down with the next sync", kept, $"{store.TemplateCount("reader")} fingerprint(s) here");
+
+    var (s2, d2, tok2) = await ReadFinger(pair.Device.Id, vFinger);
+    Check("The visitor is found again with one press", s2 == "done" && VisitorIdOf(d2) == visitorId, $"{s2}: {Msg(d2)}");
+    var (v2c, v2b) = await Desk(HttpMethod.Post, "visits", new { visitor = new { name = vName }, fingerprintToken = tok2 });
+    Check("The second visit goes on the same visitor's record", v2c == 201 && v2b.GetProperty("data").GetProperty("visit").GetProperty("visitorId").GetInt32() == visitorId, $"http {v2c}: {Msg(v2b)}");
+
+    var (s3, d3, _) = await ReadFinger(pair.Device.Id, tFinger);
+    var m3 = d3.ValueKind == JsonValueKind.Object ? Msg(d3) : "";
+    Check("A staff member's finger is not kept as a visitor's", s3 == "failed" && m3.Contains("enrolled for attendance", StringComparison.Ordinal), $"{s3}: {m3}");
+
+    var f7 = await Press(vFinger);
+    Check("A visitor's press for attendance makes no scan", f7?.Kind == ScanKind.Visitor && f7.EventId is null, f7 is null ? "no answer" : $"{f7.Kind}: {f7.Message}");
+    var asScan = await erp.SendEventsAsync(pair.Key, new[] { new EventDto(Guid.NewGuid().ToString(), $"V{visitorId}", DateTimeOffset.UtcNow, null) });
+    Check("The server refuses a visitor's PIN as attendance", asScan.Count == 1 && asScan[0].Result is "refused" or "invalid", $"{asScan.FirstOrDefault()?.Result}: {asScan.FirstOrDefault()?.Message}");
+
+    lock (visitorPresses) visitorPresses.Clear();
+    var (cc, cb) = await Desk(HttpMethod.Post, "fingerprint", new { deviceId = pair.Device.Id, agreed = true });
+    var tok4 = cc == 201 ? cb.GetProperty("data").GetProperty("token").GetString() : null;
+    for (var i = 0; i < 100 && !router.IsExclusive; i++) await Task.Delay(100);
+    var heldBefore = router.IsExclusive;
+    if (tok4 is not null) await Desk(HttpMethod.Delete, $"fingerprint/{tok4}");
+    for (var i = 0; i < 100 && router.IsExclusive; i++) await Task.Delay(100);
+    Check("The desk cancelling frees the reader", heldBefore && !router.IsExclusive, $"held: {heldBefore}, still held: {router.IsExclusive}");
+
+    var (dc, db) = await Desk(HttpMethod.Delete, $"visitors/{visitorId}/fingerprint");
+    await sync.SyncNowAsync();
+    var gone = !store.TemplatesWithPeople("reader").Any(x => x.Person.Kind == VisitorFingerService.VisitorKind && x.Person.PersonId == visitorId);
+    Check("The admin removes the visitor's fingerprint, and it leaves this computer", dc == 200 && gone, $"http {dc}: {Msg(db)}");
+    visitors.Dispose();
+
     // Removal and consent withdrawal
     var removed = await enrollment.RemoveAsync("student", student.Id, 6, false, CancellationToken.None);
     Check("Student's finger removed", removed.Removed >= 1, $"removed {removed.Removed}");
@@ -221,6 +321,7 @@ catch (ErpException e)
 }
 finally
 {
+    visitors.Dispose();
     sync.Dispose();
     devices.Dispose();
     router.Dispose();
