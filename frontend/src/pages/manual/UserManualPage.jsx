@@ -1276,7 +1276,7 @@ const SECTIONS = [
       {
         title: 'Fingerprint and face machines (any make)',
         steps: [
-          { n:1, text:'Attendance Tracker → Fingerprint Machines → Add machine: choose ZKTeco, Hikvision, another make, or "Any machine: upload its USB file"; give it a name (a ZKTeco also needs its serial number)' },
+          { n:1, text:'Attendance Tracker → Fingerprint Machines → Add a machine or reader: choose ZKTeco, Small USB fingerprint reader, Hikvision, another make, or "Any machine: upload its log file"; give it a name (a ZKTeco also needs its serial number)' },
           { n:2, text:'Type what IlmForge shows into the machine (ZKTeco: Cloud Server Setting; Hikvision: HTTP Listening; another make: its private link). It says "IlmForge hears" at the first call or punch. A USB file: choose it, check the preview, Mark attendance' },
           { n:3, text:'Put names on it (everyone, staff or one class), then enrol fingers on the machine or with Enrol on the People tab' },
           { n:4, text:'Copy fingers here: fingerprints kept by IlmForge go to the school\'s other machines, or back to a machine that was reset' },
@@ -1295,7 +1295,19 @@ const SECTIONS = [
           { n:5, text:'Keep IlmForge open (minimised) in school hours. In Windows: sleep Never, and USB power saving off on each USB Root Hub (Device Manager → Power Management)' },
         ],
         note: 'IlmForge keeps the fingerprints (and its backups include them), so a replaced reader works at once. They are not copied to wall machines. "Driver needed" means the ZKFinger SDK is missing; the Guide button on the reader\'s panel opens the full setup guide (PDF).',
-        warning: 'IlmForge online in a browser cannot reach a USB reader: use IlmForge Desktop on the computer the reader is plugged into.',
+        warning: 'IlmForge online in a browser cannot reach a USB reader by itself: online, use the free IlmForge Biometric Connector (next section).',
+      },
+      {
+        title: 'USB fingerprint reader with IlmForge online — IlmForge Biometric Connector',
+        steps: [
+          { n:1, text:'On the Windows computer with the reader: install ZKTeco\'s driver once (ZKFinger SDK 5, 64-bit), then plug the reader in' },
+          { n:2, text:'Attendance Tracker → Fingerprint Machines → Add a machine or reader → Small USB fingerprint reader → Download the connector, and run it. If Windows says "Windows protected your PC": More info → Run anyway' },
+          { n:3, text:'The connector\'s set-up asks for the server address shown on that page (https://ilmforge-erp.onrender.com) and an admin\'s email and password: it pairs the computer by itself. The page says "paired" within seconds' },
+          { n:4, text:'In the connector: Enrol fingerprints → find the person → Enrol → press the same finger three times. Then open Attendance and leave it open in school hours' },
+          { n:5, text:'Each press marks attendance in IlmForge within seconds. With no internet, presses are kept on that computer and sent by themselves when it comes back' },
+        ],
+        note: 'The Machines tab shows the connector as a card: Connected, Reader unplugged or Last heard. The same connector reads visitors\' fingerprints on the Visitor Desk. Every step, with pictures of what to press: Setup guide (PDF) on the same page.',
+        warning: 'Keep that computer switched on in school hours, set to never sleep, and the connector open.',
       },
     ],
   },

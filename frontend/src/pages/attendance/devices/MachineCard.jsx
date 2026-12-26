@@ -10,7 +10,7 @@ import toast from 'react-hot-toast';
 import api from '../../../api/client';
 import {
   Wifi, WifiOff, Send, Fingerprint, History, UserMinus, Clock, Info, RotateCcw, ScrollText, Power, Trash2, AlertTriangle, ChevronDown, ChevronUp, Square,
-  Upload, Link2, KeyRound, Hourglass, FileText, Network, RefreshCw, Search,
+  Upload, Link2, KeyRound, Hourglass, FileText, Network, RefreshCw, Search, Usb,
 } from 'lucide-react';
 import { ago, dayTimeOf, timeOf, num, errText, hint, pkToday, JOB_LABEL, WhoPicker } from './shared';
 import { HikSetup, WebSetup } from './setup';
@@ -122,6 +122,8 @@ function Status({ d }) {
   if (d.kind === 'file') return d.lastImport ? badge('badge-gray', FileText, `Last file ${ago(d.lastImport.at)}`) : badge('badge-yellow', Hourglass, 'No file yet');
   // The Biometric Connector says it is alive every minute.
   if (d.kind === 'connector') {
+    // Connected, but its reader is unplugged: no attendance can be taken.
+    if (d.online && d.connector?.reader && d.connector.reader.connected === false) return badge('badge-yellow', Usb, 'Reader unplugged');
     if (d.online) return badge('badge-green', Wifi, 'Connected');
     return d.lastSeen ? badge('badge-red', WifiOff, `Last heard ${ago(d.lastSeen)}`) : badge('badge-yellow', Hourglass, 'Waiting for the connector');
   }
@@ -135,7 +137,9 @@ function Status({ d }) {
     if (d.lan.error) return badge('badge-red', WifiOff, 'Not answering');
     if (!d.lan.okAt) return badge('badge-yellow', Hourglass, 'Connecting…');
   }
-  return d.online ? badge('badge-green', Wifi, 'Connected') : badge('badge-red', WifiOff, d.lastSeen ? 'Not connected' : 'Never connected');
+  if (d.online) return badge('badge-green', Wifi, 'Connected');
+  // Just added: not a fault yet (its card says what to type into it).
+  return d.lastSeen ? badge('badge-red', WifiOff, `Not connected · last ${ago(d.lastSeen)}`) : badge('badge-yellow', Hourglass, 'Waiting for its first call');
 }
 
 /* A machine read over the school network: where, when, and what went wrong. */
@@ -200,6 +204,7 @@ export default function MachineCard({ d, isAdmin, classes, conn }) {
     mutationFn: (body) => api.put(`/biometric/devices/${d.id}`, body),
     onSuccess: (r, body) => {
       refresh();
+      if (body.isActive !== undefined) toast.success(body.isActive ? `${d.name} is switched on.` : `${d.name} is switched off: its punches are refused until you switch it on.`);
       if (body.ipAddress !== undefined) {
         const l = r.data?.data?.lan;
         if (l?.error) toast.error(l.error, { duration: 9000 });
@@ -241,7 +246,7 @@ export default function MachineCard({ d, isAdmin, classes, conn }) {
             {zk
               ? ([d.location, info.model, d.serialNo && `SN ${d.serialNo}`].filter(Boolean).join(' · ') || <span style={{ color: '#B91C1C' }}>serial number not set</span>)
               : connector
-                ? ['Biometric Connector', cx.computer, cx.appVersion && `v${cx.appVersion}`, cx.reader?.model ? `${cx.reader.vendor ? `${cx.reader.vendor} ` : ''}${cx.reader.model}` : null].filter(Boolean).join(' · ')
+                ? ['Biometric Connector', cx.computer, cx.appVersion && `v${cx.appVersion}`, cx.reader?.model ? (cx.reader.vendor && !cx.reader.model.toLowerCase().includes(cx.reader.vendor.toLowerCase()) ? `${cx.reader.vendor} ${cx.reader.model}` : cx.reader.model) : null].filter(Boolean).join(' · ')
                 : [d.location, { hikvision: 'Hikvision, sends to its link', web: 'Sends to its link', file: 'Log file uploaded' }[d.kind]].filter(Boolean).join(' · ')}
           </div>
         </div>
@@ -254,7 +259,8 @@ export default function MachineCard({ d, isAdmin, classes, conn }) {
         {!d.isActive && <strong style={{ color: '#B91C1C' }}> · switched off in IlmForge (its punches are refused)</strong>}
       </div>
       <LanLine d={d} isAdmin={isAdmin} reading={act.isPending} onRead={() => act.mutate({ path: 'read-now' })} />
-      {connector && cx.reader && !cx.reader.connected && <div style={{ fontSize: 12, color: '#B45309' }}>The fingerprint reader is not connected to {cx.computer || 'the computer'}.</div>}
+      {connector && cx.reader && !cx.reader.connected && <div style={{ fontSize: 12, color: '#B45309' }}>The fingerprint reader is not connected to {cx.computer || 'the computer'}: plug it straight into the computer (not through a hub), then press <strong>Reconnect reader</strong> on the connector&apos;s Attendance screen.</div>}
+      {connector && !d.online && d.lastSeen && <div style={{ fontSize: 12, color: '#B45309' }}>Not heard for {ago(d.lastSeen).replace(' ago', '')}: check that {cx.computer || 'the computer'} is switched on and the IlmForge Biometric Connector is open on it. Scans made meanwhile are kept there and sent by themselves.</div>}
       {connector && cx.reader?.simulated && <div style={{ fontSize: 12, color: '#B91C1C', fontWeight: 600 }}>Simulated reader (for testing only): no real fingerprints are read.</div>}
       {connector && cx.lastError && <div style={{ fontSize: 12, color: '#B45309' }}>Last problem on the connector: {cx.lastError}</div>}
 
@@ -282,7 +288,7 @@ export default function MachineCard({ d, isAdmin, classes, conn }) {
           </>
         )}
         {connector && <Stat label="Waiting to send" value={num(cx.pending)} sub={cx.pending ? 'kept on the computer, sent when online' : null} />}
-        {connector && cx.rejected > 0 && <Stat label="Not accepted" value={num(cx.rejected)} sub="see the connector's Sync page" />}
+        {connector && cx.rejected > 0 && <Stat label="Not accepted" value={num(cx.rejected)} sub="the connector's History page says why" />}
         {!zk && imp && <Stat label="Last file" value={num(imp.marked)} sub={`marked${imp.first ? `, ${short(imp.first)} to ${short(imp.last)}` : ''}`} />}
       </div>
       {d.refused > 0 && <div style={{ fontSize: 12, color: '#B45309' }}>{d.refused} punches were refused before it was added; the machine sends them again.</div>}
@@ -317,7 +323,7 @@ export default function MachineCard({ d, isAdmin, classes, conn }) {
               )}
               {d.kind !== 'file' && !connector && <button type="button" className="btn btn-sm btn-outline" disabled={!d.isActive} onClick={() => open('import')}><Upload size={13} /> Upload a log file</button>}
               {linked && <button type="button" className="btn btn-sm btn-outline" onClick={() => open('newlink')}><KeyRound size={13} /> New link</button>}
-              <button type="button" className="btn btn-sm btn-outline" onClick={() => update.mutate({ isActive: !d.isActive })}><Power size={13} /> {d.isActive ? 'Switch off' : 'Switch on'}</button>
+              <button type="button" className="btn btn-sm btn-outline" onClick={() => (d.isActive ? open('off') : update.mutate({ isActive: true }))}><Power size={13} /> {d.isActive ? 'Switch off' : 'Switch on'}</button>
               <button type="button" className="btn btn-sm btn-outline" style={{ color: '#DC2626', borderColor: '#FECACA' }} onClick={() => open('remove')}><Trash2 size={13} /> Remove</button>
             </div>
           )}
@@ -380,9 +386,18 @@ export default function MachineCard({ d, isAdmin, classes, conn }) {
               <button type="button" className="btn btn-sm btn-outline" onClick={() => setPanel(null)}>Cancel</button>
             </div>
           )}
+          {panel === 'off' && (
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+              <span style={{ fontSize: 13, flex: '1 1 240px' }}>Switch off {d.name}? {connector ? 'The connector keeps its scans but cannot send them' : 'Its punches are refused'} until you switch it on again.</span>
+              <button type="button" className="btn btn-sm btn-teal" disabled={update.isPending} onClick={() => { update.mutate({ isActive: false }); setPanel(null); }}>Yes, switch off</button>
+              <button type="button" className="btn btn-sm btn-outline" onClick={() => setPanel(null)}>Cancel</button>
+            </div>
+          )}
           {panel === 'remove' && (
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-              <span style={{ fontSize: 13 }}>Remove {d.name} from IlmForge? Its punches are refused from then on. Attendance it marked and fingerprints it sent are kept.</span>
+              <span style={{ fontSize: 13, flex: '1 1 240px' }}>{connector
+                ? <>Remove {d.name}? The IlmForge Biometric Connector on {cx.computer || 'its computer'} stops at once, and scans it has not sent yet are refused. To use it again, sign in on it and press <strong>Pair this computer</strong>. Attendance already marked and fingerprints are kept.</>
+                : <>Remove {d.name} from IlmForge? Its punches are refused from then on. Attendance it marked and fingerprints it sent are kept.</>}</span>
               <button type="button" className="btn btn-sm" style={{ background: '#DC2626', color: '#fff' }} disabled={remove.isPending} onClick={() => remove.mutate()}>Yes, remove</button>
               <button type="button" className="btn btn-sm btn-outline" onClick={() => setPanel(null)}>Cancel</button>
             </div>

@@ -6,17 +6,16 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { CheckCircle2, Loader2, ArrowLeft, X, HelpCircle } from 'lucide-react';
+import { CheckCircle2, Loader2, ArrowLeft, X, HelpCircle, AlertTriangle } from 'lucide-react';
 import api from '../../../api/client';
-import { KINDS, kindInfo, ZkSetup, HikSetup, WebSetup } from './setup';
+import { KINDS, kindInfo, ZkSetup, HikSetup, WebSetup, ConnectorSetup } from './setup';
 import ImportFile from './ImportFile';
 import LanFinder from './LanFinder';
 import { errText, hint, ago } from './shared';
 
 const box = { background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: 12, padding: 14, display: 'grid', gap: 12, marginBottom: 14, minWidth: 0 };
 
-function StepDots({ step }) {
-  const names = ['Kind of machine', 'Its name', 'Connect it'];
+function StepDots({ step, names = ['Kind of machine', 'Its name', 'Connect it'] }) {
   return (
     <ol aria-label="Steps" style={{ display: 'flex', gap: 6, flexWrap: 'wrap', listStyle: 'none', margin: 0, padding: 0 }}>
       {names.map((n, i) => (
@@ -57,7 +56,40 @@ function FirstContact({ id, kind }) {
   );
 }
 
-export default function AddMachine({ conn, preset, onClose }) {
+/* A USB reader: waits for the connector to be paired (it then has a card). */
+function ConnectorWait() {
+  const { data: devices = [] } = useQuery({ queryKey: ['bio-devices'], queryFn: () => api.get('/biometric/devices').then((r) => r.data.data || []), refetchInterval: 4000 });
+  const [since] = useState(Date.now());
+  // Paired (or paired again) since this was opened; a minute's leeway for the clocks.
+  const d = devices
+    .filter((x) => x.kind === 'connector' && x.connector?.pairedAt && new Date(x.connector.pairedAt).getTime() >= since - 60e3)
+    .sort((a, b) => new Date(b.connector.pairedAt) - new Date(a.connector.pairedAt))[0];
+  if (d) {
+    const r = d.connector?.reader;
+    return (
+      <div style={{ display: 'grid', gap: 8 }}>
+        <div className="alert alert-success" role="status" style={{ margin: 0, display: 'flex', gap: 8, alignItems: 'center' }}>
+          <CheckCircle2 size={18} style={{ flexShrink: 0 }} />
+          <span><strong>{d.name} is paired</strong>{d.connector?.computer ? ` on ${d.connector.computer}` : ''}. Next, in the connector: <strong>Enrol fingerprints</strong> (each person's same finger three times), then keep its <strong>Attendance</strong> screen open.</span>
+        </div>
+        {r && r.connected === false && (
+          <div className="alert alert-warning" style={{ margin: 0, display: 'flex', gap: 8, alignItems: 'center', fontSize: 12.5 }}>
+            <AlertTriangle size={16} style={{ flexShrink: 0 }} />
+            <span>It says the fingerprint reader is not plugged in. Plug it straight into the computer (not through a hub), then press <strong>Reconnect reader</strong> on the connector&apos;s Attendance screen.</span>
+          </div>
+        )}
+      </div>
+    );
+  }
+  return (
+    <div role="status" style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 13, color: '#334155' }}>
+      <Loader2 size={16} className="spin" style={{ animation: 'spin 1s linear infinite', flexShrink: 0 }} />
+      <span>Waiting for the connector: open it on that computer and press <strong>Pair this computer</strong>. It shows here by itself (you can close this).</span>
+    </div>
+  );
+}
+
+export default function AddMachine({ conn, connFailed, retryConn, preset, onClose }) {
   const qc = useQueryClient();
   const [step, setStep] = useState(preset?.kind ? 2 : 1);
   const [kind, setKind] = useState(preset?.kind || null);
@@ -74,31 +106,42 @@ export default function AddMachine({ conn, preset, onClose }) {
   // Server mode) is the other way.
   const [bySerial, setBySerial] = useState(!!preset?.serialNo);
   const lanAdded = (row) => { setKind('zkteco'); setMade({ ...row, viaLan: true }); setStep(3); };
+  // A USB reader: on IlmForge Desktop it is read by this computer itself (its
+  // own panel below); online, through the connector on the reader's computer.
+  const choose = (k) => {
+    if (k === 'usb' && desktop) {
+      onClose();
+      setTimeout(() => document.getElementById('usb-reader')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+      return;
+    }
+    setKind(k);
+    setStep(2);
+  };
 
   return (
-    <div style={box} aria-label="Add a machine" role="region">
+    <div style={box} aria-label="Add a machine or reader" role="region">
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-        <strong style={{ fontSize: 15, color: '#1E3A5F', flex: 1, minWidth: 160 }}>Add a machine</strong>
-        <StepDots step={step} />
+        <strong style={{ fontSize: 15, color: '#1E3A5F', flex: 1, minWidth: 160 }}>Add a machine or reader</strong>
+        <StepDots step={kind === 'usb' && step > 1 ? 2 : step} names={kind === 'usb' ? ['Kind of machine', 'Install and pair', 'Enrol fingers'] : undefined} />
         <button type="button" className="btn btn-outline btn-sm" onClick={onClose} aria-label="Close"><X size={14} /></button>
       </div>
 
       {step === 1 && (
         <>
-          <div style={{ fontSize: 13, color: '#475569' }}>Which machine do you have? Every make works: the last choice works with all of them.</div>
+          <div style={{ fontSize: 13, color: '#475569' }}>Which machine or reader do you have? Every make works: the last choice works with all of them.</div>
           <div role="radiogroup" aria-label="Kind of machine" style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
             {KINDS.map((k) => {
               const Icon = k.icon;
               const on = kind === k.kind;
               return (
-                <button key={k.kind} type="button" role="radio" aria-checked={on} onClick={() => { setKind(k.kind); setStep(2); }}
+                <button key={k.kind} type="button" role="radio" aria-checked={on} onClick={() => choose(k.kind)}
                   style={{
                     flex: '1 1 220px', textAlign: 'left', display: 'grid', gap: 6, alignContent: 'start', padding: 14, borderRadius: 12, cursor: 'pointer',
                     background: '#fff', border: `2px solid ${on ? '#0D9488' : '#E2E8F0'}`, minWidth: 0,
                   }}>
                   <span style={{ display: 'flex', gap: 8, alignItems: 'center', fontWeight: 800, color: '#0F172A', fontSize: 14 }}><Icon size={20} color="#0D9488" /> {k.title}</span>
-                  <span style={{ fontSize: 12.5, color: '#475569' }}>{desktop && k.kind === 'zkteco' ? 'Fingerprint, face or card, with or without a Cloud Server menu. Found on the school network by itself: nothing to type into it.' : desktop && k.kind === 'file' ? 'A machine not on the network: put its USB stick into this computer and its attendance is read by itself.' : k.text}</span>
-                  <span style={{ fontSize: 11.5, fontWeight: 700, color: k.kind === 'file' ? '#0D9488' : '#64748B' }}>{desktop && k.kind === 'zkteco' ? 'Connects by itself' : desktop && k.kind === 'file' ? 'USB stick read by itself' : k.tag}</span>
+                  <span style={{ fontSize: 12.5, color: '#475569' }}>{desktop && k.kind === 'zkteco' ? 'Fingerprint, face or card, with or without a Cloud Server menu. Found on the school network by itself: nothing to type into it.' : desktop && k.kind === 'file' ? 'A machine not on the network: put its USB stick into this computer and its attendance is read by itself.' : desktop && k.kind === 'usb' ? 'No screen: ZKTeco Live20R, SLK20R or ZK9500, plugged into this computer.' : k.text}</span>
+                  <span style={{ fontSize: 11.5, fontWeight: 700, color: k.kind === 'file' || k.kind === 'usb' ? '#0D9488' : '#64748B' }}>{desktop && k.kind === 'zkteco' ? 'Connects by itself' : desktop && k.kind === 'file' ? 'USB stick read by itself' : desktop && k.kind === 'usb' ? 'Read by this computer: nothing else to install' : k.tag}</span>
                 </button>
               );
             })}
@@ -106,8 +149,8 @@ export default function AddMachine({ conn, preset, onClose }) {
           <div style={{ ...hint, display: 'flex', gap: 6, alignItems: 'flex-start' }}>
             <HelpCircle size={14} style={{ flexShrink: 0, marginTop: 1 }} />
             {desktop
-              ? <span>Not sure? Look at the logo. Any ZKTeco or eSSL machine connected to the school's router (cable or Wi-Fi), old or new: choose <strong>ZKTeco</strong>. A machine that is not on the network, or another make that cannot send by itself: choose <strong>USB file</strong>.</span>
-              : <span>Not sure? Look at the logo, then the menu. A ZKTeco or eSSL machine whose menu has no Cloud Server Setting (older models), or any other make that cannot send by itself: choose <strong>Any machine: upload its USB file</strong>.</span>}
+              ? <span>Not sure? A small reader with no screen, plugged into this computer: <strong>Small USB fingerprint reader</strong>. Any ZKTeco or eSSL machine with a screen, connected to the school's router (cable or Wi-Fi), old or new: <strong>ZKTeco</strong>. A machine that is not on the network, or another make that cannot send by itself: <strong>upload its log file</strong>.</span>
+              : <span>Not sure? A small reader with no screen that plugs into a computer: <strong>Small USB fingerprint reader</strong>. A ZKTeco or eSSL machine with a screen whose menu has no Cloud Server Setting with HTTPS (older models), or any other make that cannot send by itself: <strong>Any machine: upload its log file</strong>.</span>}
           </div>
         </>
       )}
@@ -122,7 +165,18 @@ export default function AddMachine({ conn, preset, onClose }) {
         </div>
       )}
 
-      {step === 2 && info && !(kind === 'zkteco' && desktop && !bySerial) && (
+      {step === 2 && kind === 'usb' && (
+        <div style={{ display: 'grid', gap: 12, minWidth: 0 }}>
+          <ConnectorSetup conn={conn} failed={connFailed} retry={retryConn} />
+          {conn && <ConnectorWait />}
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => setStep(1)}><ArrowLeft size={13} /> Back</button>
+            <button type="button" className="btn btn-teal btn-sm" onClick={onClose}>Done</button>
+          </div>
+        </div>
+      )}
+
+      {step === 2 && info && kind !== 'usb' && !(kind === 'zkteco' && desktop && !bySerial) && (
         <form onSubmit={(e) => { e.preventDefault(); add.mutate(); }} style={{ display: 'grid', gap: 10 }}>
           <div style={{ fontSize: 13, color: '#334155', display: 'flex', gap: 8, alignItems: 'center' }}><info.icon size={18} color="#0D9488" /> <strong>{info.title}</strong></div>
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'flex-end' }}>
@@ -146,14 +200,14 @@ export default function AddMachine({ conn, preset, onClose }) {
 
       {step === 3 && made && (
         <div style={{ display: 'grid', gap: 12, minWidth: 0 }}>
-          {kind === 'zkteco' && !made.viaLan && <ZkSetup conn={conn} />}
+          {kind === 'zkteco' && !made.viaLan && <ZkSetup conn={conn} failed={connFailed} retry={retryConn} />}
           {made.viaLan && (
             <div className="alert alert-success" role="status" style={{ margin: 0, display: 'flex', gap: 8, alignItems: 'center' }}>
               <CheckCircle2 size={18} /> <span><strong>{made.name} is connected.</strong> IlmForge reads its punches every few seconds{made.ipAddress ? ` (${made.ipAddress})` : ''}. Nothing needs to be typed into it.</span>
             </div>
           )}
-          {kind === 'hikvision' && <HikSetup conn={conn} pushKey={made.pushKey} />}
-          {kind === 'web' && <WebSetup conn={conn} pushKey={made.pushKey} />}
+          {kind === 'hikvision' && <HikSetup conn={conn} pushKey={made.pushKey} failed={connFailed} retry={retryConn} />}
+          {kind === 'web' && <WebSetup conn={conn} pushKey={made.pushKey} failed={connFailed} retry={retryConn} />}
           {kind === 'file' && <ImportFile device={made} />}
           {kind !== 'file' && !made.viaLan && <FirstContact id={made.id} kind={kind} />}
           <div style={{ background: '#fff', border: '1px solid #E2E8F0', borderRadius: 10, padding: 12, fontSize: 13, color: '#334155', display: 'grid', gap: 4 }}>

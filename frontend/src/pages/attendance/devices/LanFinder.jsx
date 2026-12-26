@@ -112,7 +112,7 @@ export default function LanFinder({ onAdded, compact = false }) {
   // over and over: the network is not kept busy.
   const { data, isFetching, isError, error } = useLanScan(true);
   const [byIp, setByIp] = useState(false);
-  const again = () => api.get('/biometric/lan/scan', { params: { fresh: 1 }, silent: true }).then((r) => qc.setQueryData(['bio-lan-scan'], r.data.data)).catch(() => {});
+  const again = () => api.get('/biometric/lan/scan', { params: { fresh: 1 }, silent: true }).then((r) => qc.setQueryData(['bio-lan-scan'], r.data.data)).catch((e) => toast.error(errText(e, 'The network could not be searched. Check that this computer is on the school Wi-Fi or cable, then try again.'), { duration: 8000 }));
   const [busy, setBusy] = useState(false);
   const searchAgain = async () => { setBusy(true); try { await again(); } finally { setBusy(false); } };
   const found = data?.found || [];

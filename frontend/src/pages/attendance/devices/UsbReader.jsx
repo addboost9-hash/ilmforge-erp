@@ -50,8 +50,8 @@ function NotReady({ r }) {
         <ol style={{ margin: 0, paddingLeft: 22, listStyle: 'decimal', fontSize: 13, color: '#334155', display: 'grid', gap: 6 }}>
           <li>Plug the reader into a USB port of this computer.</li>
           <li>
-            Install ZKTeco&apos;s driver for it, once: <strong>ZKFinger SDK for Windows</strong> (on the CD that came with the reader, from the seller,
-            or from ZKTeco&apos;s website). Run its setup and click through to the end.
+            Install ZKTeco&apos;s driver for it, once: <strong>ZKFinger SDK 5 for Windows, 64-bit (x64)</strong> (on the CD that came with the reader, from the seller,
+            or from ZKTeco&apos;s website: Support → Download Center → search &ldquo;ZKFinger SDK&rdquo;). Run its setup and click through to the end.
           </li>
           <li>Nothing else: IlmForge finds the reader by itself within a minute. No restart needed.</li>
         </ol>
@@ -124,6 +124,7 @@ function Enrol({ r, onClose }) {
   const [person, setPerson] = useState(null);
   const [finger, setFinger] = useState(6);
   const [mine, setMine] = useState(null);
+  const [sure, setSure] = useState(false);
   const refresh = () => qc.invalidateQueries({ queryKey: ['bio-reader'] });
   const start = useMutation({
     mutationFn: () => api.post('/biometric/reader/enrol', { kind: person.kind, personId: person.id, finger }).then((x) => x.data.data),
@@ -133,7 +134,7 @@ function Enrol({ r, onClose }) {
   const cancel = useMutation({ mutationFn: () => api.post('/biometric/reader/cancel'), onSuccess: refresh });
   const remove = useMutation({
     mutationFn: () => api.post('/biometric/reader/remove', { kind: person.kind, personId: person.id }).then((x) => x.data),
-    onSuccess: (d) => { toast.success(d.message); refresh(); qc.invalidateQueries({ queryKey: ['bio-people-find'] }); },
+    onSuccess: (d) => { setSure(false); toast.success(d.message); refresh(); qc.invalidateQueries({ queryKey: ['bio-people-find'] }); qc.invalidateQueries({ queryKey: ['bio-people'] }); },
     onError: (e) => toast.error(errText(e, 'It could not be done.')),
   });
   const en = r.enrol;
@@ -163,23 +164,34 @@ function Enrol({ r, onClose }) {
       {!person ? (
         <>
           <div style={{ fontWeight: 700, fontSize: 13.5, color: '#1E3A5F' }}>Whose finger?</div>
-          <PersonFinder onPick={(p) => { setPerson(p); setMine(null); }} />
+          <PersonFinder onPick={(p) => { setPerson(p); setMine(null); setSure(false); }} />
         </>
       ) : (
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
           <span style={{ fontSize: 13.5 }}>
             <strong>{person.name}</strong> <span style={{ color: '#64748B' }}>· {person.className}{person.rollNo ? ` · ${person.rollNo}` : ''}</span>
           </span>
-          <button type="button" className="btn btn-sm btn-outline" onClick={() => { setPerson(null); setMine(null); }}>Someone else</button>
+          <button type="button" className="btn btn-sm btn-outline" onClick={() => { setPerson(null); setMine(null); setSure(false); }}>Someone else</button>
           <select aria-label="Finger" className="form-select" style={smallSelect} value={finger} onChange={(e) => setFinger(Number(e.target.value))}>
             {FINGERS.map(([n, l]) => <option key={n} value={n}>{l}</option>)}
           </select>
           <button type="button" className="btn btn-sm btn-teal" disabled={start.isPending || !r.connected} onClick={() => start.mutate()}>
             <Fingerprint size={13} /> {ended && en.status === 'saved' ? 'Enrol another finger' : 'Start'}
           </button>
-          <button type="button" className="btn btn-sm btn-outline" title="To enrol them again" disabled={remove.isPending} onClick={() => remove.mutate()}>
-            <Trash2 size={13} /> Take their fingers off the reader
+          <button type="button" className="btn btn-sm btn-ghost" style={{ marginLeft: 'auto', color: '#B91C1C' }} title="To enrol them again from the start" disabled={remove.isPending} onClick={() => setSure(true)}>
+            <Trash2 size={13} /> Delete their fingerprints…
           </button>
+        </div>
+      )}
+      {person && sure && (
+        <div role="alertdialog" aria-label="Delete fingerprints" style={{ border: '1px solid #FECACA', background: '#FEF2F2', borderRadius: 10, padding: 12, display: 'grid', gap: 8 }}>
+          <div style={{ fontSize: 13, color: '#7F1D1D' }}>
+            Delete all saved fingerprints of <strong>{person.name}</strong>? Their scans stop working until they are enrolled again. Attendance already taken is kept.
+          </div>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <button type="button" className="btn btn-sm btn-danger" disabled={remove.isPending} onClick={() => remove.mutate()}><Trash2 size={13} /> Yes, delete</button>
+            <button type="button" className="btn btn-sm btn-outline" onClick={() => setSure(false)}>Cancel</button>
+          </div>
         </div>
       )}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
@@ -210,7 +222,7 @@ export default function UsbReader({ isAdmin }) {
               Students and staff press their enrolled finger: attendance is marked at once, whichever IlmForge page is open. Keep IlmForge open on this computer.
             </span>
           </div>
-          {!r.ownSchool && <div className="alert alert-warning" style={{ margin: 0 }}>The reader works for one school on this computer.</div>}
+          {!r.ownSchool && <div className="alert alert-warning" style={{ margin: 0 }}>This reader is already used by another school on this computer. Sign in to that school to use it.</div>}
           {open && <Enrol r={r} onClose={() => setEnrolling(false)} />}
           <div>
             <div style={{ fontSize: 11, color: '#64748B', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 4 }}>Last presses</div>

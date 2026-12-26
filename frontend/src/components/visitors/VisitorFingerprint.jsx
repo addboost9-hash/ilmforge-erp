@@ -14,8 +14,10 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
 import { Fingerprint, X, RefreshCw, CheckCircle2, AlertTriangle } from 'lucide-react';
 import api from '../../api/client';
+import useAuthStore from '../../store/auth.store';
 
 const NAVY = '#1B2F6E';
 const STORE_KEY = 'ilmforge.visitorDesk.reader';
@@ -24,10 +26,13 @@ const remembered = () => { try { return parseInt(localStorage.getItem(STORE_KEY)
 const remember = (id) => { try { localStorage.setItem(STORE_KEY, String(id)); } catch { /* private window */ } };
 
 export default function VisitorFingerprint({ onFound, onNew, onClear, error }) {
-  const { data, refetch, isFetching } = useQuery({
+  const isAdmin = ['admin', 'super_admin', 'principal'].includes(useAuthStore((s) => s.user?.role));
+  const { data, refetch, isFetching, isError } = useQuery({
     queryKey: ['visitor-desk-readers'],
     queryFn: () => api.get('/visitor-desk/readers', { silent: true }).then((r) => r.data),
     staleTime: 30_000,
+    // A connector opened or closed meanwhile shows as online or offline without a reload.
+    refetchInterval: 30_000,
   });
   const readers = data?.data || [];
   const usable = readers.filter((r) => r.supports);
@@ -104,17 +109,32 @@ export default function VisitorFingerprint({ onFound, onNew, onClear, error }) {
     </span>
   );
 
+  const again = <button type="button" className="btn btn-outline btn-sm" style={{ padding: '2px 8px' }} onClick={() => refetch()} disabled={isFetching}><RefreshCw size={12} /> Check again</button>;
+
+  // The list itself could not be fetched (no internet, or the server is busy).
+  if (isError && !data) {
+    return (
+      <div style={box}>
+        {title}
+        <span style={{ fontSize: 12, color: '#B45309' }}>The fingerprint readers could not be checked just now. The visit can still be saved without one. {again}</span>
+      </div>
+    );
+  }
+
   // No connector that can do it: say what is needed, nothing else.
   if (!usable.length) {
     const old = readers.filter((r) => !r.supports);
+    const where = old.map((r) => r.computer || r.name).join(', ');
     return (
       <div style={box}>
         {title}
         <span style={{ fontSize: 12, color: '#64748B' }}>
           {old.length
-            ? `Update the IlmForge Biometric Connector on ${old.map((r) => r.computer || r.name).join(', ')} to version ${data?.minVersion || '1.1.0'} or later to read visitors' fingerprints.`
-            : "To read visitors' fingerprints, install the IlmForge Biometric Connector (with a USB fingerprint reader) on this desk's computer and pair it with IlmForge."}
-          {' '}<button type="button" className="btn btn-outline btn-sm" style={{ padding: '2px 8px' }} onClick={() => refetch()} disabled={isFetching}><RefreshCw size={12} /> Check again</button>
+            ? <>The IlmForge Biometric Connector on {where} is an old version ({old[0].version || 'unknown'}): visitors&apos; fingerprints need {data?.minVersion || '1.1.0'} or later. On {where}, open the connector → About &amp; updates → download the new version.</>
+            : isAdmin
+              ? <>To read visitors&apos; fingerprints, plug a USB fingerprint reader into this desk&apos;s computer and install the free IlmForge Biometric Connector on it: <Link to="/attendance/biometric-attendance" style={{ color: '#0F766E', fontWeight: 600 }}>Fingerprint Machines → Add a machine or reader → Small USB fingerprint reader</Link>.</>
+              : <>Fingerprint reading is not set up. Ask the school&apos;s admin to install the IlmForge Biometric Connector on this computer.</>}
+          {' '}{again}
         </span>
       </div>
     );
@@ -139,8 +159,9 @@ export default function VisitorFingerprint({ onFound, onNew, onClear, error }) {
           <button type="button" className="btn btn-outline btn-sm" disabled={!agreed || !deviceId || busy} onClick={start}>
             <Fingerprint size={14} /> {job ? 'Try again' : 'Read fingerprint'}
           </button>
-          {chosen && !chosen.online && <span style={{ fontSize: 12, color: '#B45309' }}>{chosen.name} looks offline: open the connector on {chosen.computer || 'that computer'}.</span>}
-          {chosen?.online && !chosen.readerConnected && <span style={{ fontSize: 12, color: '#B45309' }}>{chosen.name} says its reader is not plugged in.</span>}
+          {chosen && !chosen.online && <span style={{ fontSize: 12, color: '#B45309' }}>{chosen.name} looks offline: open the IlmForge Biometric Connector on {chosen.computer || 'that computer'}.</span>}
+          {chosen?.online && !chosen.readerConnected && <span style={{ fontSize: 12, color: '#B45309' }}>The reader on {chosen.computer || chosen.name} is not plugged in: plug it in (the connector finds it by itself).</span>}
+          {chosen?.online && chosen.readerConnected && <span style={{ fontSize: 12, color: '#64748B' }}>Reader: {chosen.name}{chosen.computer ? ` on ${chosen.computer}` : ''}{chosen.simulated ? ' (practice reader, not a real one)' : ''}</span>}
         </div>
       ) : null}
       {active && (
@@ -159,9 +180,9 @@ export default function VisitorFingerprint({ onFound, onNew, onClear, error }) {
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
           <CheckCircle2 size={16} color="#15803D" />
           <span style={{ fontSize: 13, color: '#14532D', flex: '1 1 220px' }}>
-            {job.kind === 'found' ? `${job.message} Their details are filled in below.` : 'Fingerprint read: it is kept with this visit when you check the visitor in.'}
+            {job.kind === 'found' ? `${job.message} Their details are filled in.` : 'Fingerprint read: it is kept with this visit when you check the visitor in.'}
           </span>
-          <button type="button" className="btn btn-outline btn-sm" onClick={clear}><X size={13} /> Remove</button>
+          <button type="button" className="btn btn-outline btn-sm" onClick={clear}><X size={13} /> {job.kind === 'found' ? 'Not this person? Clear' : 'Remove'}</button>
         </div>
       )}
       {(job?.status === 'failed' || job?.status === 'cancelled') && job.message && (
@@ -169,7 +190,13 @@ export default function VisitorFingerprint({ onFound, onNew, onClear, error }) {
           {job.status === 'failed' && <AlertTriangle size={14} style={{ flex: 'none', marginTop: 1 }} />} {job.message}
         </span>
       )}
-      {error && <span role="alert" style={{ color: '#B91C1C', fontSize: 12, fontWeight: 500 }}>{error}</span>}
+      {error && (
+        <span role="alert" style={{ color: '#B91C1C', fontSize: 12, fontWeight: 500, display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+          {error}
+          {/* Used already, or for a visitor who has another fingerprint kept: clear it, then read again or check in without it. */}
+          {done && <button type="button" className="btn btn-outline btn-sm" style={{ padding: '2px 8px' }} onClick={clear}><X size={12} /> Clear the fingerprint</button>}
+        </span>
+      )}
     </div>
   );
 }

@@ -191,6 +191,8 @@ function NewVisit({ options, onSaved }) {
   const [method, setMethod] = useState('manual');
   const [finger, setFinger] = useState(null); // { token, kind: 'found' | 'new' }
   const [fingerKey, setFingerKey] = useState(0);
+  // What the fingerprint typed into empty boxes: taken out again if it was the wrong person.
+  const fingerFill = useRef({});
   const [chosen, setChosen] = useState([]);
   const [updates, setUpdates] = useState({});
   const [errors, setErrors] = useState({});
@@ -224,23 +226,36 @@ function NewVisit({ options, onSaved }) {
     setMethod('thumb');
     setFound({ visitor, children, filler: false, byFinger: true });
     setErrors((e) => ({ ...e, fingerprint: undefined }));
-    setF((x) => ({
-      ...x,
-      name: x.name || visitor.name,
-      phone: x.phone || (visitor.phone ? typePhone(visitor.phone.replace(/^\+92/, '0')) : ''),
-      city: x.city || visitor.city || '',
+    const theirs = {
+      name: visitor.name || '',
+      phone: visitor.phone ? typePhone(visitor.phone.replace(/^\+92/, '0')) : '',
+      city: visitor.city || '',
       // The whole CNIC only when the desk may see it (the admin); a masked one is not typed in.
-      cnic: x.cnic || (isRealCnic(visitor.cnic) ? visitor.cnic : ''),
-    }));
+      cnic: isRealCnic(visitor.cnic) ? visitor.cnic : '',
+    };
+    setF((x) => {
+      const filled = {};
+      for (const [k, val] of Object.entries(theirs)) if (!x[k] && val) filled[k] = val;
+      fingerFill.current = filled;
+      return { ...x, ...filled };
+    });
   };
   const onFingerNew = (token) => { setFinger({ token, kind: 'new' }); setErrors((e) => ({ ...e, fingerprint: undefined })); };
   const onFingerClear = () => {
     setFinger(null);
     setMethod('manual');
     setFound((x) => (x?.byFinger ? null : x));
+    // Boxes the fingerprint filled, and nobody changed since, are emptied again.
+    const filled = fingerFill.current;
+    fingerFill.current = {};
+    setF((x) => {
+      const next = { ...x };
+      for (const [k, val] of Object.entries(filled)) if (next[k] === val) next[k] = '';
+      return next;
+    });
   };
   const reset = () => {
-    setF(EMPTY); setFound(null); setChosen([]); setUpdates({}); setErrors({}); setMethod('manual'); setFinger(null); setFingerKey((k) => k + 1);
+    setF(EMPTY); setFound(null); setChosen([]); setUpdates({}); setErrors({}); setMethod('manual'); setFinger(null); setFingerKey((k) => k + 1); fingerFill.current = {};
   };
 
   // The father's details offered for the records: the visitor's own when he

@@ -21,9 +21,19 @@ function Tile({ label, value, of, tone = '#0D9488' }) {
 
 /* The USB reader on this computer, while it enrols someone from here. */
 function ReaderProgress({ token, onClose }) {
-  const { data: r } = useReader();
+  const { data: r, dataUpdatedAt } = useReader();
+  const [since] = useState(() => Date.now());
   const en = r?.enrol?.token === token ? r.enrol : null;
-  if (!en) return <span className="spinner" />;
+  if (!en) {
+    // A fresh answer from the reader without this enrolment: the reader was unplugged or IlmForge restarted.
+    if (!r || dataUpdatedAt < since + 1500) return <span className="spinner" role="status" aria-label="Starting on the reader" />;
+    return (
+      <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }} role="status">
+        <span style={{ fontSize: 13, fontWeight: 600, color: '#B45309' }}>This enrolment is no longer running. Check that the reader is plugged in, then start it again.</span>
+        <button type="button" className="btn btn-sm btn-outline" onClick={onClose}>Close</button>
+      </div>
+    );
+  }
   const done = en.status !== 'waiting';
   return (
     <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }} role="status">
@@ -41,15 +51,18 @@ function EnrolRow({ p, devices, onClose }) {
   const qc = useQueryClient();
   // Only machines IlmForge can start an enrolment on: a connector enrols from its own app.
   const ready = devices.filter((d) => d.online && d.isActive && ['zkteco', 'reader'].includes(d.kind || 'zkteco'));
-  const connectorOnline = devices.some((d) => d.kind === 'connector' && d.online && d.isActive);
+  const connectors = devices.filter((d) => d.kind === 'connector' && d.isActive);
+  const connectorOnline = connectors.find((d) => d.online);
   const [device, setDevice] = useState(ready[0]?.id || '');
+  // A machine that came online after this row opened is chosen by itself.
+  const chosen = ready.some((d) => String(d.id) === String(device)) ? device : (ready[0]?.id || '');
   const [finger, setFinger] = useState(6);
   const [token, setToken] = useState(null);
-  const isReader = ready.find((d) => String(d.id) === String(device))?.kind === 'reader';
+  const isReader = ready.find((d) => String(d.id) === String(chosen))?.kind === 'reader';
   const go = useMutation({
     mutationFn: () => (isReader
       ? api.post('/biometric/reader/enrol', { kind: p.kind, personId: p.id, finger })
-      : api.post(`/biometric/devices/${device}/enrol`, { kind: p.kind, personId: p.id, finger })),
+      : api.post(`/biometric/devices/${chosen}/enrol`, { kind: p.kind, personId: p.id, finger })),
     onSuccess: (r) => {
       if (isReader) { setToken(r.data.data.token); qc.invalidateQueries({ queryKey: ['bio-reader'] }); return; }
       toast.success(r.data.message, { duration: 10000 });
@@ -62,20 +75,22 @@ function EnrolRow({ p, devices, onClose }) {
     return (
       <div style={{ fontSize: 12.5, color: '#B45309' }}>
         {connectorOnline
-          ? <>Enrol {p.name} from the IlmForge Biometric Connector app on the computer with the USB reader (Enrol fingerprint).</>
-          : <>No machine is connected now. Enrol on the machine itself: Menu → User Mgt. → user {p.devicePin}.</>}
+          ? <>Enrol {p.name} on {connectorOnline.connector?.computer || 'the computer with the USB reader'}: open the IlmForge Biometric Connector there → Enrol fingerprints → find {p.name} → Enrol.</>
+          : connectors.length
+            ? <>The IlmForge Biometric Connector on {connectors[0].connector?.computer || 'the reader’s computer'} is not connected now. Open it on that computer, then enrol {p.name} there (Enrol fingerprints).</>
+            : <>No machine is connected now. On a ZKTeco machine with a screen you can enrol on the machine itself: Menu → User Mgt. → user {p.devicePin}.</>}
       </div>
     );
   }
   return (
     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-      <select aria-label="Machine" className="form-select" style={smallSelect} value={device} onChange={(e) => setDevice(e.target.value)}>
+      <select aria-label="Machine" className="form-select" style={smallSelect} value={chosen} onChange={(e) => setDevice(e.target.value)}>
         {ready.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
       </select>
       <select aria-label="Finger" className="form-select" style={smallSelect} value={finger} onChange={(e) => setFinger(Number(e.target.value))}>
         {FINGERS.map(([n, l]) => <option key={n} value={n}>{l}</option>)}
       </select>
-      <button type="button" className="btn btn-sm btn-teal" disabled={go.isPending || !device} onClick={() => go.mutate()}><Fingerprint size={13} /> {isReader ? 'Start on the reader' : 'Start on the machine'}</button>
+      <button type="button" className="btn btn-sm btn-teal" disabled={go.isPending || !chosen} onClick={() => go.mutate()}><Fingerprint size={13} /> {isReader ? 'Start on the reader' : 'Start on the machine'}</button>
       <button type="button" className="btn btn-sm btn-outline" onClick={onClose}>Cancel</button>
       <span style={hint}>{isReader ? 'Then press the same finger on the reader three times.' : 'The machine then asks for the finger three times.'}</span>
     </div>

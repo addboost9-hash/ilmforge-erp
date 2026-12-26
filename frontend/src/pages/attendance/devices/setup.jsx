@@ -1,16 +1,23 @@
 /*
  * What to type into each kind of machine: ZKTeco (Cloud Server / ADMS),
- * Hikvision (HTTP listening to its secret link), any other make or program
- * (its secret link), and the four kinds as the office chooses them.
+ * a small USB reader on a school computer (the IlmForge Biometric
+ * Connector), Hikvision (HTTP listening to its secret link), any other make
+ * or program (its secret link), and the kinds as the office chooses them.
  */
-import { Copy, AlertTriangle, Fingerprint, ScanFace, Globe, Usb, ExternalLink } from 'lucide-react';
-import { copy, hint } from './shared';
+import { Copy, AlertTriangle, Fingerprint, ScanFace, Globe, Usb, ExternalLink, Download, BookOpen, HardDrive, RefreshCw } from 'lucide-react';
+import { copy, hint, CONNECTOR_GUIDE } from './shared';
+import useAuthStore from '../../../store/auth.store';
 
 export const KINDS = [
   {
-    kind: 'zkteco', icon: Fingerprint, title: 'ZKTeco (or eSSL)',
-    text: 'Fingerprint, face or card. Its menu has Comm. → Cloud Server Setting (or ADMS).',
+    kind: 'zkteco', icon: Fingerprint, title: 'ZKTeco (or eSSL) machine with a screen',
+    text: 'A wall machine: fingerprint, face or card. Its menu has Comm. → Cloud Server Setting (or ADMS).',
     tag: 'Sends by itself · IlmForge can put names and fingers on it',
+  },
+  {
+    kind: 'usb', icon: Usb, title: 'Small USB fingerprint reader',
+    text: 'No screen, plugged into a Windows computer: ZKTeco Live20R, SLK20R or ZK9500.',
+    tag: 'Free IlmForge Biometric Connector · works with no internet',
   },
   {
     kind: 'hikvision', icon: ScanFace, title: 'Hikvision face or fingerprint terminal',
@@ -23,7 +30,7 @@ export const KINDS = [
     tag: 'Sends by itself',
   },
   {
-    kind: 'file', icon: Usb, title: 'Any machine: upload its USB file',
+    kind: 'file', icon: HardDrive, title: 'Any machine: upload its log file (USB stick)',
     text: 'Save the attendance log to a USB stick and upload it here, every day or every few days. The machine needs no internet.',
     tag: 'Works with every machine',
   },
@@ -45,11 +52,24 @@ export function Field({ label, value, mono = true, copyable = true, small = fals
 }
 
 const fields = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 10 };
+
+/* While the connection details load; and when they could not be loaded (a
+   spinner turning for ever said nothing). */
+export function ConnWait({ failed, retry }) {
+  if (!failed) return <div className="loading-center"><div className="spinner" /></div>;
+  return (
+    <div className="alert alert-warning" role="alert" style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', margin: 0 }}>
+      <AlertTriangle size={16} style={{ flexShrink: 0 }} />
+      <span style={{ flex: '1 1 200px' }}>The connection details could not be loaded. Check the internet, then try again.</span>
+      {retry && <button type="button" className="btn btn-outline btn-sm" onClick={retry}><RefreshCw size={13} /> Try again</button>}
+    </div>
+  );
+}
 const steps = { margin: 0, paddingLeft: 20, display: 'grid', gap: 6, fontSize: 13, color: '#334155' };
 
 /* ZKTeco: Cloud Server Setting. */
-export function ZkSetup({ conn }) {
-  if (!conn) return <div className="loading-center"><div className="spinner" /></div>;
+export function ZkSetup({ conn, failed, retry }) {
+  if (!conn) return <ConnWait failed={failed} retry={retry} />;
   if (conn.edition === 'desktop') {
     if (!conn.lanOn) return <div className="alert alert-warning" style={{ display: 'flex', gap: 8 }}><AlertTriangle size={16} style={{ flexShrink: 0 }} /><span>{conn.note}</span></div>;
     return (
@@ -73,8 +93,40 @@ export function ZkSetup({ conn }) {
         <Field label="Server port" value={conn.port} />
         <Field label="HTTPS / SSL" value={conn.https ? 'On' : 'Off'} mono={false} copyable={false} />
       </div>
-      <p style={{ ...hint, marginBottom: 0 }}>{conn.note} A machine with no HTTPS setting cannot reach IlmForge online: upload its USB file instead, or use IlmForge Desktop on the school's computer.</p>
+      <p style={{ ...hint, marginBottom: 0 }}>{conn.note} Before that: <strong>Menu → System → Date Time</strong>: the right time; <strong>Menu → Comm. → Ethernet</strong> (or Wi-Fi): gateway and DNS are the school's router, so the machine has the internet.</p>
+      <p style={{ ...hint, marginBottom: 0 }}>No <strong>HTTPS</strong> (or SSL) switch in its Cloud Server Setting? Then it cannot reach IlmForge online: upload its log file from a USB stick instead (Add a machine or reader → Any machine: upload its log file), or use IlmForge Desktop on the school's computer.</p>
     </>
+  );
+}
+
+/*
+ * A small USB reader on a school computer, online: the IlmForge Biometric
+ * Connector to install on that computer, and what its set-up asks for.
+ * (A browser cannot reach a USB reader; IlmForge Desktop reads one itself.)
+ */
+export function ConnectorSetup({ conn, failed, retry }) {
+  const slug = useAuthStore((st) => st.school?.slug);
+  if (!conn) return <ConnWait failed={failed} retry={retry} />;
+  const c = conn.connector || {};
+  return (
+    <div style={{ display: 'grid', gap: 12, minWidth: 0 }}>
+      <ol style={steps}>
+        <li><strong>The reader's driver.</strong> On the computer the reader plugs into, install ZKTeco's <strong>ZKFinger SDK 5 for Windows (64-bit)</strong> once (from the reader's seller or its CD), then plug the reader in.</li>
+        <li><strong>The connector.</strong> Download it below and run it on that computer → <strong>Next → Install → Finish</strong>. If Windows says <em>Windows protected your PC</em>: <strong>More info → Run anyway</strong>.</li>
+        <li><strong>Pair it.</strong> In the connector's set-up: type the <strong>server address</strong> below, sign in with this school's <strong>admin</strong> account, choose the branch → <strong>Pair this computer</strong>. It then shows on this page by itself.</li>
+        <li><strong>Enrol fingers</strong> in the connector (<strong>Enrol fingerprints</strong>: the same finger three times), then keep its <strong>Attendance</strong> screen open (minimise it, don't close it).</li>
+      </ol>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        {c.url && <a className="btn btn-teal btn-sm" href={c.url} rel="noreferrer"><Download size={14} /> Download the connector{c.version ? ` ${c.version}` : ''} (Windows)</a>}
+        <a className="btn btn-outline btn-sm" href={CONNECTOR_GUIDE} target="_blank" rel="noreferrer"><BookOpen size={14} /> Setup guide (PDF)</a>
+        {c.page && c.page !== c.url && <a className="btn btn-outline btn-sm" href={c.page} target="_blank" rel="noreferrer"><ExternalLink size={13} /> What's new</a>}
+      </div>
+      <div style={fields}>
+        <Field label="Server address (type it into the connector)" value={c.server || '—'} small />
+        <Field label="School code (only if it asks)" value={slug || '—'} small />
+      </div>
+      <p style={{ ...hint, margin: 0 }}>For a ZKTeco <strong>Live20R</strong>, <strong>SLK20R</strong> or <strong>ZK9500</strong> on Windows 10 or 11 (64-bit). Fingers are matched on that computer, so attendance keeps working with no internet and is sent when it is back. The same connector reads visitors' fingerprints at the Visitor Desk.</p>
+    </div>
   );
 }
 
@@ -94,8 +146,8 @@ function linkParts(conn, key) {
 }
 
 /* Hikvision: HTTP listening. */
-export function HikSetup({ conn, pushKey }) {
-  if (!conn) return <div className="loading-center"><div className="spinner" /></div>;
+export function HikSetup({ conn, pushKey, failed, retry }) {
+  if (!conn) return <ConnWait failed={failed} retry={retry} />;
   if (!pushKey) return <div style={hint}>Only the administrator sees this machine's link.</div>;
   if (conn.edition === 'desktop' && !conn.lanOn) return <div className="alert alert-warning" style={{ display: 'flex', gap: 8 }}><AlertTriangle size={16} style={{ flexShrink: 0 }} /><span>{conn.note}</span></div>;
   const L = linkParts(conn, pushKey);
@@ -123,8 +175,8 @@ export function HikSetup({ conn, pushKey }) {
 }
 
 /* Any other make or program: its link, and what to send. */
-export function WebSetup({ conn, pushKey }) {
-  if (!conn) return <div className="loading-center"><div className="spinner" /></div>;
+export function WebSetup({ conn, pushKey, failed, retry }) {
+  if (!conn) return <ConnWait failed={failed} retry={retry} />;
   if (!pushKey) return <div style={hint}>Only the administrator sees this machine's link.</div>;
   const L = linkParts(conn, pushKey);
   const sample = '{ "id": "1843", "time": "2026-11-28 08:01:02" }';

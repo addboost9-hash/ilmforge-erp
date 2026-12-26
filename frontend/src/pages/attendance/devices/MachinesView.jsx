@@ -2,14 +2,15 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import toast from 'react-hot-toast';
 import api from '../../../api/client';
-import { Fingerprint, Plus, Monitor, Globe, PlayCircle, RefreshCw, ChevronDown, ChevronUp, Usb } from 'lucide-react';
+import { Fingerprint, Plus, Monitor, Globe, PlayCircle, RefreshCw, ChevronDown, ChevronUp, Usb, Download, BookOpen } from 'lucide-react';
 import MachineCard from './MachineCard';
 import AddMachine from './AddMachine';
 import LanFinder from './LanFinder';
 import UsbReader from './UsbReader';
 import { ZkSetup } from './setup';
-import { Section, ago, timeOf, errText, dayTimeOf, READER_GUIDE } from './shared';
+import { Section, ago, timeOf, errText, dayTimeOf, CONNECTOR_GUIDE } from './shared';
 
 /* Desktop: what IlmForge does with machines by itself (all on unless turned off). */
 function AutoChoices() {
@@ -17,7 +18,8 @@ function AutoChoices() {
   const { data: rules } = useQuery({ queryKey: ['attendance-device-settings'], queryFn: () => api.get('/biometric/settings').then((r) => r.data.data) });
   const save = useMutation({
     mutationFn: (body) => api.put('/biometric/settings', body),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['attendance-device-settings'] }),
+    onSuccess: () => { toast.success('Saved', { id: 'bio-auto' }); qc.invalidateQueries({ queryKey: ['attendance-device-settings'] }); },
+    onError: (e) => toast.error(errText(e, 'Not saved.'), { id: 'bio-auto' }),
   });
   if (!rules) return null;
   const box = (k, words) => (
@@ -37,8 +39,9 @@ function AutoChoices() {
 
 export default function MachinesView({ isAdmin, classes }) {
   const qc = useQueryClient();
-  const { data: conn } = useQuery({ queryKey: ['bio-connection'], queryFn: () => api.get('/biometric/connection').then((r) => r.data.data) });
-  const { data: allDevices = [], isLoading } = useQuery({ queryKey: ['bio-devices'], queryFn: () => api.get('/biometric/devices').then((r) => r.data.data || []), refetchInterval: 5000 });
+  const { data: conn, isError: connFailed, refetch: retryConn } = useQuery({ queryKey: ['bio-connection'], queryFn: () => api.get('/biometric/connection').then((r) => r.data.data) });
+  // Every 10 seconds (adding a machine checks faster while it waits).
+  const { data: allDevices = [], isLoading } = useQuery({ queryKey: ['bio-devices'], queryFn: () => api.get('/biometric/devices').then((r) => r.data.data || []), refetchInterval: 10000 });
   // The USB reader on this computer has its own panel (UsbReader), not a card.
   const devices = allDevices.filter((d) => d.kind !== 'reader');
   const { data: unregistered = [] } = useQuery({
@@ -72,7 +75,7 @@ export default function MachinesView({ isAdmin, classes }) {
   return (
     <>
       <Section title={`The school's machines${devices.length ? ` (${devices.length})` : ''}`} icon={Fingerprint}
-        right={isAdmin && <button type="button" className="btn btn-teal btn-sm" aria-expanded={!!adding} onClick={() => setAdding(adding ? null : {})}><Plus size={14} /> Add machine</button>}>
+        right={isAdmin && <button type="button" className="btn btn-teal btn-sm" aria-expanded={!!adding} onClick={() => setAdding(adding ? null : {})}><Plus size={14} /> Add a machine or reader</button>}>
         {isAdmin && unregistered.length > 0 && (
           <div className="alert alert-info" style={{ marginBottom: 12 }}>
             <div style={{ fontWeight: 700, marginBottom: 6 }}>A machine is trying to connect but is not added yet:</div>
@@ -86,14 +89,15 @@ export default function MachinesView({ isAdmin, classes }) {
           </div>
         )}
         {isAdmin && desktop && !adding && <LanFinder compact />}
-        {adding && isAdmin && <AddMachine key={adding.serialNo || 'new'} conn={conn} preset={adding.kind ? adding : null} onClose={() => setAdding(null)} />}
-        {isLoading ? <div className="loading-center"><div className="spinner" /></div> : devices.length === 0 ? (
+        {adding && isAdmin && <AddMachine key={adding.serialNo || 'new'} conn={conn} connFailed={connFailed} retryConn={retryConn} preset={adding.kind ? adding : null} onClose={() => setAdding(null)} />}
+        {isLoading ? <div className="loading-center"><div className="spinner" /></div> : devices.length === 0 ? (adding ? null : (
           <div className="empty-state" style={{ padding: '18px 0' }}>
             <div className="empty-state-icon"><Fingerprint size={34} color="#94A3B8" /></div>
-            <div className="empty-state-text">No machine added yet</div>
-            <div className="empty-state-sub">Add a machine of any make: ZKTeco, Hikvision, another make that can send to a web address, or any machine's USB file. Until then you can try everything with the test punch below.</div>
+            <div className="empty-state-text">No machine or reader added yet</div>
+            <div className="empty-state-sub">A wall machine of any make (ZKTeco, Hikvision, another make, or any machine's log file), or a small USB fingerprint reader on a school computer. Until then you can try everything with the test punch below.</div>
+            {isAdmin && <button type="button" className="btn btn-teal" style={{ marginTop: 12 }} onClick={() => setAdding({})}><Plus size={15} /> Add a machine or reader</button>}
           </div>
-        ) : (
+        )) : (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 420px), 1fr))', gap: 14, alignItems: 'start' }}>
             {devices.map((d) => <MachineCard key={d.id} d={d} isAdmin={isAdmin} classes={classes} conn={conn} />)}
           </div>
@@ -112,11 +116,17 @@ export default function MachinesView({ isAdmin, classes }) {
             </span>
           </div>
         )}
-        {isAdmin && conn && !desktop && (
-          <div style={{ marginTop: 14, display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 12.5, color: '#475569' }}>
-            <Usb size={15} color="#64748B" style={{ flexShrink: 0, marginTop: 1 }} />
-            <span>A small USB fingerprint reader (ZKTeco Live20R, SLK20R, ZK9500) plugged into a school computer: install the <strong>IlmForge Biometric Connector</strong> on that computer and sign in on it as the administrator. It appears here by itself, marks attendance with each finger, and keeps working with no internet (a browser cannot reach a USB reader).{' '}
-              <a href={READER_GUIDE} target="_blank" rel="noreferrer" style={{ color: '#0F766E', fontWeight: 600 }}>Setup guide (PDF)</a></span>
+        {isAdmin && conn && !desktop && !(adding && !adding.kind) && (
+          <div style={{ marginTop: 14, display: 'flex', gap: 10, alignItems: 'flex-start', fontSize: 12.5, color: '#475569', flexWrap: 'wrap', background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: 10, padding: '10px 12px' }}>
+            <Usb size={16} color="#0D9488" style={{ flexShrink: 0, marginTop: 1 }} />
+            <span style={{ flex: '1 1 320px', minWidth: 0 }}>
+              <strong style={{ color: '#334155' }}>Small USB fingerprint reader</strong> (ZKTeco Live20R, SLK20R, ZK9500) on a school computer: install the free <strong>IlmForge Biometric Connector</strong> on that computer and sign in on it with the admin account. It shows here by itself, marks attendance with each finger, and keeps working with no internet.
+            </span>
+            <span style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              {conn.connector?.url && <a className="btn btn-outline btn-sm" href={conn.connector.url} rel="noreferrer"><Download size={13} /> Download the connector</a>}
+              <a className="btn btn-outline btn-sm" href={CONNECTOR_GUIDE} target="_blank" rel="noreferrer"><BookOpen size={13} /> Setup guide (PDF)</a>
+              <button type="button" className="btn btn-outline btn-sm" onClick={() => setAdding({ kind: 'usb' })}>Show the steps</button>
+            </span>
           </div>
         )}
       </Section>
@@ -125,10 +135,10 @@ export default function MachinesView({ isAdmin, classes }) {
 
       <Section title={desktop ? 'Cloud Server mode for a ZKTeco machine (optional)' : 'What to type into a ZKTeco machine'} icon={desktop ? Monitor : Globe}
         right={<button type="button" className="btn btn-outline btn-sm" aria-expanded={connOpen} onClick={() => setShowConn(!connOpen)}>{connOpen ? <>Hide <ChevronUp size={13} /></> : <>Show <ChevronDown size={13} /></>}</button>}>
-        {connOpen ? <ZkSetup conn={conn} /> : (
+        {connOpen ? <ZkSetup conn={conn} failed={connFailed} retry={retryConn} /> : (
           <div style={{ fontSize: 12, color: '#64748B' }}>
             {desktop
-              ? <>Not needed for a machine on the school network: IlmForge finds and reads it by itself (<strong>Add machine → ZKTeco</strong>). Cloud Server mode also lets IlmForge put names and fingers on the machine.</>
+              ? <>Not needed for a machine on the school network: IlmForge finds and reads it by itself (<strong>Add a machine or reader → ZKTeco</strong>). Cloud Server mode also lets IlmForge put names and fingers on the machine.</>
               : <>For a ZKTeco's Cloud Server Setting. Other makes: each card's <strong>How to connect</strong>.</>}
           </div>
         )}
@@ -160,7 +170,8 @@ export default function MachinesView({ isAdmin, classes }) {
         )}
       </Section>
 
-      <Section title={`Today's punches (${punches.length})`} icon={RefreshCw}>
+      <Section title={punches.length >= 200 ? "Today's punches (the latest 200)" : `Today's punches (${punches.length})`} icon={RefreshCw}
+        right={punches.length >= 200 && <Link className="btn btn-outline btn-sm" to="/attendance/biometric-attendance?view=punches">All in the Punch log</Link>}>
         {punches.length === 0 ? <div style={{ fontSize: 13, color: '#64748B' }}>No punches or scans yet today.</div> : (
           <div className="table-wrap" style={{ maxHeight: 360, overflowY: 'auto' }}>
             <table className="data-table">
@@ -172,7 +183,7 @@ export default function MachinesView({ isAdmin, classes }) {
                     <td style={{ fontWeight: 600 }}>{p.person?.name}</td>
                     <td style={{ fontSize: 12.5 }}>{[p.person?.className, p.person?.sectionName].filter(Boolean).join(' — ')}</td>
                     <td style={{ fontSize: 12.5, textTransform: 'capitalize' }}>{p.method}</td>
-                    <td><span className={`badge ${p.matched === false ? 'badge-yellow' : p.direction === 'out' ? 'badge-purple' : p.direction === 'again' ? 'badge-blue' : 'badge-green'}`}>{p.matched === false ? 'Waiting' : p.direction === 'out' ? 'Out' : p.direction === 'again' ? 'Again' : 'In'}</span></td>
+                    <td><span className={`badge ${p.matched === false ? 'badge-yellow' : p.direction === 'out' ? 'badge-purple' : p.direction === 'again' ? 'badge-blue' : 'badge-green'}`} title={p.matched === false ? 'This number is not linked to anyone yet: People & fingers → Users on the machines. It is marked once linked.' : undefined}>{p.matched === false ? 'Not linked' : p.direction === 'out' ? 'Out' : p.direction === 'again' ? 'Again' : 'In'}</span></td>
                     <td style={{ fontSize: 12.5 }}>{p.deviceName || '—'}</td>
                   </tr>
                 ))}

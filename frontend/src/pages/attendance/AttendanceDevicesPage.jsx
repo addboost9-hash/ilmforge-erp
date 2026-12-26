@@ -43,9 +43,16 @@ export default function AttendanceDevicesPage() {
   const view = views.find((v) => v.id === params.get('view'))?.id || 'machines';
   const go = (id) => { const next = new URLSearchParams(params); next.set('view', id); setParams(next, { replace: true }); };
   const { data: classes = [] } = useQuery({ queryKey: ['classes'], queryFn: () => api.get('/classes').then((r) => r.data.data || []) });
-  const { data: devices = [] } = useQuery({ queryKey: ['bio-devices'], queryFn: () => api.get('/biometric/devices').then((r) => r.data.data || []), refetchInterval: 5000 });
-  // A USB reader unplugged is normal (its own panel says so): not counted.
-  const offline = devices.filter((d) => d.isActive && d.lastSeen && !d.online && d.kind !== 'reader').length;
+  // Only for the tabs' counts: every 30 seconds (the Machines tab refreshes faster).
+  const { data: devices = [] } = useQuery({ queryKey: ['bio-devices'], queryFn: () => api.get('/biometric/devices').then((r) => r.data.data || []), refetchInterval: 30000 });
+  // Only machines that call by themselves all day can be "not connected": a
+  // ZKTeco and a connector. A file machine, a Hikvision or a web link is heard
+  // only when someone punches or a file is uploaded; the desktop's own USB
+  // reader unplugged is normal (its panel says so).
+  const offline = devices.filter((d) => d.isActive && d.lastSeen && !d.online && ['zkteco', 'connector'].includes(d.kind)).length;
+  // A connector that is connected but whose reader is unplugged takes no attendance.
+  const unplugged = devices.filter((d) => d.isActive && d.online && d.kind === 'connector' && d.connector?.reader && d.connector.reader.connected === false).length;
+  const problems = offline + unplugged;
   const notLinked = devices.reduce((n, d) => n + (d.notLinkedToday || 0), 0);
 
   return (
@@ -63,24 +70,37 @@ export default function AttendanceDevicesPage() {
         </div>
       </div>
 
-      <div role="tablist" aria-label="Fingerprint machines" style={{ display: 'flex', gap: 4, flexWrap: 'wrap', borderBottom: '1px solid #E2E8F0', marginBottom: 16 }}>
+      <div role="tablist" aria-label="Fingerprint machines" style={{ display: 'flex', gap: 4, flexWrap: 'wrap', borderBottom: '1px solid #E2E8F0', marginBottom: 16 }}
+        onKeyDown={(e) => {
+          // Left and right arrows move between the tabs.
+          if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+          const i = views.findIndex((v) => v.id === view);
+          const next = views[(i + (e.key === 'ArrowRight' ? 1 : views.length - 1)) % views.length];
+          go(next.id);
+          setTimeout(() => document.getElementById(`bio-tab-${next.id}`)?.focus(), 0);
+        }}>
         {views.map((v) => {
-          const badge = v.id === 'machines' ? offline : v.id === 'people' ? notLinked : 0;
+          const badge = v.id === 'machines' ? problems : v.id === 'people' ? notLinked : 0;
+          const why = v.id === 'machines'
+            ? [offline && `${offline} not connected`, unplugged && `${unplugged} reader${unplugged === 1 ? '' : 's'} unplugged`].filter(Boolean).join(', ')
+            : 'Punches today from people not linked';
           return (
-            <button key={v.id} type="button" role="tab" aria-selected={view === v.id} onClick={() => go(v.id)}
+            <button key={v.id} id={`bio-tab-${v.id}`} type="button" role="tab" aria-selected={view === v.id} aria-controls="bio-tabpanel" tabIndex={view === v.id ? 0 : -1} onClick={() => go(v.id)}
               style={{ padding: '9px 14px', border: 0, borderBottom: `3px solid ${view === v.id ? '#0D9488' : 'transparent'}`, background: 'none', cursor: 'pointer', fontWeight: 700, fontSize: 13.5, color: view === v.id ? '#0F766E' : '#475569', display: 'inline-flex', gap: 6, alignItems: 'center' }}>
               {v.label}
-              {badge > 0 && <span className="badge badge-red" title={v.id === 'machines' ? 'Machines not connected' : 'Punches today from people not linked'}>{badge}</span>}
+              {badge > 0 && <span className="badge badge-red" title={why} aria-label={why}>{badge}</span>}
             </button>
           );
         })}
       </div>
 
-      {view === 'machines' && <MachinesView isAdmin={isAdmin} classes={classes} />}
-      {view === 'people' && <PeopleView isAdmin={isAdmin} classes={classes} />}
-      {view === 'punches' && <PunchLogView />}
-      {view === 'timesheet' && isAdmin && <TimesheetView />}
-      {view === 'rules' && <RulesView isAdmin={isAdmin} classes={classes} />}
+      <div id="bio-tabpanel" role="tabpanel" aria-labelledby={`bio-tab-${view}`}>
+        {view === 'machines' && <MachinesView isAdmin={isAdmin} classes={classes} />}
+        {view === 'people' && <PeopleView isAdmin={isAdmin} classes={classes} />}
+        {view === 'punches' && <PunchLogView />}
+        {view === 'timesheet' && isAdmin && <TimesheetView />}
+        {view === 'rules' && <RulesView isAdmin={isAdmin} classes={classes} />}
+      </div>
     </div>
   );
 }
