@@ -436,7 +436,19 @@ describe('the update offered to a connector', () => {
   });
 
   it('the release published with the server when nothing is set', () => {
-    expect(C.download()).toMatchObject({ version: expect.stringMatching(/^\d+\.\d+\.\d+$/), url: expect.stringMatching(/^https:\/\/.+\.exe$/) });
+    const before = [process.env.CONNECTOR_LATEST_VERSION, process.env.CONNECTOR_DOWNLOAD_URL];
+    delete process.env.CONNECTOR_LATEST_VERSION;
+    delete process.env.CONNECTOR_DOWNLOAD_URL;
+    try {
+      const dl = C.download();
+      expect(dl).toMatchObject({ version: '1.2.0', url: expect.stringMatching(/^https:\/\/.+\.exe$/) });
+      // The file and the page are the same release as the version.
+      expect(dl.url).toContain(`/connector-v${dl.version}/`);
+      expect(dl.page).toMatch(new RegExp(`/tag/connector-v${dl.version.replace(/\./g, '\\.')}$`));
+    } finally {
+      if (before[0] !== undefined) process.env.CONNECTOR_LATEST_VERSION = before[0];
+      if (before[1] !== undefined) process.env.CONNECTOR_DOWNLOAD_URL = before[1];
+    }
   });
 });
 
