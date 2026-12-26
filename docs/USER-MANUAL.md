@@ -1868,6 +1868,17 @@ itself and shows *"2 attendance saves sent"*. If any are still waiting, an amber
 A weak signal no longer signs anyone out. Signing out removes this device's saved copies of
 your data, so the next person on a shared office computer cannot see them.
 
+### "A new version of IlmForge is ready"
+
+When IlmForge is updated, a page left open (the Visitor Desk at reception, for example)
+learns of it within about 15 minutes, or as soon as you come back to it. If nothing has been
+typed on the page yet, it reloads into the new version by itself. If something has been typed,
+a dark bar at the top says **A new version of IlmForge is ready**: save what you are typing,
+then press **Refresh**. **Later** hides the bar for 30 minutes.
+
+Still seeing the old screen? Press **Ctrl + Shift + R** on the page, or close every IlmForge tab
+and open it again.
+
 **"The server could not complete that request"**
 The system could not reach the server. Check the internet connection and try again. If it
 continues, contact your IT support — nothing you did caused it, and no data was lost.

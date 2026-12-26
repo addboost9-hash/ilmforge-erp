@@ -4,6 +4,7 @@ import { Toaster } from 'react-hot-toast';
 import React from 'react';
 import PWAInstallPrompt from './components/PWAInstallPrompt';
 import OfflineStatus from './components/OfflineStatus';
+import UpdateBanner from './components/UpdateBanner';
 import useAuthStore from './store/auth.store';
 import { localServer } from './utils/desktop';
 import { PageErrorBoundary } from './components/ErrorBoundary';
@@ -343,6 +344,8 @@ export default function App() {
         <PWAInstallPrompt />
         {/* Offline banner + attendance saves waiting for the internet */}
         <OfflineStatus />
+        {/* "A new version of IlmForge is ready": refresh when you are ready */}
+        <UpdateBanner />
         {/* Voice control: say a page, tab or button name (Alt+V) */}
         <VoiceControl />
         {/* "Are you sure?" and "type a name" boxes (confirmAction / askText) */}

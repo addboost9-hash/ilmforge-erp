@@ -11,7 +11,7 @@ use it every day.
 | Reader | ZKTeco USB reader: **Live20R** / **SLK20R** or ZK9500 — one per computer |
 | Driver | ZKTeco's **ZKFinger SDK for Windows** (5.x), installed once — see [DEVICE-SETUP.md](DEVICE-SETUP.md) |
 | IlmForge | The school's IlmForge address (online: `https://ilmforge-erp.onrender.com`) and the school's **administrator (admin)** account (a principal's account cannot pair or enrol) |
-| Installer | `IlmForgeBiometricConnectorSetup.exe` from IlmForge |
+| Installer | `IlmForgeBiometricConnectorSetup.exe`, version 1.1.0: [download page](https://github.com/addboost9-hash/ilmforge-erp/releases/tag/connector-v1.1.0) (under *Assets*; its SHA-256 is on the same page) |
 
 No administrator rights are needed to install the connector, and nothing else has to be installed
 first (it includes the .NET runtime). Installing the ZKTeco driver may need an administrator.
