@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using IlmForge.Connector.Core.Erp;
 using IlmForge.Connector.Core.Storage;
 
@@ -21,6 +22,17 @@ public sealed class SetupProgress
 {
     public bool Completed { get; set; }
     public Dictionary<string, string> Steps { get; set; } = new();
+
+    /// <summary>
+    /// The set-up was opened again on a computer that is set up and paired
+    /// ("Pair again / change branch"): only the sign-in and the pairing are done
+    /// again, attendance carries on with the current pairing meanwhile, and the
+    /// set-up can be cancelled to keep things as they are.
+    /// </summary>
+    public bool Rerun { get; set; }
+
+    /// <summary>Why the set-up is open (shown at its top), or null.</summary>
+    public string? Reason { get; set; }
 }
 
 /// <summary>Everything the connector remembers that is not secret (secrets go through the store, encrypted).</summary>
@@ -43,7 +55,15 @@ public sealed class ConnectorSettings
     public int DebounceSeconds { get; set; } = 60;
 
     public bool Sound { get; set; } = true;
-    public bool KioskFullScreen { get; set; } = true;
+
+    /// <summary>
+    /// Open the attendance screen full screen when the connector starts. Off unless
+    /// chosen: saved under a new name, because 1.1 saved "kioskFullScreen" = true for
+    /// everyone without ever using it, and those computers must not change by surprise.
+    /// </summary>
+    [JsonPropertyName("fullScreenAtStart")]
+    public bool KioskFullScreen { get; set; }
+
     public bool StartWithWindows { get; set; }
 
     /// <summary>Testing only: the simulated reader instead of a real one.</summary>

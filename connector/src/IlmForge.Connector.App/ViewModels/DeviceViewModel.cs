@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using IlmForge.Connector.App.Services;
+using IlmForge.Connector.Core;
 using IlmForge.Connector.Core.Config;
 using IlmForge.Connector.Core.Devices;
 using IlmForge.Connector.Core.Enrollment;
@@ -17,7 +18,7 @@ public sealed record SdkRow(string Reader, string Result, string? Library, strin
 /// <summary>
 /// The fingerprint reader: its state and details, the USB devices Windows
 /// sees, whether each make's library (SDK) is installed, a capture test,
-/// Reconnect, and the simulated reader for testing (clearly marked).
+/// Reconnect reader, the setup guide, and the simulated reader for testing (clearly marked).
 /// </summary>
 public sealed partial class DeviceViewModel : PageViewModel
 {
@@ -34,7 +35,8 @@ public sealed partial class DeviceViewModel : PageViewModel
         _settings = settings;
         _library = library;
         _gate = gate;
-        devices.StatusChanged += (_, _) => Ui.Post(Refresh);
+        // Hidden, the page does not redraw on every reader change: it catches up when opened.
+        devices.StatusChanged += (_, _) => Ui.Post(() => WhenShown(Refresh));
     }
 
     public override string Title => "Fingerprint reader";
@@ -125,6 +127,12 @@ public sealed partial class DeviceViewModel : PageViewModel
         Sdks.Clear();
         foreach (var r in rows) Sdks.Add(r);
     }, "Checking the reader libraries");
+
+    [RelayCommand]
+    private void OpenGuide()
+    {
+        if (!Shell.OpenGuide()) Error = $"The guide could not be opened. It is at {Help.GuideUrl}";
+    }
 
     [RelayCommand]
     private void Reconnect()

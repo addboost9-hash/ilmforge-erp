@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net;
 using System.Net.Http;
 using System.Reflection;
@@ -33,20 +34,39 @@ namespace IlmForge.Connector.App;
 public partial class App : Application
 {
     private const string InstanceName = @"Local\IlmForge.BiometricConnector";
+
+    /// <summary>Set by the installer before an upgrade: the connector closes at once, without asking.</summary>
+    public const string QuitSignalName = InstanceName + ".Quit";
+
     private Mutex? _single;
+    private bool _ownsSingle;
     private EventWaitHandle? _showSignal;
+    private EventWaitHandle? _quitSignal;
     private IHost? _host;
     private FileLoggerProvider? _logs;
     private ILogger? _log;
 
     public static IServiceProvider Services => ((App)Current)._host!.Services;
 
+    /// <summary>
+    /// The connector is closing because something asked it to (a restart after a
+    /// restore, the installer upgrading it, Windows signing out): the window does not
+    /// ask "Close the connector?", which would stop all of these.
+    /// </summary>
+    public static bool ClosingOnPurpose { get; set; }
+
+    /// <summary>
+    /// Start the connector again as it closes (after a backup is restored). The new
+    /// copy is started only once this one has let go of its single-copy lock: started
+    /// earlier, it would find this copy still running and stop.
+    /// </summary>
+    public static bool RestartOnExit { get; set; }
+
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
 
-        _single = new Mutex(true, InstanceName, out var first);
-        if (!first)
+        if (!TakeSingleCopy(e.Args.Contains("--restarted")))
         {
             // Already running: bring that window forward and stop here.
             try { EventWaitHandle.OpenExisting(InstanceName + ".Show").Set(); }
@@ -81,6 +101,14 @@ public partial class App : Application
                     + "If the connector says it is not paired, pair it again (Settings → Pair again).";
             }
         }
+        catch (StoreTooNewException ex)
+        {
+            // Not damaged: a newer connector made it. Nothing is moved or replaced.
+            _log.LogCritical("The local database has schema {Schema}, newer than this version reads", ex.SchemaVersion);
+            MessageBox.Show(ex.Message + "\n\nIlmForge support (WhatsApp): " + Help.SupportWhatsApp, "IlmForge Biometric Connector", MessageBoxButton.OK, MessageBoxImage.Warning);
+            Shutdown(2);
+            return;
+        }
         catch (Exception ex)
         {
             _log.LogCritical(ex, "The local database could not be opened");
@@ -94,13 +122,39 @@ public partial class App : Application
         var runtime = _host.Services.GetRequiredService<ConnectorRuntime>();
         var window = _host.Services.GetRequiredService<MainWindow>();
         MainWindow = window;
-        if (e.Args.Contains("--minimized")) window.WindowState = WindowState.Minimized;
+        // In the morning the computer starts and the connector opens on the attendance
+        // screen, ready for the first finger: never minimised, so nobody has to find it.
+        // ("--minimized" from older start-up entries is accepted and no longer hides it.)
         window.Show();
         runtime.Start();
-        WatchForSecondStart(window);
+        PowerAndCrashes.RegisterRestart(_log);
+        WatchSignals(window);
 
         if (note is not null)
             MessageBox.Show(window, note, "IlmForge Biometric Connector", MessageBoxButton.OK, MessageBoxImage.Information);
+
+        var settings = _host.Services.GetRequiredService<SettingsProvider>().Current;
+        if (settings.Setup.Completed && settings.KioskFullScreen)
+            _host.Services.GetRequiredService<AttendanceViewModel>().FullScreenCommand.Execute(null);
+    }
+
+    /// <summary>
+    /// One copy per Windows user. Started again after a restore, a crash or a Windows
+    /// update ("--restarted"), the copy before may still be closing: wait for it.
+    /// </summary>
+    private bool TakeSingleCopy(bool restarted)
+    {
+        _single = new Mutex(false, InstanceName);
+        try
+        {
+            _ownsSingle = _single.WaitOne(restarted ? TimeSpan.FromSeconds(30) : TimeSpan.Zero);
+        }
+        catch (AbandonedMutexException)
+        {
+            // The copy before ended without letting go (it crashed): the lock is ours now.
+            _ownsSingle = true;
+        }
+        return _ownsSingle;
     }
 
     private SqliteConnectorStore OpenStore(AppPaths paths, BackupService backups, ref string? note)
@@ -183,19 +237,41 @@ public partial class App : Application
         return b.Build();
     }
 
-    private void WatchForSecondStart(MainWindow window)
+    /// <summary>
+    /// Signals from outside: a second start brings this window forward; the installer,
+    /// before an upgrade, asks the connector to close without a question.
+    /// </summary>
+    private void WatchSignals(MainWindow window)
     {
         _showSignal = new EventWaitHandle(false, EventResetMode.AutoReset, InstanceName + ".Show");
+        _quitSignal = new EventWaitHandle(false, EventResetMode.AutoReset, QuitSignalName);
+        Watch(_showSignal, "Second start", () => Dispatcher.BeginInvoke(window.BringToFront));
+        Watch(_quitSignal, "Installer", () => Dispatcher.BeginInvoke(() =>
+        {
+            _log?.LogInformation("Asked to close by the installer (upgrade)");
+            ClosingOnPurpose = true;
+            Shutdown();
+        }));
+    }
+
+    private static void Watch(EventWaitHandle signal, string name, Action then)
+    {
         var t = new Thread(() =>
         {
             try
             {
-                while (_showSignal.WaitOne())
-                    Dispatcher.BeginInvoke(window.BringToFront);
+                while (signal.WaitOne()) then();
             }
             catch (ObjectDisposedException) { }
-        }) { IsBackground = true, Name = "Second start" };
+        }) { IsBackground = true, Name = name };
         t.Start();
+    }
+
+    /// <summary>Windows is signing out or shutting down: it must not wait for a question.</summary>
+    protected override void OnSessionEnding(SessionEndingCancelEventArgs e)
+    {
+        ClosingOnPurpose = true;
+        base.OnSessionEnding(e);
     }
 
     private void HookErrors()
@@ -217,6 +293,7 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        PowerAndCrashes.AllowSleep();
         try
         {
             // Disposes every service it made: the runtime, sync, the reader, the press router.
@@ -224,9 +301,30 @@ public partial class App : Application
         }
         catch (Exception ex) { _log?.LogWarning(ex, "Closing"); }
         _showSignal?.Dispose();
+        _quitSignal?.Dispose();
+        var restart = RestartOnExit && _ownsSingle;
+        if (restart) _log?.LogInformation("Starting again");
         _logs?.Dispose();
-        try { _single?.ReleaseMutex(); } catch (ApplicationException) { }
+        if (_ownsSingle)
+        {
+            try { _single?.ReleaseMutex(); } catch (ApplicationException) { }
+        }
         _single?.Dispose();
+        // Only now that the lock is free can the new copy start for good.
+        if (restart) StartAgain();
         base.OnExit(e);
+    }
+
+    private static void StartAgain()
+    {
+        try
+        {
+            var exe = Environment.ProcessPath;
+            if (exe is not null) Process.Start(new ProcessStartInfo(exe, "--restarted") { UseShellExecute = true });
+        }
+        catch (Exception)
+        {
+            // Nothing more can be done while closing; it is opened again from the Start menu.
+        }
     }
 }

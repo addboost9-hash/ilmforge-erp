@@ -17,7 +17,7 @@
                     <TextBlock Text="IlmForge" Style="{StaticResource H2}"/>
                     <TextBlock Text="SERVER ADDRESS" Style="{StaticResource Label}"/>
                     <DockPanel Margin="0,0,0,12">
-                        <Button DockPanel.Dock="Right" Content="Test" Style="{StaticResource SecondaryButton}" Command="{Binding TestServerCommand}" Margin="8,0,0,0"/>
+                        <Button DockPanel.Dock="Right" Content="Test" Style="{StaticResource SecondaryButton}" Command="{Binding TestServerCommand}" Margin="8,0,0,0" IsEnabled="{Binding Busy, Converter={StaticResource Not}}"/>
                         <TextBox Text="{Binding ErpUrl, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Server address"/>
                     </DockPanel>
                     <WrapPanel>
@@ -27,10 +27,10 @@
                     </WrapPanel>
                     <TextBlock Text="ATTENDANCE RULES (FROM ILMFORGE)" Style="{StaticResource Label}" Margin="0,8,0,4"/>
                     <TextBlock Text="{Binding Rules}" Style="{StaticResource Body}"/>
-                    <TextBlock Style="{StaticResource Muted}" FontSize="12" Margin="0,4,0,10" Text="Change them in IlmForge: Settings → Attendance devices. IlmForge applies them when it marks each scan (present / late, check-in / check-out, staff shifts)."/>
+                    <TextBlock Style="{StaticResource Muted}" FontSize="12" Margin="0,4,0,10" Text="Change them on the IlmForge website: Attendance Tracker → Fingerprint Machines → Rules. IlmForge applies them when it marks each scan (present / late, check-in / check-out, staff shifts)."/>
                     <WrapPanel>
-                        <Button Content="Pair again / change branch" Style="{StaticResource SecondaryButton}" Command="{Binding RunSetupAgainCommand}" Margin="0,0,8,8"/>
-                        <Button Content="Unpair this computer" Style="{StaticResource DangerButton}" Command="{Binding UnpairCommand}" Margin="0,0,8,8"/>
+                        <Button Content="Pair again / change branch" Style="{StaticResource SecondaryButton}" Command="{Binding RunSetupAgainCommand}" Margin="0,0,8,8" IsEnabled="{Binding Busy, Converter={StaticResource Not}}"/>
+                        <Button Content="Unpair this computer" Style="{StaticResource DangerButton}" Command="{Binding UnpairCommand}" Margin="0,0,8,8" IsEnabled="{Binding Busy, Converter={StaticResource Not}}"/>
                     </WrapPanel>
                 </StackPanel>
             </Border>
@@ -44,7 +44,7 @@
                     <TextBox Text="{Binding DebounceSeconds, UpdateSourceTrigger=PropertyChanged}" Width="120" HorizontalAlignment="Left" Margin="0,0,0,4"/>
                     <TextBlock Style="{StaticResource Muted}" FontSize="12" Margin="0,0,0,10" Text="The same person pressing again within this time is told 'already scanned' and no second scan is sent."/>
                     <CheckBox IsChecked="{Binding Sound}" Content="Play a sound after each press"/>
-                    <CheckBox IsChecked="{Binding KioskFullScreen}" Content="Suggest full screen on the attendance page"/>
+                    <CheckBox IsChecked="{Binding KioskFullScreen}" Content="Open the attendance screen full screen when the connector starts (recommended on the reader's computer)"/>
                     <CheckBox IsChecked="{Binding StartWithWindows}" Content="Start the connector when this Windows user signs in"/>
                 </StackPanel>
             </Border>
@@ -59,7 +59,7 @@
                 </StackPanel>
             </Border>
 
-            <Button Content="Save settings" Style="{StaticResource PrimaryButton}" Command="{Binding SaveCommand}" HorizontalAlignment="Left"/>
+            <Button Content="Save settings" Style="{StaticResource PrimaryButton}" Command="{Binding SaveCommand}" HorizontalAlignment="Left" IsEnabled="{Binding Busy, Converter={StaticResource Not}}"/>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

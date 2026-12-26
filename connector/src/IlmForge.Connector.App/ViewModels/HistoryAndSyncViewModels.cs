@@ -115,7 +115,8 @@ public sealed partial class SyncViewModel : PageViewModel
         _sync = sync;
         _store = store;
         _settings = settings;
-        sync.StatusChanged += (_, _) => Ui.Post(Refresh);
+        // Hidden, the page does not read the sync history on every change: it catches up when opened.
+        sync.StatusChanged += (_, _) => Ui.Post(() => WhenShown(Refresh));
     }
 
     public override string Title => "Sync";
@@ -146,8 +147,8 @@ public sealed partial class SyncViewModel : PageViewModel
             ConnectionState.Offline => "Offline",
             ConnectionState.Connecting => "Connecting",
             ConnectionState.NotPaired => "Not paired",
-            ConnectionState.Revoked => "Removed in IlmForge",
-            ConnectionState.SwitchedOff => "Switched off in IlmForge",
+            ConnectionState.Revoked => "Removed on the IlmForge website",
+            ConnectionState.SwitchedOff => "Switched off on the IlmForge website",
             _ => s.State.ToString(),
         };
         Message = s.Message;
@@ -156,7 +157,9 @@ public sealed partial class SyncViewModel : PageViewModel
         Pending = s.Pending;
         Rejected = s.Rejected;
         Syncing = s.Syncing;
-        Clock = s.ClockOffsetSec is int c && Math.Abs(c) > 120 ? $"This computer's clock is {Math.Abs(c) / 60} min {(c > 0 ? "slow" : "fast")}. IlmForge uses the time of each scan: set the clock right (Windows Settings → Time → Sync now)." : null;
+        Clock = SyncAlerts.ClockOff(s.ClockOffsetSec) is { } clockOff
+            ? $"This computer's clock is {clockOff}. IlmForge uses the time of each scan: set the clock right (Windows Settings → Time & language → Date & time → Sync now)."
+            : null;
         Server = _settings.Current.ErpUrl;
         try
         {

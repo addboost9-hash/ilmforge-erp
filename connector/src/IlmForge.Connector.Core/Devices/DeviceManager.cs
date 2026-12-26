@@ -126,7 +126,7 @@ public sealed class DeviceManager : IDisposable
         _thread = null;
     }
 
-    /// <summary>Close the reader and look for it again (the Reconnect button).</summary>
+    /// <summary>Close the reader and look for it again (the Reconnect reader button).</summary>
     public void Reconnect() => _reconnect = true;
 
     /// <summary>
@@ -384,7 +384,7 @@ public sealed class DeviceManager : IDisposable
         {
             SetStatus(new DeviceStatus(
                 DeviceState.DriverMissing,
-                $"A {vendor} fingerprint reader is plugged in, but Windows has no working driver for it. Install the reader's driver from {vendor} (see Device setup), then unplug the reader and plug it in again.",
+                $"A {vendor} fingerprint reader is plugged in, but Windows has no working driver for it. Install the reader's driver from {vendor}, then unplug the reader and plug it in again. {Help.GuidePointer}",
                 Usb: usb,
                 Detail: $"Device Manager code {usb.ConfigManagerErrorCode} for {usb.Name} ({usb.UsbId})."));
             return;

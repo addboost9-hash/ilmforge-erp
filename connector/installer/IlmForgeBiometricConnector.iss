@@ -1,7 +1,9 @@
 ; IlmForge Biometric Connector — Windows installer (Inno Setup 6).
 ;
 ; Build with build.ps1 (it publishes the program first), or by hand:
-;   ISCC.exe /DAppVersion=1.1.0 /DPublishDir=..\artifacts\publish IlmForgeBiometricConnector.iss
+;   ISCC.exe /DAppVersion=1.2.0 /DPublishDir=..\artifacts\publish IlmForgeBiometricConnector.iss
+;   Signed (build.ps1 -CertThumbprint does this): add /DSignTool=ilmforge and
+;   /S"ilmforge=signtool.exe sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 /sha1 <thumbprint> $f"
 ;
 ; What it does
 ;   - Installs for the current Windows user only: no administrator rights.
@@ -12,16 +14,20 @@
 ;     BiometricConnector: settings, encrypted fingerprints, scans waiting to
 ;     be sent, backups, logs) is never touched by install, upgrade or uninstall.
 ;   - Never installs a fingerprint driver or SDK: those are licensed by the
-;     reader's maker. It only checks for ZKTeco's library and explains.
+;     reader's maker. It only checks for ZKTeco's library and explains, with
+;     a button that opens the setup guide.
+;   - An open connector is asked to close (the Quit signal) before files are
+;     replaced, and a silent upgrade opens it again afterwards.
 
 #ifndef AppVersion
-  #define AppVersion "1.1.0"
+  #define AppVersion "1.2.0"
 #endif
 #ifndef PublishDir
   #define PublishDir "..\artifacts\publish"
 #endif
 #define AppName "IlmForge Biometric Connector"
 #define AppExe "IlmForgeBiometricConnector.exe"
+#define GuideUrl "https://ilmforge-erp.vercel.app/guides/IlmForge-Biometric-Connector-Guide.pdf"
 
 [Setup]
 ; The AppId identifies the program for upgrades and uninstall: never change it.
@@ -41,8 +47,8 @@ PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.14393
-; The running connector holds this; setup asks to close it first.
-AppMutex=Local\IlmForge.BiometricConnector
+; No AppMutex: it would stop setup at its first page. The open connector is
+; closed in PrepareToInstall / InitializeUninstall instead (see [Code]).
 CloseApplications=no
 OutputDir=..\artifacts
 OutputBaseFilename=IlmForgeBiometricConnectorSetup
@@ -53,6 +59,12 @@ Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
 ShowLanguageDialog=no
+#ifdef SignTool
+; Signed with the school's or IlmForge's certificate: Windows SmartScreen then
+; shows IlmForge as the publisher instead of "Unknown publisher".
+SignTool={#SignTool}
+SignedUninstaller=yes
+#endif
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
@@ -69,10 +81,68 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopico
 
 [Run]
 Filename: "{app}\{#AppExe}"; Description: "Open the connector now"; Flags: nowait postinstall skipifsilent
+; A silent upgrade (for example from IlmForge support) opens the connector again if it was open.
+Filename: "{app}\{#AppExe}"; Flags: nowait; Check: WasRunning and WizardSilent
 
 [Code]
+const
+  // The running connector holds this mutex, and closes by itself when the event is set
+  // (it then saves, releases the mutex and exits without asking).
+  AppMutexName = 'Local\IlmForge.BiometricConnector';
+  QuitEventName = 'Local\IlmForge.BiometricConnector.Quit';
+  EVENT_MODIFY_STATE = $0002;
+  StillOpenText = 'The IlmForge Biometric Connector is still open. Close its window (the X at the top right, then Yes), then click Retry.';
+
 var
   DriverPage: TOutputMsgWizardPage;
+  ConnectorWasRunning: Boolean;
+
+function OpenEvent(dwDesiredAccess: Cardinal; bInheritHandle: Boolean; lpName: String): THandle;
+  external 'OpenEventW@kernel32.dll stdcall';
+function SetEvent(hEvent: THandle): Boolean;
+  external 'SetEvent@kernel32.dll stdcall';
+function CloseHandle(hObject: THandle): Boolean;
+  external 'CloseHandle@kernel32.dll stdcall';
+
+function WasRunning: Boolean;
+begin
+  Result := ConnectorWasRunning;
+end;
+
+// Asks a running connector to close and waits for it (about 15 seconds at most).
+// True when it is closed (or was not running); a version that does not know the
+// signal (1.1 and older) is asked for by a message instead.
+function CloseConnector: Boolean;
+var
+  H: THandle;
+  I: Integer;
+begin
+  if CheckForMutexes(AppMutexName) then
+  begin
+    ConnectorWasRunning := True;
+    H := OpenEvent(EVENT_MODIFY_STATE, False, QuitEventName);
+    if H <> 0 then
+    begin
+      SetEvent(H);
+      CloseHandle(H);
+      I := 0;
+      while CheckForMutexes(AppMutexName) and (I < 60) do
+      begin
+        Sleep(250);
+        I := I + 1;
+      end;
+    end;
+  end;
+  while CheckForMutexes(AppMutexName) do
+  begin
+    if SuppressibleMsgBox(StillOpenText, mbError, MB_RETRYCANCEL, IDCANCEL) <> IDRETRY then
+    begin
+      Result := False;
+      Exit;
+    end;
+  end;
+  Result := True;
+end;
 
 function ZkLibraryFound: Boolean;
 begin
@@ -82,22 +152,62 @@ begin
     or ((GetEnv('ILMFORGE_ZKFP_DLL') <> '') and FileExists(GetEnv('ILMFORGE_ZKFP_DLL')));
 end;
 
+procedure OpenGuideClick(Sender: TObject);
+var
+  ErrorCode: Integer;
+begin
+  if not ShellExec('open', '{#GuideUrl}', '', '', SW_SHOWNORMAL, ewNoWait, ErrorCode) then
+    MsgBox('The guide could not be opened. It is at {#GuideUrl}', mbInformation, MB_OK);
+end;
+
 procedure InitializeWizard;
+var
+  GuideButton: TNewButton;
 begin
   DriverPage := CreateOutputMsgPage(wpSelectTasks,
     'Fingerprint reader driver',
-    'The ZKTeco fingerprint driver was not found on this computer',
+    'ZKTeco''s fingerprint driver is not installed yet',
     'The connector works with ZKTeco USB fingerprint readers (Live20R, SLK20R, ZK9500). ' +
-    'It needs ZKTeco''s own driver package (ZKFinger SDK), which installs libzkfp.dll. ' +
-    'This installer does not include it: it is licensed by ZKTeco and comes from ZKTeco or your reader''s supplier.' + #13#10#13#10 +
-    'You can carry on now. Install the driver afterwards, plug the reader in, and the connector finds it by itself. ' +
-    'The set-up inside the connector checks the driver again (step 6) and shows what is missing.' + #13#10#13#10 +
-    'For testing without a reader, the connector has a clearly marked SIMULATED reader.');
+    'They need ZKTeco''s driver, installed once: ZKFinger SDK for Windows, 64-bit (x64). ' +
+    'It is not included here because ZKTeco licenses it: get it from the CD that came with the reader, or from the seller.' + #13#10#13#10 +
+    'You can finish this installation first. Then install the driver and plug the reader in: the connector finds it by itself.');
+  GuideButton := TNewButton.Create(DriverPage);
+  GuideButton.Parent := DriverPage.Surface;
+  GuideButton.Caption := 'Open the setup guide';
+  GuideButton.Left := 0;
+  GuideButton.Top := DriverPage.MsgLabel.Top + DriverPage.MsgLabel.Height + ScaleY(16);
+  GuideButton.Width := ScaleX(170);
+  GuideButton.Height := WizardForm.NextButton.Height;
+  GuideButton.OnClick := @OpenGuideClick;
+  // The Ready page's first line can be long: wrap it instead of hiding it to the right.
+  WizardForm.ReadyMemo.WordWrap := True;
 end;
 
 function ShouldSkipPage(PageID: Integer): Boolean;
 begin
   Result := (DriverPage <> nil) and (PageID = DriverPage.ID) and ZkLibraryFound;
+end;
+
+function UpdateReadyMemo(Space, NewLine, MemoUserInfoInfo, MemoDirInfo, MemoTypeInfo, MemoComponentsInfo, MemoGroupInfo, MemoTasksInfo: String): String;
+begin
+  Result := 'The connector is installed for this Windows user only: install it while signed in to the Windows account used on this computer every day.' + NewLine;
+  if MemoDirInfo <> '' then Result := Result + NewLine + MemoDirInfo + NewLine;
+  if MemoGroupInfo <> '' then Result := Result + NewLine + MemoGroupInfo + NewLine;
+  if MemoTasksInfo <> '' then Result := Result + NewLine + MemoTasksInfo + NewLine;
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+begin
+  // An open connector is closed first (its program files are replaced); it is opened again afterwards.
+  if CloseConnector then
+    Result := ''
+  else
+    Result := 'The connector is still open, so nothing was installed. Close it, then run this installer again.';
+end;
+
+function InitializeUninstall: Boolean;
+begin
+  Result := CloseConnector;
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);

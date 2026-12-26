@@ -60,7 +60,7 @@ public sealed class ShiftInfo
     public int GraceIn { get; set; }
 }
 
-/// <summary>The school's attendance rules (Settings → Attendance devices in IlmForge).</summary>
+/// <summary>The school's attendance rules (IlmForge website: Attendance Tracker → Fingerprint Machines → Rules).</summary>
 public sealed class RulesInfo
 {
     public string? LateAfter { get; set; }

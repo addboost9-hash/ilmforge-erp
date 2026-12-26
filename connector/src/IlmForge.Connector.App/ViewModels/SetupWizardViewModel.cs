@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using IlmForge.Connector.App.Services;
 using IlmForge.Connector.Core;
+using IlmForge.Connector.Core.Attendance;
 using IlmForge.Connector.Core.Config;
 using IlmForge.Connector.Core.Devices;
 using IlmForge.Connector.Core.Enrollment;
@@ -58,9 +59,20 @@ public sealed record CampusChoice(int? Id, string Name);
 /// driver and library, a capture test, the attendance rules, offline storage,
 /// a sync test, saving securely, and a summary. It can be left and resumed;
 /// the connector takes attendance only after every mandatory step passed.
+/// Next does what the step is for when it has not been done yet. Opened again
+/// on a set-up computer ("Pair again / change branch"), only the sign-in and
+/// the pairing are redone, attendance carries on, and it can be cancelled.
 /// </summary>
 public sealed partial class SetupWizardViewModel : PageViewModel
 {
+    /// <summary>What step 5 says, word for word the same as the guide.</summary>
+    public const string DriverHelp = "The reader needs ZKTeco's driver, installed once: ZKFinger SDK for Windows, 64-bit (x64). It is on the CD that came with the reader, or ask the seller. Install it, then plug the reader straight into a USB port on this computer (not a hub). The connector finds it by itself within a few seconds.";
+
+    public const string SimulatedBlocksFinish = "The SIMULATED reader is on: attendance taken with it is not real. Switch it off and connect the ZKTeco reader to finish.";
+
+    /// <summary>A ZKTeco reader that is not plugged in: asks ZKTeco's adapter whether its driver is installed.</summary>
+    private static readonly UsbDevice ZkTecoProbe = new(KnownReaders.ZKTeco, "", "ZKTeco reader", null, 0, "");
+
     private readonly SettingsProvider _settings;
     private readonly IErpClient _erp;
     private readonly AdminSession _session;
@@ -72,9 +84,12 @@ public sealed partial class SetupWizardViewModel : PageViewModel
     private readonly AppInfo _app;
     private readonly AppPaths _paths;
     private readonly Navigator _nav;
+    private readonly AdminGate _gate;
+    private bool _checkingReader;
+    private bool _checkReaderAgain;
 
     public SetupWizardViewModel(SettingsProvider settings, IErpClient erp, AdminSession session, DeviceManager devices, EnrollmentService enrollment, SyncEngine sync,
-        SqliteConnectorStore store, TemplateLibrary library, AppInfo app, AppPaths paths, Navigator nav, ILogger<SetupWizardViewModel> log) : base(log)
+        SqliteConnectorStore store, TemplateLibrary library, AppInfo app, AppPaths paths, Navigator nav, AdminGate gate, PressRouter router, ILogger<SetupWizardViewModel> log) : base(log)
     {
         _settings = settings;
         _erp = erp;
@@ -87,14 +102,15 @@ public sealed partial class SetupWizardViewModel : PageViewModel
         _app = app;
         _paths = paths;
         _nav = nav;
+        _gate = gate;
         Steps = new ObservableCollection<SetupStep>
         {
             new(1, "IlmForge server", "The address of your school's IlmForge server.", true),
             new(2, "Test the connection", "Checks that this computer reaches the IlmForge server over HTTPS.", true),
             new(3, "Administrator sign-in", "Sign in with the school's administrator (admin) account.", true),
             new(4, "School and branch", "Choose the branch this reader is for, and pair this computer with IlmForge.", true),
-            new(5, "Connect the reader", "Plug the USB fingerprint reader into this computer.", true),
-            new(6, "Driver and library", "Checks Windows' driver and the maker's library (SDK) for the reader.", true),
+            new(5, "Connect the reader", "Install ZKTeco's driver once, then plug the USB fingerprint reader into this computer.", true),
+            new(6, "Driver and library", "Checks Windows' driver and ZKTeco's driver (ZKFinger SDK) for the reader.", true),
             new(7, "Test a press", "Press a finger once to check the reader reads it.", true),
             new(8, "Attendance rules", "The school's rules come from IlmForge; choose how this screen counts scans.", false),
             new(9, "Offline storage", "Scans are saved on this computer first, encrypted, and sent when online.", true),
@@ -103,6 +119,11 @@ public sealed partial class SetupWizardViewModel : PageViewModel
             new(12, "Finish", "A summary of every check.", true),
         };
         devices.StatusChanged += (_, _) => Ui.Post(OnReader);
+        // A finger pressed while the set-up runs is not attendance: say so instead of nothing.
+        router.PressedWhilePaused += (_, _) => Ui.Post(() =>
+        {
+            if (IsShown && !Busy) Notice = AttendanceService.PausedMessage;
+        });
         _erpUrl = settings.Current.ErpUrl;
         _connectorName = $"Fingerprint reader — {Environment.MachineName}";
     }
@@ -112,6 +133,9 @@ public sealed partial class SetupWizardViewModel : PageViewModel
     public ObservableCollection<SetupStep> Steps { get; }
     public ObservableCollection<CampusChoice> Campuses { get; } = new();
     public ObservableCollection<CheckRow> Checks { get; } = new();
+
+    /// <summary>Step 5's checklist while the reader is not connected: USB, Windows' driver, ZKTeco's driver (32/64-bit).</summary>
+    public ObservableCollection<CheckRow> ReaderChecks { get; } = new();
 
     public string[] Modes { get; } = { "Automatic (IlmForge decides in or out)", "Check-in only", "Check-out only" };
 
@@ -125,6 +149,7 @@ public sealed partial class SetupWizardViewModel : PageViewModel
 
     // Step fields
     [ObservableProperty] private string _erpUrl;
+    [ObservableProperty] private string? _serverNote;
     [ObservableProperty] private string _identifier = "";
     [ObservableProperty] private string _schoolCode = "";
     [ObservableProperty] private string? _signedInText;
@@ -134,6 +159,7 @@ public sealed partial class SetupWizardViewModel : PageViewModel
     [ObservableProperty] private string _readerLevel = "off";
     [ObservableProperty] private string _readerText = "";
     [ObservableProperty] private string? _readerDetail;
+    [ObservableProperty] private bool _readerMissing = true;
     [ObservableProperty] private bool _useSimulated;
     [ObservableProperty] private string _rulesText = "";
     [ObservableProperty] private string _mode = "";
@@ -144,24 +170,52 @@ public sealed partial class SetupWizardViewModel : PageViewModel
     [ObservableProperty] private string _summary = "";
     [ObservableProperty] private bool _canFinish;
 
+    /// <summary>Opened again on a set-up computer: "Cancel – keep the current set-up" is offered.</summary>
+    [ObservableProperty] private bool _isRerun;
+
+    /// <summary>Why the set-up is open (the server changed, unpaired, pair again), or null.</summary>
+    [ObservableProperty] private string? _reasonText;
+
     public string Password { get; set; } = "";
+
+    /// <summary>
+    /// After every sign-in attempt the password is gone from memory, so the box is
+    /// emptied too (true: it was refused, and the box is focused to type it again).
+    /// </summary>
+    public event Action<bool>? PasswordReset;
 
     public override void OnShown()
     {
         var s = _settings.Current;
         ErpUrl = s.ErpUrl;
+        ServerNote = null;
         UseSimulated = s.UseSimulatedReader;
         Mode = s.Mode switch { AttendanceMode.CheckInOnly => Modes[1], AttendanceMode.CheckOutOnly => Modes[2], _ => Modes[0] };
         DebounceSeconds = s.DebounceSeconds;
         AutoBackup = s.AutoBackup;
         StartWithWindows = s.StartWithWindows || Services.StartWithWindows.IsOn() || !s.Setup.Completed;
+        LoadStates();
+        Go(FirstOpen(0));
+    }
+
+    /// <summary>Each step's state as saved, less what only lives in memory (the sign-in).</summary>
+    private void LoadStates()
+    {
+        var s = _settings.Current;
+        IsRerun = s.Setup.Rerun && s.IsPaired;
+        ReasonText = s.Setup.Reason;
         foreach (var st in Steps)
             st.State = s.Setup.Steps.TryGetValue(st.Number.ToString(System.Globalization.CultureInfo.InvariantCulture), out var v) ? v : "";
-        // Pairing is kept; a sign-in is not (it lives in memory only).
-        if (!_session.IsSignedIn && !s.IsPaired) Steps[2].State = "";
+        // Pairing is kept; a sign-in is not (it lives in memory only). Pairing again needs one.
+        if (!_session.IsSignedIn && (!s.IsPaired || s.Setup.Rerun)) Steps[2].State = "";
         if (!s.IsPaired) Steps[3].State = "";
-        var first = Steps.FirstOrDefault(x => !x.Passed && x.Number < 12);
-        Go(first is null ? Steps.Count - 1 : Steps.IndexOf(first));
+    }
+
+    /// <summary>The first step from <paramref name="from"/> on that has not passed (the summary if all have).</summary>
+    private int FirstOpen(int from)
+    {
+        var first = Steps.Skip(from).FirstOrDefault(x => !x.Passed && x.Number < 12);
+        return first is null ? Steps.Count - 1 : Steps.IndexOf(first);
     }
 
     private void Go(int i)
@@ -208,32 +262,37 @@ public sealed partial class SetupWizardViewModel : PageViewModel
         if (!IsFirst) Go(Index - 1);
     }
 
+    /// <summary>
+    /// Next does the step when it has not passed (signs in, pairs, tests a press, tests
+    /// the sync, saves), and moves on only when it has: a click is never silently lost.
+    /// </summary>
     [RelayCommand]
     private async Task NextAsync()
     {
         var next = false;
-        await RunAsync(() =>
+        await RunAsync(async () =>
         {
             switch (Step.Number)
             {
-                case 1:
-                    var url = ErpClient.NormalizeBaseUrl(ErpUrl).ToString().TrimEnd('/');
-                    _settings.Update(x => x.ErpUrl = url);
-                    ErpUrl = url;
-                    Mark(1, "ok", $"Server: {url}");
-                    break;
-                case 8:
-                    SaveRules();
-                    break;
+                case 1: if (!SaveServer()) return; break;
+                case 2 when !Step.Passed: await TestConnectionCoreAsync(); break;
+                case 3 when !Step.Passed: await SignInCoreAsync(); break;
+                case 4 when !Step.Passed: await PairCoreAsync(); break;
+                case 6 when !Step.Passed: await CheckDriverCoreAsync(); break;
+                case 7 when !Step.Passed: await TestPressCoreAsync(); break;
+                case 8: SaveRules(); break;
+                case 9 when !Step.Passed: await CheckStorageCoreAsync(); break;
+                case 10 when !Step.Passed: await TestSyncCoreAsync(); break;
+                case 11 when !Step.Passed: await SaveSecurelyCoreAsync(); break;
             }
             if (Step.Mandatory && !Step.Passed && Step.Number != 12)
-                Error = "This step has not passed yet. " + (Step.Message ?? "Do what the step asks, then try again.");
+                Error = "Not passed yet: " + (Step.Message ?? (Step.Number == 5 ? ReaderText : null) ?? "do what the step asks, then press Next again.");
             else
                 next = true;
-            return Task.CompletedTask;
         }, "Set-up");
         // Opened after the check has finished, so the next step can run its own checks.
-        if (next && !IsLast) Go(Index + 1);
+        // Pairing again, the steps already done are not walked through again.
+        if (next && !IsLast) Go(IsRerun ? FirstOpen(Index + 1) : Index + 1);
     }
 
     [RelayCommand]
@@ -245,15 +304,71 @@ public sealed partial class SetupWizardViewModel : PageViewModel
         Go(step.Number - 1);
     }
 
+    /// <summary>Opened again to pair or change branch: leave, keeping the pairing as it is now.</summary>
+    [RelayCommand]
+    private void CancelRerun()
+    {
+        Pairing.CancelRerun(_settings);
+        IsRerun = false;
+        ReasonText = null;
+        Log.LogInformation("Set-up opened again and cancelled: the current set-up is kept");
+        _nav.Go("dashboard");
+    }
+
+    [RelayCommand]
+    private void OpenGuide()
+    {
+        if (!Shell.OpenGuide()) Error = $"The guide could not be opened. It is at {Help.GuideUrl}";
+    }
+
+    // ── 1 ──
+    /// <summary>Saves the tidied address. A new server while paired means pairing again (asked first).</summary>
+    private bool SaveServer()
+    {
+        var tidy = ErpClient.TidyBaseUrl(ErpUrl);
+        var url = tidy.Address.ToString().TrimEnd('/');
+        var s = _settings.Current;
+        var moved = s.IsPaired && !SameServer(url, s.ErpUrl);
+        if (moved && !AdminGate.Confirm("Change the IlmForge server address? This computer is paired with the current server, so it must be paired again with the new one. Scans waiting here are kept."))
+        {
+            ErpUrl = s.ErpUrl;
+            Error = "The server address was not changed.";
+            return false;
+        }
+        _settings.Update(x => x.ErpUrl = url);
+        if (moved)
+        {
+            // The key belongs to the old server: it is never sent to another one.
+            Pairing.Forget(_settings, _store, Pairing.ServerChangedReason, serverChanged: true);
+            _sync.Trigger();
+            Log.LogWarning("Set-up: server address changed while paired; pairing removed on this computer");
+            LoadStates();
+        }
+        ErpUrl = url;
+        ServerNote = tidy.Note;
+        Mark(1, "ok", $"Server: {url}" + (tidy.Note is null ? "" : $". {tidy.Note}"));
+        return true;
+    }
+
+    /// <summary>Same server (scheme, host and port), however it was typed.</summary>
+    internal static bool SameServer(string a, string b)
+    {
+        try { return Uri.Compare(ErpClient.NormalizeBaseUrl(a), ErpClient.NormalizeBaseUrl(b), UriComponents.SchemeAndServer, UriFormat.Unescaped, StringComparison.OrdinalIgnoreCase) == 0; }
+        catch (ErpException) { return false; }
+    }
+
     // ── 2 ──
     [RelayCommand]
-    private Task TestConnectionAsync() => RunAsync(async () =>
+    private Task TestConnectionAsync() => RunAsync(TestConnectionCoreAsync, "Connection test");
+
+    private async Task TestConnectionCoreAsync()
     {
-        _erp.BaseUri = ErpClient.NormalizeBaseUrl(_settings.Current.ErpUrl);
+        // The saved address is checked as it is: a test never changes the address the connector sends to.
+        var address = ErpClient.NormalizeBaseUrl(_settings.Current.ErpUrl);
         Notice = "Connecting… a sleeping server can take up to a minute to wake.";
         try
         {
-            var h = await _erp.CheckHealthAsync();
+            var h = await _erp.CheckHealthAsync(address);
             Notice = null;
             if (h.Ok) Mark(2, "ok", $"{h.Message}{(h.Version is { } v ? $" (IlmForge {v})" : "")}");
             else Mark(2, "failed", h.Message);
@@ -264,37 +379,43 @@ public sealed partial class SetupWizardViewModel : PageViewModel
             Mark(2, "failed", e.Message);
             throw;
         }
-    }, "Connection test");
+    }
 
     // ── 3 ──
     [RelayCommand]
-    private Task SignInAsync() => RunAsync(async () =>
+    private Task SignInAsync() => RunAsync(SignInCoreAsync, "Sign-in");
+
+    private async Task SignInCoreAsync()
     {
+        var failed = true;
         try
         {
             await _session.SignInAsync(Identifier, Password, SchoolCode);
+            failed = false;
         }
         catch (ErpException e)
         {
-            Mark(3, "failed", e.StatusCode == 401 ? "The email/phone or password is not right." : e.Message);
+            Mark(3, "failed", e.StatusCode == 401 ? "The email/phone or password is not right. Type the password again." : e.Message);
             if (e.StatusCode == 401) { Error = Steps[2].Message; return; }
             throw;
         }
         finally
         {
+            // Used once and never kept: emptied every time, and after a refusal the box is ready for it again.
             Password = "";
+            PasswordReset?.Invoke(failed);
         }
         SignedInText = $"Signed in as {_session.User?.Name ?? _session.User?.Email} ({_session.User?.Role}) — {_session.School?.Name}.";
         Mark(3, "ok", SignedInText);
         Log.LogInformation("Set-up: administrator {Id} signed in", _session.User?.Id);
-    }, "Sign-in");
+    }
 
     // ── 4 ──
     private Task LoadSchoolAsync() => RunAsync(async () =>
     {
         if (!_session.IsSignedIn)
         {
-            if (_settings.Current.IsPaired) return;
+            if (_settings.Current.IsPaired && !_settings.Current.Setup.Rerun) return;
             Error = "Sign in first (step 3).";
             return;
         }
@@ -314,7 +435,9 @@ public sealed partial class SetupWizardViewModel : PageViewModel
     }, "Loading the school");
 
     [RelayCommand]
-    private Task PairAsync() => RunAsync(async () =>
+    private Task PairAsync() => RunAsync(PairCoreAsync, "Pairing");
+
+    private async Task PairCoreAsync()
     {
         if (!_session.IsSignedIn) { Error = "Sign in first (step 3)."; return; }
         if (string.IsNullOrWhiteSpace(ConnectorName)) { Error = "Give this connector a name (for example: Main gate reader)."; return; }
@@ -339,7 +462,7 @@ public sealed partial class SetupWizardViewModel : PageViewModel
         Mark(4, "ok", $"Paired as \"{r.Device.Name}\" (#{r.Device.Id}) for {r.School?.Name ?? _session.School?.Name}{(Campus?.Id is null ? "" : " — " + Campus.Name)}.");
         Log.LogInformation("Set-up: paired as device {Id} (replace={Replace})", r.Device.Id, replace);
         Notice = Steps[3].Message;
-    }, "Pairing");
+    }
 
     // ── 5 ──
     private void OnReader()
@@ -348,16 +471,53 @@ public sealed partial class SetupWizardViewModel : PageViewModel
         ReaderLevel = d.IsConnected ? (d.Info?.Simulated == true ? "warn" : "ok") : d.State is DeviceState.Searching or DeviceState.Connecting ? "warn" : "bad";
         ReaderText = d.Message;
         ReaderDetail = d.Detail;
+        ReaderMissing = !d.IsConnected;
         if (Steps.Count == 0) return;
         if (d.IsConnected && Steps[4].State != "ok") Mark(5, "ok", $"{d.Info?.DisplayName} connected.");
         else if (!d.IsConnected && Steps[4].State == "ok" && !_settings.Current.Setup.Completed) Mark(5, "", null);
+        // Not connected: the checklist says what is missing (USB, Windows' driver, ZKTeco's driver, 32/64-bit).
+        if (!d.IsConnected && Step.Number == 5 && d.State is not (DeviceState.Searching or DeviceState.Connecting)) _ = RefreshReaderChecksAsync();
     }
 
-    partial void OnUseSimulatedChanged(bool value)
+    private async Task RefreshReaderChecksAsync()
     {
-        if (_settings.Current.UseSimulatedReader == value) return;
-        _settings.Update(x => x.UseSimulatedReader = value);
-        Log.LogWarning("Set-up: simulated reader {State}", value ? "ON" : "off");
+        // One check at a time; a change while it runs asks for one more.
+        if (_checkingReader) { _checkReaderAgain = true; return; }
+        _checkingReader = true;
+        try
+        {
+            do
+            {
+                _checkReaderAgain = false;
+                var d = _devices.Status;
+                var rows = await Task.Run(() => BuildChecks(d));
+                ReaderChecks.Clear();
+                foreach (var r in rows) ReaderChecks.Add(r);
+            } while (_checkReaderAgain);
+        }
+        catch (Exception e)
+        {
+            Log.LogWarning(e, "Reader checklist not made");
+        }
+        finally
+        {
+            _checkingReader = false;
+        }
+    }
+
+    /// <summary>Switch the simulated reader on (administrator, after a warning) or off. For IlmForge support only.</summary>
+    [RelayCommand]
+    private void ToggleSimulated()
+    {
+        var on = !_settings.Current.UseSimulatedReader;
+        if (on)
+        {
+            if (!_gate.EnsureSignedIn()) return;
+            if (!AdminGate.Confirm("Switch on the SIMULATED reader? It reads no real fingerprints and is only for IlmForge support to test with. Attendance taken with it is not real, and the set-up cannot be finished while it is on.", "Simulated reader")) return;
+        }
+        _settings.Update(x => x.UseSimulatedReader = on);
+        UseSimulated = on;
+        Log.LogWarning("Set-up: simulated reader {State}", on ? "ON" : "off");
         Mark(6, "", null);
         Mark(7, "", null);
     }
@@ -367,7 +527,9 @@ public sealed partial class SetupWizardViewModel : PageViewModel
 
     // ── 6 ──
     [RelayCommand]
-    private Task CheckDriverAsync() => RunAsync(async () =>
+    private Task CheckDriverAsync() => RunAsync(CheckDriverCoreAsync, "Driver check");
+
+    private async Task CheckDriverCoreAsync()
     {
         Checks.Clear();
         var d = _devices.Status;
@@ -377,45 +539,56 @@ public sealed partial class SetupWizardViewModel : PageViewModel
             Mark(6, "skipped", "Simulated reader: no real driver or library was checked.");
             return;
         }
-        var rows = await Task.Run(() =>
-        {
-            var list = new List<CheckRow>();
-            var usb = d.Usb ?? _devices.LastUsbScan.FirstOrDefault(KnownReaders.IsKnown);
-            list.Add(usb is null
-                ? new CheckRow("Reader on USB", "No fingerprint reader is plugged in.", "bad")
-                : new CheckRow("Reader on USB", $"{KnownReaders.VendorName(usb.VendorId)} — {usb.Name} ({usb.UsbId})", "ok"));
-            if (usb is not null)
-                list.Add(usb.DriverOk
-                    ? new CheckRow("Windows driver", "Working (Device Manager shows no problem).", "ok")
-                    : new CheckRow("Windows driver", $"Not working (Device Manager code {usb.ConfigManagerErrorCode}). Install the reader's driver from its maker.", "bad"));
-            var adapter = usb is null ? null : _devices.Adapters.FirstOrDefault(a => !a.IsSimulated && a.Supports(usb));
-            if (usb is not null && adapter is null)
-                list.Add(new CheckRow("Supported", KnownReaders.NotSupportedMessage, "bad"));
-            if (adapter is not null)
-            {
-                var sdk = adapter.CheckSdk();
-                list.Add(new CheckRow("Maker's library (SDK)", sdk.Message, sdk.Available ? "ok" : "bad"));
-            }
-            list.Add(d.IsConnected
-                ? new CheckRow("Reader opened", $"{d.Info?.DisplayName}, serial {d.Info?.SerialNumber ?? "—"}, {d.Info?.Sdk}.", "ok")
-                : new CheckRow("Reader opened", d.Message, "bad"));
-            return list;
-        });
+        var rows = await Task.Run(() => BuildChecks(d));
         foreach (var r in rows) Checks.Add(r);
         var ok = rows.All(r => r.Level == "ok");
         Mark(6, ok ? "ok" : "failed", ok ? "Driver and library are working." : rows.First(r => r.Level != "ok").Result);
-    }, "Driver check");
+    }
+
+    /// <summary>
+    /// The reader's checklist: plugged in, Windows' driver, a make this version drives,
+    /// ZKTeco's driver (and its 32/64-bit kind), opened. ZKTeco's driver is installed
+    /// before the reader is plugged in, so it is checked even with no reader.
+    /// </summary>
+    private List<CheckRow> BuildChecks(DeviceStatus d)
+    {
+        var list = new List<CheckRow>();
+        var usb = d.Usb ?? _devices.LastUsbScan.FirstOrDefault(KnownReaders.IsKnown);
+        list.Add(usb is null
+            ? new CheckRow("Reader on USB", "No fingerprint reader is plugged in. Plug it straight into a USB port on this computer (not a hub).", "bad")
+            : new CheckRow("Reader on USB", $"{KnownReaders.VendorName(usb.VendorId)} — {usb.Name} ({usb.UsbId})", "ok"));
+        if (usb is not null)
+            list.Add(usb.DriverOk
+                ? new CheckRow("Windows driver", "Working (Device Manager shows no problem).", "ok")
+                : new CheckRow("Windows driver", $"Not working (Device Manager code {usb.ConfigManagerErrorCode}). Install ZKTeco's driver (ZKFinger SDK), then unplug the reader and plug it in again.", "bad"));
+        var adapter = usb is null ? null : _devices.Adapters.FirstOrDefault(a => !a.IsSimulated && a.Supports(usb));
+        if (usb is not null && adapter is null)
+            list.Add(new CheckRow("Supported", KnownReaders.NotSupportedMessage, "bad"));
+        var sdkOf = adapter ?? (usb is null ? _devices.Adapters.FirstOrDefault(a => !a.IsSimulated && a.Supports(ZkTecoProbe)) : null);
+        if (sdkOf is not null)
+        {
+            var sdk = sdkOf.CheckSdk();
+            list.Add(new CheckRow($"{sdkOf.Vendor}'s driver (SDK, {(Environment.Is64BitProcess ? 64 : 32)}-bit)", sdk.Message, sdk.Available ? "ok" : "bad"));
+        }
+        if (usb is not null || d.IsConnected)
+            list.Add(d.IsConnected
+                ? new CheckRow("Reader opened", $"{d.Info?.DisplayName}, serial {d.Info?.SerialNumber ?? "—"}, {d.Info?.Sdk}.", "ok")
+                : new CheckRow("Reader opened", d.Message, "bad"));
+        return list;
+    }
 
     // ── 7 ──
     [RelayCommand]
-    private Task TestPressAsync() => RunAsync(async () =>
+    private Task TestPressAsync() => RunAsync(TestPressCoreAsync, "Capture test");
+
+    private async Task TestPressCoreAsync()
     {
         Notice = "Press a finger on the reader now (30 seconds)…";
         var (ok, msg) = await _enrollment.TestCaptureAsync(TimeSpan.FromSeconds(30), CancellationToken.None);
         Notice = null;
         Mark(7, ok ? "ok" : "failed", msg);
         if (!ok) Error = msg;
-    }, "Capture test");
+    }
 
     /// <summary>The simulated reader has no finger to press: this stands in for one (testing only).</summary>
     [RelayCommand]
@@ -447,7 +620,9 @@ public sealed partial class SetupWizardViewModel : PageViewModel
 
     // ── 9 ──
     [RelayCommand]
-    private Task CheckStorageAsync() => RunAsync(async () =>
+    private Task CheckStorageAsync() => RunAsync(CheckStorageCoreAsync, "Storage check");
+
+    private async Task CheckStorageCoreAsync()
     {
         var (ok, text) = await Task.Run(() =>
         {
@@ -470,11 +645,13 @@ public sealed partial class SetupWizardViewModel : PageViewModel
         StorageText = text;
         if (ok) _settings.Update(x => x.AutoBackup = AutoBackup);
         Mark(9, ok ? "ok" : "failed", text);
-    }, "Storage check");
+    }
 
     // ── 10 ──
     [RelayCommand]
-    private Task TestSyncAsync() => RunAsync(async () =>
+    private Task TestSyncAsync() => RunAsync(TestSyncCoreAsync, "Sync test");
+
+    private async Task TestSyncCoreAsync()
     {
         var ok = await _sync.SyncNowAsync();
         if (!ok)
@@ -486,11 +663,13 @@ public sealed partial class SetupWizardViewModel : PageViewModel
         var fmt = _library.Format;
         Mark(10, "ok", $"Connected. {_store.TemplateCount(fmt)} fingerprint(s) of {_store.PeopleWithTemplates(fmt)} people downloaded; {_library.Loaded} loaded into the reader.");
         Notice = Steps[9].Message;
-    }, "Sync test");
+    }
 
     // ── 11 ──
     [RelayCommand]
-    private Task SaveSecurelyAsync() => RunAsync(async () =>
+    private Task SaveSecurelyAsync() => RunAsync(SaveSecurelyCoreAsync, "Saving");
+
+    private async Task SaveSecurelyCoreAsync()
     {
         await Task.Yield();
         var key = _store.GetSecret(Secrets.DeviceKey);
@@ -509,17 +688,17 @@ public sealed partial class SetupWizardViewModel : PageViewModel
             return;
         }
         Mark(11, "ok", "The key is stored protected by Windows (DPAPI) for this user; settings saved. Passwords and sign-in tokens are never stored.");
-    }, "Saving");
+    }
 
     // ── 12 ──
     private void MakeSummary()
     {
         var failed = Steps.Where(s => s.Mandatory && s.Number < 12 && !s.Passed).ToList();
-        CanFinish = failed.Count == 0;
         var s = _settings.Current;
-        Summary = CanFinish
-            ? $"Ready. {s.SchoolName}{(s.CampusName is { } c ? " — " + c : "")}, connector \"{s.DeviceName}\". "
-              + (Steps[5].State == "skipped" ? "WARNING: the simulated reader is on — testing only." : "Attendance starts when you press Finish.")
+        var simulated = s.UseSimulatedReader;
+        CanFinish = failed.Count == 0 && !simulated;
+        Summary = simulated ? SimulatedBlocksFinish
+            : CanFinish ? $"Ready. {s.SchoolName}{(s.CampusName is { } c ? " — " + c : "")}, connector \"{s.DeviceName}\". Attendance starts when you press Finish."
             : $"Not finished: {string.Join(", ", failed.Select(f => $"step {f.Number} ({f.Title})"))} must pass first.";
     }
 
@@ -528,8 +707,16 @@ public sealed partial class SetupWizardViewModel : PageViewModel
     {
         MakeSummary();
         if (!CanFinish) { Error = Summary; return; }
-        _settings.Update(x => { x.Setup.Completed = true; x.Setup.Steps["12"] = "ok"; });
+        _settings.Update(x =>
+        {
+            x.Setup.Completed = true;
+            x.Setup.Rerun = false;
+            x.Setup.Reason = null;
+            x.Setup.Steps["12"] = "ok";
+        });
         Steps[11].State = "ok";
+        IsRerun = false;
+        ReasonText = null;
         Log.LogInformation("Set-up finished");
         _nav.Go("dashboard");
     }

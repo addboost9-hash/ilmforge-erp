@@ -54,8 +54,9 @@ public class DeviceTests
         using var m = Manager(usb, ZkWith(dir.File("System32-libzkfp.dll")));
         m.Start();
         await Wait.Until(() => m.Status.State == DeviceState.SdkMissing, "sdk missing");
-        Assert.Contains("libzkfp.dll", m.Status.Message);
-        Assert.Contains("ZKFinger SDK", m.Status.Message);
+        // Says what to install and where the help is, in words a school can follow.
+        Assert.Contains("ZKFinger SDK, 64-bit", m.Status.Message);
+        Assert.Contains("Open the setup guide", m.Status.Message);
     }
 
     [Fact]
@@ -105,7 +106,8 @@ public class DeviceTests
         using var m = Manager(usb, ReaderAdapters.All().ToArray());
         m.Start();
         await Wait.Until(() => m.Status.State == DeviceState.Unsupported, "unsupported");
-        Assert.Equal("Fingerprint device is not supported. Please install the correct driver or SDK.", m.Status.Message);
+        Assert.StartsWith("Fingerprint device is not supported. Please install the correct driver or SDK.", m.Status.Message);
+        Assert.Contains("works only with ZKTeco USB readers", m.Status.Message);
         Assert.Contains("no", m.Status.Detail);
     }
 

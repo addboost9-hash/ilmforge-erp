@@ -47,6 +47,12 @@ public sealed partial class SignInViewModel : ObservableObject
 
     public event Action<bool>? Done;
 
+    /// <summary>
+    /// The sign-in was refused and the password used up: the box is emptied (dots left
+    /// there would look like a password that is no longer kept) and focused for typing again.
+    /// </summary>
+    public event Action? Failed;
+
     private bool CanSignIn() => !Busy;
 
     [RelayCommand(CanExecute = nameof(CanSignIn))]
@@ -62,7 +68,7 @@ public sealed partial class SignInViewModel : ObservableObject
         }
         catch (ErpException e)
         {
-            Error = e.StatusCode == 401 ? "The email/phone or password is not right." : e.Message;
+            Error = e.StatusCode == 401 ? "The email/phone or password is not right. Type the password again." : e.Message;
             _log.LogInformation("Sign-in refused: {Kind} {Status}", e.Kind, e.StatusCode);
         }
         catch (Exception e)
@@ -75,6 +81,7 @@ public sealed partial class SignInViewModel : ObservableObject
             Password = "";
             Busy = false;
         }
+        if (Error is not null) Failed?.Invoke();
     }
 
     [RelayCommand]

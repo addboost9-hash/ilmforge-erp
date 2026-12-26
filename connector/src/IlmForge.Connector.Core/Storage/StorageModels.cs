@@ -76,3 +76,18 @@ public sealed class StoreCorruptException : Exception
 {
     public StoreCorruptException(string message, Exception? inner = null) : base(message, inner) { }
 }
+
+/// <summary>
+/// The database was made by a newer version of the connector. It is not
+/// damaged and must never be "recovered" (moved aside, replaced by a backup):
+/// the newer version still reads it. Nothing is changed; the school installs
+/// that version again.
+/// </summary>
+public sealed class StoreTooNewException : Exception
+{
+    public const string Explanation = "This computer has data from a newer version of the connector. Install that version again (or a newer one); nothing was changed.";
+
+    public StoreTooNewException(int schemaVersion) : base(Explanation) => SchemaVersion = schemaVersion;
+
+    public int SchemaVersion { get; }
+}

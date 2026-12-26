@@ -28,5 +28,6 @@ public static class KnownReaders
     public static bool IsKnown(UsbDevice usb) => Names.ContainsKey(usb.VendorId);
 
     /// <summary>The message the specification asks for when a reader cannot be used.</summary>
-    public const string NotSupportedMessage = "Fingerprint device is not supported. Please install the correct driver or SDK.";
+    public const string NotSupportedMessage = "Fingerprint device is not supported. Please install the correct driver or SDK."
+        + " This version works only with ZKTeco USB readers (Live20R, SLK20R, ZK9500); a DigitalPersona or SecuGen reader cannot be used, whatever driver is installed.";
 }

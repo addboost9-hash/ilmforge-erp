@@ -1,7 +1,8 @@
 # Installing the IlmForge Biometric Connector at a school
 
 For the person who sets up fingerprint attendance on a school computer, and the office staff who
-use it every day.
+use it every day. A shorter guide written for schools is [CONNECTOR_GUIDE.md](../../CONNECTOR_GUIDE.md)
+(the **Setup guide (PDF)** on IlmForge's **Add a machine or reader → Small USB fingerprint reader**).
 
 ## What you need
 
@@ -49,9 +50,15 @@ Steps can be left and resumed; the list on the left shows each step's result.
 | 11. Save securely | Keep **Start the connector when this Windows user signs in** ticked (recommended), **Save securely** | The key is stored protected by Windows |
 | 12. Finish | Read the summary, **Finish** | Every required step passed |
 
-The **simulated reader** (step 5) is for testing without a reader only: it reads no real fingers,
-step 6 shows as skipped, and every screen shows a red *SIMULATED READER — TESTING ONLY* banner.
-Switch it off on the **Fingerprint reader** page before real use.
+The **simulated reader** is for IlmForge support's tests without a reader only: on step 5 it is under
+**Advanced (for IlmForge support)**, needs the admin's sign-in and a confirmation, and **Finish** stays
+blocked while it is on. It reads no real fingers, step 6 shows as skipped, and every screen shows a red
+*SIMULATED READER — TESTING ONLY* banner. Switch it off (step 5, or the **Fingerprint reader** page)
+before real use.
+
+When the reader or its driver is missing, step 5 lists what Windows sees (USB, Windows driver, ZKTeco's
+driver) with **Reconnect reader** and **Open the setup guide**. **Next** runs the step's check (sign in,
+pair, test sync…) instead of only moving on.
 
 ## Enrol students and staff
 
@@ -73,7 +80,9 @@ Enrolling needs the internet (the fingerprint is saved in IlmForge first). Atten
 
 ## Every day
 
-- Open **Attendance** (or **Full screen** for a kiosk; **Esc** leaves full screen). Keep the program
+- The connector opens on **Attendance** (version 1.2.0 and later; full screen at start only when
+  **Settings → Open the attendance screen full screen when the connector starts** is ticked).
+  **Full screen** makes it a kiosk; **Esc** leaves full screen. Keep the program
   open — minimise it rather than closing it.
 - A press shows the person's name, roll number or staff code, class and section, time and status:
   *Present*, *Late*, *Checked in*, *Checked out*, or *Already scanned*.
@@ -83,6 +92,11 @@ Enrolling needs the internet (the fingerprint is saved in IlmForge first). Atten
 
 The **Dashboard** shows the reader, IlmForge and sync state (green / yellow / red), today's
 counts, people enrolled, recent scans and problems.
+
+**In IlmForge** (a browser): **Attendance Tracker → Fingerprint Machines → Machines** shows the
+connector as a card (**Connected**, **Reader unplugged**, or **Last heard …**) with today's scans
+below it; **Punch log** lists every scan by day; the attendance register is filled at the same
+moment. A scan the server did not accept is on the connector's **History** page with the reason.
 
 ## Visitors' fingerprints (Visitor Desk, version 1.1.0 and later)
 
@@ -104,9 +118,15 @@ made. An older connector (1.0.0) keeps marking attendance but is not offered for
 
 ## Upgrade
 
-Run the new installer over the old one (close the connector first, or the installer asks). Settings,
-fingerprints and waiting scans are kept. When the school's IlmForge server offers a newer version,
-**About & updates** shows it with a download button; the connector never installs anything by itself.
+Run the new installer over the old one. From 1.2.0 the installer closes an open connector by itself
+(an older one: it asks you to close its window, then **Retry**). Settings, fingerprints and waiting
+scans are kept. When the school's IlmForge server offers a newer version, **About & updates** shows it
+with **Download from {site}** (only IlmForge's own download sites are opened); the connector never
+installs anything by itself.
+
+Version 1.2.0 also: keeps Windows awake while the attendance screen shows; reconnects the reader and
+syncs after sleep; restarts by itself after a crash or a Windows update; shows a red banner when scans
+are kept but not sent (removed or switched off on the website, or the computer's clock is wrong).
 
 ## Uninstall
 

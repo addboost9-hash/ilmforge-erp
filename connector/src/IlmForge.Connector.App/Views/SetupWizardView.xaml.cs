@@ -9,16 +9,20 @@ public partial class SetupWizardView : UserControl
     public SetupWizardView()
     {
         InitializeComponent();
-        // The password never goes through a binding; a successful or failed
-        // sign-in clears it in the view model, and the box is cleared too.
-        DataContextChanged += (_, _) =>
+        // The password never goes through a binding. Every sign-in attempt empties it
+        // in the view model, and the box is emptied too; after a refusal the box is
+        // focused so the password can be typed again straight away.
+        DataContextChanged += (_, e) =>
         {
-            if (DataContext is SetupWizardViewModel vm)
-                vm.PropertyChanged += (_, e) =>
-                {
-                    if (e.PropertyName == nameof(SetupWizardViewModel.SignedInText) && vm.Password.Length == 0) Pw.Clear();
-                };
+            if (e.OldValue is SetupWizardViewModel old) old.PasswordReset -= OnPasswordReset;
+            if (e.NewValue is SetupWizardViewModel vm) vm.PasswordReset += OnPasswordReset;
         };
+    }
+
+    private void OnPasswordReset(bool refused)
+    {
+        Pw.Clear();
+        if (refused) Pw.Focus();
     }
 
     private void OnPassword(object sender, RoutedEventArgs e)

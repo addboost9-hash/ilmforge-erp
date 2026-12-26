@@ -31,9 +31,10 @@
                     </WrapPanel>
                     <TextBlock Text="{Binding Loaded}" Style="{StaticResource Muted}" Margin="0,4,0,12"/>
                     <WrapPanel>
-                        <Button Content="Reconnect" Style="{StaticResource PrimaryButton}" Command="{Binding ReconnectCommand}" Margin="0,0,8,8"/>
+                        <Button Content="Reconnect reader" Style="{StaticResource PrimaryButton}" Command="{Binding ReconnectCommand}" Margin="0,0,8,8"/>
                         <Button Content="Test a press" Style="{StaticResource SecondaryButton}" Command="{Binding TestCommand}" Margin="0,0,8,8"/>
                         <Button Content="Check drivers and libraries" Style="{StaticResource SecondaryButton}" Command="{Binding CheckSdksCommand}" Margin="0,0,8,8"/>
+                        <Button Content="Open the setup guide" Style="{StaticResource SecondaryButton}" Command="{Binding OpenGuideCommand}" Margin="0,0,8,8"/>
                     </WrapPanel>
                     <Border CornerRadius="8" Padding="12,8" Margin="0,4,0,0"
                             Background="{Binding TestLevel, Converter={StaticResource LevelBrush}, ConverterParameter=light}"
@@ -47,7 +48,7 @@
                 <StackPanel>
                     <TextBlock Text="Reader libraries (SDKs)" Style="{StaticResource H2}"/>
                     <TextBlock Style="{StaticResource Muted}" Margin="0,0,0,8"
-                               Text="Each make of reader is driven by its maker's own library, installed with the maker's driver package. The connector never installs drivers or libraries itself: see Device setup in the guide."/>
+                               Text="The reader is driven by ZKTeco's driver (ZKFinger SDK for Windows, 64-bit), installed once from the reader's CD or the seller. The connector never installs drivers itself: Open the setup guide (above) shows how."/>
                     <ItemsControl ItemsSource="{Binding Sdks}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>

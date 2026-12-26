@@ -45,7 +45,7 @@ internal sealed class ZkTecoDevice : IFingerprintDevice
         catch (BadImageFormatException e) { throw new FingerprintDeviceException(DeviceErrorKind.SdkWrongArchitecture, "The ZKTeco fingerprint library is for a different kind of Windows (32/64-bit). Install the 64-bit ZKFinger SDK.", inner: e); }
         catch (EntryPointNotFoundException e) { throw new FingerprintDeviceException(DeviceErrorKind.SdkMissing, "The installed ZKTeco library is a different version from ZKFinger SDK 5.x. Install the current ZKFinger SDK from ZKTeco.", inner: e); }
         if (r != N.Ok && r != N.AlreadyInitialized)
-            throw new FingerprintDeviceException(DeviceErrorKind.InitializationFailed, "The ZKTeco fingerprint library did not start. Unplug the reader, plug it in again, and press Reconnect.", r);
+            throw new FingerprintDeviceException(DeviceErrorKind.InitializationFailed, "The ZKTeco fingerprint library did not start. Unplug the reader, plug it in again, and press Reconnect reader.", r);
         _initialized = true;
         _db = N.ZKFPM_CreateDBCache();
         if (_db == IntPtr.Zero)

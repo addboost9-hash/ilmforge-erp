@@ -158,7 +158,7 @@ public sealed partial class AboutViewModel : PageViewModel
         _paths = paths;
         _settings = settings;
         Version = app.Version;
-        sync.StatusChanged += (_, _) => Ui.Post(Refresh);
+        sync.StatusChanged += (_, _) => Ui.Post(() => WhenShown(Refresh));
     }
 
     public override string Title => "About & updates";
@@ -170,19 +170,25 @@ public sealed partial class AboutViewModel : PageViewModel
     public string DataFolder => _paths.Folder;
 
     [ObservableProperty] private string _updateText = "";
-    [ObservableProperty] private string? _updateUrl;
+    [ObservableProperty] private Uri? _updateUrl;
     [ObservableProperty] private bool _updateAvailable;
+    [ObservableProperty] private string _downloadLabel = "Download the update";
 
     public override void OnShown() => Refresh();
 
     private void Refresh()
     {
         var u = _sync.Status.Update;
-        if (u?.Version is { } v && IsNewer(v, Version))
+        if (u?.Version is { } v && UpdateOffer.IsNewer(v, Version))
         {
+            // The link comes from the server's answer: only IlmForge's own places are opened.
+            var link = UpdateOffer.SafeDownload(u.Url, _settings.Current.ErpUrl);
             UpdateAvailable = true;
-            UpdateUrl = u.Url;
-            UpdateText = $"Version {v} is available (this is {Version}). Download it, close the connector and run the installer: settings, fingerprints and waiting scans are kept.";
+            UpdateUrl = link;
+            DownloadLabel = link is null ? "Download the update" : $"Download from {link.Host}";
+            UpdateText = link is null
+                ? $"Version {v} is available (this is {Version}), but its download link is not one of IlmForge's, so it is not opened. Ask IlmForge support (WhatsApp {Help.SupportWhatsApp}) for the installer."
+                : $"Version {v} is available (this is {Version}). Download it, close the connector and run the installer: settings, fingerprints and waiting scans are kept.";
         }
         else
         {
@@ -192,13 +198,11 @@ public sealed partial class AboutViewModel : PageViewModel
         }
     }
 
-    private static bool IsNewer(string offered, string current)
-        => System.Version.TryParse(offered.TrimStart('v'), out var a) && System.Version.TryParse(current, out var b) && a > b;
-
     [RelayCommand]
     private void Download()
     {
-        if (!Shell.OpenUrl(UpdateUrl)) Error = "The download address from IlmForge is not a secure (https) link.";
+        if (UpdateUrl is null || !Shell.OpenUrl(UpdateUrl.AbsoluteUri))
+            Error = $"The download link from IlmForge is not one of IlmForge's own, so it was not opened. Ask IlmForge support (WhatsApp {Help.SupportWhatsApp}) for the installer.";
     }
 
     [RelayCommand]

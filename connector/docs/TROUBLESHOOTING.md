@@ -10,9 +10,9 @@ contain fingerprints, passwords, keys or sign-in tokens.
 |---|---|
 | *No fingerprint reader is plugged in…* | Check the cable; use a USB port on the computer itself; try another port; check the reader's light comes on |
 | *A ZKTeco fingerprint reader is plugged in, but Windows has no working driver for it…* | Install the ZKFinger SDK ([DEVICE-SETUP.md](DEVICE-SETUP.md)), then unplug and plug the reader in |
-| *The ZKTeco fingerprint library (libzkfp.dll) is not installed…* | Install the ZKFinger SDK (x64), then **Reconnect** |
+| *The ZKTeco fingerprint library (libzkfp.dll) is not installed…* | Install the ZKFinger SDK (x64), then **Reconnect reader** |
 | *…is for a different kind of Windows (32/64-bit)…* | Install the **64-bit** ZKFinger SDK |
-| *…could not be opened: another program is using it…* | Close ZKTeco's demo, ZKTime / ZKBio Time, IlmForge Desktop's USB reader; **Reconnect** |
+| *…could not be opened: another program is using it…* | Close ZKTeco's demo, ZKTime / ZKBio Time, IlmForge Desktop's USB reader; **Reconnect reader** |
 | *The ZKTeco library sees no reader…* | Unplug, wait 5 seconds, plug in directly (not through a hub) |
 | *The fingerprint reader stopped answering…* / stops after a while | Windows USB power saving off and sleep **Never** ([DEVICE-SETUP.md](DEVICE-SETUP.md)) |
 | *Fingerprint device is not supported. Please install the correct driver or SDK.* | The reader is not a supported make (DigitalPersona, SecuGen…): use a ZKTeco Live20R / SLK20R or ZK9500 |
@@ -43,7 +43,7 @@ contain fingerprints, passwords, keys or sign-in tokens.
 | *The reader on … is busy with …* | An enrolment or capture test is running on that computer: finish or cancel it, then read again |
 | *This finger is enrolled for attendance (…)* | It is a student's or staff member's finger: they are not kept as visitors |
 | *Nobody pressed a finger for a minute* / *The connector did not answer* | Read again; check the connector is open (it waits for the desk only while running) |
-| *…comes from the connector's simulated reader* | Turn the simulated reader off (Settings) and use the real reader |
+| *…comes from the connector's simulated reader* | **Fingerprint reader → Switch off the simulated reader (use the real one)**, then use the real reader |
 
 ## IlmForge connection
 
@@ -56,7 +56,7 @@ contain fingerprints, passwords, keys or sign-in tokens.
 | *Only the administrator can do this.* | Sign in with the school's admin account (a principal's account is not allowed) |
 | Sign-in asked again | The administrator's sign-in ends after 15 minutes without use; scans carry on without it |
 | Enrolment says it needs the internet | Enrolment saves the fingerprint in IlmForge first: connect, then enrol |
-| *This fingerprint comes from the connector's simulated reader…* | The simulated reader (testing only) is on: IlmForge does not keep its test fingerprints. **Fingerprint reader** → switch the simulated reader off, plug in the real reader, enrol again |
+| *This fingerprint comes from the connector's simulated reader…* | The simulated reader (testing only) is on: IlmForge does not keep its test fingerprints. **Fingerprint reader → Switch off the simulated reader (use the real one)**, plug in the real reader, enrol again |
 | *…is in another branch than this connector serves…* | The connector was paired for one branch. Enrol that student on their branch's connector, or pair this one again for **All branches** |
 | *The fingerprint reader was unplugged or stopped answering…* during enrolment | Plug the reader in, wait for **Connected**, start the enrolment again (nothing was saved) |
 | IlmForge's machine card says the connector's clock is minutes off | Windows **Settings → Time & language → Date & time**: *Set time automatically* on. IlmForge corrects the scan times meanwhile (by up to two days) |
@@ -71,4 +71,5 @@ contain fingerprints, passwords, keys or sign-in tokens.
 | Restored a backup on a new computer | Scans waiting are kept; fingerprints are downloaded again; pair again if asked |
 | Moving to a new computer | Install the connector there and run the set-up (pair again). The old connector: check *0 scans waiting*, then remove it from IlmForge's **Machines** page |
 
-Support: send the files from **Logs → Open the logs folder** and a screenshot of the Dashboard.
+Support: WhatsApp **0346-5146609** with the files from **Logs → Open the logs folder** (or the lines
+from **Copy selected**) and a photo or screenshot of the Dashboard.

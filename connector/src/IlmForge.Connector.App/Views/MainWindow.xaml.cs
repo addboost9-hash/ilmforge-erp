@@ -22,6 +22,12 @@ public partial class MainWindow : Window
 
     protected override void OnClosing(CancelEventArgs e)
     {
+        // A restart, an upgrade or Windows signing out closes it on purpose: no question.
+        if (App.ClosingOnPurpose)
+        {
+            base.OnClosing(e);
+            return;
+        }
         int pending;
         try { pending = _store.Counts(DateTimeOffset.UtcNow, DateTimeOffset.UtcNow).Pending; }
         catch (Exception) { pending = 0; }

@@ -70,6 +70,7 @@ public sealed class AttendanceService
         _clock = clock ?? TimeProvider.System;
         _log = (ILogger?)log ?? NullLogger.Instance;
         router.AttendanceHandler = HandleAsync;
+        router.PressedWhilePaused += (_, p) => OnPaused(p);
         _sync.EventResolved += (_, e) => OnResolved(e);
     }
 
@@ -155,12 +156,20 @@ public sealed class AttendanceService
             return;
         }
         Signal(true);
-        var offline = _sync.Status.State != ConnectionState.Online;
-        Emit(new ScanFeedback(ScanKind.Recorded, "Attendance recorded",
-            offline ? "Saved on this computer: it is sent to IlmForge when the internet is back." : "Sending to IlmForge…",
-            p, press.At, null, e.EventId, offline));
+        // Said as it is: "sent when the internet is back" only when that is what waits.
+        var (message, offline) = SyncAlerts.Recorded(_sync.Status);
+        Emit(new ScanFeedback(ScanKind.Recorded, "Attendance recorded", message, p, press.At, null, e.EventId, offline));
         _sync.Trigger();
     }
+
+    /// <summary>A press while the set-up runs: nothing is recorded, and the screen says why.</summary>
+    private void OnPaused(FingerPress press)
+    {
+        Signal(false);
+        Emit(new ScanFeedback(ScanKind.NotReady, "Set-up in progress", PausedMessage, null, press.At));
+    }
+
+    public const string PausedMessage = "Set-up in progress: attendance is paused.";
 
     private void OnResolved(AttendanceEvent e)
     {

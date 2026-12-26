@@ -22,11 +22,46 @@ public class ErpClientTests
     [InlineData(" https://erp.school.pk/api ", "https://erp.school.pk/")]
     [InlineData("http://localhost:5000", "http://localhost:5000/")]
     [InlineData("https://host.pk/ilmforge/api/v1", "https://host.pk/ilmforge/")]
+    [InlineData("http://ilmforge-erp.onrender.com", "https://ilmforge-erp.onrender.com/")]
+    [InlineData("https://ilmforge-erp.onrender.com/login", "https://ilmforge-erp.onrender.com/")]
+    [InlineData("https://ilmforge-erp.vercel.app/attendance", "https://ilmforge-erp.onrender.com/")]
+    [InlineData("ilmforge-erp.vercel.app", "https://ilmforge-erp.onrender.com/")]
+    [InlineData("http://192.168.1.10:5000/api/v1", "https://192.168.1.10:5000/")]
     public void Server_addresses_are_tidied(string typed, string expected)
         => Assert.Equal(expected, ErpClient.NormalizeBaseUrl(typed).ToString());
 
+    [Fact]
+    public void Each_change_to_a_typed_address_is_explained()
+    {
+        // http on the internet: made https, and said so.
+        var http = ErpClient.TidyBaseUrl("http://ilmforge-erp.onrender.com");
+        Assert.Contains("https://", http.Note);
+        // The website's address: the server's instead, and said so.
+        var site = ErpClient.TidyBaseUrl("https://ilmforge-erp.vercel.app/dashboard");
+        Assert.Equal("https://ilmforge-erp.onrender.com/", site.Address.ToString());
+        Assert.Contains("website", site.Note);
+        // A page of the site pasted by mistake: left out, and said so.
+        var page = ErpClient.TidyBaseUrl("https://erp.school.pk/students/list");
+        Assert.Equal("https://erp.school.pk/", page.Address.ToString());
+        Assert.Contains("/students/list", page.Note);
+        // Nothing to say when it was right already, or only /api was added to it.
+        Assert.Null(ErpClient.TidyBaseUrl("https://ilmforge-erp.onrender.com").Note);
+        Assert.Null(ErpClient.TidyBaseUrl("https://ilmforge-erp.onrender.com/api/v1/").Note);
+        // This computer's own test server stays on http.
+        Assert.Null(ErpClient.TidyBaseUrl("http://localhost:5000").Note);
+    }
+
+    [Fact]
+    public async Task Testing_another_address_does_not_change_where_scans_are_sent()
+    {
+        var (c, h) = Client(_ => FakeHandler.Json(HttpStatusCode.OK, "{\"status\":\"ok\"}"));
+        var r = await c.CheckHealthAsync(ErpClient.NormalizeBaseUrl("https://other.school.pk"));
+        Assert.True(r.Ok);
+        Assert.Equal("https://other.school.pk/health", h.Requests[0].RequestUri!.ToString());
+        Assert.Equal("https://erp.test/", c.BaseUri!.ToString());
+    }
+
     [Theory]
-    [InlineData("http://ilmforge-erp.onrender.com")]
     [InlineData("")]
     [InlineData("ftp://host")]
     public void Unsafe_or_wrong_addresses_are_refused(string typed)

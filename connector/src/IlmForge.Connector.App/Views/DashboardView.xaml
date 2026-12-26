@@ -12,6 +12,10 @@
                 </StackPanel>
             </DockPanel>
 
+            <Border Background="{StaticResource BadBrush}" CornerRadius="8" Padding="14,10" Margin="0,0,0,12"
+                    Visibility="{Binding SyncBanner, Converter={StaticResource VisibleIf}}">
+                <TextBlock Text="{Binding SyncBanner}" Foreground="White" FontWeight="SemiBold" TextWrapping="Wrap"/>
+            </Border>
             <Border Style="{StaticResource NoticeInfo}" Visibility="{Binding UpdateText, Converter={StaticResource VisibleIf}}">
                 <TextBlock Text="{Binding UpdateText}" Foreground="{StaticResource InfoDarkBrush}" TextWrapping="Wrap"/>
             </Border>
@@ -59,10 +63,11 @@
             <!-- Buttons used most -->
             <WrapPanel Margin="0,0,0,14">
                 <Button Content="Start attendance" Style="{StaticResource PrimaryButton}" Command="{Binding StartAttendanceCommand}" Margin="0,0,8,8"/>
-                <Button Content="Enrol a fingerprint" Style="{StaticResource SecondaryButton}" Command="{Binding RegisterCommand}" Margin="0,0,8,8"/>
-                <Button Content="Sync now" Style="{StaticResource SecondaryButton}" Command="{Binding SyncNowCommand}" Margin="0,0,8,8"/>
-                <Button Content="Connect reader" Style="{StaticResource SecondaryButton}" Command="{Binding ConnectCommand}" Margin="0,0,8,8"/>
-                <Button Content="View attendance" Style="{StaticResource SecondaryButton}" Command="{Binding ViewAttendanceCommand}" Margin="0,0,8,8"/>
+                <Button Content="Enrol fingerprints" Style="{StaticResource SecondaryButton}" Command="{Binding RegisterCommand}" Margin="0,0,8,8"/>
+                <Button Content="Sync now" Style="{StaticResource SecondaryButton}" Command="{Binding SyncNowCommand}" Margin="0,0,8,8"
+                        IsEnabled="{Binding Busy, Converter={StaticResource Not}}"/>
+                <Button Content="Reconnect reader" Style="{StaticResource SecondaryButton}" Command="{Binding ConnectCommand}" Margin="0,0,8,8"/>
+                <Button Content="History" Style="{StaticResource SecondaryButton}" Command="{Binding ViewAttendanceCommand}" Margin="0,0,8,8"/>
                 <Button Content="Settings" Style="{StaticResource SecondaryButton}" Command="{Binding OpenSettingsCommand}" Margin="0,0,8,8"/>
                 <Button Content="Logs" Style="{StaticResource SecondaryButton}" Command="{Binding OpenLogsCommand}" Margin="0,0,8,8"/>
             </WrapPanel>

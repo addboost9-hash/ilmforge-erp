@@ -54,7 +54,8 @@ public sealed partial class MainViewModel : ObservableObject
         settings.Changed += (_, _) => Ui.Post(RefreshStatus);
         session.Changed += (_, _) => Ui.Post(RefreshStatus);
         RefreshStatus();
-        Go(settings.Current.Setup.Completed ? "dashboard" : "setup");
+        // Opened on the attendance screen: in the morning it is ready for the first finger.
+        Go(settings.Current.Setup.Completed ? "attendance" : "setup");
     }
 
     public ObservableCollection<NavItem> Menu { get; } = new()
@@ -111,11 +112,11 @@ public sealed partial class MainViewModel : ObservableObject
         type = _pages[key];
         var next = (PageViewModel)_services.GetRequiredService(type);
         if (ReferenceEquals(next, Current)) return;
-        Current?.OnHidden();
+        Current?.HidePage();
         Current = next;
         CurrentKey = key;
         InSetup = key == "setup";
-        next.OnShown();
+        next.ShowPage();
     }
 
     [RelayCommand]
@@ -159,10 +160,11 @@ public sealed partial class MainViewModel : ObservableObject
         {
             ConnectionState.Online => ("ok", "IlmForge connected"),
             ConnectionState.Connecting => ("warn", "Connecting to IlmForge…"),
+            ConnectionState.Offline when s.ErrorKind == ErpErrorKind.Clock => ("bad", "Clock wrong — scans kept, not sent"),
             ConnectionState.Offline => ("warn", "Offline — scans are kept"),
             ConnectionState.NotPaired => ("bad", "Not paired"),
-            ConnectionState.Revoked => ("bad", "Removed in IlmForge"),
-            ConnectionState.SwitchedOff => ("bad", "Switched off in IlmForge"),
+            ConnectionState.Revoked => ("bad", "Removed on the website — scans not sent"),
+            ConnectionState.SwitchedOff => ("bad", "Switched off on the website — scans not sent"),
             _ => ("warn", s.Message),
         };
         Pending = s.Pending;

@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using IlmForge.Connector.App.Services;
+using IlmForge.Connector.Core;
 using IlmForge.Connector.Core.Config;
 using IlmForge.Connector.Core.Erp;
 using IlmForge.Connector.Core.Storage;
@@ -73,17 +74,23 @@ public sealed partial class SettingsViewModel : PageViewModel
         AutoBackup = s.AutoBackup;
     }
 
+    /// <summary>
+    /// Saves. A new server address while paired means pairing again: the key belongs to
+    /// the old server and is never sent to another one, so it is forgotten here and the
+    /// set-up opens at the pairing. Scans waiting here are kept.
+    /// </summary>
     [RelayCommand]
     private Task SaveAsync() => RunAsync(async () =>
     {
         if (!_gate.EnsureSignedIn()) return;
-        var url = ErpClient.NormalizeBaseUrl(ErpUrl).ToString().TrimEnd('/');
-        var s = _settings.Current;
-        if (s.IsPaired && !string.Equals(url, ErpClient.NormalizeBaseUrl(s.ErpUrl).ToString().TrimEnd('/'), StringComparison.OrdinalIgnoreCase)
-            && !AdminGate.Confirm("Change the IlmForge server address? This connector is paired with the current server; with another address it must be set up again."))
-            return;
         if (DebounceSeconds is < 5 or > 3600) { Error = "'Already scanned' time must be between 5 and 3600 seconds."; return; }
         if (KeepFinishedDays is < 7 or > 3650) { Error = "Keep scans for 7 to 3650 days."; return; }
+        var tidy = ErpClient.TidyBaseUrl(ErpUrl);
+        var url = tidy.Address.ToString().TrimEnd('/');
+        var s = _settings.Current;
+        var moved = s.IsPaired && !SetupWizardViewModel.SameServer(url, s.ErpUrl);
+        if (moved && !AdminGate.Confirm("Change the IlmForge server address? This computer is paired with the current server, so it must be paired again with the new one. Scans waiting here are kept."))
+            return;
         _settings.Update(x =>
         {
             x.ErpUrl = url;
@@ -97,27 +104,41 @@ public sealed partial class SettingsViewModel : PageViewModel
         });
         Services.StartWithWindows.Set(StartWithWindows);
         Log.LogInformation("Settings saved");
-        Notice = "Saved.";
         await Task.CompletedTask;
+        if (moved)
+        {
+            Pairing.Forget(_settings, _store, Pairing.ServerChangedReason, serverChanged: true);
+            Log.LogWarning("Server address changed while paired; pairing removed on this computer");
+            _sync.Trigger();
+            _nav.Go("setup");
+            return;
+        }
         Load();
+        Notice = "Saved." + (tidy.Note is null ? "" : " " + tidy.Note);
     }, "Saving settings");
 
+    /// <summary>Checks the address typed in the box; the address scans are sent to is not changed by a test.</summary>
     [RelayCommand]
     private Task TestServerAsync() => RunAsync(async () =>
     {
-        _erp.BaseUri = ErpClient.NormalizeBaseUrl(ErpUrl);
-        var h = await _erp.CheckHealthAsync();
-        if (h.Ok) Notice = $"{h.Message}{(h.Version is { } v ? $" (IlmForge {v})" : "")}";
-        else Error = h.Message;
-        _erp.BaseUri = ErpClient.NormalizeBaseUrl(_settings.Current.ErpUrl);
+        var tidy = ErpClient.TidyBaseUrl(ErpUrl);
+        var h = await _erp.CheckHealthAsync(tidy.Address);
+        var note = tidy.Note is null ? "" : " " + tidy.Note;
+        if (h.Ok) Notice = $"{h.Message}{(h.Version is { } v ? $" (IlmForge {v})" : "")}{note}";
+        else Error = h.Message + note;
     }, "Testing the server");
 
+    /// <summary>
+    /// Pair again or change the branch. What is set up (server, reader, rules, storage) is
+    /// kept; only the sign-in and the pairing are done again, and attendance carries on with
+    /// the current pairing until a new one replaces it.
+    /// </summary>
     [RelayCommand]
     private void RunSetupAgain()
     {
         if (!_gate.EnsureSignedIn()) return;
-        if (!AdminGate.Confirm("Run the set-up again? Use it to pair this computer again (for example after it was removed in IlmForge) or to change its branch. Scans waiting here are kept.")) return;
-        _settings.Update(x => { x.Setup = new SetupProgress(); });
+        if (!AdminGate.Confirm("Pair this computer again or change its branch? Only the sign-in and the pairing are done again. Attendance carries on with the current pairing until then, and Cancel keeps it as it is. Scans waiting here are kept.")) return;
+        Pairing.Reopen(_settings, signedIn: true);
         _nav.Go("setup");
     }
 
@@ -127,16 +148,8 @@ public sealed partial class SettingsViewModel : PageViewModel
         if (!_gate.EnsureSignedIn()) return;
         var pending = _store.Counts(DateTimeOffset.UtcNow, DateTimeOffset.UtcNow).Pending;
         var warn = pending > 0 ? $"\n\n{pending} scan(s) have not been sent yet. They stay on this computer and are sent if it is paired again with the same school." : "";
-        if (!AdminGate.Confirm("Unpair this computer from IlmForge? It stops sending attendance until it is set up again. Remove the connector in IlmForge too (Attendance → Fingerprint machines)." + warn)) return;
-        _store.SetSecret(Secrets.DeviceKey, null);
-        _settings.Update(x =>
-        {
-            x.DeviceId = null;
-            x.DeviceName = null;
-            x.Setup = new SetupProgress();
-            x.TemplatesSignature = null;
-            x.TemplatesSinceUtc = null;
-        });
+        if (!AdminGate.Confirm($"Unpair this computer from IlmForge? It stops sending attendance until it is paired again. Remove the connector in IlmForge too ({Help.MachinesPage})." + warn)) return;
+        Pairing.Forget(_settings, _store, Pairing.UnpairedReason, serverChanged: false);
         Log.LogWarning("Connector unpaired on this computer");
         _sync.Trigger();
         _nav.Go("setup");

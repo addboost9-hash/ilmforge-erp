@@ -33,6 +33,13 @@ public sealed class PressRouter : IDisposable
     /// <summary>Attendance can be paused (the setup wizard, before pairing).</summary>
     public bool AttendanceEnabled { get; set; } = true;
 
+    /// <summary>
+    /// A press arrived while attendance is paused (set-up in progress): it is not
+    /// attendance, but the person pressing must be told so instead of seeing nothing.
+    /// Raised off the reader thread.
+    /// </summary>
+    public event EventHandler<FingerPress>? PressedWhilePaused;
+
     public bool IsExclusive
     {
         get { lock (_gate) return _exclusive is not null; }
@@ -81,7 +88,13 @@ public sealed class PressRouter : IDisposable
         await foreach (var press in _queue.Reader.ReadAllAsync().ConfigureAwait(false))
         {
             var handler = AttendanceHandler;
-            if (handler is null || !AttendanceEnabled) continue;
+            if (handler is null) continue;
+            if (!AttendanceEnabled)
+            {
+                try { PressedWhilePaused?.Invoke(this, press); }
+                catch (Exception e) { _log.LogError(e, "Telling a press while paused failed"); }
+                continue;
+            }
             try { await handler(press).ConfigureAwait(false); }
             catch (Exception e) { _log.LogError(e, "Handling a scan failed"); }
         }

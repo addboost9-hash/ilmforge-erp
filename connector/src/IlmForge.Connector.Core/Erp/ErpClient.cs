@@ -29,26 +29,52 @@ public sealed class ErpClient : IErpClient
         set => _base = value;
     }
 
+    /// <summary>IlmForge's website (the pages people open in a browser): not the server the connector talks to.</summary>
+    public const string WebsiteHost = "ilmforge-erp.vercel.app";
+
     /// <summary>
     /// The server address as typed ("ilmforge-erp.onrender.com", ".../api/v1/")
     /// made into https://host[:port]. HTTPS is required, except for this
     /// computer itself (testing).
     /// </summary>
-    public static Uri NormalizeBaseUrl(string? text)
+    public static Uri NormalizeBaseUrl(string? text) => TidyBaseUrl(text).Address;
+
+    /// <summary>
+    /// The server address as typed, tidied, with what was changed in words
+    /// (null when nothing worth saying). Staff paste all sorts of addresses: the
+    /// website's, a page of it, http:// … The connector needs only the server's
+    /// own address, so the rest is left out and the screen says why.
+    /// </summary>
+    public static TidiedAddress TidyBaseUrl(string? text)
     {
         var s = (text ?? "").Trim();
         if (s.Length == 0) throw new ErpException(ErpErrorKind.Validation, "Enter the IlmForge server address, for example https://ilmforge-erp.onrender.com.");
         if (!s.Contains("://", StringComparison.Ordinal)) s = "https://" + s;
         if (!Uri.TryCreate(s, UriKind.Absolute, out var u) || (u.Scheme != Uri.UriSchemeHttps && u.Scheme != Uri.UriSchemeHttp) || string.IsNullOrEmpty(u.Host))
             throw new ErpException(ErpErrorKind.Validation, "That is not a web address. Enter the IlmForge server address, for example https://ilmforge-erp.onrender.com.");
-        var local = u.IsLoopback;
-        if (u.Scheme == Uri.UriSchemeHttp && !local)
-            throw new ErpException(ErpErrorKind.Validation, "The address must start with https:// so that passwords and fingerprints travel encrypted.");
-        var path = u.AbsolutePath.TrimEnd('/');
-        foreach (var tail in new[] { "/api/v1", "/api" })
-            if (path.EndsWith(tail, StringComparison.OrdinalIgnoreCase)) path = path[..^tail.Length];
-        var b = new UriBuilder(u.Scheme, u.Host, u.IsDefaultPort ? -1 : u.Port, path.Length == 0 ? "/" : path + "/");
-        return b.Uri;
+
+        // The website's address does not answer the connector: the server is elsewhere.
+        if (string.Equals(u.Host, WebsiteHost, StringComparison.OrdinalIgnoreCase) || string.Equals(u.Host, "www." + WebsiteHost, StringComparison.OrdinalIgnoreCase))
+            return new TidiedAddress(new Uri(Config.ConnectorSettings.DefaultErpUrl + "/"), $"That is the website's address; the server is {Config.ConnectorSettings.DefaultErpUrl}.");
+
+        var notes = new List<string>();
+        var scheme = u.Scheme;
+        if (scheme == Uri.UriSchemeHttp && !u.IsLoopback)
+        {
+            // Passwords, keys and fingerprints never travel unencrypted.
+            scheme = Uri.UriSchemeHttps;
+            notes.Add("The address now starts with https:// so that passwords and fingerprints travel encrypted.");
+        }
+        // "/api" and "/api/v1" are IlmForge's own and are added by the connector: what is
+        // before them is kept (a server set up under a folder, https://host.pk/ilmforge/api/v1).
+        // Any other path is a page of the site pasted by mistake: only the server is needed.
+        var pasted = u.AbsolutePath.TrimEnd('/');
+        var path = "";
+        var api = new[] { "/api/v1", "/api" }.FirstOrDefault(t => pasted.EndsWith(t, StringComparison.OrdinalIgnoreCase));
+        if (api is not null) path = pasted[..^api.Length];
+        else if (pasted.Length > 0) notes.Add($"Only the server's address is needed, so \"{pasted}\" was left out.");
+        var b = new UriBuilder(scheme, u.Host, u.IsDefaultPort || (scheme != u.Scheme && u.Port == 80) ? -1 : u.Port, path + "/");
+        return new TidiedAddress(b.Uri, notes.Count == 0 ? null : string.Join(" ", notes));
     }
 
     private Uri Url(string relative)
@@ -57,9 +83,13 @@ public sealed class ErpClient : IErpClient
         return new Uri(_base, relative);
     }
 
-    public async Task<HealthResult> CheckHealthAsync(CancellationToken ct = default)
+    public Task<HealthResult> CheckHealthAsync(CancellationToken ct = default) => HealthAsync(Url("health"), ct);
+
+    public Task<HealthResult> CheckHealthAsync(Uri address, CancellationToken ct = default) => HealthAsync(new Uri(address, "health"), ct);
+
+    private async Task<HealthResult> HealthAsync(Uri url, CancellationToken ct)
     {
-        using var req = new HttpRequestMessage(HttpMethod.Get, Url("health"));
+        using var req = new HttpRequestMessage(HttpMethod.Get, url);
         // A free server asleep takes up to a minute to wake.
         using var res = await SendAsync(req, TimeSpan.FromSeconds(75), ct).ConfigureAwait(false);
         var body = await res.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
@@ -68,7 +98,7 @@ public sealed class ErpClient : IErpClient
         catch (JsonException)
         {
             throw new ErpException(ErpErrorKind.BadResponse, body.TrimStart().StartsWith('<')
-                ? "This address is IlmForge's website, not its server. Enter the server address (for example https://ilmforge-erp.onrender.com)."
+                ? $"This address is IlmForge's website, not its server. Enter the server address (for example {Config.ConnectorSettings.DefaultErpUrl})."
                 : "This address is not an IlmForge server.");
         }
         var status = j.TryGetProperty("status", out var st) ? st.GetString() : null;
@@ -188,7 +218,9 @@ public sealed class ErpClient : IErpClient
         }
         catch (HttpRequestException e) when (e.InnerException is System.Security.Authentication.AuthenticationException)
         {
-            throw new ErpException(ErpErrorKind.Offline, "The server's security certificate could not be checked. Check this computer's date and time.", inner: e);
+            // A certificate is valid between two dates: a computer whose clock is days
+            // out (a flat CMOS battery is common) fails here before anything else.
+            throw new ErpException(ErpErrorKind.Clock, $"The connection to IlmForge could not be trusted: this computer's date or time is probably wrong. Fix it: {Help.ClockFix}.", inner: e);
         }
         catch (HttpRequestException e)
         {
@@ -217,3 +249,6 @@ public sealed class ErpClient : IErpClient
         };
     }
 }
+
+/// <summary>A server address tidied for the connector, and what was changed, in words (or null).</summary>
+public sealed record TidiedAddress(Uri Address, string? Note);

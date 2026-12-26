@@ -27,6 +27,12 @@ public enum ErpErrorKind
 
     /// <summary>The address answered, but not as an IlmForge server.</summary>
     BadResponse,
+
+    /// <summary>
+    /// The server's certificate could not be checked: almost always this
+    /// computer's date or time is wrong (a certificate is valid between two dates).
+    /// </summary>
+    Clock,
 }
 
 /// <summary>An API problem with a message school staff can act on.</summary>
@@ -46,8 +52,8 @@ public sealed class ErpException : Exception
     /// <summary>The server's own code: consent, enrolled, revoked, unpaired, off…</summary>
     public string? Code { get; }
 
-    /// <summary>Worth trying again later without changing anything.</summary>
-    public bool IsTransient => Kind is ErpErrorKind.Offline or ErpErrorKind.Timeout or ErpErrorKind.Server;
+    /// <summary>Worth trying again later without changing anything here (a wrong clock too: it works again once the clock is set right).</summary>
+    public bool IsTransient => Kind is ErpErrorKind.Offline or ErpErrorKind.Timeout or ErpErrorKind.Server or ErpErrorKind.Clock;
 }
 
 /// <summary>IlmForge's API, as the connector uses it.</summary>
@@ -57,6 +63,13 @@ public interface IErpClient
     Uri? BaseUri { get; set; }
 
     Task<HealthResult> CheckHealthAsync(CancellationToken ct = default);
+
+    /// <summary>
+    /// The same check for an address typed on a screen, before it is saved. The
+    /// address the connector works with (<see cref="BaseUri"/>) is not changed, so
+    /// a test never sends the connector's key or a sign-in anywhere else.
+    /// </summary>
+    Task<HealthResult> CheckHealthAsync(Uri address, CancellationToken ct = default);
 
     Task<LoginResult> LoginAsync(string identifier, string password, string? schoolCode, CancellationToken ct = default);
 

@@ -36,5 +36,9 @@ public sealed class AdminGate
 
     /// <summary>Ask a yes/no question before something that cannot be undone.</summary>
     public static bool Confirm(string question, string title = "Please confirm")
-        => MessageBox.Show(Application.Current?.MainWindow!, question, title, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
+        => Answer?.Invoke(question, title)
+           ?? MessageBox.Show(Application.Current?.MainWindow!, question, title, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
+
+    /// <summary>Tests answer the question themselves (no window can be shown there).</summary>
+    internal static Func<string, string, bool>? Answer { get; set; }
 }

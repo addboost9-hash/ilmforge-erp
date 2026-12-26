@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Media;
 using System.Net.NetworkInformation;
 using System.Windows;
+using IlmForge.Connector.Core;
 using IlmForge.Connector.Core.Attendance;
 using IlmForge.Connector.Core.Config;
 using IlmForge.Connector.Core.Devices;
@@ -106,10 +107,18 @@ public static class Shell
         Process.Start(new ProcessStartInfo("explorer.exe", $"\"{folder}\"") { UseShellExecute = true });
     }
 
+    /// <summary>The setup guide (PDF) in the browser.</summary>
+    public static bool OpenGuide() => OpenUrl(Help.GuideUrl);
+
+    /// <summary>
+    /// Close and start again (after a backup is restored). The new copy is started by
+    /// App.OnExit once this one has let go of its lock; started here, it would find this
+    /// copy still running and stop, and the connector would stay closed.
+    /// </summary>
     public static void Restart()
     {
-        var exe = Environment.ProcessPath;
-        if (exe is not null) Process.Start(new ProcessStartInfo(exe, "--restarted") { UseShellExecute = true });
+        App.RestartOnExit = true;
+        App.ClosingOnPurpose = true;
         Application.Current.Shutdown();
     }
 }
@@ -141,6 +150,9 @@ public sealed class ConnectorRuntime : IDisposable
     private readonly VisitorFingerService _visitors;
     private readonly ILogger _log;
     private readonly CancellationTokenSource _stop = new();
+    private readonly object _soundGate = new();
+    private SoundPlayer? _okSound;
+    private SoundPlayer? _noSound;
 
     public ConnectorRuntime(DeviceManager devices, SyncEngine sync, SettingsProvider settings, PressRouter router, BackupService backups, SqliteConnectorStore store, AttendanceService attendance, VisitorFingerService visitors, ILogger<ConnectorRuntime> log)
     {
@@ -160,6 +172,7 @@ public sealed class ConnectorRuntime : IDisposable
         Apply(_settings.Current);
         _settings.Changed += (_, s) => Apply(s);
         NetworkChange.NetworkAvailabilityChanged += OnNetwork;
+        SystemEvents.PowerModeChanged += OnPower;
         _attendance.Feedback += (_, f) => Sound(f);
         _visitors.Changed += (_, c) => Sound(c);
         _devices.Start();
@@ -185,37 +198,63 @@ public sealed class ConnectorRuntime : IDisposable
         }
     }
 
+    /// <summary>
+    /// The computer woke from sleep: the reader's USB connection and the network were
+    /// cut while it slept, so the reader is opened again and a sync runs now.
+    /// </summary>
+    private void OnPower(object? sender, PowerModeChangedEventArgs e)
+    {
+        if (e.Mode != PowerModes.Resume) return;
+        _log.LogInformation("The computer woke up: reconnecting the reader and syncing");
+        _devices.Reconnect();
+        _sync.Trigger();
+    }
+
     private void Sound(ScanFeedback f)
+    {
+        switch (f.Kind)
+        {
+            // Already scanned is not a mistake: the scan is there. Same happy sound.
+            case ScanKind.Recorded:
+            case ScanKind.AlreadyScanned:
+                Play(ok: true);
+                break;
+            case ScanKind.Unknown:
+            case ScanKind.Visitor:
+            case ScanKind.PoorQuality:
+            case ScanKind.ReaderProblem:
+            case ScanKind.NotAccepted:
+            case ScanKind.NotReady:
+                Play(ok: false);
+                break;
+        }
+    }
+
+    private void Sound(VisitorCapture c)
+    {
+        if (c.Active || c.Ok is null) return;
+        Play(c.Ok == true);
+    }
+
+    private void Play(bool ok)
     {
         if (!_settings.Current.Sound) return;
         try
         {
-            switch (f.Kind)
+            lock (_soundGate)
             {
-                case ScanKind.Recorded:
-                    SystemSounds.Asterisk.Play();
-                    break;
-                case ScanKind.Unknown:
-                case ScanKind.Visitor:
-                case ScanKind.PoorQuality:
-                case ScanKind.ReaderProblem:
-                case ScanKind.NotAccepted:
-                    SystemSounds.Hand.Play();
-                    break;
+                var player = ok ? (_okSound ??= Load(Tones.Chime())) : (_noSound ??= Load(Tones.Buzz()));
+                player.Play();
             }
         }
         catch (Exception e) { _log.LogDebug(e, "No sound"); }
     }
 
-    private void Sound(VisitorCapture c)
+    private static SoundPlayer Load(byte[] wave)
     {
-        if (!_settings.Current.Sound || c.Active || c.Ok is null) return;
-        try
-        {
-            if (c.Ok == true) SystemSounds.Asterisk.Play();
-            else SystemSounds.Hand.Play();
-        }
-        catch (Exception e) { _log.LogDebug(e, "No sound"); }
+        var p = new SoundPlayer(new MemoryStream(wave));
+        p.Load();
+        return p;
     }
 
     private async Task BackupLoopAsync(CancellationToken ct)
@@ -235,7 +274,13 @@ public sealed class ConnectorRuntime : IDisposable
         // The reader, sync and press router are stopped by the host, which owns them.
         if (_stop.IsCancellationRequested) return;
         NetworkChange.NetworkAvailabilityChanged -= OnNetwork;
+        SystemEvents.PowerModeChanged -= OnPower;
         _stop.Cancel();
+        lock (_soundGate)
+        {
+            _okSound?.Dispose();
+            _noSound?.Dispose();
+        }
         _log.LogInformation("Connector stopping");
     }
 }

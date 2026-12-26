@@ -64,7 +64,9 @@ re-paired; no leftover templates.
 | Database change | previous schema → migration → again → compare → rollback → compare | Additive (two tables); idempotent; **no difference** either way |
 
 Found and fixed while testing: the desk's progress line repeated the press count ("(1 of 3 done). (1 of 3)").
-Not tested: a real reader (as above), and the 1.1.0 installer (not built yet).
+Not tested: a real reader (as above). The 1.1.0 installer was later built from a clean checkout of commit
+6836388 (132 / 132 tests passed) and published as the pre-release `connector-v1.1.0`; its download was checked
+against its SHA-256.
 
 ## 2. Problems found by this testing, and fixed
 
@@ -114,7 +116,7 @@ Windows 11 computer. Record pass/fail, date, tester, reader serial and SDK versi
 | # | Do | Expect |
 |---|---|---|
 | H1 | Install the connector without the SDK | Installer shows the driver page; set-up step 6 names the missing library |
-| H2 | Install the SDK, plug the reader in, **Reconnect** | Reader connected: model, serial, image size; step 6 all green |
+| H2 | Install the SDK, plug the reader in, **Reconnect reader** | Reader connected: model, serial, image size; step 6 all green |
 | H3 | Install the **32-bit** SDK only | *…for a different kind of Windows (32/64-bit)…* |
 | H4 | Open ZKTeco's demo, then the connector | *…another program is using it…*; works after closing the demo |
 | H5 | Set-up step 7 with a real finger | *The reader read the finger* |

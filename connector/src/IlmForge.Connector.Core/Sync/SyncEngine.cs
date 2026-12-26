@@ -19,7 +19,7 @@ public enum ConnectionState
     /// <summary>The connector was removed in IlmForge: sign in to pair it again.</summary>
     Revoked,
 
-    /// <summary>Switched off in IlmForge (Attendance → Fingerprint machines).</summary>
+    /// <summary>Switched off on the IlmForge website (Attendance Tracker → Fingerprint Machines → Machines).</summary>
     SwitchedOff,
 }
 
@@ -33,7 +33,8 @@ public sealed record SyncStatus(
     string? LastError,
     int? ClockOffsetSec,
     UpdateInfo? Update,
-    bool Syncing);
+    bool Syncing,
+    ErpErrorKind? ErrorKind = null);
 
 public sealed class SyncOptions
 {
@@ -160,7 +161,7 @@ public sealed class SyncEngine : IDisposable
             }
             if (_revokedKey == key && !force)
             {
-                SetStatus(ConnectionState.Revoked, "This connector was removed in IlmForge. Sign in on Settings and pair it again; scans waiting here are kept.", syncing: false);
+                SetStatus(ConnectionState.Revoked, "This connector was removed on the IlmForge website. Pair it again (Settings → Pair again); scans waiting here are kept.", syncing: false);
                 return false;
             }
             _erp.BaseUri = ErpClient.NormalizeBaseUrl(s.ErpUrl);
@@ -172,26 +173,29 @@ public sealed class SyncEngine : IDisposable
             _failures = 0;
             _revokedKey = null;
             Housekeeping();
-            SetStatus(ConnectionState.Online, $"Connected to {_settings.Current.SchoolName ?? "IlmForge"}.", syncing: false, success: true);
+            var connected = $"Connected to {_settings.Current.SchoolName ?? "IlmForge"}.";
+            SetStatus(ConnectionState.Online, _unreadableMissing > 0 ? $"{connected} {UnreadableText(_unreadableMissing)}" : connected, syncing: false, success: true);
             return true;
         }
         catch (ErpException e) when (e.Kind == ErpErrorKind.Revoked)
         {
             _revokedKey = _store.GetSecret(Secrets.DeviceKey);
             _log.LogWarning("Connector key refused: {Message}", e.Message);
-            SetStatus(ConnectionState.Revoked, $"{e.Message} Scans waiting here are kept.", syncing: false, error: e.Message);
+            SetStatus(ConnectionState.Revoked, $"{e.Message} Scans waiting here are kept.", syncing: false, error: e.Message, kind: e.Kind);
             return false;
         }
         catch (ErpException e) when (e.Kind == ErpErrorKind.Forbidden)
         {
-            SetStatus(ConnectionState.SwitchedOff, e.Message, syncing: false, error: e.Message);
+            SetStatus(ConnectionState.SwitchedOff, e.Message, syncing: false, error: e.Message, kind: e.Kind);
             return false;
         }
         catch (ErpException e)
         {
             _failures++;
             _log.LogInformation("Sync not done ({Kind}): {Message}", e.Kind, e.Message);
-            SetStatus(ConnectionState.Offline, e.IsTransient ? $"Offline: {e.Message} Scans are kept and sent later." : e.Message, syncing: false, error: e.Message);
+            var message = e.Kind == ErpErrorKind.Clock ? $"{e.Message} Scans are kept and sent once it is right."
+                : e.IsTransient ? $"Offline: {e.Message} Scans are kept and sent later." : e.Message;
+            SetStatus(ConnectionState.Offline, message, syncing: false, error: e.Message, kind: e.Kind);
             return false;
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -238,11 +242,20 @@ public sealed class SyncEngine : IDisposable
         });
         _clockOffset = h.ClockOffsetSec;
         _update = h.Update?.Version is null ? null : h.Update;
-        AddLog("hello", true, 0, 0, 0, _clockOffset is int c && Math.Abs(c) > 120 ? $"Connected. This computer's clock is {Math.Abs(c) / 60} min {(c > 0 ? "slow" : "fast")}: set it right." : "Connected.");
+        AddLog("hello", true, 0, 0, 0, SyncAlerts.ClockOff(_clockOffset) is { } off ? $"Connected. This computer's clock is {off}: set it right ({Help.ClockFix})." : "Connected.");
     }
 
     private int? _clockOffset;
     private UpdateInfo? _update;
+
+    /// <summary>Fingerprints IlmForge lists but cannot read (its key changed) that this computer does not have.</summary>
+    private int _unreadableMissing;
+
+    private static int MissingHere(TemplatesResult res, IReadOnlyCollection<int> local) => res.Templates.Count(t => t.Data is null && !local.Contains(t.Id));
+
+    /// <summary>What the sync status says while some fingerprints cannot be downloaded at all.</summary>
+    public static string UnreadableText(int count)
+        => $"{count} fingerprint(s) cannot be downloaded: IlmForge cannot read them since its fingerprint key changed. Enrol those fingers again.";
 
     private async Task RefreshTemplatesAsync(string key, CancellationToken ct)
     {
@@ -252,8 +265,18 @@ public sealed class SyncEngine : IDisposable
         DateTimeOffset? since = local.Count > 0 && s.TemplatesFormat == format ? s.TemplatesSinceUtc : null;
         var res = await _erp.GetTemplatesAsync(key, format, since, ct).ConfigureAwait(false);
         // Listed without data but not here (the database was restored, or lost): everything again.
-        if (since is not null && res.Templates.Any(t => t.Data is null && !local.Contains(t.Id)))
+        // IlmForge also lists, without data, the fingerprints it cannot read itself (only after its
+        // fingerprint key was lost or changed; they are counted in Unreadable). Those are not here
+        // and never will be: downloading everything again for them would happen on every refresh.
+        if (since is not null && MissingHere(res, local) > res.Unreadable)
             res = await _erp.GetTemplatesAsync(key, format, null, ct).ConfigureAwait(false);
+        var unreadableMissing = Math.Min(res.Unreadable, MissingHere(res, local));
+        if (unreadableMissing != _unreadableMissing)
+        {
+            if (unreadableMissing > 0)
+                _log.LogWarning("IlmForge cannot read {Count} fingerprint(s) this computer does not have (its fingerprint key changed); they are skipped", unreadableMissing);
+            _unreadableMissing = unreadableMissing;
+        }
 
         var people = new Dictionary<string, LocalPerson>(StringComparer.Ordinal);
         foreach (var p in res.People)
@@ -284,6 +307,7 @@ public sealed class SyncEngine : IDisposable
         _templatesDue = false;
         var msg = $"Fingerprints: {keep.Count} kept ({upserts.Count} new or changed, {removed.Count} removed).";
         if (broken + res.Unreadable > 0) msg += $" {broken + res.Unreadable} could not be read.";
+        if (unreadableMissing > 0) msg += " " + UnreadableText(unreadableMissing);
         AddLog("fingerprints", true, 0, upserts.Count, removed.Count, msg);
         TemplatesUpdated?.Invoke(this, EventArgs.Empty);
     }
@@ -388,7 +412,7 @@ public sealed class SyncEngine : IDisposable
         catch (Exception e) { _log.LogWarning(e, "Writing the sync history failed"); }
     }
 
-    private void SetStatus(ConnectionState state, string message, bool syncing, bool success = false, string? error = null)
+    private void SetStatus(ConnectionState state, string message, bool syncing, bool success = false, string? error = null, ErpErrorKind? kind = null)
     {
         var counts = SafeCounts();
         var now = _clock.GetUtcNow();
@@ -403,7 +427,9 @@ public sealed class SyncEngine : IDisposable
             success ? null : error ?? old.LastError,
             _clockOffset,
             _update,
-            syncing);
+            syncing,
+            // What went wrong last (a wrong clock is told apart from no internet); cleared by a good sync.
+            success ? null : kind ?? (error is null ? old.ErrorKind : null));
         try { StatusChanged?.Invoke(this, _status); }
         catch (Exception e) { _log.LogError(e, "A sync status handler failed"); }
     }

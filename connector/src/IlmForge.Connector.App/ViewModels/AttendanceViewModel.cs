@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using IlmForge.Connector.App.Services;
 using IlmForge.Connector.App.Views;
+using IlmForge.Connector.Core;
 using IlmForge.Connector.Core.Attendance;
 using IlmForge.Connector.Core.Config;
 using IlmForge.Connector.Core.Devices;
@@ -22,7 +23,9 @@ namespace IlmForge.Connector.App.ViewModels;
 /// present / late / checked out, already scanned, not recognised, poor scan,
 /// reader disconnected. Presses are taken whatever page is open; this page
 /// shows them big, optionally full screen. While IlmForge's Visitor Desk reads
-/// a visitor's finger, it says so instead.
+/// a visitor's finger, it says so instead. A red line at the top says when scans
+/// are kept here but not sent (connector removed or switched off on the website,
+/// a wrong clock), and Windows is kept from sleeping while the screen is shown.
 /// </summary>
 public sealed partial class AttendanceViewModel : PageViewModel
 {
@@ -43,12 +46,16 @@ public sealed partial class AttendanceViewModel : PageViewModel
         _devices = devices;
         _sync = sync;
         _store = store;
+        // A Visitor Desk request may already be running when this screen is made.
+        _visitor = visitors.Current;
         attendance.Feedback += (_, f) => Ui.Post(() => Show(f));
         visitors.Changed += (_, c) => Ui.Post(() => ShowVisitor(c));
         devices.StatusChanged += (_, _) => Ui.Post(RefreshReader);
+        sync.StatusChanged += (_, _) => Ui.Post(RefreshSync);
         _clock.Tick += (_, _) => Tick();
         _clock.Start();
         RefreshReader();
+        RefreshSync();
         Tick();
     }
 
@@ -74,6 +81,8 @@ public sealed partial class AttendanceViewModel : PageViewModel
     [ObservableProperty] private int _scansToday;
     [ObservableProperty] private int _pending;
     [ObservableProperty] private bool _isFullScreen;
+    [ObservableProperty] private string? _syncBanner;
+    [ObservableProperty] private bool _showGuide;
 
     private string? _shownEventId;
 
@@ -82,8 +91,15 @@ public sealed partial class AttendanceViewModel : PageViewModel
     public override void OnShown()
     {
         RefreshReader();
+        RefreshSync();
         LoadRecent();
+        PowerAndCrashes.KeepAwake("attendance page", true);
     }
+
+    public override void OnHidden() => PowerAndCrashes.KeepAwake("attendance page", false);
+
+    /// <summary>The red line: scans kept here but not sent, or a wrong clock (null: nothing to say).</summary>
+    private void RefreshSync() => SyncBanner = SyncAlerts.Banner(_sync.Status);
 
     private void Tick()
     {
@@ -106,6 +122,8 @@ public sealed partial class AttendanceViewModel : PageViewModel
         Prompt = _visitor is { Active: true } v ? $"Visitor Desk: {v.Message}"
             : Ready ? "Place your finger on the reader" : !d.IsConnected ? "The fingerprint reader is not connected" : "Finish the set-up first";
         ReaderMessage = d.IsConnected ? (d.Info?.Simulated == true ? "SIMULATED READER — testing only" : "") : d.Message;
+        // The driver is what is missing: the guide says how to install it.
+        ShowGuide = d.State is DeviceState.SdkMissing or DeviceState.DriverMissing;
         Mode = s.Mode switch { AttendanceMode.CheckInOnly => "Check-in only", AttendanceMode.CheckOutOnly => "Check-out only", _ => "" };
     }
 
@@ -191,9 +209,23 @@ public sealed partial class AttendanceViewModel : PageViewModel
     {
         if (_kiosk is not null) { _kiosk.Activate(); return; }
         _kiosk = new KioskWindow { DataContext = this, Owner = Application.Current.MainWindow };
-        _kiosk.Closed += (_, _) => { _kiosk = null; IsFullScreen = false; };
+        _kiosk.Closed += (_, _) =>
+        {
+            _kiosk = null;
+            IsFullScreen = false;
+            PowerAndCrashes.KeepAwake("full screen", false);
+        };
         IsFullScreen = true;
+        PowerAndCrashes.KeepAwake("full screen", true);
         _kiosk.Show();
+        RefreshSync();
+        LoadRecent();
+    }
+
+    [RelayCommand]
+    private void OpenGuide()
+    {
+        if (!Shell.OpenGuide()) Error = $"The guide could not be opened. It is at {Help.GuideUrl}";
     }
 
     [RelayCommand]

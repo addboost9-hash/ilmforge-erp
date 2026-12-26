@@ -45,9 +45,14 @@
                             <RadioButton Content="Teacher / staff" GroupName="kind" IsChecked="{Binding SearchKind, Converter={StaticResource Is}, ConverterParameter=staff}"/>
                         </StackPanel>
                         <DockPanel Margin="0,0,0,10">
-                            <Button DockPanel.Dock="Right" Content="Search" Style="{StaticResource PrimaryButton}" Command="{Binding SearchCommand}" IsDefault="True" Margin="8,0,0,0"/>
+                            <Button DockPanel.Dock="Right" Content="Search" Style="{StaticResource PrimaryButton}" Command="{Binding SearchCommand}" Margin="8,0,0,0"/>
+                            <!-- Enter searches only from this box: in the agreement's name box it must not start a search -->
                             <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="ID, roll number or name"
-                                     ToolTip="ID, roll number or name"/>
+                                     ToolTip="ID, roll number or name">
+                                <TextBox.InputBindings>
+                                    <KeyBinding Key="Enter" Command="{Binding SearchCommand}"/>
+                                </TextBox.InputBindings>
+                            </TextBox>
                         </DockPanel>
                         <TextBlock Text="Searching…" Style="{StaticResource Muted}" Visibility="{Binding Busy, Converter={StaticResource VisibleIf}}"/>
                     </StackPanel>

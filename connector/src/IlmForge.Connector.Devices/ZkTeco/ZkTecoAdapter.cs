@@ -1,3 +1,4 @@
+using IlmForge.Connector.Core;
 using IlmForge.Connector.Core.Devices;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -75,11 +76,11 @@ public sealed class ZkTecoAdapter : IFingerprintAdapter
         if (wrong is not null)
         {
             return new SdkCheck(false,
-                $"Only the {wrongBits}-bit ZKTeco fingerprint library is installed ({wrong}); this connector is {want}-bit and needs the {want}-bit libzkfp.dll in Windows\\System32. Install the {want}-bit ZKFinger SDK / driver package from ZKTeco.",
+                $"Only the {wrongBits}-bit ZKTeco driver is installed ({wrong}); this connector is {want}-bit and needs the {want}-bit libzkfp.dll in Windows\\System32. Install ZKFinger SDK for Windows, {(want == 64 ? "64-bit (x64)" : "32-bit (x86)")}, from the reader's CD or the seller. {Help.GuidePointer}",
                 wrong, wrongBits, DeviceErrorKind.SdkWrongArchitecture);
         }
         return new SdkCheck(false,
-            "The ZKTeco fingerprint library (libzkfp.dll) is not installed. Install ZKTeco's driver package (ZKFinger SDK) for your reader, then press Reconnect. See Device setup.",
+            "ZKTeco's driver (ZKFinger SDK, 64-bit) is not installed on this computer. Install it from the reader's CD or the seller; the connector then finds the reader by itself. " + Help.GuidePointer,
             Error: DeviceErrorKind.SdkMissing);
     }
 

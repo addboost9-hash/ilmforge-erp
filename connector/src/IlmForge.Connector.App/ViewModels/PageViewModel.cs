@@ -27,11 +27,37 @@ public abstract partial class PageViewModel : ObservableObject
     [ObservableProperty]
     private string? _notice;
 
+    /// <summary>
+    /// The page is on the screen. Pages not shown do not read the database on every
+    /// status change: they catch up when they are opened.
+    /// </summary>
+    public bool IsShown { get; private set; }
+
+    /// <summary>Open the page (called by the window when it shows it).</summary>
+    public void ShowPage()
+    {
+        IsShown = true;
+        OnShown();
+    }
+
+    /// <summary>Leave the page (another page was opened).</summary>
+    public void HidePage()
+    {
+        IsShown = false;
+        OnHidden();
+    }
+
     /// <summary>The page was opened.</summary>
     public virtual void OnShown() { }
 
     /// <summary>Another page was opened.</summary>
     public virtual void OnHidden() { }
+
+    /// <summary>A status change for a page: run now if it is shown, else when it is opened.</summary>
+    protected void WhenShown(Action refresh)
+    {
+        if (IsShown) refresh();
+    }
 
     protected async Task RunAsync(Func<Task> work, string? doing = null)
     {

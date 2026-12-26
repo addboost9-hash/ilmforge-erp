@@ -143,8 +143,10 @@ public sealed class SqliteConnectorStore : IConnectorStore
             var v = cmd.ExecuteScalar();
             if (v is string s) version = int.Parse(s, CultureInfo.InvariantCulture);
         }
+        // Not damage: the newer version reads it. Stopped before anything is written
+        // (the transaction is not committed), and never "recovered".
         if (version > SchemaVersion)
-            throw new StoreCorruptException($"The database was made by a newer version of the connector (schema {version}). Install that version or newer.");
+            throw new StoreTooNewException(version);
         if (version < 1)
         {
             Exec(c, tx, """

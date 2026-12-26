@@ -4,6 +4,7 @@
     <Grid Margin="28,24">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
@@ -13,9 +14,25 @@
             <ColumnDefinition Width="320"/>
         </Grid.ColumnDefinitions>
 
+        <!-- Scans kept here but NOT sent (removed / switched off on the website, wrong clock): never hidden -->
+        <StackPanel Grid.ColumnSpan="3">
+            <Border Background="{StaticResource BadBrush}" CornerRadius="10" Padding="18,12" Margin="0,0,0,14"
+                    Visibility="{Binding SyncBanner, Converter={StaticResource VisibleIf}}">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Left" Text="&#xE7BA;" FontFamily="Segoe MDL2 Assets" FontSize="22" Foreground="White" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                    <TextBlock Text="{Binding SyncBanner}" Foreground="White" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                </DockPanel>
+            </Border>
+            <Border Style="{StaticResource NoticeBad}" Visibility="{Binding Error, Converter={StaticResource VisibleIf}}">
+                <TextBlock Text="{Binding Error}" Foreground="{StaticResource BadDarkBrush}" TextWrapping="Wrap"/>
+            </Border>
+        </StackPanel>
+
         <!-- Clock and actions -->
-        <DockPanel Grid.ColumnSpan="3" Margin="0,0,0,16">
+        <DockPanel Grid.Row="1" Grid.ColumnSpan="3" Margin="0,0,0,16">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Content="Open the setup guide" Style="{StaticResource SecondaryButton}" Command="{Binding OpenGuideCommand}"
+                        Visibility="{Binding ShowGuide, Converter={StaticResource VisibleIf}}"/>
                 <Button Content="Full screen" Style="{StaticResource SecondaryButton}" Command="{Binding FullScreenCommand}"
                         Visibility="{Binding IsFullScreen, Converter={StaticResource VisibleIf}, ConverterParameter=not}"/>
                 <Button Content="Exit full screen (Esc)" Style="{StaticResource SecondaryButton}" Command="{Binding ExitFullScreenCommand}"
@@ -32,7 +49,7 @@
         </DockPanel>
 
         <!-- Place your finger / the result -->
-        <Border Grid.Row="1" CornerRadius="16" BorderThickness="2" Padding="32"
+        <Border Grid.Row="2" CornerRadius="16" BorderThickness="2" Padding="32"
                 Background="{StaticResource CardBrush}" BorderBrush="{StaticResource BorderBrush}"
                 Visibility="{Binding Showing, Converter={StaticResource VisibleIf}, ConverterParameter=not}">
             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
@@ -45,7 +62,7 @@
             </StackPanel>
         </Border>
 
-        <Border Grid.Row="1" CornerRadius="16" BorderThickness="3" Padding="36"
+        <Border Grid.Row="2" CornerRadius="16" BorderThickness="3" Padding="36"
                 Background="{Binding Level, Converter={StaticResource LevelBrush}, ConverterParameter=light}"
                 BorderBrush="{Binding Level, Converter={StaticResource LevelBrush}}"
                 Visibility="{Binding Showing, Converter={StaticResource VisibleIf}}">
@@ -84,7 +101,7 @@
         </Border>
 
         <!-- Today's scans -->
-        <Border Grid.Row="1" Grid.Column="2" Style="{StaticResource Card}" Margin="0">
+        <Border Grid.Row="2" Grid.Column="2" Style="{StaticResource Card}" Margin="0">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
                     <TextBlock Text="Recent scans" Style="{StaticResource H2}" Margin="0"/>
@@ -112,7 +129,7 @@
             </DockPanel>
         </Border>
 
-        <TextBlock Grid.Row="2" Grid.ColumnSpan="3" Margin="0,12,0,0" Style="{StaticResource Muted}" FontSize="12"
+        <TextBlock Grid.Row="3" Grid.ColumnSpan="3" Margin="0,12,0,0" Style="{StaticResource Muted}" FontSize="12"
                    Text="Each press is matched on this computer, saved here first, then marked by IlmForge with the school's own rules (present / late, check-in / check-out). It keeps working with no internet."/>
     </Grid>
 </UserControl>

@@ -26,6 +26,10 @@
     <Resource Include="Assets\icon.ico" />
   </ItemGroup>
   <ItemGroup>
+    <!-- The tests drive the view models (no window is shown) and answer their questions. -->
+    <InternalsVisibleTo Include="IlmForge.Connector.Tests" />
+  </ItemGroup>
+  <ItemGroup>
     <!-- WPF's implicit usings leave System.IO out (it clashes with Shapes.Path in XAML code). -->
     <Using Include="System.IO" />
   </ItemGroup>

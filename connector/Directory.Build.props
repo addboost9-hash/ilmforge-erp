@@ -7,7 +7,7 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <!-- CA1416: Windows-only APIs are used only on Windows (the app is Windows-only). -->
     <NoWarn>$(NoWarn);CA1416</NoWarn>
-    <Version>1.1.0</Version>
+    <Version>1.2.0</Version>
     <Company>IlmForge</Company>
     <Product>IlmForge Biometric Connector</Product>
     <Copyright>© IlmForge</Copyright>

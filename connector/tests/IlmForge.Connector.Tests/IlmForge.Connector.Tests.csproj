@@ -20,6 +20,8 @@
     <ProjectReference Include="..\..\src\IlmForge.Connector.Core\IlmForge.Connector.Core.csproj" />
     <ProjectReference Include="..\..\src\IlmForge.Connector.Data\IlmForge.Connector.Data.csproj" />
     <ProjectReference Include="..\..\src\IlmForge.Connector.Devices\IlmForge.Connector.Devices.csproj" />
+    <!-- The program's view models (driven without showing a window) and its small services. -->
+    <ProjectReference Include="..\..\src\IlmForge.Connector.App\IlmForge.Connector.App.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />

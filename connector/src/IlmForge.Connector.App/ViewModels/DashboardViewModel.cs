@@ -3,8 +3,10 @@ using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using IlmForge.Connector.App.Services;
+using IlmForge.Connector.Core;
 using IlmForge.Connector.Core.Config;
 using IlmForge.Connector.Core.Devices;
+using IlmForge.Connector.Core.Erp;
 using IlmForge.Connector.Core.Matching;
 using IlmForge.Connector.Core.Storage;
 using IlmForge.Connector.Core.Sync;
@@ -48,9 +50,10 @@ public sealed partial class DashboardViewModel : PageViewModel
     private readonly SettingsProvider _settings;
     private readonly TemplateLibrary _library;
     private readonly Navigator _nav;
+    private readonly AppInfo _app;
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(5) };
 
-    public DashboardViewModel(DeviceManager devices, SyncEngine sync, IConnectorStore store, SettingsProvider settings, TemplateLibrary library, Navigator nav, ILogger<DashboardViewModel> log)
+    public DashboardViewModel(DeviceManager devices, SyncEngine sync, IConnectorStore store, SettingsProvider settings, TemplateLibrary library, Navigator nav, AppInfo app, ILogger<DashboardViewModel> log)
         : base(log)
     {
         _devices = devices;
@@ -59,9 +62,11 @@ public sealed partial class DashboardViewModel : PageViewModel
         _settings = settings;
         _library = library;
         _nav = nav;
+        _app = app;
         _timer.Tick += (_, _) => Refresh();
-        devices.StatusChanged += (_, _) => Ui.Post(Refresh);
-        sync.StatusChanged += (_, _) => Ui.Post(Refresh);
+        // Read only while the page is on the screen (it reads the database).
+        devices.StatusChanged += (_, _) => Ui.Post(() => WhenShown(Refresh));
+        sync.StatusChanged += (_, _) => Ui.Post(() => WhenShown(Refresh));
     }
 
     public override string Title => "Dashboard";
@@ -85,6 +90,7 @@ public sealed partial class DashboardViewModel : PageViewModel
     [ObservableProperty] private string _school = "";
     [ObservableProperty] private string _connector = "";
     [ObservableProperty] private string? _updateText;
+    [ObservableProperty] private string? _syncBanner;
 
     public ObservableCollection<ScanRow> RecentScans { get; } = new();
     public ObservableCollection<string> Problems { get; } = new();
@@ -124,8 +130,14 @@ public sealed partial class DashboardViewModel : PageViewModel
             ErpDetail = st.Message;
 
             var c = _store.Counts(Times.Today(offset).Start, Times.Today(offset).End);
-            (SyncLevel, SyncTitle) = c.Pending == 0 ? ("ok", "Everything sent") : st.State == ConnectionState.Online ? ("warn", $"{c.Pending} sending…") : ("warn", $"{c.Pending} waiting for the internet");
-            SyncDetail = $"Last sync {Times.Ago(st.LastSuccessUtc)}" + (st.ClockOffsetSec is int off && Math.Abs(off) > 120 ? $" · This computer's clock is {Math.Abs(off) / 60} min {(off > 0 ? "slow" : "fast")}: correct it." : "");
+            // "Waiting for the internet" only when the internet is what they wait for.
+            (SyncLevel, SyncTitle) = c.Pending == 0 ? ("ok", "Everything sent")
+                : SyncAlerts.NotSending(st) ? ("bad", $"{c.Pending} kept here, not sent")
+                : st.State != ConnectionState.Online && st.ErrorKind == ErpErrorKind.Clock ? ("bad", $"{c.Pending} waiting: clock wrong")
+                : st.State == ConnectionState.Online ? ("warn", $"{c.Pending} sending…")
+                : ("warn", $"{c.Pending} waiting for the internet");
+            SyncDetail = $"Last sync {Times.Ago(st.LastSuccessUtc)}" + (SyncAlerts.ClockOff(st.ClockOffsetSec) is { } off ? $" · This computer's clock is {off}: correct it ({Help.ClockFix})." : "");
+            SyncBanner = SyncAlerts.Banner(st);
             StudentsToday = c.StudentsToday;
             StaffToday = c.StaffToday;
             ScansToday = c.ScansToday;
@@ -135,7 +147,7 @@ public sealed partial class DashboardViewModel : PageViewModel
             FingerprintsLoaded = _library.Loaded;
             School = s.IsPaired ? $"{s.SchoolName}{(s.CampusName is { Length: > 0 } b ? " · " + b : " · all branches")}" : "Not paired";
             Connector = s.IsPaired ? $"{s.DeviceName} (#{s.DeviceId})" : "—";
-            UpdateText = st.Update?.Version is { } v ? $"Version {v} of the connector is available: see About & updates." : null;
+            UpdateText = st.Update?.Version is { } v && UpdateOffer.IsNewer(v, _app.Version) ? $"Version {v} of the connector is available: see About & updates." : null;
 
             var recent = _store.Events(new EventQuery { Limit = 8 });
             Replace(RecentScans, recent.Select(e => ScanRow.From(e, offset)));

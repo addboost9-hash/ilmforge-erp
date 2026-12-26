@@ -42,6 +42,7 @@ public sealed partial class EnrollmentViewModel : PageViewModel
     private readonly DeviceManager _devices;
     private readonly SettingsProvider _settings;
     private CancellationTokenSource? _run;
+    private CancellationTokenSource? _load;
 
     public EnrollmentViewModel(EnrollmentService enrollment, IErpClient erp, AdminSession session, AdminGate gate, DeviceManager devices, SettingsProvider settings, ILogger<EnrollmentViewModel> log)
         : base(log)
@@ -102,14 +103,32 @@ public sealed partial class EnrollmentViewModel : PageViewModel
         _erp.BaseUri = ErpClient.NormalizeBaseUrl(_settings.Current.ErpUrl);
         var token = await _session.GetAccessTokenAsync();
         var list = await _erp.SearchPeopleAsync(token, SearchKind == "staff" ? "staff" : "students", SearchText);
-        Results.Clear();
-        foreach (var p in list.Take(200))
-        {
-            p.Kind = SearchKind == "staff" ? "staff" : "student";
-            Results.Add(p);
-        }
+        var kind = SearchKind == "staff" ? "staff" : "student";
+        var fresh = list.Take(200).ToList();
+        foreach (var p in fresh) p.Kind = kind;
+        ShowResults(fresh);
         if (Results.Count == 0) Notice = "Nobody found. Search by ID, roll number or name.";
     }, "Search");
+
+    /// <summary>
+    /// The new results, keeping the person chosen when they are still among them: the
+    /// same entry stays in the list, so the choice (and what was typed for them) is kept.
+    /// </summary>
+    internal void ShowResults(IReadOnlyList<ErpPerson> fresh)
+    {
+        var chosen = SelectedPerson;
+        var kept = chosen is null ? null : fresh.FirstOrDefault(x => x.Kind == chosen.Kind && x.Id == chosen.Id);
+        var items = fresh.Select(x => ReferenceEquals(x, kept) ? chosen! : x).ToList();
+        var stay = kept is null ? null : chosen;
+        for (var i = Results.Count - 1; i >= 0; i--)
+            if (!ReferenceEquals(Results[i], stay)) Results.RemoveAt(i);
+        var at = 0;
+        foreach (var x in items)
+        {
+            if (ReferenceEquals(x, stay)) { at = Results.IndexOf(x) + 1; continue; }
+            Results.Insert(at++, x);
+        }
+    }
 
     partial void OnSelectedPersonChanged(ErpPerson? value)
     {
@@ -121,13 +140,54 @@ public sealed partial class EnrollmentViewModel : PageViewModel
         ConsentRelation = "father";
         ConsentOnFile = null;
         StepText = "";
-        if (value is not null) _ = LoadAsync(value);
+        Error = null;
+        // Nothing of the person chosen before may show for this one while theirs loads.
+        foreach (var f in FingerOptions) f.Enrolled = false;
+        EnrolledText = value is null ? null : "Loading…";
+        _load?.Cancel();
+        _load = null;
+        if (value is not null) _ = LoadSelectedAsync(value);
     }
 
-    private Task LoadAsync(ErpPerson p) => RunAsync(async () =>
+    /// <summary>
+    /// Loads the person just chosen. It does not wait for other work on the page (a search,
+    /// a removal): choosing someone else always shows their fingers, and a slower answer
+    /// for the person chosen before is dropped.
+    /// </summary>
+    private async Task LoadSelectedAsync(ErpPerson p)
+    {
+        var cts = new CancellationTokenSource();
+        _load = cts;
+        try
+        {
+            await LoadCoreAsync(p, cts.Token);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (ErpException e)
+        {
+            Log.LogInformation("Loading the enrolment not done: {Kind} {Status} {Message}", e.Kind, e.StatusCode, e.Message);
+            if (ReferenceEquals(p, SelectedPerson)) { Error = e.Message; EnrolledText = null; }
+        }
+        catch (Exception e)
+        {
+            Log.LogError(e, "Loading the enrolment failed");
+            if (ReferenceEquals(p, SelectedPerson)) { Error = "Something went wrong. The details are in Logs."; EnrolledText = null; }
+        }
+        finally
+        {
+            if (ReferenceEquals(_load, cts)) _load = null;
+            cts.Dispose();
+        }
+    }
+
+    /// <summary>The person's fingers, agreement and history, shown only if they are still the one chosen.</summary>
+    private async Task LoadCoreAsync(ErpPerson p, CancellationToken ct)
     {
         var token = await _session.GetAccessTokenAsync();
-        var info = await _erp.GetEnrolmentAsync(token, p.Kind, p.Id);
+        var info = await _erp.GetEnrolmentAsync(token, p.Kind, p.Id, ct);
+        ct.ThrowIfCancellationRequested();
         if (!ReferenceEquals(p, SelectedPerson)) return;
         Info = info;
         var enrolled = info.Fingers.Select(f => f.Finger).ToHashSet();
@@ -141,7 +201,7 @@ public sealed partial class EnrollmentViewModel : PageViewModel
         History.Clear();
         foreach (var h in info.History)
             History.Add(new HistoryRow(Times.DateTime(h.At, _settings.Current.SchoolOffset), Describe(h), h.By));
-    }, "Loading the enrolment");
+    }
 
     private static string Describe(EnrolmentHistoryItem h) => h.Action switch
     {
@@ -206,7 +266,12 @@ public sealed partial class EnrollmentViewModel : PageViewModel
                 StepLevel = "ok";
                 StepText = r.Message;
                 Log.LogInformation("Enrolled {Kind} {Id} finger {Finger} (replace={Replace})", p.Kind, p.Id, finger, replace);
-                await LoadAsync(p);
+                // Saved: a failure to show the new list must not read as "nothing was saved".
+                try { await LoadCoreAsync(p, CancellationToken.None); }
+                catch (Exception e) when (e is ErpException or OperationCanceledException)
+                {
+                    Log.LogInformation("Enrolment saved; the finger list was not refreshed: {Message}", e.Message);
+                }
                 StepText = r.Message;
                 StepLevel = "ok";
             }
@@ -249,7 +314,8 @@ public sealed partial class EnrollmentViewModel : PageViewModel
         if (!AdminGate.Confirm($"Remove {what}? They are deleted from IlmForge and from every reader.")) return;
         var r = await _enrollment.RemoveAsync(p.Kind, p.Id, finger, withdraw, CancellationToken.None);
         Log.LogInformation("Removed {Count} fingerprint(s) of {Kind} {Id} (withdraw={Withdraw})", r.Removed, p.Kind, p.Id, withdraw);
-        await LoadAsync(p);
+        // Inside this work, not after it: the page is busy until the list shows what is left.
+        await LoadCoreAsync(p, CancellationToken.None);
         Notice = r.Removed == 0 ? "There was nothing to remove." : $"Removed {r.Removed} fingerprint(s).";
     }, "Removing fingerprints");
 }

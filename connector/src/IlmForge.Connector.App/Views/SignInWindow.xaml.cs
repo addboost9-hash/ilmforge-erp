@@ -17,6 +17,12 @@ public partial class SignInWindow : Window
             Pw.Clear();
             DialogResult = ok;
         };
+        // Refused: the password was used up, so the box is emptied and ready for it again.
+        vm.Failed += () =>
+        {
+            Pw.Clear();
+            Pw.Focus();
+        };
         Loaded += (_, _) => IdBox.Focus();
     }
 

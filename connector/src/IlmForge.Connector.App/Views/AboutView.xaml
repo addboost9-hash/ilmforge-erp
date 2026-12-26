@@ -19,7 +19,7 @@
                     <TextBlock Text="Updates" Style="{StaticResource H2}"/>
                     <TextBlock Text="{Binding UpdateText}" Style="{StaticResource Body}" Margin="0,0,0,10"/>
                     <WrapPanel>
-                        <Button Content="Download the update" Style="{StaticResource PrimaryButton}" Command="{Binding DownloadCommand}" Margin="0,0,8,8"
+                        <Button Content="{Binding DownloadLabel}" Style="{StaticResource PrimaryButton}" Command="{Binding DownloadCommand}" Margin="0,0,8,8"
                                 Visibility="{Binding UpdateAvailable, Converter={StaticResource VisibleIf}}"/>
                         <Button Content="Check now" Style="{StaticResource SecondaryButton}" Command="{Binding CheckCommand}" Margin="0,0,8,8"/>
                     </WrapPanel>

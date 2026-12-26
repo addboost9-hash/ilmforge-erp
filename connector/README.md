@@ -20,8 +20,8 @@ A Windows program that connects a **USB fingerprint reader** on a school compute
 ## Mukhtasar tareeqa (Roman Urdu)
 
 1. Reader ke saath ZKTeco ka driver **ZKFinger SDK for Windows** aata hai. Usay computer par aik dafa install karein ([docs/DEVICE-SETUP.md](docs/DEVICE-SETUP.md)).
-2. **IlmForgeBiometricConnectorSetup.exe** chalayein (administrator ki zaroorat nahi).
-3. Connector khud set-up kholega: IlmForge server ka address, admin login, branch, reader, test press, sync — 12 qadam. Har qadam green hona chahiye.
+2. IlmForge website par **Attendance Tracker → Fingerprint Machines → Add a machine or reader → Small USB fingerprint reader → Download the connector**, phir **IlmForgeBiometricConnectorSetup.exe** chalayein (administrator ki zaroorat nahi).
+3. Connector khud set-up kholega: IlmForge server ka address (online: `https://ilmforge-erp.onrender.com`), admin login, branch, reader, test press, sync — 12 qadam. Har qadam green hona chahiye.
 4. **Enrol fingerprints** se student/staff dhoondein, waldain ki ijazat likhein, ungli chunein aur **teen dafa** rakhein.
 5. **Attendance** page (ya **Full screen**) khula rakhein: ungli rakhte hi hazri IlmForge mein lag jati hai. Internet na ho to bhi scan mehfooz rehta hai aur baad mein chala jata hai.
 

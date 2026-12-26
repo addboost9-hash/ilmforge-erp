@@ -176,6 +176,41 @@ public class StoreTests
     }
 
     [Fact]
+    public void Data_from_a_newer_version_is_left_alone_not_treated_as_damage()
+    {
+        using var dir = new TempDir();
+        var path = dir.File("c.db");
+        var store = new SqliteConnectorStore(path, new DpapiProtector());
+        store.SetSecret("kept", "yes");
+        // A newer connector moved the data on to a schema this version does not know.
+        using (var c = new SqliteConnection($"Data Source={path};Pooling=False"))
+        {
+            c.Open();
+            using var cmd = c.CreateCommand();
+            cmd.CommandText = "UPDATE meta SET value = '99' WHERE key = 'schemaVersion'";
+            cmd.ExecuteNonQuery();
+        }
+        SqliteConnection.ClearAllPools();
+
+        var e = Assert.Throws<StoreTooNewException>(() => new SqliteConnectorStore(path, new DpapiProtector()));
+        Assert.Equal(99, e.SchemaVersion);
+        Assert.Contains("newer version", e.Message);
+        Assert.IsNotType<StoreCorruptException>(e);
+
+        // Nothing was changed: the newer version still finds its data, where it was.
+        SqliteConnection.ClearAllPools();
+        using (var c = new SqliteConnection($"Data Source={path};Pooling=False"))
+        {
+            c.Open();
+            using var cmd = c.CreateCommand();
+            cmd.CommandText = "SELECT value FROM meta WHERE key = 'schemaVersion'";
+            Assert.Equal("99", cmd.ExecuteScalar());
+        }
+        Assert.True(File.Exists(path));
+        Assert.Empty(Directory.GetFiles(dir.Path, "*corrupt*"));
+    }
+
+    [Fact]
     public void Settings_are_saved()
     {
         using var dir = new TempDir();

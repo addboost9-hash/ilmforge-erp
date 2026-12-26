@@ -55,9 +55,9 @@ maker's library and whether it is 64-bit, before opening the reader.
 - Unplugged → *The fingerprint reader was unplugged…*; plugged in again → found and reopened by itself.
 - Missing driver → it names the problem (Device Manager code) and what to install.
 - Missing or wrong-bitness SDK → it says which library is missing and which version to install.
-- Busy (another program has the reader) → it says so and keeps trying; **Reconnect** forces a new try.
+- Busy (another program has the reader) → it says so and keeps trying; **Reconnect reader** forces a new try.
 - Every SDK call runs on the reader's own thread: a hanging driver never freezes the screen (a call that
-  never comes back is not interrupted; **Reconnect** or restarting the connector starts the reader again).
+  never comes back is not interrupted; **Reconnect reader** or restarting the connector starts the reader again).
 - One press is one press: the reader must look empty for a quarter of a second before the next press
   counts, so a finger that loses contact for a moment is not scanned twice. An unclear first look as the
   finger lands is not reported if a clear look follows; *press again* is shown when the finger is lifted
@@ -69,7 +69,8 @@ maker's library and whether it is 64-bit, before opening the reader.
 
 ## Simulated reader (testing only)
 
-**Fingerprint reader → Use the simulated reader** (administrator, with a warning) or set-up step 5.
+**Fingerprint reader → Switch on the simulated reader**, or set-up step 5 → **Advanced (for IlmForge
+support)** (administrator sign-in and a confirmation; set-up cannot finish while it is on).
 It reads no real fingers: *Simulate a press* uses a name as the "finger", and a red banner is on every
 screen. It exists to try the program and train staff without hardware. IlmForge's **Machines** page
 also shows a red warning for a connector running it. Never use it for real attendance.

@@ -48,6 +48,9 @@ public sealed class FakeErp : IErpClient
     // What the server holds
     public Dictionary<string, RemotePerson> People { get; } = new();
     public Dictionary<int, RemoteTemplate> Templates { get; } = new();
+
+    /// <summary>Fingerprints the server cannot read itself (its fingerprint key changed): listed without data.</summary>
+    public HashSet<int> Unreadable { get; } = new();
     public ConcurrentDictionary<string, EventDto> Received { get; } = new();
     public List<EnrolRequest> Enrolled { get; } = new();
     public List<(string Kind, int Id, int? Finger, bool Withdraw)> Removed { get; } = new();
@@ -57,7 +60,11 @@ public sealed class FakeErp : IErpClient
     public int EventCalls;
     public int RefreshCalls;
     public List<DateTimeOffset?> TemplateSince { get; } = new();
+    public List<Uri> HealthChecked { get; } = new();
     public string? LastAccessToken;
+
+    /// <summary>Runs before a person's enrolment is answered (a test can hold the answer back).</summary>
+    public Func<string, int, Task>? BeforeEnrolment { get; set; }
 
     private void Fail()
     {
@@ -122,6 +129,13 @@ public sealed class FakeErp : IErpClient
         return Task.FromResult(new HealthResult(true, "Connected to the IlmForge server.", "test"));
     }
 
+    public Task<HealthResult> CheckHealthAsync(Uri address, CancellationToken ct = default)
+    {
+        Fail();
+        HealthChecked.Add(address);
+        return Task.FromResult(new HealthResult(true, "Connected to the IlmForge server.", "test"));
+    }
+
     public Task<LoginResult> LoginAsync(string identifier, string password, string? schoolCode, CancellationToken ct = default)
     {
         Fail();
@@ -164,10 +178,14 @@ public sealed class FakeErp : IErpClient
         return Task.FromResult(list);
     }
 
-    public Task<EnrolmentInfo> GetEnrolmentAsync(string accessToken, string kind, int personId, CancellationToken ct = default)
+    public async Task<EnrolmentInfo> GetEnrolmentAsync(string accessToken, string kind, int personId, CancellationToken ct = default)
     {
         Fail();
-        return Task.FromResult(new EnrolmentInfo { Person = new PersonBrief { Kind = kind, Id = personId, Name = "x" } });
+        if (BeforeEnrolment is { } hold) await hold(kind, personId);
+        var pin = (kind == "staff" ? "2" : "1") + personId;
+        var fingers = Templates.Values.Where(t => t.Pin == pin).OrderBy(t => t.Finger)
+            .Select(t => new EnrolledFinger { Finger = t.Finger, EnrolledAt = t.UpdatedAt, UpdatedAt = t.UpdatedAt }).ToList();
+        return new EnrolmentInfo { Person = new PersonBrief { Kind = kind, Id = personId, Name = "x" }, Pin = pin, Fingers = fingers };
     }
 
     public Task<EnrolResult> EnrolAsync(string accessToken, int? deviceId, EnrolRequest request, CancellationToken ct = default)
@@ -222,7 +240,12 @@ public sealed class FakeErp : IErpClient
         TemplateSince.Add(since);
         var res = new TemplatesResult { ServerTime = DateTimeOffset.UtcNow, Format = format, Signature = Signature, People = People.Values.ToList() };
         foreach (var t in Templates.Values)
-            res.Templates.Add(new RemoteTemplate { Id = t.Id, Pin = t.Pin, Finger = t.Finger, UpdatedAt = t.UpdatedAt, Data = since is null || t.UpdatedAt > since ? t.Data : null });
+        {
+            // As the server does: one it cannot read is listed without data, and counted.
+            var unreadable = Unreadable.Contains(t.Id);
+            if (unreadable) res.Unreadable++;
+            res.Templates.Add(new RemoteTemplate { Id = t.Id, Pin = t.Pin, Finger = t.Finger, UpdatedAt = t.UpdatedAt, Data = !unreadable && (since is null || t.UpdatedAt > since) ? t.Data : null });
+        }
         return Task.FromResult(res);
     }
 
