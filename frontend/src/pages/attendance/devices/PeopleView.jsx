@@ -39,7 +39,9 @@ function ReaderProgress({ token, onClose }) {
 
 function EnrolRow({ p, devices, onClose }) {
   const qc = useQueryClient();
-  const ready = devices.filter((d) => d.online && d.isActive);
+  // Only machines IlmForge can start an enrolment on: a connector enrols from its own app.
+  const ready = devices.filter((d) => d.online && d.isActive && ['zkteco', 'reader'].includes(d.kind || 'zkteco'));
+  const connectorOnline = devices.some((d) => d.kind === 'connector' && d.online && d.isActive);
   const [device, setDevice] = useState(ready[0]?.id || '');
   const [finger, setFinger] = useState(6);
   const [token, setToken] = useState(null);
@@ -56,7 +58,15 @@ function EnrolRow({ p, devices, onClose }) {
     onError: (e) => toast.error(errText(e, 'It could not be started.'), { duration: 8000 }),
   });
   if (token) return <ReaderProgress token={token} onClose={() => { qc.invalidateQueries({ queryKey: ['bio-people'] }); onClose(); }} />;
-  if (!ready.length) return <div style={{ fontSize: 12.5, color: '#B45309' }}>No machine is connected now. Enrol on the machine itself: Menu → User Mgt. → user {p.devicePin}.</div>;
+  if (!ready.length) {
+    return (
+      <div style={{ fontSize: 12.5, color: '#B45309' }}>
+        {connectorOnline
+          ? <>Enrol {p.name} from the IlmForge Biometric Connector app on the computer with the USB reader (Enrol fingerprint).</>
+          : <>No machine is connected now. Enrol on the machine itself: Menu → User Mgt. → user {p.devicePin}.</>}
+      </div>
+    );
+  }
   return (
     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
       <select aria-label="Machine" className="form-select" style={smallSelect} value={device} onChange={(e) => setDevice(e.target.value)}>

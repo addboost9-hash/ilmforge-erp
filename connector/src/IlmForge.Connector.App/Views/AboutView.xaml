@@ -33,7 +33,7 @@
                     <TextBlock Style="{StaticResource Body}" Margin="0,0,0,6" Text="• A fingerprint is kept as a template made by the reader's library (numbers describing the ridges), never as a picture, and only for attendance."/>
                     <TextBlock Style="{StaticResource Body}" Margin="0,0,0,6" Text="• On this computer templates are encrypted (AES-256-GCM) with a key protected by Windows for this user. In IlmForge they can be sealed with the school's own key, and no normal IlmForge page or report shows them."/>
                     <TextBlock Style="{StaticResource Body}" Margin="0,0,0,6" Text="• A student's fingerprint is kept only after a parent or guardian agrees; the agreement is recorded with who gave it. Withdrawing it removes the fingerprints everywhere."/>
-                    <TextBlock Style="{StaticResource Body}" Margin="0,0,0,6" Text="• Only the school's administrator or principal can enrol or remove fingerprints; every change is in IlmForge's audit log."/>
+                    <TextBlock Style="{StaticResource Body}" Margin="0,0,0,6" Text="• Only the school's administrator can enrol or remove fingerprints; every change is in IlmForge's audit log."/>
                     <TextBlock Style="{StaticResource Body}" Margin="0,0,0,6" Text="• This connector downloads only its own school's fingerprints (and only its branch's students when it is set to one branch). People who left are not downloaded, and their fingerprints can be removed from IlmForge."/>
                     <TextBlock Style="{StaticResource Body}" Text="• The diagnostic log never contains fingerprints, passwords, keys or sign-in tokens."/>
                 </StackPanel>

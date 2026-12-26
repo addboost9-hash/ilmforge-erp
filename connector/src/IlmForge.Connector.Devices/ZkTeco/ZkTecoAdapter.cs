@@ -5,7 +5,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace IlmForge.Connector.Devices.ZkTeco;
 
 /// <summary>
-/// ZKTeco USB readers (Live20R, SLK20R, ZK9500, ZK4500 and others of USB
+/// ZKTeco USB readers (Live20R, SLK20R, ZK9500 and others of USB
 /// vendor 1B55), through ZKTeco's libzkfp.dll. The library is NOT shipped
 /// with the connector: it comes with ZKTeco's driver package (ZKFinger SDK),
 /// which the school installs from ZKTeco (see docs/DEVICE-SETUP.md).
@@ -28,7 +28,7 @@ public sealed class ZkTecoAdapter : IFingerprintAdapter
 
     public string Vendor => "ZKTeco";
 
-    public string Name => "ZKTeco USB readers (Live20R, SLK20R, ZK9500, ZK4500) — ZKFinger SDK";
+    public string Name => "ZKTeco USB readers (Live20R, SLK20R, ZK9500) — ZKFinger SDK";
 
     public bool IsSimulated => false;
 

@@ -261,8 +261,12 @@ export default function MachineCard({ d, isAdmin, classes, conn }) {
       {clockOff && (
         <div className="alert alert-warning" style={{ margin: 0, display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
           <AlertTriangle size={15} />
-          <span style={{ flex: 1, minWidth: 200 }}>Its clock is about {Math.round(Math.abs(d.clockOffsetSec) / 60)} min {d.clockOffsetSec > 0 ? 'slow' : 'fast'}: punch times come from it.</span>
-          {isAdmin && <button type="button" className="btn btn-sm btn-outline" onClick={() => act.mutate({ path: 'command', body: { action: 'clock' } })}><Clock size={13} /> Set clock</button>}
+          <span style={{ flex: 1, minWidth: 200 }}>
+            {connector
+              ? <>The clock of {cx.computer || 'the connector\'s computer'} is about {Math.round(Math.abs(d.clockOffsetSec) / 60)} min {d.clockOffsetSec > 0 ? 'slow' : 'fast'}. IlmForge corrects the scan times by it; set the computer's date and time to automatic (Windows Settings → Time &amp; language).</>
+              : <>Its clock is about {Math.round(Math.abs(d.clockOffsetSec) / 60)} min {d.clockOffsetSec > 0 ? 'slow' : 'fast'}: punch times come from it.</>}
+          </span>
+          {isAdmin && !connector && <button type="button" className="btn btn-sm btn-outline" onClick={() => act.mutate({ path: 'command', body: { action: 'clock' } })}><Clock size={13} /> Set clock</button>}
         </div>
       )}
 

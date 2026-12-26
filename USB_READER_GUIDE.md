@@ -6,8 +6,7 @@ to buy, installing ZKTeco's driver, the computer's settings, connecting the read
 IlmForge, enrolling fingers, daily use, and what to do when something does not work.
 
 The reader is the small kind **without a screen** that plugs into a computer's USB port:
-**ZKTeco Live20R** (the same reader is also sold as **SLK20R**), and the older **ZK9500**
-and **ZK4500**. A wall-mounted fingerprint machine with its own screen (K40, MB160,
+**ZKTeco Live20R** (the same reader is also sold as **SLK20R**), and the older **ZK9500**. A wall-mounted fingerprint machine with its own screen (K40, MB160,
 uFace…) is set up differently: see the *Attendance Devices Guide*.
 
 ## Mukhtasar tareeqa (Roman Urdu)
@@ -54,7 +53,7 @@ ya Late, aur chhutti ke waqt dobara rakhne par Left. IlmForge ka koi bhi page kh
 
 | | What | Notes |
 |---|---|---|
-| Reader | ZKTeco **Live20R** / **SLK20R** (or ZK9500, ZK4500) | One reader per computer. Other makes (Mantra, SecuGen, DigitalPersona) are not supported. |
+| Reader | ZKTeco **Live20R** / **SLK20R** (or ZK9500) | One reader per computer. Other makes (Mantra, SecuGen, DigitalPersona) are not supported. |
 | Computer | Windows 10 or 11, 64-bit, a free USB port | The computer where **IlmForge Desktop** is installed and runs (the school's main IlmForge computer). |
 | Driver | **ZKFinger SDK for Windows** (version 5.x) | ZKTeco's driver package for these readers. Free; see section 2. |
 | IlmForge | **IlmForge Desktop**, installed and activated, with the school set up | See the *Offline Setup Guide*. One school on the computer. |

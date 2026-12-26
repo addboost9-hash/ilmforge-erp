@@ -10,7 +10,8 @@
 // It pairs a new connector, enrols simulated fingers for one student and one
 // staff member, marks their attendance, then removes the fingers again. Use it
 // on a local or staging server: it refuses any other address unless
-// --allow-remote is given.
+// --allow-remote is given. The server must run with BIOMETRIC_ALLOW_SIMULATED=1,
+// or it refuses the simulated fingerprints (as the live server does).
 
 using System.Collections.Concurrent;
 using IlmForge.Connector.Core;
@@ -66,6 +67,7 @@ var devices = new DeviceManager(new IFingerprintAdapter[] { sim }, new NoUsb(), 
     SearchInterval = TimeSpan.FromMilliseconds(100),
     StatusInterval = TimeSpan.FromMilliseconds(200),
     PollInterval = TimeSpan.FromMilliseconds(10),
+    LiftTime = TimeSpan.Zero,
 }) { UseSimulated = true };
 var library = new TemplateLibrary(devices, store);
 var router = new PressRouter(devices);

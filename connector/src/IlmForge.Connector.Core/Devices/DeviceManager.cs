@@ -6,10 +6,29 @@ namespace IlmForge.Connector.Core.Devices;
 
 public sealed class DeviceManagerOptions
 {
-    public TimeSpan SearchInterval { get; init; } = TimeSpan.FromSeconds(2);
+    /// <summary>How often USB devices are listed while no reader is open (each listing asks Windows, which takes a moment).</summary>
+    public TimeSpan SearchInterval { get; init; } = TimeSpan.FromSeconds(5);
     public TimeSpan StatusInterval { get; init; } = TimeSpan.FromSeconds(2.5);
     public TimeSpan PollInterval { get; init; } = TimeSpan.FromMilliseconds(40);
     public int FailedReadsBeforeLost { get; init; } = 50;
+
+    /// <summary>
+    /// The reader must look empty this long before the next press counts. A real
+    /// finger can lose contact for a look or two while it rolls or is dry: without
+    /// this, one press would count twice.
+    /// </summary>
+    public TimeSpan LiftTime { get; init; } = TimeSpan.FromMilliseconds(250);
+
+    /// <summary>
+    /// Unclear looks for this long, with no clear one, are told as a poor press
+    /// while the finger is still down. Shorter runs of unclear looks are only told
+    /// when the finger is lifted without a clear look: the first look as a finger
+    /// lands is often unclear, and the next one clear.
+    /// </summary>
+    public TimeSpan PoorPressAfter { get; init; } = TimeSpan.FromSeconds(1.2);
+
+    /// <summary>Status checks in a row that must find no reader before it is taken as unplugged.</summary>
+    public int StatusMissesBeforeLost { get; init; } = 2;
 }
 
 /// <summary>A reader that tests and the simulated adapter can "press" and "unplug".</summary>
@@ -42,6 +61,8 @@ public sealed class DeviceManager : IDisposable
     private IFingerprintDevice? _device;
     private DeviceStatus _status = new(DeviceState.Stopped, "The fingerprint reader is not started.");
     private IReadOnlyList<UsbDevice> _lastScan = Array.Empty<UsbDevice>();
+    private readonly Dictionary<int, int> _codes = new();
+    private bool _stuck;
 
     public DeviceManager(IEnumerable<IFingerprintAdapter> adapters, IUsbScanner usb, ILogger<DeviceManager>? log = null, DeviceManagerOptions? options = null)
     {
@@ -92,8 +113,16 @@ public sealed class DeviceManager : IDisposable
     {
         if (!_running) return;
         _running = false;
-        _work.Add(() => { });
-        _thread?.Join(TimeSpan.FromSeconds(5));
+        try { _work.Add(() => { }); }
+        catch (Exception e) when (e is ObjectDisposedException or InvalidOperationException) { }
+        var t = _thread;
+        if (t is not null && !t.Join(TimeSpan.FromSeconds(5)))
+        {
+            // A call into the reader's library is not coming back: leave the queue
+            // to the thread (disposing it under the thread would end the program).
+            _stuck = true;
+            _log.LogWarning("The fingerprint reader's library did not answer within 5 seconds while stopping.");
+        }
         _thread = null;
     }
 
@@ -146,8 +175,24 @@ public sealed class DeviceManager : IDisposable
     {
         var nextSearch = DateTimeOffset.MinValue;
         var nextCheck = DateTimeOffset.MinValue;
-        var waitLift = false;
+        // A press: the first clear look after the reader has been empty for
+        // LiftTime. "armed" = the next clear look is a new press.
+        var armed = true;
+        DateTimeOffset? poorSince = null;
+        string? poorMessage = null;
+        int? poorCode = null;
+        var lastContact = DateTimeOffset.MinValue;
         var failedReads = 0;
+        var statusMisses = 0;
+        int? lastFailCode = null;
+
+        void RaisePoor(DateTimeOffset at)
+        {
+            _log.LogInformation("Unclear press (library code {Code})", poorCode);
+            Raise(new FingerPress(null, at, CaptureOutcome.PoorQuality, poorMessage));
+            poorSince = null;
+        }
+
         SetStatus(new DeviceStatus(DeviceState.Searching, "Looking for the fingerprint reader…"));
         while (_running)
         {
@@ -170,8 +215,11 @@ public sealed class DeviceManager : IDisposable
                     {
                         Search();
                         nextSearch = DateTimeOffset.UtcNow + _opt.SearchInterval;
-                        waitLift = false;
+                        armed = true;
+                        poorSince = null;
                         failedReads = 0;
+                        statusMisses = 0;
+                        lastFailCode = null;
                     }
                     Wait(100);
                     continue;
@@ -182,12 +230,14 @@ public sealed class DeviceManager : IDisposable
                     DeviceState st;
                     try { st = device.CheckDeviceStatus(); }
                     catch (Exception e) { _log.LogWarning(e, "Reader status check failed"); st = DeviceState.Error; }
-                    if (st != DeviceState.Connected)
+                    if (st == DeviceState.Connected) statusMisses = 0;
+                    else if (++statusMisses >= Math.Max(1, _opt.StatusMissesBeforeLost))
                     {
-                        Lost("The fingerprint reader was unplugged or stopped answering. Plug it in again: it is found by itself.");
+                        Lost("The fingerprint reader was unplugged or stopped answering. Plug it in again: it is found by itself.", $"status check: {st}, {statusMisses} time(s) in a row");
                         nextSearch = DateTimeOffset.UtcNow + TimeSpan.FromSeconds(1);
                         continue;
                     }
+                    else _log.LogInformation("Reader status check found no reader ({State}); checking again before treating it as unplugged", st);
                 }
                 CaptureResult r;
                 try { r = device.CaptureFingerprint(); }
@@ -204,28 +254,54 @@ public sealed class DeviceManager : IDisposable
                 {
                     case CaptureOutcome.Captured:
                         failedReads = 0;
+                        lastContact = now;
                         // One finger on the reader is one press, however long it stays.
-                        if (!waitLift && r.Template is { Length: > 0 }) Raise(new FingerPress(r.Template, now));
-                        waitLift = true;
+                        if (armed && r.Template is { Length: > 0 })
+                        {
+                            Raise(new FingerPress(r.Template, now));
+                            armed = false;
+                        }
+                        poorSince = null;
                         break;
                     case CaptureOutcome.PoorQuality:
                         failedReads = 0;
-                        if (!waitLift) Raise(new FingerPress(null, now, CaptureOutcome.PoorQuality, r.Message));
-                        waitLift = true;
+                        lastContact = now;
+                        if (armed)
+                        {
+                            if (poorSince is null)
+                            {
+                                poorSince = now;
+                                poorMessage = r.Message;
+                                poorCode = r.SdkCode;
+                            }
+                            else if (now - poorSince.Value >= _opt.PoorPressAfter)
+                            {
+                                RaisePoor(now);
+                                armed = false;
+                            }
+                        }
                         break;
                     case CaptureOutcome.NoFinger:
                         failedReads = 0;
-                        waitLift = false;
+                        if (now - lastContact >= _opt.LiftTime)
+                        {
+                            // Lifted. Only unclear looks since it landed: a poor press.
+                            if (armed && poorSince is not null) RaisePoor(now);
+                            poorSince = null;
+                            armed = true;
+                        }
                         break;
                     case CaptureOutcome.Disconnected:
-                        Lost(r.Message ?? "The fingerprint reader was unplugged.");
+                        Lost(r.Message ?? "The fingerprint reader was unplugged.", r.SdkCode is int dc ? $"library code {dc}" : null);
                         continue;
                     default:
+                        NoteCode(r);
+                        lastFailCode = r.SdkCode;
                         // Anything else for about two seconds on end: the reader is gone
                         // (some library versions still count an unplugged reader).
                         if (++failedReads >= _opt.FailedReadsBeforeLost)
                         {
-                            Lost("The fingerprint reader stopped answering. It is looked for again.");
+                            Lost("The fingerprint reader stopped answering. It is looked for again.", $"library code {lastFailCode?.ToString() ?? "none"}, {failedReads} looks in a row");
                             continue;
                         }
                         break;
@@ -240,7 +316,21 @@ public sealed class DeviceManager : IDisposable
         }
         CloseDevice();
         SetStatus(new DeviceStatus(DeviceState.Stopped, "The fingerprint reader is stopped."));
-        while (_work.TryTake(out var job)) RunJob(job);
+        try { while (_work.TryTake(out var job)) RunJob(job); }
+        catch (ObjectDisposedException) { }
+    }
+
+    /// <summary>
+    /// A library answer the connector does not expect: written to the log the
+    /// first time (and every 500th time), so the code can be looked up.
+    /// </summary>
+    private void NoteCode(CaptureResult r)
+    {
+        var code = r.SdkCode ?? int.MinValue;
+        _codes.TryGetValue(code, out var n);
+        _codes[code] = ++n;
+        if (n == 1 || n % 500 == 0)
+            _log.LogWarning("Reader answered library code {Code} ({Count} time(s) so far): {Message}", r.SdkCode, n, r.Message);
     }
 
     private void Wait(int ms)
@@ -359,11 +449,11 @@ public sealed class DeviceManager : IDisposable
         }
     }
 
-    private void Lost(string message)
+    private void Lost(string message, string? detail = null)
     {
         CloseDevice();
-        SetStatus(new DeviceStatus(DeviceState.NotFound, message));
-        _log.LogWarning("Reader lost: {Message}", message);
+        SetStatus(new DeviceStatus(DeviceState.NotFound, message, Detail: detail));
+        _log.LogWarning("Reader lost: {Message} ({Detail})", message, detail ?? "no detail");
     }
 
     private void CloseDevice()
@@ -395,6 +485,6 @@ public sealed class DeviceManager : IDisposable
     public void Dispose()
     {
         Stop();
-        _work.Dispose();
+        if (!_stuck) _work.Dispose();
     }
 }

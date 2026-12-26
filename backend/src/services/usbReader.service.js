@@ -1,6 +1,6 @@
 /**
  * IlmForge Desktop: a USB fingerprint reader plugged into this computer —
- * ZKTeco Live20R / SLK20R, ZK9500, ZK4500 (the small ones without a screen).
+ * ZKTeco Live20R / SLK20R, ZK9500 (the small ones without a screen).
  *
  * Such a reader keeps nothing itself: IlmForge keeps the fingerprints. A
  * student or staff member is enrolled once (the same finger three times,

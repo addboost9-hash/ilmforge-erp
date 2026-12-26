@@ -35,7 +35,7 @@ const T = require('../utils/templateCrypto');
 
 const KIND = 'connector';
 // Fingerprint formats a connector may keep: "reader" is ZKTeco's ZKFinger
-// 10.0 template (libzkfp.dll: Live20R, SLK20R, ZK9500, ZK4500). A reader of
+// 10.0 template (libzkfp.dll: Live20R, SLK20R, ZK9500). A reader of
 // another make has another algorithm and needs its own format here.
 const FORMATS = ['reader'];
 const SLOT = 100; // + finger 0-9, as usbReader.service
@@ -46,6 +46,12 @@ const ID_RE = /^[A-Za-z0-9-]{8,64}$/;
 const B64_RE = /^[A-Za-z0-9+/]+={0,2}$/;
 const DAY = 864e5;
 const RELATIONS = ['father', 'mother', 'guardian'];
+// The connector's simulated reader (testing only) starts every template with this.
+const SIMULATED_MARK = 'ILMFORGE-SIMULATED-FINGERPRINT-TESTING-ONLY';
+const allowSimulated = () => process.env.BIOMETRIC_ALLOW_SIMULATED === '1';
+// A connector computer's clock this far off (by its last hello) is corrected for.
+const CLOCK_FIX_MIN_SEC = 120;
+const CLOCK_FIX_MAX_SEC = 2 * 86400;
 
 const text = (v, n) => String(v ?? '').trim().replace(/\s+/g, ' ').slice(0, n);
 const fail = (error, status = 400, extra = {}) => ({ error, status, ...extra });
@@ -215,7 +221,7 @@ async function templates(device, { format = 'reader', since = null } = {}) {
     sIds.length ? prisma.student.findMany({ where: { schoolId, id: { in: sIds }, deletedAt: null }, select: STUDENT_SELECT }) : [],
     tIds.length ? prisma.staff.findMany({ where: { schoolId, id: { in: tIds }, deletedAt: null }, select: STAFF_SELECT }) : [],
   ]);
-  const S = new Map(students.filter((p) => p.status === 'active' && (!device.campusId || p.campusId === device.campusId)).map((p) => [p.id, p]));
+  const S = new Map(students.filter((p) => p.status === 'active' && (!device.campusId || !p.campusId || p.campusId === device.campusId)).map((p) => [p.id, p]));
   const F = new Map(staff.filter((p) => p.isActive !== false).map((p) => [p.id, p]));
   const people = [];
   const known = new Set();
@@ -259,6 +265,12 @@ async function takeEvents(device, events) {
   const { schoolId } = device;
   const floor = Date.now() - 30 * DAY;
   const ceil = Date.now() + 4 * 60e3;
+  // The computer's clock, as its last hello found it (server minus computer):
+  // a clock minutes off would make arrivals late or early, or (ahead) every
+  // scan refused. Corrected when clearly off, but not by days (a date set
+  // wrong after the scans were taken).
+  const off = Number(infoOf(device).clockOffsetSec);
+  const fix = Number.isFinite(off) && Math.abs(off) >= CLOCK_FIX_MIN_SEC && Math.abs(off) <= CLOCK_FIX_MAX_SEC ? off * 1000 : 0;
   const results = new Map();
   const list = [];
   for (const e of events) {
@@ -266,7 +278,8 @@ async function takeEvents(device, events) {
     if (!raw) continue;
     if (!ID_RE.test(raw)) { results.set(raw, { eventId: raw, result: 'invalid', message: 'The scan has no proper id.' }); continue; }
     const pin = cleanPin(e.pin);
-    const at = e.at ? new Date(e.at) : null;
+    const sent = e.at ? new Date(e.at) : null;
+    const at = sent && fix ? new Date(sent.getTime() + fix) : sent;
     if (!pin || !at || Number.isNaN(at.getTime())) { results.set(raw, { eventId: raw, result: 'invalid', message: 'The scan has no user number or no time.' }); continue; }
     if (at.getTime() < floor) { results.set(raw, { eventId: raw, result: 'refused', message: 'This scan is older than 30 days, so it was not marked. Ask the office to mark that day by hand.' }); continue; }
     if (at.getTime() > ceil) { results.set(raw, { eventId: raw, result: 'refused', message: "This scan's time is ahead of the server's: set the date and time on the connector's computer." }); continue; }
@@ -324,7 +337,7 @@ async function takeEvents(device, events) {
 async function ownConnector(schoolId, id) {
   const n = parseInt(id, 10);
   if (!n) return null;
-  return prisma.biometricDevice.findFirst({ where: { id: n, schoolId, kind: KIND }, select: { id: true } }).catch(() => null);
+  return prisma.biometricDevice.findFirst({ where: { id: n, schoolId, kind: KIND }, select: { id: true, campusId: true } }).catch(() => null);
 }
 
 /**
@@ -333,7 +346,7 @@ async function ownConnector(schoolId, id) {
  * every fingerprint already kept). A student's needs a parent's or
  * guardian's agreement; a staff member's their own.
  */
-async function enrol({ schoolId, user, body, deviceId = null, ip, ua }) {
+async function enrol({ schoolId, user, body, deviceId = null, campusId = null, ip, ua }) {
   const kind = body?.personType === 'staff' ? 'staff' : body?.personType === 'student' ? 'student' : null;
   if (!kind) return fail('Choose a student or a staff member.');
   const finger = parseInt(body.finger, 10);
@@ -342,8 +355,15 @@ async function enrol({ schoolId, user, body, deviceId = null, ip, ua }) {
   if (!FORMATS.includes(format)) return fail(`Fingerprints of the format "${text(format, 20)}" are not kept by IlmForge.`);
   const tmpl = String(body.template || '').replace(/\s+/g, '');
   if (tmpl.length < 64 || tmpl.length > 16384 || !B64_RE.test(tmpl)) return fail('The fingerprint could not be read: scan the finger again.');
+  if (!allowSimulated() && Buffer.from(tmpl, 'base64').subarray(0, SIMULATED_MARK.length).toString('latin1') === SIMULATED_MARK) {
+    return fail("This fingerprint comes from the connector's simulated reader (for testing only), so IlmForge does not keep it for a real student or staff member. Plug in the fingerprint reader and enrol again.", 400, { code: 'simulated' });
+  }
   const person = await M.personQuery(kind, schoolId, parseInt(body.personId, 10) || 0);
   if (!person) return fail('That person is not in this school.', 404);
+  // A branch's connector loads only its branch's students (templates()).
+  if (kind === 'student' && campusId && person.campusId && person.campusId !== campusId) {
+    return fail(`${person.name} is in another branch than this connector serves, so the finger would not be loaded on it. Enrol them on their branch's connector, or set this connector to All branches.`, 409, { code: 'branch' });
+  }
   if (kind === 'student' && person.status && person.status !== 'active') return fail(`${person.name} has left the school (status: ${person.status}).`, 409);
   if (kind === 'staff' && person.isActive === false) return fail(`${person.name} is not an active staff member.`, 409);
 

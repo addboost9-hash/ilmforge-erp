@@ -857,7 +857,7 @@ internet (online edition) or on the same network as the school's computer (deskt
 
 **USB fingerprint reader on the school's computer (IlmForge Desktop)**
 
-A small ZKTeco reader without a screen (**Live20R**, also sold as **SLK20R**; ZK9500, ZK4500)
+A small ZKTeco reader without a screen (**Live20R**, also sold as **SLK20R**; ZK9500)
 plugged into the computer where IlmForge Desktop runs. A browser cannot reach a USB reader, so
 online the Machines tab only mentions it. The full guide, from installing the driver to
 troubleshooting, is `USB_READER_GUIDE.md` (PDF: **Guide** on the reader's panel).

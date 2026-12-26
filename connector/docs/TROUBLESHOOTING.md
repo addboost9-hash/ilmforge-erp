@@ -15,7 +15,7 @@ contain fingerprints, passwords, keys or sign-in tokens.
 | *…could not be opened: another program is using it…* | Close ZKTeco's demo, ZKTime / ZKBio Time, IlmForge Desktop's USB reader; **Reconnect** |
 | *The ZKTeco library sees no reader…* | Unplug, wait 5 seconds, plug in directly (not through a hub) |
 | *The fingerprint reader stopped answering…* / stops after a while | Windows USB power saving off and sleep **Never** ([DEVICE-SETUP.md](DEVICE-SETUP.md)) |
-| *Fingerprint device is not supported. Please install the correct driver or SDK.* | The reader is not a supported make (DigitalPersona, SecuGen…): use a ZKTeco Live20R / SLK20R, ZK9500 or ZK4500 |
+| *Fingerprint device is not supported. Please install the correct driver or SDK.* | The reader is not a supported make (DigitalPersona, SecuGen…): use a ZKTeco Live20R / SLK20R or ZK9500 |
 | Red banner *SIMULATED READER — TESTING ONLY* | **Fingerprint reader** page → switch the simulated reader off |
 
 ## Attendance screen
@@ -39,9 +39,13 @@ contain fingerprints, passwords, keys or sign-in tokens.
 | Connection test slow, then OK | Normal: a sleeping server can take up to a minute to wake |
 | *This connector is not paired any more…* | It was re-paired elsewhere or removed in IlmForge: **Settings → Pair again** (administrator) |
 | *The email/phone or password is not right.* | Check them; an account in several schools needs the **school code** |
-| *Only the administrator can do this.* | Sign in with an admin or principal account |
+| *Only the administrator can do this.* | Sign in with the school's admin account (a principal's account is not allowed) |
 | Sign-in asked again | The administrator's sign-in ends after 15 minutes without use; scans carry on without it |
 | Enrolment says it needs the internet | Enrolment saves the fingerprint in IlmForge first: connect, then enrol |
+| *This fingerprint comes from the connector's simulated reader…* | The simulated reader (testing only) is on: IlmForge does not keep its test fingerprints. **Fingerprint reader** → switch the simulated reader off, plug in the real reader, enrol again |
+| *…is in another branch than this connector serves…* | The connector was paired for one branch. Enrol that student on their branch's connector, or pair this one again for **All branches** |
+| *The fingerprint reader was unplugged or stopped answering…* during enrolment | Plug the reader in, wait for **Connected**, start the enrolment again (nothing was saved) |
+| IlmForge's machine card says the connector's clock is minutes off | Windows **Settings → Time & language → Date & time**: *Set time automatically* on. IlmForge corrects the scan times meanwhile (by up to two days) |
 | *This IlmForge server does not accept this reader's fingerprints. Update IlmForge.* | The server is older than the connector: update IlmForge |
 
 ## Data

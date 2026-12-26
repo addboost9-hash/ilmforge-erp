@@ -191,7 +191,8 @@ async function deviceRows(schoolId, { admin = false } = {}) {
         model: info.model || null, firmware: info.firmware || null, users: info.users ?? null, fingers: info.fingers ?? null,
         faces: info.faces ?? null, punches: info.punches ?? null, fpVersion: info.fpVersion || null, faceVersion: info.faceVersion || null,
       },
-      clockOffsetSec: st?.clockOffsetSec ?? null,
+      // A connector says its computer's clock in its hello (kept in infoJson).
+      clockOffsetSec: st?.clockOffsetSec ?? (kind === 'connector' && Number.isFinite(Number(info.clockOffsetSec)) ? Number(info.clockOffsetSec) : null),
       // Read over the school network (desktop): how that is going.
       lan,
       via: st?.via || (st?.pushver || info.pushver ? 'adms' : null),
@@ -490,7 +491,7 @@ router.post('/devices/:id/send-fingers', adminOnly, wrap(async (req, res) => {
   if (!r.items.length) {
     return bad(res, r.unfit
       ? `None of the kept fingerprints fit ${m.device.name}: they were made by a different fingerprint version (${m.info.fpVersion ? `this machine: ${m.info.fpVersion}` : 'unknown'}). Enrol on this machine instead.`
-      : 'No fingerprints are kept for these people yet. They are kept when a machine sends them: enrol fingers on a machine, or use "Get users and fingers" on a machine that has them.');
+      : 'No machine fingerprints are kept for these people yet. They are kept when a machine sends them: enrol fingers on a machine, or use "Get users and fingers" on a machine that has them. Fingerprints enrolled on a USB reader (Biometric Connector or IlmForge Desktop) are a different kind and cannot be copied to a wall machine.');
   }
   await M.enqueue({ schoolId: req.schoolId, deviceId: m.device.id, job: 'fingers', items: r.items, createdBy: req.user?.id });
   res.json({

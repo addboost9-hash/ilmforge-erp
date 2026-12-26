@@ -42,7 +42,8 @@ public sealed class SyncOptions
     public TimeSpan IdleWait { get; init; } = TimeSpan.FromSeconds(15);
     public TimeSpan BusyWait { get; init; } = TimeSpan.FromSeconds(3);
     public TimeSpan MaxOfflineWait { get; init; } = TimeSpan.FromSeconds(60);
-    public int BatchSize { get; init; } = 100;
+    /// <summary>Scans per request: small enough that a slow database link answers well within the time limit.</summary>
+    public int BatchSize { get; init; } = 25;
 }
 
 /// <summary>

@@ -52,7 +52,7 @@ router.get('/enrolment/:kind/:id', wrap(async (req, res) => {
 
 router.post('/enrol', wrap(async (req, res) => {
   const device = await C.ownConnector(req.schoolId, req.get?.('x-connector-device') || req.headers?.['x-connector-device']);
-  send(res, await C.enrol({ schoolId: req.schoolId, user: req.user, body: req.body || {}, deviceId: device?.id || null, ...meta(req) }), true);
+  send(res, await C.enrol({ schoolId: req.schoolId, user: req.user, body: req.body || {}, deviceId: device?.id || null, campusId: device?.campusId || null, ...meta(req) }), true);
 }));
 
 router.delete('/enrol/:kind/:id', wrap(async (req, res) => {

@@ -5,7 +5,7 @@
         <StackPanel Margin="28,24">
             <TextBlock Text="Fingerprint reader" Style="{StaticResource H1}"/>
             <TextBlock Style="{StaticResource Muted}" Margin="0,2,0,12"
-                       Text="Plug the USB reader into this computer: it is found by itself, and found again if it is unplugged. Supported: ZKTeco USB readers (Live20R, SLK20R, ZK9500, ZK4500) with ZKTeco's driver package (ZKFinger SDK). DigitalPersona and SecuGen readers are recognised but not supported in this version."/>
+                       Text="Plug the USB reader into this computer: it is found by itself, and found again if it is unplugged. Supported: ZKTeco USB readers (Live20R, SLK20R, ZK9500) with ZKTeco's driver package (ZKFinger SDK). DigitalPersona and SecuGen readers are recognised but not supported in this version."/>
             <Border Style="{StaticResource NoticeBad}" Visibility="{Binding Error, Converter={StaticResource VisibleIf}}">
                 <TextBlock Text="{Binding Error}" Foreground="{StaticResource BadDarkBrush}" TextWrapping="Wrap"/>
             </Border>

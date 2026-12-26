@@ -8,7 +8,7 @@
         <StackPanel>
             <TextBlock Text="Administrator sign-in" Style="{StaticResource H2}"/>
             <TextBlock Style="{StaticResource Muted}" Margin="0,0,0,12">
-                <Run Text="Sign in with your IlmForge account (administrator or principal). Server:"/>
+                <Run Text="Sign in with your IlmForge account (the school's administrator). Server:"/>
                 <Run Text="{Binding Server, Mode=OneWay}" FontWeight="SemiBold"/>
             </TextBlock>
             <TextBlock Text="EMAIL OR PHONE" Style="{StaticResource Label}"/>

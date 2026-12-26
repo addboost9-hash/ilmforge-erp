@@ -119,7 +119,7 @@
                         <Button Content="Sign in" Style="{StaticResource PrimaryButton}" Command="{Binding SignInCommand}" HorizontalAlignment="Left"/>
                         <TextBlock Text="{Binding SignedInText}" Style="{StaticResource Body}" Margin="0,12,0,0" Foreground="{StaticResource OkDarkBrush}"/>
                         <TextBlock Style="{StaticResource Muted}" Margin="0,12,0,0" FontSize="12"
-                                   Text="Only an administrator or principal can set up the connector. The password is sent once, over HTTPS, and never stored; the sign-in ends after 15 minutes without use."/>
+                                   Text="Only the school's administrator (admin account) can set up the connector. The password is sent once, over HTTPS, and never stored; the sign-in ends after 15 minutes without use."/>
                     </StackPanel>
 
                     <!-- 4 -->

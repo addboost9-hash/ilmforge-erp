@@ -91,7 +91,7 @@ public sealed partial class SetupWizardViewModel : PageViewModel
         {
             new(1, "IlmForge server", "The address of your school's IlmForge server.", true),
             new(2, "Test the connection", "Checks that this computer reaches the IlmForge server over HTTPS.", true),
-            new(3, "Administrator sign-in", "Sign in with the school's administrator or principal account.", true),
+            new(3, "Administrator sign-in", "Sign in with the school's administrator (admin) account.", true),
             new(4, "School and branch", "Choose the branch this reader is for, and pair this computer with IlmForge.", true),
             new(5, "Connect the reader", "Plug the USB fingerprint reader into this computer.", true),
             new(6, "Driver and library", "Checks Windows' driver and the maker's library (SDK) for the reader.", true),

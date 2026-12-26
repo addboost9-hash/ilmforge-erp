@@ -30,7 +30,9 @@ upgrades and uninstalls the program). The connector reports its version to IlmFo
 ## Live check (before a release)
 
 Runs the real connector services — ERP client, encrypted store, sync, enrolment, attendance — against
-a running IlmForge server with the simulated reader:
+a running IlmForge server with the simulated reader. The server must run with
+`BIOMETRIC_ALLOW_SIMULATED=1` (a local or staging server only), or it refuses the simulated reader's
+fingerprints, as the live server does:
 
 ```powershell
 $env:ILMFORGE_LIVECHECK_PASSWORD = '<admin password>'

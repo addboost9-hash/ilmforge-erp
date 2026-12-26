@@ -87,7 +87,7 @@ begin
   DriverPage := CreateOutputMsgPage(wpSelectTasks,
     'Fingerprint reader driver',
     'The ZKTeco fingerprint driver was not found on this computer',
-    'The connector works with ZKTeco USB fingerprint readers (Live20R, SLK20R, ZK9500, ZK4500). ' +
+    'The connector works with ZKTeco USB fingerprint readers (Live20R, SLK20R, ZK9500). ' +
     'It needs ZKTeco''s own driver package (ZKFinger SDK), which installs libzkfp.dll. ' +
     'This installer does not include it: it is licensed by ZKTeco and comes from ZKTeco or your reader''s supplier.' + #13#10#13#10 +
     'You can carry on now. Install the driver afterwards, plug the reader in, and the connector finds it by itself. ' +

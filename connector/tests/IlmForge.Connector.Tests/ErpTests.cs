@@ -149,6 +149,7 @@ public class AdminSessionTests
     [InlineData("teacher")]
     [InlineData("accountant")]
     [InlineData("parent")]
+    [InlineData("principal")] // IlmForge's fingerprint pages do not allow the principal
     public async Task Only_an_administrator_can_sign_in(string role)
     {
         var (s, erp, _, _, dir) = Make();
@@ -161,7 +162,6 @@ public class AdminSessionTests
 
     [Theory]
     [InlineData("admin")]
-    [InlineData("principal")]
     [InlineData("super_admin")]
     public async Task Administrators_can_sign_in(string role)
     {

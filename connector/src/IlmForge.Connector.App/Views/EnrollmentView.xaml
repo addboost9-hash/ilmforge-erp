@@ -14,7 +14,7 @@
                 <DockPanel>
                     <Button DockPanel.Dock="Right" Content="Sign in" Style="{StaticResource PrimaryButton}" Command="{Binding SignInCommand}" Margin="0"/>
                     <TextBlock VerticalAlignment="Center" Foreground="{StaticResource WarnDarkBrush}" TextWrapping="Wrap"
-                               Text="Only the school's administrator or principal can enrol or remove fingerprints. Sign in to continue."/>
+                               Text="Only the school's administrator can enrol or remove fingerprints. Sign in to continue."/>
                 </DockPanel>
             </Border>
             <Border Style="{StaticResource NoticeBad}" Visibility="{Binding ReaderReady, Converter={StaticResource VisibleIf}, ConverterParameter=not}">

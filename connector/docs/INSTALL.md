@@ -8,9 +8,9 @@ use it every day.
 | | |
 |---|---|
 | Computer | Windows 10 (version 1607 or later) or Windows 11, **64-bit**, a free USB port, internet (it keeps working through outages) |
-| Reader | ZKTeco USB reader: **Live20R** / **SLK20R**, ZK9500 or ZK4500 — one per computer |
+| Reader | ZKTeco USB reader: **Live20R** / **SLK20R** or ZK9500 — one per computer |
 | Driver | ZKTeco's **ZKFinger SDK for Windows** (5.x), installed once — see [DEVICE-SETUP.md](DEVICE-SETUP.md) |
-| IlmForge | The school's IlmForge address (online: `https://ilmforge-erp.onrender.com`) and an **administrator or principal** account |
+| IlmForge | The school's IlmForge address (online: `https://ilmforge-erp.onrender.com`) and the school's **administrator (admin)** account (a principal's account cannot pair or enrol) |
 | Installer | `IlmForgeBiometricConnectorSetup.exe` from IlmForge |
 
 No administrator rights are needed to install the connector, and nothing else has to be installed
@@ -38,7 +38,7 @@ Steps can be left and resumed; the list on the left shows each step's result.
 |---|---|---|
 | 1. IlmForge server | Enter the address (`https://…`) | It is a valid HTTPS address |
 | 2. Test the connection | Nothing (it runs by itself; a sleeping server can take a minute) | IlmForge answers |
-| 3. Administrator sign-in | Email or phone, password, and the school code if the account is in several schools | An admin or principal signed in |
+| 3. Administrator sign-in | Email or phone, password, and the school code if the account is in several schools | The admin signed in |
 | 4. School and branch | Choose **All branches** or one branch, name the connector (e.g. *Main gate reader*), **Pair this computer** | IlmForge gave this computer its key |
 | 5. Connect the reader | Plug the reader in | The reader is open |
 | 6. Driver and library | Nothing (it checks by itself) | USB, Windows driver, ZKFinger library and reader all OK |
@@ -55,7 +55,7 @@ Switch it off on the **Fingerprint reader** page before real use.
 
 ## Enrol students and staff
 
-Only an administrator or principal can enrol; the connector asks them to sign in (the sign-in ends
+Only the administrator can enrol; the connector asks them to sign in (the sign-in ends
 after 15 minutes without use).
 
 1. **Enrol fingerprints** → **Student** or **Teacher / staff** → type a name, roll number or ID → **Search** → choose the person.

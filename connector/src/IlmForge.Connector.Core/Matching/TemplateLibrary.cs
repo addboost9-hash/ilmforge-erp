@@ -118,11 +118,18 @@ public sealed class TemplateLibrary
     /// <summary>Whose finger this is (null: nobody whose fingerprint is loaded).</summary>
     public async Task<Identified?> IdentifyAsync(byte[] template, CancellationToken ct = default)
     {
-        var r = await _devices.RunAsync(d => Loaded == 0 ? IdentifyResult.NotFound : d.Identify(template), ct).ConfigureAwait(false);
-        if (!r.Found) return null;
+        var loaded = Loaded;
+        var r = await _devices.RunAsync(d => loaded == 0 ? IdentifyResult.NotFound : d.Identify(template), ct).ConfigureAwait(false);
+        if (!r.Found)
+        {
+            _log.LogInformation("Finger not recognised among {Loaded} fingerprint(s)", loaded);
+            return null;
+        }
         LocalPerson? p;
         lock (_gate) _byTemplate.TryGetValue(r.Id, out p);
         p ??= _store.PersonForTemplate(r.Id);
+        // Ids and scores only (never a template), to tune the reader on site.
+        _log.LogInformation("Finger recognised: fingerprint #{Id}, score {Score}{Unknown}", r.Id, r.Score, p is null ? " (no person for it here)" : "");
         return p is null ? null : new Identified(p, r.Id, r.Score);
     }
 }

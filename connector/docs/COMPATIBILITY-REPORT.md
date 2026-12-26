@@ -13,7 +13,7 @@ Render build (`backend/prisma/migrations`). IlmForge Desktop: the same backend o
 
 **Sign-in.** `POST /api/v1/auth/login` `{ email | phone, password, schoolSlug? }` →
 `{ accessToken (15 min), refreshToken (7 days), user { id, role, schoolId, campusId }, school, mustChangePassword }`;
-`POST /api/v1/auth/refresh`. Roles that administer a school: `super_admin`, `admin`, `principal`.
+`POST /api/v1/auth/refresh`. Roles that administer a school: `super_admin`, `admin`, `principal`; the fingerprint routes (`/api/v1/biometric`, mounted with `super_admin`, `admin`, `teacher`, `gatekeeper`) leave out `principal`, so the connector signs in only `super_admin` and `admin`.
 `GET /health` → `{ status: "ok", version }`.
 
 **Biometric tables** (Prisma), all scoped by `schoolId`:

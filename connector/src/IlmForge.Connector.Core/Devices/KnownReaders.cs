@@ -7,7 +7,7 @@ namespace IlmForge.Connector.Core.Devices;
 /// </summary>
 public static class KnownReaders
 {
-    /// <summary>ZKTeco (Live20R, SLK20R, ZK9500, ZK4500): driven by ZKTeco's libzkfp.dll.</summary>
+    /// <summary>ZKTeco (Live20R, SLK20R, ZK9500): driven by ZKTeco's libzkfp.dll.</summary>
     public const string ZKTeco = "1B55";
 
     /// <summary>DigitalPersona / HID (U.are.U 4500, 5100, 5300): detected; no adapter in this version.</summary>

@@ -71,6 +71,8 @@ public sealed class TestEnv : IDisposable
             SearchInterval = TimeSpan.FromMilliseconds(50),
             StatusInterval = TimeSpan.FromMilliseconds(50),
             PollInterval = TimeSpan.FromMilliseconds(5),
+            // The simulated reader lifts after one look: presses may follow at once.
+            LiftTime = TimeSpan.Zero,
         });
         Devices.UseSimulated = simulated;
         Library = new TemplateLibrary(Devices, Store);

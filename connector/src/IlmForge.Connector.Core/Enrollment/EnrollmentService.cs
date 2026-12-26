@@ -128,6 +128,7 @@ public sealed class EnrollmentService
         catch (InvalidOperationException e) { return new EnrollmentOutcome(EnrollmentResult.Cancelled, e.Message); }
 
         using (hold)
+        using (var watch = new ReaderWatch(_devices))
         {
             var taken = new List<byte[]>();
             var finger = Fingers.Name(req.Finger).ToLowerInvariant();
@@ -135,13 +136,17 @@ public sealed class EnrollmentService
             while (taken.Count < samples)
             {
                 FingerPress press;
-                using (var wait = CancellationTokenSource.CreateLinkedTokenSource(ct))
+                using (var wait = CancellationTokenSource.CreateLinkedTokenSource(ct, watch.Lost))
                 {
                     wait.CancelAfter(PressTimeout);
                     try { press = await presses.Reader.ReadAsync(wait.Token).ConfigureAwait(false); }
                     catch (OperationCanceledException) when (ct.IsCancellationRequested)
                     {
                         return new EnrollmentOutcome(EnrollmentResult.Cancelled, "Cancelled. Nothing was saved.");
+                    }
+                    catch (OperationCanceledException) when (watch.IsLost)
+                    {
+                        return new EnrollmentOutcome(EnrollmentResult.NoReader, ReaderWatch.LostMessage);
                     }
                     catch (OperationCanceledException)
                     {
@@ -176,6 +181,7 @@ public sealed class EnrollmentService
                     else
                     {
                         var score = await _devices.RunAsync(d => d.Match(taken[0], t), ct).ConfigureAwait(false);
+                        _log.LogInformation("Enrolment press {Press} of {Of}: match with the first press scored {Score} (needs {Threshold})", taken.Count + 1, samples, score, threshold);
                         if (score < threshold)
                         {
                             _ = _devices.RunAsync(d => d.Signal(false));
@@ -266,8 +272,9 @@ public sealed class EnrollmentService
         try { hold = _router.BeginExclusive(presses.Writer, "the capture test"); }
         catch (InvalidOperationException e) { return (false, e.Message); }
         using (hold)
+        using (var watch = new ReaderWatch(_devices))
         {
-            using var wait = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            using var wait = CancellationTokenSource.CreateLinkedTokenSource(ct, watch.Lost);
             wait.CancelAfter(timeout);
             try
             {
@@ -276,10 +283,53 @@ public sealed class EnrollmentService
                 _ = _devices.RunAsync(d => d.Signal(true));
                 return (true, $"The reader read the finger ({p.Template.Length} bytes of template). Nothing was kept.");
             }
+            catch (OperationCanceledException) when (!ct.IsCancellationRequested && watch.IsLost)
+            {
+                return (false, ReaderWatch.LostMessage);
+            }
             catch (OperationCanceledException) when (!ct.IsCancellationRequested)
             {
                 return (false, "No finger was pressed. Press a finger on the reader within the time.");
             }
+        }
+    }
+
+    /// <summary>
+    /// Ends a wait for a press at once when the reader is unplugged or stops
+    /// answering, instead of after the press timeout.
+    /// </summary>
+    private sealed class ReaderWatch : IDisposable
+    {
+        public const string LostMessage = "The fingerprint reader was unplugged or stopped answering. Plug it in, wait until it shows Connected, and start again. Nothing was saved.";
+        private readonly DeviceManager _devices;
+        private readonly CancellationTokenSource _lost = new();
+
+        public ReaderWatch(DeviceManager devices)
+        {
+            _devices = devices;
+            _devices.StatusChanged += OnStatus;
+            if (!_devices.Status.IsConnected) Cancel();
+        }
+
+        public CancellationToken Lost => _lost.Token;
+
+        public bool IsLost => _lost.IsCancellationRequested;
+
+        private void OnStatus(object? sender, DeviceStatus status)
+        {
+            if (!status.IsConnected) Cancel();
+        }
+
+        private void Cancel()
+        {
+            try { _lost.Cancel(); }
+            catch (ObjectDisposedException) { }
+        }
+
+        public void Dispose()
+        {
+            _devices.StatusChanged -= OnStatus;
+            _lost.Dispose();
         }
     }
 

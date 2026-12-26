@@ -10,7 +10,8 @@ namespace IlmForge.Connector.Core.Erp;
 /// </summary>
 public sealed class AdminSession
 {
-    public static readonly string[] AdminRoles = { "super_admin", "admin", "principal" };
+    // As IlmForge allows its fingerprint pages (/api/v1/biometric): not the principal.
+    public static readonly string[] AdminRoles = { "super_admin", "admin" };
 
     private readonly IErpClient _erp;
     private readonly SettingsProvider _settings;
@@ -62,7 +63,7 @@ public sealed class AdminSession
         if (r.User is null || string.IsNullOrEmpty(r.AccessToken))
             throw new ErpException(ErpErrorKind.BadResponse, "The server's answer to the sign-in could not be read.");
         if (!AdminRoles.Contains(r.User.Role))
-            throw new ErpException(ErpErrorKind.Forbidden, "Only the school's administrator or principal can set up the connector and enrol fingerprints.");
+            throw new ErpException(ErpErrorKind.Forbidden, "Only the school's administrator (admin account) can set up the connector and enrol fingerprints. A principal's account cannot: sign in with the admin account.");
         if (r.MustChangePassword)
             throw new ErpException(ErpErrorKind.Forbidden, "IlmForge asks you to change your password first. Change it on the IlmForge website, then sign in here.");
         var s = _settings.Current;

@@ -32,6 +32,7 @@ that `db push` already updated. Undo by hand: `backend/prisma/rollbacks/20261224
 | `BIOMETRIC_TEMPLATE_KEY` | 32 random bytes as 64 hex digits | Seals reader fingerprints at rest (AES-256-GCM). Generate once: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` |
 | `CONNECTOR_LATEST_VERSION` | e.g. `1.0.0` | Optional. Connectors older than this show *a newer version is available* |
 | `CONNECTOR_DOWNLOAD_URL` | `https://…/IlmForgeBiometricConnectorSetup.exe` | Optional; must be HTTPS. Shown with the update |
+| `BIOMETRIC_ALLOW_SIMULATED` | `1` | **Never on the live server.** Only on a local or staging server for the live check: lets the simulated reader's test fingerprints be enrolled. Without it they are refused, so test fingerprints never land on real students |
 
 About `BIOMETRIC_TEMPLATE_KEY`:
 
@@ -52,7 +53,7 @@ About `BIOMETRIC_TEMPLATE_KEY`:
 
 ## E. Rolling out to a school
 
-- [ ] A ZKTeco Live20R / SLK20R, ZK9500 or ZK4500 reader; Windows 10/11 64-bit computer.
+- [ ] A ZKTeco Live20R / SLK20R or ZK9500 reader; Windows 10/11 64-bit computer.
 - [ ] ZKFinger SDK (x64) installed; reader visible in Device Manager without a warning ([DEVICE-SETUP.md](DEVICE-SETUP.md)).
 - [ ] Windows: sleep *Never*, USB power saving off.
 - [ ] Connector installed; set-up passed with the **real** reader (step 6 green, not *skipped*).

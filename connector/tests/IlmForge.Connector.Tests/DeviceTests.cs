@@ -17,6 +17,7 @@ public class DeviceTests
             SearchInterval = TimeSpan.FromMilliseconds(50),
             StatusInterval = TimeSpan.FromMilliseconds(50),
             PollInterval = TimeSpan.FromMilliseconds(5),
+            LiftTime = TimeSpan.Zero,
         });
 
     private static ZkTecoAdapter ZkWith(params string[] files) => new(candidates: () => files);

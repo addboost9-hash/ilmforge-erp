@@ -1,6 +1,6 @@
 /*
  * IlmForge Desktop: the USB fingerprint reader plugged into this computer
- * (ZKTeco Live20R / SLK20R, ZK9500, ZK4500). What state it is in and what to
+ * (ZKTeco Live20R / SLK20R, ZK9500). What state it is in and what to
  * do about it, enrolling a finger (the same finger pressed three times), and
  * the last presses: each one marks attendance at once.
  */

@@ -58,6 +58,10 @@ internal static class ZkFingerNative
     [DllImport(Lib)] public static extern int ZKFPM_Identify(IntPtr db, byte[] template, uint size, ref int fid, ref int score);
     [DllImport(Lib)] public static extern int ZKFPM_MatchFinger(IntPtr db, byte[] t1, uint size1, byte[] t2, uint size2);
 
+    [DllImport("kernel32.dll", EntryPoint = "SetDllDirectoryW", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetDllDirectory(string path);
+
     private static readonly object Gate = new();
     private static IntPtr _handle;
     private static string? _loadedFrom;
@@ -73,6 +77,11 @@ internal static class ZkFingerNative
         {
             // Loaded once per run of the program; Windows keeps it until exit.
             if (_handle != IntPtr.Zero) return null;
+            // The library loads more of ZKTeco's files when it starts: from a folder
+            // other than Windows' own, Windows must be told to look there too.
+            var dir = Path.GetDirectoryName(path);
+            if (!string.IsNullOrEmpty(dir) && !string.Equals(Path.GetFullPath(dir).TrimEnd('\\'), Environment.SystemDirectory.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase))
+                SetDllDirectory(dir);
             if (!NativeLibrary.TryLoad(path, out var h))
                 return $"Windows could not load {path}.";
             if (!NativeLibrary.TryGetExport(h, "ZKFPM_Init", out _) || !NativeLibrary.TryGetExport(h, "ZKFPM_AcquireFingerprint", out _))

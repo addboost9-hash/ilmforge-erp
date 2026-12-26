@@ -9,7 +9,7 @@ A Windows program that connects a **USB fingerprint reader** on a school compute
 - Works with no internet: every scan is saved on the computer first (encrypted database) and
   sent when the connection is back. IlmForge counts each scan once, even if it is sent twice.
 - First-run set-up in 12 steps; it does not take attendance until every required check passed.
-- Readers: **ZKTeco** USB readers (Live20R / SLK20R, ZK9500, ZK4500) through ZKTeco's ZKFinger SDK.
+- Readers: **ZKTeco** USB readers (Live20R / SLK20R, ZK9500) through ZKTeco's ZKFinger SDK.
   DigitalPersona and SecuGen readers are recognised but **not supported** in this version.
   A clearly marked **simulated reader** exists for testing only.
 

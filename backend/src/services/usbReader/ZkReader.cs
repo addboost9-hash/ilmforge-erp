@@ -1,5 +1,5 @@
 // IlmForge Desktop: the USB fingerprint reader plugged into this computer
-// (ZKTeco Live20R / SLK20R / ZK9500 / ZK4500), driven through ZKTeco's own
+// (ZKTeco Live20R / SLK20R / ZK9500), driven through ZKTeco's own
 // library, libzkfp.dll, which ZKTeco's driver package (ZKFinger SDK) installs.
 //
 // It runs inside Windows PowerShell (Add-Type), started by the IlmForge server

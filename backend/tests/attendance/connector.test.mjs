@@ -170,6 +170,27 @@ describe('enrolling', () => {
     expect((await enrolAs({ personType: 'student', personId: 7, finger: 12, consent })).status).toBe(400);
   });
 
+  it("refuses the simulated reader's fingerprints (testing only) unless the server allows them", async () => {
+    const fake = Buffer.from('ILMFORGE-SIMULATED-FINGERPRINT-TESTING-ONLY|ali-index|enrolled|'.padEnd(96, '.')).toString('base64');
+    const r = await enrolAs({ personType: 'student', personId: 7, finger: 6, consent, template: fake });
+    expect([r.status, r.body.code]).toEqual([400, 'simulated']);
+    expect(r.body.message).toMatch(/simulated reader/);
+    expect(db.store.biometricTemplate).toHaveLength(0);
+    process.env.BIOMETRIC_ALLOW_SIMULATED = '1';
+    try {
+      expect((await enrolAs({ personType: 'student', personId: 7, finger: 6, consent, template: fake })).status).toBeLessThan(300);
+    } finally { delete process.env.BIOMETRIC_ALLOW_SIMULATED; }
+  });
+
+  it("a branch's connector does not enrol another branch's student (its finger would not load there)", async () => {
+    const { device } = await pairAs(1, { campusId: 1 });
+    const viaConnector = (personId) => call(biometric, { method: 'POST', url: '/connector/enrol', user: admin, schoolId: 1, headers: { 'X-Connector-Device': String(device.id) }, body: { format: 'reader', template: TMPL, personType: 'student', personId, finger: 6, consent } });
+    const other = await viaConnector(8);
+    expect([other.status, other.body.code]).toEqual([409, 'branch']);
+    expect(other.body.message).toMatch(/Hina Khan is in another branch/);
+    expect((await viaConnector(7)).status).toBeLessThan(300);
+  });
+
   it('status, removing one finger, all fingers, and withdrawing the agreement', async () => {
     await enrolAs({ personType: 'student', personId: 7, finger: 6, consent });
     await enrolAs({ personType: 'student', personId: 7, finger: 3, consent, template: TMPL2 });
@@ -206,6 +227,13 @@ describe('the fingerprints a connector downloads', () => {
     const { key } = await pairAs(1, { campusId: 1 });
     const r = await dev(key, { url: '/connector/v1/templates', query: {} });
     expect(r.body.data.templates.map((t) => t.pin)).toEqual(['17', '25']);
+  });
+
+  it('a student with no branch is on every branch connector', async () => {
+    db.store.student.find((x) => x.id === 8).campusId = null;
+    const { key } = await pairAs(1, { campusId: 1 });
+    const r = await dev(key, { url: '/connector/v1/templates', query: {} });
+    expect(r.body.data.templates.map((t) => t.pin)).toEqual(['17', '18', '25']);
   });
 
   it('after a download, only what changed comes with its data', async () => {
@@ -328,6 +356,30 @@ describe('scans', () => {
     expect(r.body.data.results.map((x) => x.result)).toEqual(['refused', 'refused', 'invalid', 'invalid', 'refused']);
     expect(r.body.data.results[4].message).toMatch(/left the school/);
     expect(db.store.attendance).toHaveLength(0);
+  });
+
+  it("a computer clock minutes off: scan times corrected by its last hello, shown on the machine's card", async () => {
+    // Ten minutes slow: a scan it calls 07:30 was at 07:40.
+    await dev(key, { method: 'POST', url: '/connector/v1/hello', body: json({ clockUtc: new Date(Date.now() - 600e3).toISOString() }) });
+    const slow = ev('17', new Date(yesterdayAt('07:30').getTime()));
+    expect((await scan(key, [slow])).body.data.results[0].result).toBe('marked');
+    const punch = db.store.biometricPunch.find((x) => x.eventId === slow.eventId);
+    expect(Math.abs(punch.punchTime.getTime() - yesterdayAt('07:40').getTime())).toBeLessThan(5000);
+    const list = await call(biometric, { url: '/devices', user: admin, schoolId: 1 });
+    const card = list.body.data.find((d) => d.kind === 'connector');
+    expect(card.clockOffsetSec).toBeGreaterThanOrEqual(599);
+
+    // Ten minutes fast: its "now + 8 min" is two minutes ago, not refused as ahead.
+    await dev(key, { method: 'POST', url: '/connector/v1/hello', body: json({ clockUtc: new Date(Date.now() + 600e3).toISOString() }) });
+    const fast = ev('25', new Date(Date.now() + 480e3));
+    const r = await scan(key, [fast]);
+    expect(r.body.data.results[0].result).toBe('marked');
+
+    // A minute off is left alone; days off are not "corrected" (the date was set wrong later).
+    await dev(key, { method: 'POST', url: '/connector/v1/hello', body: json({ clockUtc: new Date(Date.now() - 60e3).toISOString() }) });
+    const near = ev('17', yesterdayAt('09:00'));
+    await scan(key, [near]);
+    expect(db.store.biometricPunch.find((x) => x.eventId === near.eventId).punchTime).toEqual(yesterdayAt('09:00'));
   });
 
   it('at most 200 at a time', async () => {

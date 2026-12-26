@@ -67,7 +67,7 @@ a scan not yet sent is **never** removed.
 
 - HTTPS required for every server address except `localhost`.
 - Administrator actions use the administrator's own IlmForge sign-in (roles super_admin, admin,
-  principal, checked by the server); tokens live in memory, refreshed, dropped after 15 minutes idle.
+  as IlmForge's fingerprint pages allow; checked by the server); tokens live in memory, refreshed, dropped after 15 minutes idle.
 - The device key is per connector, shown once, stored hashed on the server; re-pairing replaces it
   and the old key is refused at once.
 - Templates are never images and never leave the connector except to the school's own server; the

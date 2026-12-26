@@ -4,7 +4,9 @@
 
 | Make | Models | USB vendor ID | Status in this version |
 |---|---|---|---|
-| ZKTeco | Live20R (also sold as SLK20R), ZK9500, ZK4500 | 1B55 | **Supported** through ZKTeco's ZKFinger SDK (`libzkfp.dll`) |
+| ZKTeco | Live20R (also sold as SLK20R), ZK9500 | 1B55 | **Supported** through ZKTeco's ZKFinger SDK (`libzkfp.dll`) |
+| ZKTeco | ZK6500, ZK8500R | — | Listed by ZKTeco for the same SDK; not tried with the connector |
+| ZKTeco | ZK4500 (older) | — | **Not** in ZKTeco's list for ZKFinger SDK 5.x: do not buy it for the connector |
 | DigitalPersona (HID) | U.are.U 4500/5x00 | 05BA | Recognised only — *"Fingerprint device is not supported. Please install the correct driver or SDK."* |
 | SecuGen | Hamster family | 1162 | Recognised only — same message |
 | Any other | | | Not recognised: treated as no reader |
@@ -54,7 +56,16 @@ maker's library and whether it is 64-bit, before opening the reader.
 - Missing driver → it names the problem (Device Manager code) and what to install.
 - Missing or wrong-bitness SDK → it says which library is missing and which version to install.
 - Busy (another program has the reader) → it says so and keeps trying; **Reconnect** forces a new try.
-- Every SDK call runs on its own thread with time limits: a hanging driver never freezes the screen.
+- Every SDK call runs on the reader's own thread: a hanging driver never freezes the screen (a call that
+  never comes back is not interrupted; **Reconnect** or restarting the connector starts the reader again).
+- One press is one press: the reader must look empty for a quarter of a second before the next press
+  counts, so a finger that loses contact for a moment is not scanned twice. An unclear first look as the
+  finger lands is not reported if a clear look follows; *press again* is shown when the finger is lifted
+  with no clear look, or after about a second of unclear looks.
+- The reader is taken as unplugged only after two status checks in a row miss it (about 5 seconds).
+- Library answers the connector does not expect are written to **Logs** with their code (the first time
+  each, then every 500th), and recognised fingers with their fingerprint number and score, never the
+  fingerprint itself. Send these lines to IlmForge support when tuning a reader.
 
 ## Simulated reader (testing only)
 
