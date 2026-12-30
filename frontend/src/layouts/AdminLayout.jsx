@@ -1227,7 +1227,7 @@ export default function AdminLayout() {
             fontSize: 11, color: '#94a3b8',
             borderTop: '1px solid rgba(27,47,110,0.06)',
           }}>
-            <strong style={{ color: '#1D45A0' }}>Daffodils Foundation ERP</strong> · <em>Non scholae sed vitae discimus</em> · Learning for Life
+            <strong style={{ color: '#1D45A0' }}>Daffodils Foundation ERP</strong> · Learning for Life
           </div>
           <FloatingActionButton />
         </main>

@@ -300,7 +300,7 @@ export default function LandingPage() {
               <span style={{ color:AMBER }}>Made Simple.</span>
             </h1>
             <p style={{ fontSize:20,fontWeight:700,color:'#F7C744',marginBottom:14 }}>
-              Learning for Life <span style={{ fontWeight:500,fontStyle:'italic',color:'rgba(255,255,255,0.6)',fontSize:15 }}>· Non scholae sed vitae discimus</span>
+              Learning for Life
             </p>
             <p style={{ fontSize:16.5,color:'rgba(255,255,255,0.74)',maxWidth:520,lineHeight:1.7,marginBottom:34 }}>
               Admissions, fees, attendance, exams, staff & more — all in one powerful platform built for Pakistani schools.

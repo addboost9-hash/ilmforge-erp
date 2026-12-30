@@ -30,7 +30,6 @@ export const BRAND = {
   short: 'Daffodils ERP',
   school: 'Daffodils Foundation School',
   tagline: 'Learning for Life',
-  motto: 'Non scholae sed vitae discimus',
   // The crest's colours
   blue: '#1D45A0',
   blueDeep: '#12306F',

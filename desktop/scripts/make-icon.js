@@ -71,7 +71,6 @@ const ogCard = (crest) => `<html><body style="margin:0">
     <div style="font-size:70px;font-weight:800;letter-spacing:-1.5px;line-height:1.02">Daffodils<br>Foundation ERP</div>
     <div style="font-size:30px;font-weight:600;color:#F7C744;margin:20px 0 26px">Learning for Life</div>
     <div style="font-size:22px;line-height:1.55;color:rgba(255,255,255,.85)">Admissions · Fees · Attendance · Exams<br>Payroll · Parent, teacher &amp; student portals</div>
-    <div style="font-size:19px;margin-top:26px;color:rgba(255,255,255,.6);font-style:italic;letter-spacing:.5px">Non scholae sed vitae discimus</div>
   </div>
 </div></body></html>`;
 
