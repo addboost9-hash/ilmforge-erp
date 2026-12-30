@@ -225,15 +225,43 @@ export default function LandingPage() {
         @media (max-width: 960px) {
           .hero-ctas, .hero-checks { justify-content:center; }
         }
+        /* The top bar's brand is big. Where the section links still show
+           beside it, it steps down a little; below 1040px the links go (as
+           on tablets) so the brand keeps its size; on narrow screens the
+           brand and the Register label step down so everything fits. */
+        .nav-links-desktop a { white-space:nowrap; }
+        @media (min-width: 1041px) and (max-width: 1160px) {
+          .nav-title { font-size:19px !important; }
+          .nav-tagline { font-size:10.5px !important; letter-spacing:1.4px !important; }
+          .nav-links-desktop a { padding:7px 9px !important; }
+        }
+        @media (max-width: 1040px) {
+          .nav-links-desktop { display:none !important; }
+        }
+        @media (max-width: 720px) {
+          .nav-long { display:none; }
+          .nav-short { display:inline; }
+          .nav-title { font-size:20px !important; }
+          .nav-tagline { font-size:10.5px !important; letter-spacing:1.4px !important; }
+        }
         @media (max-width: 560px) {
           .price-grid, .foot-grid, .cmp-grid { grid-template-columns:1fr !important; }
           .hero-h1 { font-size:34px !important; }
           .sec-h2  { font-size:26px !important; }
           .nav-long, .nav-tagline { display:none; }
           .nav-short { display:inline; }
+          .nav-title { font-size:18px !important; white-space:normal !important; }
+          .nav-mark > div > span { width:42px !important; height:42px !important; }
+          .nav-mark svg { width:100% !important; height:100% !important; }
           .nav-register { padding:9px 14px !important; margin-left:6px !important; }
           .nav-signin { padding:8px 12px !important; }
           .hero-ctas > a { flex:1 1 100%; justify-content:center; }
+        }
+        @media (max-width: 380px) {
+          .nav-title { font-size:15px !important; }
+          .nav-mark > div > span { width:36px !important; height:36px !important; }
+          .nav-signin { padding:8px 10px !important; margin-left:4px !important; }
+          .nav-register { padding:9px 11px !important; margin-left:4px !important; }
         }
         @media (prefers-reduced-motion: reduce) {
           .fade-up, .float-slow, .float-slower, .mesh-blob, .mesh-blob-2, .marquee-track, .btn-shine::after { animation:none !important; }
@@ -244,12 +272,12 @@ export default function LandingPage() {
 
       {/* ── Navbar ─────────────────────────────── */}
       <nav style={{ position:'sticky', top:0, zIndex:100, background:'rgba(255,255,255,0.97)', backdropFilter:'blur(10px)', borderBottom:'1px solid #E5E7EB', padding:'0 5%' }}>
-        <div style={{ maxWidth:1200, margin:'0 auto', display:'flex', alignItems:'center', justifyContent:'space-between', height:66 }}>
-          <div style={{ display:'flex', alignItems:'center', gap:10 }}>
-            <IlmForgeLogo size={40} showText={false} />
+        <div style={{ maxWidth:1200, margin:'0 auto', display:'flex', alignItems:'center', justifyContent:'space-between', height:76 }}>
+          <div style={{ display:'flex', alignItems:'center', gap:12 }}>
+            <span className="nav-mark" style={{ display:'inline-flex' }}><IlmForgeLogo size={50} showText={false} /></span>
             <div>
-              <div style={{ fontSize:17,fontWeight:800,color:'#1D45A0',letterSpacing:'-0.2px',lineHeight:1,fontFamily:"'Poppins',sans-serif" }}>Daffodils Foundation</div>
-              <div className="nav-tagline" style={{ fontSize:9.5,fontWeight:700,color:'#B8143F',letterSpacing:'2.2px',marginTop:3 }}>ERP SYSTEM · LEARNING FOR LIFE</div>
+              <div className="nav-title" style={{ fontSize:22,fontWeight:800,color:'#1D45A0',letterSpacing:'-0.3px',lineHeight:1.05,fontFamily:"'Poppins',sans-serif",whiteSpace:'nowrap' }}>Daffodils Foundation</div>
+              <div className="nav-tagline" style={{ fontSize:11.5,fontWeight:700,color:'#B8143F',letterSpacing:'1.9px',marginTop:5,whiteSpace:'nowrap' }}>ERP SYSTEM · LEARNING FOR LIFE</div>
             </div>
           </div>
 
