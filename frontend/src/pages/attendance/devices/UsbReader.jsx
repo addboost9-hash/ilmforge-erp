@@ -53,7 +53,7 @@ function NotReady({ r }) {
             Install ZKTeco&apos;s driver for it, once: <strong>ZKFinger SDK 5 for Windows, 64-bit (x64)</strong> (on the CD that came with the reader, from the seller,
             or from ZKTeco&apos;s website: Support → Download Center → search &ldquo;ZKFinger SDK&rdquo;). Run its setup and click through to the end.
           </li>
-          <li>Nothing else: IlmForge finds the reader by itself within a minute. No restart needed.</li>
+          <li>Nothing else: Daffodils ERP finds the reader by itself within a minute. No restart needed.</li>
         </ol>
         <div style={hint}>
           Every step, with the computer&apos;s settings and what to do when something does not work:{' '}
@@ -67,7 +67,7 @@ function NotReady({ r }) {
   return (
     <div style={{ display: 'grid', gap: 6 }}>
       <div style={{ fontSize: 13, color: '#334155' }}>
-        Plug the fingerprint reader into this computer: IlmForge finds it by itself.
+        Plug the fingerprint reader into this computer: Daffodils ERP finds it by itself.
         {r.lostAt && <span style={hint}> (Unplugged {ago(r.lostAt)}.)</span>}
       </div>
       <UsbSeen usb={r.usb} />
@@ -219,7 +219,7 @@ export default function UsbReader({ isAdmin }) {
             ZKTeco reader{r.reader?.serial ? <> · SN <span style={{ fontFamily: 'monospace' }}>{r.reader.serial}</span></> : ''}
             {' · '}<strong>{r.fingers}</strong> finger{r.fingers === 1 ? '' : 's'} saved for <strong>{r.people}</strong> {r.people === 1 ? 'person' : 'people'}.
             <span style={{ display: 'block', ...hint, marginTop: 2 }}>
-              Students and staff press their enrolled finger: attendance is marked at once, whichever IlmForge page is open. Keep IlmForge open on this computer.
+              Students and staff press their enrolled finger: attendance is marked at once, whichever Daffodils ERP page is open. Keep Daffodils ERP open on this computer.
             </span>
           </div>
           {!r.ownSchool && <div className="alert alert-warning" style={{ margin: 0 }}>This reader is already used by another school on this computer. Sign in to that school to use it.</div>}

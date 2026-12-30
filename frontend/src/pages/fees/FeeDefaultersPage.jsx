@@ -81,7 +81,7 @@ function printDefaultersReport(invoices, schoolName) {
     </div>
     <table><tbody>${rows}</tbody></table>
     <div style="text-align:center;margin-top:16px;font-size:9px;color:#666">
-      Print date & time : ${new Date().toLocaleString('en-PK')} | Powered by IlmForge School Management System
+      Print date & time : ${new Date().toLocaleString('en-PK')} | Powered by Daffodils Foundation ERP
     </div>
   </body></html>`;
   const w = window.open('', '_blank', 'width=1000,height=700');

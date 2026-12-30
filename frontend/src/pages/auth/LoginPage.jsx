@@ -12,8 +12,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import useAuthStore from '../../store/auth.store';
-import IlmForgeLogo from '../../components/brand/IlmForgeLogo';
-import { PkFlag } from '../../components/brand/Brand';
+import { PkFlag, DaffodilsCrest } from '../../components/brand/Brand';
 import api from '../../api/client';
 import { desktop, localServer } from '../../utils/desktop';
 
@@ -147,12 +146,23 @@ export default function LoginPage() {
         <div style={{ position: 'relative' }}>
           {schoolLogo
             ? <img src={schoolLogo} alt={schoolName ? `${schoolName} logo` : 'School logo'} width="64" height="64" style={{ width: 64, height: 64, borderRadius: '50%', objectFit: 'cover', border: '3px solid rgba(255,255,255,0.85)', boxShadow: '0 8px 22px rgba(0,0,0,0.3)', marginBottom: 16 }} />
-            : <IlmForgeLogo size="lg" light />}
+            : (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 22, flexWrap: 'wrap' }}>
+                <DaffodilsCrest size={132} />
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontFamily: "'Poppins',sans-serif", fontWeight: 800, fontSize: 30, lineHeight: 1.08, letterSpacing: '-0.02em' }}>Daffodils<br />Foundation</div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 10, color: '#F7C744', fontWeight: 700, fontSize: 12.5, letterSpacing: '0.3em', textTransform: 'uppercase' }}>
+                    <span aria-hidden="true" style={{ width: 26, height: 2, borderRadius: 2, background: '#F7C744' }} /> ERP System
+                  </div>
+                  <div style={{ marginTop: 8, fontSize: 13, fontStyle: 'italic', opacity: 0.72 }}>Learning for Life</div>
+                </div>
+              </div>
+            )}
         </div>
 
         <div className="ilm-brand-mid" style={{ marginTop: 40, position: 'relative' }}>
           <h2 style={{ fontSize: 28, fontWeight: 800, margin: '0 0 12px', lineHeight: 1.2 }}>
-            {schoolName || "Pakistan's Premier School ERP"}
+            {schoolName || 'Welcome to Daffodils Foundation'}
           </h2>
           <p style={{ opacity: 0.75, lineHeight: 1.7, fontSize: 15, margin: 0 }}>
             {schoolName
@@ -247,7 +257,7 @@ export default function LoginPage() {
                   Forgot Password?
                 </button>
               ) : localServer ? (
-                <span style={{ fontSize: 12, color: '#64748B' }}>Forgot it? Ask the admin, or reset it on the school's main computer: IlmForge → Help → Reset a password.</span>
+                <span style={{ fontSize: 12, color: '#64748B' }}>Forgot it? Ask the admin, or reset it on the school's main computer: Daffodils ERP → Help → Reset a password.</span>
               ) : (
                 <Link to="/forgot-password" style={{ fontSize: 12.5, fontWeight: 700, color: brandColor, textDecoration: 'none' }}>
                   Forgot Password?
@@ -306,7 +316,7 @@ export default function LoginPage() {
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 22, fontSize: 10.5, color: '#94A3B8', fontWeight: 700 }}>
-            <ShieldCheck size={12} /> Secured by IlmForge · Ilm Ko Asaan Banaye <PkFlag size={13} />
+            <ShieldCheck size={12} /> Secured by Daffodils ERP · Learning for Life <PkFlag size={13} />
           </div>
         </div>
       </div>

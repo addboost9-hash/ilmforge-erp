@@ -19,7 +19,7 @@ export const VOICE_LANGS = [
 const DEFAULTS = {
   lang: 'en-IN',
   handsFree: false, // keep listening after each command
-  wakeWord: false, // in hands-free, act only on "IlmForge …"
+  wakeWord: false, // in hands-free, act only on "Daffodils ERP …"
   speak: false, // read replies aloud
   sounds: true, // short tones on start, done, not understood
 };

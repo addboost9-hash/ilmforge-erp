@@ -44,7 +44,7 @@ export async function downloadExcel(data, filename, sheetName = 'Sheet1', column
   const ExcelJS = (await import('exceljs')).default;
 
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = 'IlmForge';
+  workbook.creator = 'Daffodils ERP';
   workbook.created = new Date();
 
   const sheet = workbook.addWorksheet(sheetName);

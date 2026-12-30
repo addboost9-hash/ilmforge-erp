@@ -82,7 +82,7 @@ export default function PWAInstallPrompt() {
 
         {/* Text */}
         <div style={{ flex: 1, minWidth: 200 }}>
-          <div style={{ fontWeight: 800, fontSize: 15 }}>Install the IlmForge App!</div>
+          <div style={{ fontWeight: 800, fontSize: 15 }}>Install the Daffodils ERP App!</div>
           <div style={{ fontSize: 12.5, opacity: 0.85, marginTop: 2 }}>
             Add it to your home screen. Opens without internet, and attendance marked offline is sent when you're back online · No app store needed
           </div>
@@ -135,7 +135,7 @@ export default function PWAInstallPrompt() {
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           {[
-            { step: 1, icon: '1️⃣', text: 'Keep IlmForge open in Safari' },
+            { step: 1, icon: '1️⃣', text: 'Keep Daffodils ERP open in Safari' },
             { step: 2, icon: '2️⃣', text: 'Tap the Share button below (□ with arrow ↑)' },
             { step: 3, icon: '3️⃣', text: 'Select "Add to Home Screen"' },
             { step: 4, icon: '4️⃣', text: 'Tap "Add" — done! 🎉' },
@@ -148,7 +148,7 @@ export default function PWAInstallPrompt() {
         </div>
 
         <div style={{ marginTop: 12, fontSize: 12, opacity: 0.7, textAlign: 'center' }}>
-          IlmForge opens from your home screen like an app, even without internet ✅
+          Daffodils ERP opens from your home screen like an app, even without internet ✅
         </div>
       </div>
     );

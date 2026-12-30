@@ -39,7 +39,7 @@ export default function RegistrationSuccessModal({ onboarding, onClose, onGoToLo
     </style></head><body>
       <div class="hd">
         ${schoolLogo ? `<img src="${schoolLogo}" alt="logo" style="width:62px;height:62px;object-fit:cover;border-radius:12px;border:2px solid #99F6E4;margin:0 auto 8px;"/>` : ''}
-        <h1>🏫 ${onboarding.schoolName}</h1><p>School Registration Credentials — IlmForge ERP</p>
+        <h1>🏫 ${onboarding.schoolName}</h1><p>School Registration Credentials — Daffodils ERP ERP</p>
       </div>
       <div class="lnk"><div class="l">Your Unique School Login Link</div><div class="v">${onboarding.schoolLink}</div></div>
       ${onboarding.schoolPage ? `<div class="lnk"><div class="l">Your School Page (share with parents: admission form, fee slip)</div><div class="v">${onboarding.schoolPage}</div></div>` : ''}

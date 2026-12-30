@@ -71,7 +71,7 @@ export default function ChannelSettingsPage() {
 
   const [sms, setSms] = useState({ smsAccountSid: '', smsAuthToken: '', smsFromNumber: '' });
   const [wa,  setWa]  = useState({ waApiUrl: '', waApiKey: '', waProvider: 'wasender', waInstance: '' });
-  const [mail, setMail] = useState({ smtpHost: '', smtpPort: '587', smtpUser: '', smtpPass: '', smtpFrom: '', smtpFromName: 'IlmForge', smtpSecure: false });
+  const [mail, setMail] = useState({ smtpHost: '', smtpPort: '587', smtpUser: '', smtpPass: '', smtpFrom: '', smtpFromName: 'Daffodils ERP', smtpSecure: false });
 
   const [testSmsPhone,  setTestSmsPhone]  = useState('');
   const [testWaPhone,   setTestWaPhone]   = useState('');
@@ -101,7 +101,7 @@ export default function ChannelSettingsPage() {
       smtpUser:    saved.smtpUser    || '',
       smtpPass:    saved.smtpPass    || '',
       smtpFrom:    saved.smtpFrom    || '',
-      smtpFromName:saved.smtpFromName|| 'IlmForge',
+      smtpFromName:saved.smtpFromName|| 'Daffodils ERP',
       smtpSecure:  saved.smtpSecure  || false,
     });
   }, [saved]);
@@ -344,7 +344,7 @@ export default function ChannelSettingsPage() {
             <div className="form-group">
               <label htmlFor="cs-smtp-from-name" className="form-label">From Name</label>
               <input id="cs-smtp-from-name" className="form-input" value={mail.smtpFromName} onChange={e => setMail({ ...mail, smtpFromName: e.target.value })}
-                placeholder="IlmForge School" />
+                placeholder="Daffodils Foundation School" />
             </div>
           </div>
 

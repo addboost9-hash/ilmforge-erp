@@ -46,7 +46,7 @@ export default function BackupPage() {
   });
 
   /* Everything the school has, in one file, for IlmForge desktop's
-     "Bring the school from IlmForge online". */
+     "Bring the school from Daffodils ERP online". */
   const exportAll = async () => {
     setExporting(true);
     try {
@@ -56,7 +56,7 @@ export default function BackupPage() {
       const a = document.createElement('a');
       a.href = url; a.download = name; a.click();
       setTimeout(() => URL.revokeObjectURL(url), 2000);
-      toast.success('Downloaded. In IlmForge desktop choose "Bring the school from IlmForge online" and open this file.', { duration: 8000 });
+      toast.success('Downloaded. In IlmForge desktop choose "Bring the school from Daffodils ERP online" and open this file.', { duration: 8000 });
     } catch (e) {
       let message = 'The download did not finish. Try again.';
       try { message = JSON.parse(await e.response.data.text()).message || message; } catch { /* not a server answer */ }
@@ -110,7 +110,7 @@ export default function BackupPage() {
           </p>
           <ol className="text-xs text-slate-600 mb-3 list-decimal pl-5 space-y-1">
             <li>Download the desktop app and its setup guide, and install it on the school's computer.</li>
-            <li>Download the school's file below and open it in the desktop app (first start: <b>Bring the school from IlmForge online</b>).</li>
+            <li>Download the school's file below and open it in the desktop app (first start: <b>Bring the school from Daffodils ERP online</b>).</li>
             <li>Optional: let the desktop app copy every record to the school's own SQL Server too (the guide shows each step).</li>
           </ol>
           <div className="flex flex-wrap gap-2 mb-3">

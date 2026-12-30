@@ -22,12 +22,12 @@ const TAGS = [
 ];
 
 const QUICK_TEMPLATES = [
-  { name: '💰 Fee Reminder', msg: '🔔 *Fee Reminder*\n\nDear *{{parent_name}}*,\nYour child *{{student_name}}* (Class {{class}}) has pending fee of *Rs. {{amount}}* for {{month}}.\n\nPlease pay at earliest to avoid late charges.\n\nThank you — *IlmForge*' },
-  { name: '⚠️ Absent Alert', msg: '⚠️ *Attendance Alert*\n\nDear *{{parent_name}}*,\nYour child *{{student_name}}* was *ABSENT* today.\n\nPlease ensure regular attendance.\n\n— *IlmForge*' },
-  { name: '✅ Fee Received', msg: '✅ *Payment Confirmed!*\n\nDear *{{parent_name}}*,\nFee of *Rs. {{amount}}* for *{{student_name}}* ({{month}}) has been received.\n\nThank you for timely payment! 🎉\n\n— *IlmForge*' },
-  { name: '🎓 Result Ready', msg: '🎓 *Result Published!*\n\nDear *{{parent_name}}*,\n*{{student_name}}* exam results are now available.\n\nPlease login to the Parent Portal to view.\n\n— *IlmForge*' },
-  { name: '📅 Holiday',      msg: '📅 *Holiday Notice*\n\nDear Parents,\nSchool will remain *CLOSED* on *{{date}}*.\n\nClasses will resume normally the next day.\n\n— *IlmForge*' },
-  { name: '📝 Exam Notice',  msg: '📝 *Exam Schedule*\n\nDear *{{parent_name}}*,\nExams of *{{student_name}}* ({{class}}) begin soon.\n\nPlease ensure proper preparation and study material.\n\nBest of luck! 🌟\n\n— *IlmForge*' },
+  { name: '💰 Fee Reminder', msg: '🔔 *Fee Reminder*\n\nDear *{{parent_name}}*,\nYour child *{{student_name}}* (Class {{class}}) has pending fee of *Rs. {{amount}}* for {{month}}.\n\nPlease pay at earliest to avoid late charges.\n\nThank you — *Daffodils ERP*' },
+  { name: '⚠️ Absent Alert', msg: '⚠️ *Attendance Alert*\n\nDear *{{parent_name}}*,\nYour child *{{student_name}}* was *ABSENT* today.\n\nPlease ensure regular attendance.\n\n— *Daffodils ERP*' },
+  { name: '✅ Fee Received', msg: '✅ *Payment Confirmed!*\n\nDear *{{parent_name}}*,\nFee of *Rs. {{amount}}* for *{{student_name}}* ({{month}}) has been received.\n\nThank you for timely payment! 🎉\n\n— *Daffodils ERP*' },
+  { name: '🎓 Result Ready', msg: '🎓 *Result Published!*\n\nDear *{{parent_name}}*,\n*{{student_name}}* exam results are now available.\n\nPlease login to the Parent Portal to view.\n\n— *Daffodils ERP*' },
+  { name: '📅 Holiday',      msg: '📅 *Holiday Notice*\n\nDear Parents,\nSchool will remain *CLOSED* on *{{date}}*.\n\nClasses will resume normally the next day.\n\n— *Daffodils ERP*' },
+  { name: '📝 Exam Notice',  msg: '📝 *Exam Schedule*\n\nDear *{{parent_name}}*,\nExams of *{{student_name}}* ({{class}}) begin soon.\n\nPlease ensure proper preparation and study material.\n\nBest of luck! 🌟\n\n— *Daffodils ERP*' },
 ];
 
 function DeliveryResult({ results }) {

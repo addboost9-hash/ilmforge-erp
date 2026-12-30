@@ -42,7 +42,7 @@ function printResultCard(el, studentName) {
 /* ── Result Card Component ─────────────────────────────────── */
 function ResultCard({ student, exam, subjectMarks, attendanceSummary, teacherRemark, school }) {
   const logo   = school?.logoUrl || localStorage.getItem('schoolLogoPreview');
-  const sName  = school?.name    || localStorage.getItem('registeredSchoolName') || 'IlmForge School';
+  const sName  = school?.name    || localStorage.getItem('registeredSchoolName') || 'Daffodils Foundation School';
   const sAddr  = school?.address || '';
   const sPhone = school?.phone   || '';
   const headerColor = '#F5C518'; // Yellow like competitor

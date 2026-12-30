@@ -250,7 +250,7 @@ export default function ExpenseManagementPage() {
   // ─── print ────────────────────────────────────────────────────────────────────
   const handlePrint = () => {
     const catLabel = filterCat ? getCat(filterCat)?.name || 'All' : 'All';
-    const schoolName = localStorage.getItem('schoolName') || 'IlmForge School';
+    const schoolName = localStorage.getItem('schoolName') || 'Daffodils Foundation School';
     const schoolLogo = localStorage.getItem('schoolLogoPreview') || '';
     const watermarkCss = buildWatermarkCss({ mode: 'a4', color: '#0F4C45' });
     const watermarkHtml = buildWatermarkMarkup({ logo: schoolLogo, text: schoolName });

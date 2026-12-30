@@ -83,7 +83,7 @@ export default function GazetteSheetPage() {
   const students = gazette?.students || [];
   const thresholds = gazette?.thresholds || {};
 
-  const schoolName = localStorage.getItem('schoolName') || 'IlmForge School';
+  const schoolName = localStorage.getItem('schoolName') || 'Daffodils Foundation School';
   const session    = localStorage.getItem('session') || new Date().getFullYear();
 
   /* Stats */

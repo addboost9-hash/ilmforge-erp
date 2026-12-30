@@ -37,7 +37,7 @@ const validateSlug = (slug) => {
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(s)) {
     return 'Use only small letters, numbers and single dashes, e.g. future-foundation-lahore.';
   }
-  if (RESERVED.has(s)) return 'That name is reserved by IlmForge. Please choose another.';
+  if (RESERVED.has(s)) return 'That name is reserved by Daffodils ERP. Please choose another.';
   return null;
 };
 

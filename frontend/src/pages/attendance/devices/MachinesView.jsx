@@ -138,7 +138,7 @@ export default function MachinesView({ isAdmin, classes }) {
         {connOpen ? <ZkSetup conn={conn} failed={connFailed} retry={retryConn} /> : (
           <div style={{ fontSize: 12, color: '#64748B' }}>
             {desktop
-              ? <>Not needed for a machine on the school network: IlmForge finds and reads it by itself (<strong>Add a machine or reader → ZKTeco</strong>). Cloud Server mode also lets IlmForge put names and fingers on the machine.</>
+              ? <>Not needed for a machine on the school network: Daffodils ERP finds and reads it by itself (<strong>Add a machine or reader → ZKTeco</strong>). Cloud Server mode also lets Daffodils ERP put names and fingers on the machine.</>
               : <>For a ZKTeco's Cloud Server Setting. Other makes: each card's <strong>How to connect</strong>.</>}
           </div>
         )}

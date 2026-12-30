@@ -7,7 +7,7 @@
 export async function downloadLogins(results, schoolLabel) {
   const ExcelJS = (await import('exceljs')).default;
   const wb = new ExcelJS.Workbook();
-  wb.creator = 'IlmForge';
+  wb.creator = 'Daffodils ERP';
   const head = (ws) => {
     const r = ws.getRow(1);
     r.font = { bold: true, color: { argb: 'FFFFFFFF' } };

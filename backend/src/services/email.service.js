@@ -7,9 +7,9 @@
 const nodemailer = require('nodemailer');
 const https      = require('https');
 
-const PLATFORM_NAME = process.env.PLATFORM_NAME || 'IlmForge';
+const PLATFORM_NAME = process.env.PLATFORM_NAME || 'Daffodils Foundation ERP';
 const FROM_EMAIL    = process.env.FROM_EMAIL || process.env.SMTP_USER || 'noreply@ilmforge.pk';
-const FROM_NAME     = process.env.FROM_NAME  || 'IlmForge School ERP';
+const FROM_NAME     = process.env.FROM_NAME  || 'Daffodils Foundation ERP';
 
 /* ── Brevo HTTP API sender (uses HTTPS port 443 — never blocked) ── */
 const sendViaBrevoApi = async ({ to, subject, html, text }) => {
@@ -207,7 +207,7 @@ const sendEmail = async ({ to, cc, bcc, subject, html, text, attachments = [] })
    OTP EMAIL — Registration verification
 ══════════════════════════════════════════════════════════ */
 const sendOTPEmail = async ({ to, otp, name, schoolName, password, loginUrl }) => {
-  const subject = `${otp} — IlmForge Email Verification Code`;
+  const subject = `${otp} — Daffodils ERP Email Verification Code`;
   const html = `
     <!DOCTYPE html>
     <html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"></head>
@@ -216,8 +216,8 @@ const sendOTPEmail = async ({ to, otp, name, schoolName, password, loginUrl }) =
         <!-- Header -->
         <div style="background:linear-gradient(135deg,#1B2F6E,#0073b7);padding:28px 32px;text-align:center;">
           <div style="font-size:32px;margin-bottom:8px;">🎓</div>
-          <h1 style="color:white;margin:0;font-size:22px;font-weight:900;">IlmForge</h1>
-          <p style="color:rgba(255,255,255,0.8);margin:4px 0 0;font-size:13px;">اِلم کو آسان بنائے 🇵🇰</p>
+          <h1 style="color:white;margin:0;font-size:22px;font-weight:900;">Daffodils Foundation ERP</h1>
+          <p style="color:rgba(255,255,255,0.8);margin:4px 0 0;font-size:13px;">Learning for Life</p>
         </div>
         <!-- Content -->
         <div style="padding:32px;">
@@ -260,21 +260,21 @@ const sendOTPEmail = async ({ to, otp, name, schoolName, password, loginUrl }) =
         <!-- Footer -->
         <div style="background:#f8f9fa;padding:16px 32px;text-align:center;border-top:1px solid #e2e8f0;">
           <p style="color:#94a3b8;font-size:12px;margin:0;">
-            IlmForge — Pakistan's #1 School ERP 🇵🇰<br>
+            Daffodils Foundation School — Learning for Life<br>
             <a href="https://ilmforge-erp.vercel.app" style="color:#0073b7;">ilmforge-erp.vercel.app</a>
           </p>
         </div>
       </div>
     </body></html>
   `;
-  return sendEmail({ to, subject, html, text: `IlmForge Verification Code: ${otp}\n\nValid for 10 minutes.` });
+  return sendEmail({ to, subject, html, text: `Daffodils ERP Verification Code: ${otp}\n\nValid for 10 minutes.` });
 };
 
 /* ══════════════════════════════════════════════════════════
    WELCOME EMAIL — After successful registration
 ══════════════════════════════════════════════════════════ */
 const sendWelcomeEmail = async ({ to, name, schoolName, email, schoolSlug, password, loginUrl }) => {
-  const subject = `🎉 Welcome to IlmForge, ${schoolName}!`;
+  const subject = `🎉 Welcome to Daffodils ERP, ${schoolName}!`;
   const schoolLink = `${loginUrl || 'https://ilmforge-erp.vercel.app'}/login?slug=${schoolSlug}`;
   const html = `
     <!DOCTYPE html>
@@ -284,7 +284,7 @@ const sendWelcomeEmail = async ({ to, name, schoolName, email, schoolSlug, passw
         <div style="background:linear-gradient(135deg,#1B2F6E,#0073b7);padding:32px;text-align:center;">
           <div style="font-size:48px;">🎉</div>
           <h1 style="color:white;margin:8px 0 4px;font-size:24px;font-weight:900;">Congratulations!</h1>
-          <p style="color:rgba(255,255,255,0.85);margin:0;font-size:15px;">${schoolName} has been registered on IlmForge!</p>
+          <p style="color:rgba(255,255,255,0.85);margin:0;font-size:15px;">${schoolName} has been registered on Daffodils ERP!</p>
         </div>
         <div style="padding:32px;">
           <p style="color:#374151;font-size:15px;line-height:1.7;">Hello <strong>${name}</strong>!<br>Your school <strong>${schoolName}</strong> is all set up. Your login details are below:</p>
@@ -321,7 +321,7 @@ const sendWelcomeEmail = async ({ to, name, schoolName, email, schoolSlug, passw
         <div style="background:#f8f9fa;padding:16px 32px;text-align:center;border-top:1px solid #e2e8f0;">
           <p style="color:#94a3b8;font-size:12px;margin:0;">
             Need help? WhatsApp: <strong>0346-5146609</strong><br>
-            IlmForge — اِلم کو آسان بنائے 🇵🇰
+            Daffodils Foundation ERP — Learning for Life
           </p>
         </div>
       </div>

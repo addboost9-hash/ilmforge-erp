@@ -243,7 +243,7 @@ export default function AttendanceAwardsPage() {
 
   /* ── Print handler ── */
   const handlePrint = () => {
-    const schoolName = localStorage.getItem('schoolName') || 'IlmForge School';
+    const schoolName = localStorage.getItem('schoolName') || 'Daffodils Foundation School';
     const logoSrc    = localStorage.getItem('schoolLogoPreview') || null;
     const monthLabel = MONTHS[applied.month - 1];
     const logoHtml   = logoSrc

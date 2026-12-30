@@ -11,27 +11,27 @@ const SUPPORT = { phone: '0346-5146609', intl: '923465146609' };
 const KINDS = {
   LICENSE_EXPIRED: {
     icon: '⏳', title: 'Subscription ended', color: '#b45309', box: '#fffbeb', border: '#fde68a', text: '#78350f',
-    fallback: 'Your IlmForge subscription has ended.',
+    fallback: 'Your Daffodils ERP subscription has ended.',
     next: 'Renew it and everyone signs in again with the same passwords.',
-    ask: (s) => `Assalam o Alaikum. Please renew IlmForge for ${s}.`,
+    ask: (s) => `Assalam o Alaikum. Please renew Daffodils ERP for ${s}.`,
   },
   TRIAL_EXPIRED: {
     icon: '⏳', title: 'Free trial ended', color: '#b45309', box: '#fffbeb', border: '#fde68a', text: '#78350f',
     fallback: 'Your free trial has ended.',
-    next: 'Choose a plan to keep using IlmForge.',
-    ask: (s) => `Assalam o Alaikum. Our IlmForge trial has ended. We would like to choose a plan for ${s}.`,
+    next: 'Choose a plan to keep using Daffodils ERP.',
+    ask: (s) => `Assalam o Alaikum. Our Daffodils ERP trial has ended. We would like to choose a plan for ${s}.`,
   },
   SCHOOL_INACTIVE: {
     icon: '🕓', title: 'Account not active yet', color: '#1d4ed8', box: '#eff6ff', border: '#bfdbfe', text: '#1e3a8a',
     fallback: 'Your school account is not active yet.',
-    next: 'IlmForge support activates it.',
-    ask: (s) => `Assalam o Alaikum. Please activate IlmForge for ${s}.`,
+    next: 'Daffodils ERP support activates it.',
+    ask: (s) => `Assalam o Alaikum. Please activate Daffodils ERP for ${s}.`,
   },
   SCHOOL_SUSPENDED: {
     icon: '🔒', title: 'Account suspended', color: '#dc2626', box: '#fef2f2', border: '#fecaca', text: '#7f1d1d',
     fallback: 'Your school account has been suspended.',
-    next: 'Contact IlmForge support to reactivate it.',
-    ask: (s) => `Assalam o Alaikum. Our IlmForge account (${s}) is suspended. Please help us reactivate it.`,
+    next: 'Contact Daffodils ERP support to reactivate it.',
+    ask: (s) => `Assalam o Alaikum. Our Daffodils ERP account (${s}) is suspended. Please help us reactivate it.`,
   },
 };
 
@@ -69,7 +69,7 @@ export default function SuspendedPage() {
         <a href={whatsapp} target="_blank" rel="noreferrer"
           style={{ display:'flex', alignItems:'center', justifyContent:'center', gap:10, padding:'14px 20px', background:'#15803d', borderRadius:12, textDecoration:'none', color:'white', fontWeight:800, fontSize:15, marginBottom:12, boxShadow:'0 4px 12px rgba(21,128,61,0.3)' }}>
           <span style={{ fontSize:20 }} aria-hidden="true">💬</span>
-          WhatsApp IlmForge: {SUPPORT.phone}
+          WhatsApp Daffodils ERP: {SUPPORT.phone}
         </a>
 
         <a href={`tel:+${SUPPORT.intl}`}
@@ -83,7 +83,7 @@ export default function SuspendedPage() {
         </Link>
 
         <div style={{ marginTop:20, fontSize:12, color:'#94a3b8' }}>
-          IlmForge — School Management System
+          Daffodils ERP — School Management System
         </div>
       </main>
     </div>

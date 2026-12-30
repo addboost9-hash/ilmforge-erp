@@ -261,7 +261,7 @@ export default function TaskManagementPage() {
               color: 'white', fontSize: 10, fontWeight: 800,
               padding: '2px 8px', borderRadius: 999, letterSpacing: 0.5,
             }}>
-              ilmفورج Task Manager
+              Daffodils Task Manager
             </span>
             <span style={{ opacity: 0.85 }}>Assign and track school tasks across all staff</span>
           </p>

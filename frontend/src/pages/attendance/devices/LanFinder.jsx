@@ -156,7 +156,7 @@ export default function LanFinder({ onAdded, compact = false }) {
       {byIp && <ByAddress onAdded={onAdded} />}
       <div style={{ ...hint, display: 'flex', gap: 6, alignItems: 'flex-start' }}>
         <Info size={13} style={{ flexShrink: 0, marginTop: 2 }} />
-        <span>Nothing is typed into the machine. IlmForge reads its punches every few seconds, takes its users' names for linking, keeps its clock right, and finds it again if the router gives it a new address. If this computer is off, the punches wait on the machine and are read when IlmForge opens.</span>
+        <span>Nothing is typed into the machine. Daffodils ERP reads its punches every few seconds, takes its users' names for linking, keeps its clock right, and finds it again if the router gives it a new address. If this computer is off, the punches wait on the machine and are read when Daffodils ERP opens.</span>
       </div>
     </div>
   );

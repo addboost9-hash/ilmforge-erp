@@ -17,7 +17,7 @@ const moneyNum = v => ((v || 0) / 100);
 
 /* ── Generate family voucher HTML ─────────────── */
 const printFamilyVoucher = (students, allInvoices, school, thermal = false) => {
-  const sName  = school?.name    || 'IlmForge School';
+  const sName  = school?.name    || 'Daffodils Foundation School';
   const addr   = school?.address || 'Islamabad, Pakistan';
   const phone  = school?.phone   || '';
   const date   = new Date().toLocaleDateString('en-PK');

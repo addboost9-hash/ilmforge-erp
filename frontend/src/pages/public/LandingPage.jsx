@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { IlmForgeLogo, IlmForgeIcon, RoboBuddyMascot, PkFlag } from '../../components/brand/Brand';
+import { IlmForgeLogo, IlmForgeIcon, RoboBuddyMascot, PkFlag, DaffodilsCrest } from '../../components/brand/Brand';
 import { useState, useEffect, useRef } from 'react';
 import {
   GraduationCap, Users, DollarSign, BarChart3, Smartphone,
@@ -39,7 +39,7 @@ const FEATURES = [
 ];
 
 const FAQS = [
-  { q: 'Is there a free plan for small schools?', a: 'Yes! IlmForge offers a free plan for schools with up to 100 students. No credit card required, free forever.' },
+  { q: 'Is there a free plan for small schools?', a: 'Yes! Daffodils ERP offers a free plan for schools with up to 100 students. No credit card required, free forever.' },
   { q: 'Is my data safe and private?', a: 'Absolutely. Your data is encrypted with 256-bit SSL and stored securely on AWS. Only authorized users can access it.' },
   { q: 'Can I manage multiple school campuses?', a: 'Yes. You can manage unlimited campuses from a single dashboard, each with its own data and reports.' },
   { q: 'How does the mobile app work?', a: 'Parents, teachers and students download the free app and log in. They can view attendance, fees, results and homework.' },
@@ -48,7 +48,7 @@ const FAQS = [
 ];
 
 const TESTIMONIALS = [
-  { name: 'Muhammad Tariq', school: 'City Grammar School, Rawalpindi', text: 'IlmForge transformed how we manage our 3 campuses. Fee collection time dropped by 80% and parents love the WhatsApp updates.' },
+  { name: 'Muhammad Tariq', school: 'City Grammar School, Rawalpindi', text: 'Daffodils ERP transformed how we manage our 3 campuses. Fee collection time dropped by 80% and parents love the WhatsApp updates.' },
   { name: 'Ali Hassan Khan', school: 'The Savvy School, Islamabad',    text: 'The automatic SMS alerts for absent students are fantastic. Parents appreciate the transparency and our attendance improved significantly.' },
   { name: 'Neersh Siddiqui', school: 'Perfect Academy, Lahore',        text: 'Reports that used to take hours now take seconds. The exam result system with marksheets is exactly what we needed.' },
 ];
@@ -248,8 +248,8 @@ export default function LandingPage() {
           <div style={{ display:'flex', alignItems:'center', gap:10 }}>
             <IlmForgeLogo size={40} showText={false} />
             <div>
-              <div style={{ fontSize:17,fontWeight:900,color:NAVY,letterSpacing:'-0.2px',lineHeight:1 }}>IlmForge</div>
-              <div className="nav-tagline" style={{ fontSize:9.5,fontWeight:600,color:AMBER,letterSpacing:'0.3px' }}>Ilm Ko Asaan Banaye</div>
+              <div style={{ fontSize:17,fontWeight:800,color:'#1D45A0',letterSpacing:'-0.2px',lineHeight:1,fontFamily:"'Poppins',sans-serif" }}>Daffodils Foundation</div>
+              <div className="nav-tagline" style={{ fontSize:9.5,fontWeight:700,color:'#B8143F',letterSpacing:'2.2px',marginTop:3 }}>ERP SYSTEM · LEARNING FOR LIFE</div>
             </div>
           </div>
 
@@ -290,16 +290,17 @@ export default function LandingPage() {
         <div className="hero-grid fade-up" style={{ position:'relative', maxWidth:1160, margin:'0 auto' }}>
           {/* Left — copy */}
           <div>
+            <div><DaffodilsCrest size={124} style={{ display:'inline-block', marginBottom:18 }} /></div>
             <div style={{ display:'inline-flex',alignItems:'center',gap:8,background:'rgba(255,255,255,0.12)',border:'1px solid rgba(255,255,255,0.22)',borderRadius:99,padding:'6px 16px',marginBottom:22 }}>
-              <PkFlag size={18} />
-              <span style={{ fontSize:12.5,color:'rgba(255,255,255,0.92)',fontWeight:600 }}>Made for Pakistani Schools</span>
+              <span aria-hidden="true" style={{ width:8,height:8,borderRadius:'50%',background:'#F7C744' }} />
+              <span style={{ fontSize:12.5,color:'rgba(255,255,255,0.92)',fontWeight:600 }}>Daffodils Foundation School</span>
             </div>
             <h1 className="hero-h1" style={{ fontSize:52,fontWeight:900,color:'#fff',lineHeight:1.1,marginBottom:16,letterSpacing:'-1px' }}>
               Digital School<br/>Management,<br/>
               <span style={{ color:AMBER }}>Made Simple.</span>
             </h1>
-            <p style={{ fontSize:20,fontWeight:700,color:'#5EEAD4',marginBottom:14 }}>
-              Ilm Ko Asaan Banaye <PkFlag size="1em" />
+            <p style={{ fontSize:20,fontWeight:700,color:'#F7C744',marginBottom:14 }}>
+              Learning for Life <span style={{ fontWeight:500,fontStyle:'italic',color:'rgba(255,255,255,0.6)',fontSize:15 }}>· Non scholae sed vitae discimus</span>
             </p>
             <p style={{ fontSize:16.5,color:'rgba(255,255,255,0.74)',maxWidth:520,lineHeight:1.7,marginBottom:34 }}>
               Admissions, fees, attendance, exams, staff & more — all in one powerful platform built for Pakistani schools.
@@ -336,7 +337,7 @@ export default function LandingPage() {
                 <span style={{ width:11,height:11,borderRadius:'50%',background:'#FBBF24' }}/>
                 <span style={{ width:11,height:11,borderRadius:'50%',background:'#34D399' }}/>
                 <div style={{ marginLeft:10, flex:1, background:'#fff', border:'1px solid #E2E8F0', borderRadius:7, fontSize:10.5, color:'#94A3B8', padding:'4px 10px' }}>
-                  🔒 app.ilmforge.pk/dashboard
+                  🔒 erp.daffodils/dashboard
                 </div>
               </div>
               {/* dashboard body */}
@@ -485,7 +486,7 @@ export default function LandingPage() {
               See the Difference
             </h2>
             <p style={{ fontSize:15, color:'#64748B' }}>
-              How IlmForge compares to traditional methods and other ERP tools
+              How Daffodils ERP compares to traditional methods and other ERP tools
             </p>
           </Reveal>
 
@@ -497,7 +498,7 @@ export default function LandingPage() {
                 <div style={{ padding:'16px 18px', fontSize:13, fontWeight:700, textAlign:'center', opacity:.75 }}>Traditional</div>
                 <div style={{ padding:'16px 18px', fontSize:13, fontWeight:700, textAlign:'center', opacity:.75 }}>Other ERP</div>
                 <div style={{ padding:'16px 18px', fontSize:13.5, fontWeight:900, textAlign:'center', background:`linear-gradient(135deg,${GREEN},#16a34a)`, display:'flex', alignItems:'center', justifyContent:'center', gap:6 }}>
-                  <GraduationCap size={16}/> IlmForge
+                  <GraduationCap size={16}/> Daffodils ERP
                 </div>
               </div>
               {/* rows */}
@@ -696,7 +697,7 @@ export default function LandingPage() {
         <div style={{ maxWidth:720, margin:'0 auto' }}>
           <Reveal style={{ textAlign:'center', marginBottom:44 }}>
             <h2 className="sec-h2" style={{ fontSize:34, fontWeight:800, color:NAVY, marginBottom:10 }}>Frequently Asked Questions</h2>
-            <p style={{ fontSize:15, color:'#64748B' }}>Everything you need to know about IlmForge</p>
+            <p style={{ fontSize:15, color:'#64748B' }}>Everything you need to know about Daffodils ERP</p>
           </Reveal>
           {FAQS.map((faq, i) => (
             <Reveal key={i} delay={i*50}>
@@ -725,7 +726,7 @@ export default function LandingPage() {
             <span style={{ fontSize:12.5, color:'rgba(255,255,255,0.9)', fontWeight:600 }}>Made for Pakistani Schools</span>
           </div>
           <h2 className="sec-h2" style={{ fontSize:36, fontWeight:900, color:'#fff', marginBottom:12, letterSpacing:'-0.5px' }}>
-            Register Your School on IlmForge
+            Register Your School on Daffodils ERP
           </h2>
           <p style={{ fontSize:15, color:'rgba(255,255,255,0.74)', marginBottom:10, lineHeight:1.65 }}>
             Join 1,200+ schools. Your login password is auto-generated &amp; sent to your email. Setup in 5 minutes.
@@ -755,11 +756,11 @@ export default function LandingPage() {
               <div style={{ display:'flex', alignItems:'center', gap:10, marginBottom:14 }}>
                 <IlmForgeIcon size={38} light />
                 <div>
-                  <div style={{ fontSize:16,fontWeight:900,color:'#fff',lineHeight:1 }}>IlmForge</div>
-                  <div style={{ fontSize:9.5,color:AMBER,fontWeight:600 }}>Ilm Ko Asaan Banaye</div>
+                  <div style={{ fontSize:16,fontWeight:800,color:'#fff',lineHeight:1,fontFamily:"'Poppins',sans-serif" }}>Daffodils Foundation ERP</div>
+                  <div style={{ fontSize:9.5,color:'#F7C744',fontWeight:700,letterSpacing:'1.5px',marginTop:3 }}>LEARNING FOR LIFE</div>
                 </div>
               </div>
-              <p style={{ fontSize:12.5, color:'#94A3B8', lineHeight:1.7, maxWidth:240 }}>Pakistan's #1 School ERP platform. Trusted by 1,200+ schools nationwide. <PkFlag size={14} style={{ verticalAlign: '-2px' }} /></p>
+              <p style={{ fontSize:12.5, color:'#94A3B8', lineHeight:1.7, maxWidth:240 }}>The school management system of Daffodils Foundation School: admissions, fees, attendance, exams and portals in one place. <PkFlag size={14} style={{ verticalAlign: '-2px' }} /></p>
               <div style={{ marginTop:16, display:'flex', flexDirection:'column', gap:7 }}>
                 <div style={{ display:'flex', alignItems:'center', gap:8, fontSize:12, color:'#A5B4CB' }}><MapPin size={13}/> Islamabad, Pakistan</div>
                 {/* The support number the app itself gives everywhere (it
@@ -792,7 +793,7 @@ export default function LandingPage() {
             ))}
           </div>
           <div style={{ paddingTop:20, display:'flex', justifyContent:'space-between', alignItems:'center', flexWrap:'wrap', gap:10 }}>
-            <span style={{ fontSize:12, color:'#94A3B8' }}>© {new Date().getFullYear()} IlmForge · Ilm Ko Asaan Banaye · Made in Pakistan <PkFlag size={16} /></span>
+            <span style={{ fontSize:12, color:'#94A3B8' }}>© {new Date().getFullYear()} Daffodils ERP · Learning for Life · Made in Pakistan <PkFlag size={16} /></span>
           </div>
         </div>
       </footer>

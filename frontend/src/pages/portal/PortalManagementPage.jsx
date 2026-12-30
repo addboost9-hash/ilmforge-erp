@@ -16,7 +16,7 @@ import {
 
 /* ── Send credentials email template ────────────────── */
 const sendCredentialEmail = async (person, role, school) => {
-  const sName     = school?.name || 'IlmForge School';
+  const sName     = school?.name || 'Daffodils Foundation School';
   const loginUrl  = window.location.origin + '/login';
   const logo      = localStorage.getItem('schoolLogoPreview');
   const logoHtml  = logo
@@ -36,7 +36,7 @@ const sendCredentialEmail = async (person, role, school) => {
       <tr><td style="background:linear-gradient(145deg,#0F4C45,#0F766E);padding:28px 36px;text-align:center;">
         ${logoHtml}
         <h1 style="color:#fff;font-size:20px;font-weight:900;margin:10px 0 4px;">${sName}</h1>
-        <p style="color:rgba(255,255,255,0.6);font-size:12px;margin:0;">IlmForge School Management Portal</p>
+        <p style="color:rgba(255,255,255,0.6);font-size:12px;margin:0;">Daffodils Foundation ERP Portal</p>
       </td></tr>
       <!-- Body -->
       <tr><td style="padding:28px 36px;">
@@ -68,7 +68,7 @@ const sendCredentialEmail = async (person, role, school) => {
         </div>
         <p style="color:#9CA3AF;font-size:11.5px;text-align:center;margin:0;">
           Need help? Contact school admin or reply to this email.<br/>
-          Powered by <strong>IlmForge</strong> · Ilm Ko Asaan Banaye
+          Powered by <strong>Daffodils ERP</strong> · Learning for Life
         </p>
       </td></tr>
     </table>

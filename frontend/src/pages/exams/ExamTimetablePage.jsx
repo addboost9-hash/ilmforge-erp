@@ -81,7 +81,7 @@ function printDateSheet({ examTitle, className, sectionName, entries }) {
   <div class="sign-box"><div class="sign-line">Class Teacher</div></div>
   <div class="sign-box"><div class="sign-line">Principal / Head</div></div>
 </div>
-<div class="footer">IlmForge School Management System &mdash; Confidential</div>
+<div class="footer">Daffodils Foundation ERP &mdash; Confidential</div>
 </body>
 </html>`;
   const w = window.open('', '_blank');

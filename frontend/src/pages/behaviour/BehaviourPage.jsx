@@ -98,7 +98,7 @@ export default function BehaviourPage() {
   const counts = TYPES.reduce((acc, t) => ({ ...acc, [t.value]: rows.filter(r=>r.type===t.value).length }), {});
 
   const printReport = () => {
-    const schoolName = localStorage.getItem('registeredSchoolName') || 'IlmForge School';
+    const schoolName = localStorage.getItem('registeredSchoolName') || 'Daffodils Foundation School';
     const logo = localStorage.getItem('schoolLogoPreview') || '';
     const rows = filtered.map(r => {
       const ti = typeInfo(r.type);

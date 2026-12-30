@@ -198,7 +198,7 @@ function InfoBlock({ title, rows, onEdit }) {
 
 /* ── Generate & print certificate HTML ──────────────────── */
 function printCert(type, s, school) {
-  const sName = school?.name || 'IlmForge School';
+  const sName = school?.name || 'Daffodils Foundation School';
   const addr  = school?.address || 'Islamabad, Pakistan';
   const phone = school?.phone || '';
   const date  = new Date().toLocaleDateString('en-PK', { day:'2-digit', month:'long', year:'numeric' });
@@ -637,7 +637,7 @@ export default function StudentProfilePage() {
   ];
   const printRecord = () => {
     if (!printStudentRecord({ school, student: s, fees: showFees ? fees : null, attendance: att.data, exams: results?.exams })) {
-      toast.error('Printing was blocked. Allow pop-ups for IlmForge and try again.');
+      toast.error('Printing was blocked. Allow pop-ups for Daffodils ERP and try again.');
     }
   };
   const editFull = () => navigate(`/students/${s.id}/edit`);

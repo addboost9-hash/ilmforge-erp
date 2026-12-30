@@ -160,7 +160,7 @@ function RenewDialog({ school, platformApi, desktopLicensing, onClose }) {
 
   const planLabel = PLANS[done?.plan || plan]?.label || plan;
   const message = done
-    ? `Assalam o Alaikum! ${school.name}'s IlmForge subscription has been renewed until ${done.endsOnText} (${planLabel} plan). Everyone can sign in again with the same passwords. — IlmForge`
+    ? `Assalam o Alaikum! ${school.name}'s Daffodils ERP subscription has been renewed until ${done.endsOnText} (${planLabel} plan). Everyone can sign in again with the same passwords. — Daffodils ERP`
     : '';
   const wa = waNumber(school.phone);
 
@@ -310,7 +310,7 @@ function RenewDialog({ school, platformApi, desktopLicensing, onClose }) {
                 Valid until <strong>{showDay(desktopLicence.expires)}</strong> · Plan <strong>{desktopLicence.plan}</strong> · No. <code>{desktopLicence.lid}</code><br />
                 {desktopLicence.machine
                   ? <>Works only on the computer <strong style={{ fontFamily: 'monospace' }}>{desktopLicence.machine}</strong></>
-                  : 'Works on any computer the school installs IlmForge on'}
+                  : 'Works on any computer the school installs Daffodils ERP on'}
               </div>
               <textarea aria-label="Desktop licence key" readOnly value={desktopLicence.license} onFocus={(e) => e.target.select()} rows={5}
                 style={{ width: '100%', boxSizing: 'border-box', fontFamily: 'monospace', fontSize: 11, padding: 10, border: '1px solid #bbf7d0', borderRadius: 8, background: 'white', color: '#1e293b', resize: 'none', wordBreak: 'break-all' }} />
@@ -469,7 +469,7 @@ export default function PlatformControlPage() {
           </div>
           <h1 style={{ fontSize:22, fontWeight:900, color:'#1e3a5f', marginBottom:6 }}>Platform Control</h1>
           <p style={{ fontSize:13.5, color:'#64748b', marginBottom:24 }}>
-            IlmForge Master Admin Panel<br/>
+            Daffodils ERP Master Admin Panel<br/>
             <strong>For Platform Owner Only</strong>
           </p>
           <div style={{ marginBottom:16 }}>
@@ -513,7 +513,7 @@ export default function PlatformControlPage() {
         <div style={{ display:'flex', alignItems:'center', gap:12 }}>
           <Shield size={28} color="white"/>
           <div>
-            <div style={{ color:'white', fontWeight:900, fontSize:18 }}>IlmForge Platform Control</div>
+            <div style={{ color:'white', fontWeight:900, fontSize:18 }}>Daffodils ERP Platform Control</div>
             <div style={{ color:'rgba(255,255,255,0.75)', fontSize:12 }}>Master Admin — All Schools Under Your Control</div>
           </div>
         </div>

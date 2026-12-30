@@ -25,7 +25,7 @@ export function printHeadsVoucher({ student, school, heads, month, year, dueDate
     <div class="v">
       <div class="tag">${label}</div>
       <div class="hd"><div class="logo">${esc((school?.name || 'IF')[0])}</div>
-        <div><div class="sn">${esc(school?.name || 'IlmForge School')}</div><div class="sa">${esc(school?.address || '')}</div></div></div>
+        <div><div class="sn">${esc(school?.name || 'Daffodils Foundation School')}</div><div class="sa">${esc(school?.address || '')}</div></div></div>
       <div class="ttl">${title}</div>
       <div class="meta"><div><span>Voucher</span><b>${voucherNo}</b></div><div><span>Month</span><b>${esc(month)} ${esc(year)}</b></div><div><span>Due</span><b class="d">${dueDate ? new Date(dueDate).toLocaleDateString('en-PK') : '—'}</b></div></div>
       <div class="st"><div><span>Student</span><b>${esc(student?.name)}</b></div><div><span>Roll</span><b>${esc(student?.rollNo)}</b></div>

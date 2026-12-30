@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Every IlmForge icon, made from the one drawing in
+ * Every icon, made from the one drawing in
  * frontend/src/components/brand/mark.mjs (an open book, the forge's flame,
  * a qalam's nib at its heart).
  *
@@ -23,6 +23,7 @@
  *                                          link shows (WhatsApp, Facebook, X)
  *
  *   node scripts/make-icon.js        (npm run icon)
+ *   node scripts/make-icon.js --web  the website's files only (the desktop app keeps its icon)
  */
 const fs = require('fs');
 const path = require('path');
@@ -37,6 +38,7 @@ const ICO_SIZES = [16, 20, 24, 32, 40, 48, 64, 128, 256];
 const FAVICON_SIZES = [16, 32, 48];
 const PWA_SIZES = [72, 96, 128, 144, 152, 192, 384, 512];
 const MASKABLE_SIZES = [192, 512];
+const WEB_ONLY = process.argv.includes('--web');
 
 /* An .ico of PNG images (Windows Vista and later, and every browser, read them). */
 function ico(pngs) {
@@ -59,17 +61,17 @@ function ico(pngs) {
   return Buffer.concat([header, ...entries, ...pngs.map((p) => p.data)]);
 }
 
-// The card a shared link shows: the mark, the name, what it does.
-const ogCard = (mark) => `<html><body style="margin:0">
-<div style="width:1200px;height:630px;box-sizing:border-box;padding:0 84px;display:flex;align-items:center;gap:64px;
+// The card a shared link shows: the crest, the name, what it does.
+const ogCard = (crest) => `<html><body style="margin:0">
+<div style="width:1200px;height:630px;box-sizing:border-box;padding:0 78px;display:flex;align-items:center;gap:60px;
   font-family:'Segoe UI',Roboto,Arial,sans-serif;color:#fff;
-  background:radial-gradient(circle at 18% 30%,#2A4BA8 0,transparent 55%),linear-gradient(135deg,#1B2F6E,#0E1A45)">
-  <div style="flex-shrink:0;filter:drop-shadow(0 24px 48px rgba(0,0,0,.35))">${mark}</div>
+  background:radial-gradient(circle at 20% 35%,#2C5BC4 0,transparent 55%),linear-gradient(135deg,#1D45A0,#0E1A45)">
+  <div style="flex-shrink:0;width:400px;height:400px;filter:drop-shadow(0 24px 48px rgba(0,0,0,.4))">${crest}</div>
   <div>
-    <div style="font-size:92px;font-weight:800;letter-spacing:-2px;line-height:1">IlmForge</div>
-    <div style="font-size:34px;font-weight:600;color:#F7B814;margin:18px 0 30px">School management for Pakistan</div>
-    <div style="font-size:24px;line-height:1.55;color:rgba(255,255,255,.82)">Admissions · Fee vouchers &amp; online payments<br>Fingerprint attendance · Exams · Payroll<br>Parent, teacher &amp; student portals</div>
-    <div style="font-size:20px;margin-top:30px;color:rgba(255,255,255,.55);letter-spacing:.5px">Ilm Ko Asaan Banaye</div>
+    <div style="font-size:70px;font-weight:800;letter-spacing:-1.5px;line-height:1.02">Daffodils<br>Foundation ERP</div>
+    <div style="font-size:30px;font-weight:600;color:#F7C744;margin:20px 0 26px">Learning for Life</div>
+    <div style="font-size:22px;line-height:1.55;color:rgba(255,255,255,.85)">Admissions · Fees · Attendance · Exams<br>Payroll · Parent, teacher &amp; student portals</div>
+    <div style="font-size:19px;margin-top:26px;color:rgba(255,255,255,.6);font-style:italic;letter-spacing:.5px">Non scholae sed vitae discimus</div>
   </div>
 </div></body></html>`;
 
@@ -89,8 +91,9 @@ const ogCard = (mark) => `<html><body style="margin:0">
   };
   const write = (file, data) => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, data); };
 
-  // Desktop
+  // Desktop (not with --web: the desktop app keeps its own icon)
   // One page draws one size at a time.
+  if (!WEB_ONLY) {
   const sizes = [];
   for (const size of ICO_SIZES) sizes.push({ size, data: await render(size) });
   const icoFile = ico(sizes);
@@ -99,6 +102,7 @@ const ogCard = (mark) => `<html><body style="margin:0">
   write(path.join(DESKTOP, 'build', 'icon.ico'), icoFile);
   write(path.join(DESKTOP, 'pages', 'icon.png'), await render(256));
   write(path.join(DESKTOP, 'pages', 'icon.ico'), icoFile);
+  }
 
   // Web
   const fav = [];
@@ -109,11 +113,21 @@ const ogCard = (mark) => `<html><body style="margin:0">
   for (const size of MASKABLE_SIZES) write(path.join(PUBLIC, 'icons', `maskable-${size}x${size}.png`), await render(size, 'square'));
   write(path.join(PUBLIC, 'apple-touch-icon.png'), await render(180, 'square'));
 
+  // The school's crest (frontend/public/brand/daffodils-crest.svg) as pictures
+  // for the login and landing pages: its words use a Windows font, so the
+  // browsers get a picture, not the drawing.
+  const crest = fs.readFileSync(path.join(PUBLIC, 'brand', 'daffodils-crest.svg'), 'utf8');
+  for (const size of [320, 640]) {
+    await page.setViewportSize({ width: size, height: size });
+    await page.setContent(`<html><body style="margin:0;background:transparent">${crest.replace(/width="\d+" height="\d+"/, `width="${size}" height="${size}"`)}</body></html>`);
+    write(path.join(PUBLIC, 'brand', `daffodils-crest-${size}.png`), await page.locator('svg').screenshot({ omitBackground: true }));
+  }
+
   // The link preview card.
   await page.setViewportSize({ width: 1200, height: 630 });
-  await page.setContent(ogCard(markSvg({ size: 300 })));
+  await page.setContent(ogCard(crest.replace(/width="\d+" height="\d+"/, 'width="400" height="400"')));
   write(path.join(PUBLIC, 'og-image.jpg'), await page.screenshot({ type: 'jpeg', quality: 90 }));
 
   await b.close();
-  console.log(`icons: desktop ${ICO_SIZES.join('/')} px; web favicon, ${PWA_SIZES.length} app sizes, ${MASKABLE_SIZES.length} maskable, apple-touch`);
+  console.log(`icons: ${WEB_ONLY ? '' : `desktop ${ICO_SIZES.join('/')} px; `}web favicon, ${PWA_SIZES.length} app sizes, ${MASKABLE_SIZES.length} maskable, apple-touch, crest 320/640, link card`);
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -157,7 +157,7 @@ export default function LoanManagementPage() {
         .badge{display:inline-block;padding:2px 8px;border-radius:9999px;font-size:11px;font-weight:600}
       </style>
       </head><body>
-      <h2>IlmForge — Staff Loans Report</h2>
+      <h2>Daffodils ERP — Staff Loans Report</h2>
       <p style="color:#64748B;font-size:13px">Filter: <strong>${filter}</strong> &nbsp;|&nbsp; Printed: ${new Date().toLocaleString()}</p>
       <table><thead><tr>
         <th>Staff Name</th><th>Loan Amount</th><th>Monthly Deduction</th>

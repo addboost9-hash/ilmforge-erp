@@ -37,10 +37,10 @@ export default function LicenseBanner() {
   const when    = data.expiryText || data.expiry;
   const msg     = cloud
     ? (daysLeft === 0
-      ? `Your IlmForge subscription ends today (${when}). Renew it so nobody is locked out tomorrow.`
-      : `Your IlmForge subscription ends ${daysLeft === 1 ? 'tomorrow' : `in ${daysLeft} days`}, on ${when}. Renew it to keep everyone signed in.`)
+      ? `Your Daffodils ERP subscription ends today (${when}). Renew it so nobody is locked out tomorrow.`
+      : `Your Daffodils ERP subscription ends ${daysLeft === 1 ? 'tomorrow' : `in ${daysLeft} days`}, on ${when}. Renew it to keep everyone signed in.`)
     : isExpired
-      ? 'Your license has expired! The app will stop working. Please contact IlmForge.'
+      ? 'Your license has expired! The app will stop working. Please contact Daffodils ERP.'
       : `License expires in ${daysLeft} day${daysLeft === 1 ? '' : 's'} (${data.expiry})`;
 
   return (
@@ -53,7 +53,7 @@ export default function LicenseBanner() {
       <span style={{ fontSize: 16 }}>{icon}</span>
       <span style={{ flex: 1, fontWeight: 600 }}>{msg}</span>
       <a
-        href={`https://wa.me/923465146609?text=${encodeURIComponent('Assalam o Alaikum. Please renew our IlmForge subscription' + (when ? ` (it ends on ${when}).` : '.'))}`}
+        href={`https://wa.me/923465146609?text=${encodeURIComponent('Assalam o Alaikum. Please renew our Daffodils ERP subscription' + (when ? ` (it ends on ${when}).` : '.'))}`}
         target="_blank" rel="noreferrer"
         style={{
           background: color, color: 'white', padding: '5px 12px',

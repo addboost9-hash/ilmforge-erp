@@ -194,8 +194,8 @@ export default function RegisterFromPhotosPage() {
       else if (!r.name.trim()) why = r.problem || 'Type the student\'s name.';
       else if (!p) {
         why = !r.folderMiss ? 'Choose the class.'
-          : String(r.group || '').startsWith('name:') ? `"${r.folderMiss}" in the photo's name is not a class in IlmForge: choose its class above.`
-            : `The folder "${r.folderMiss}" is not a class in IlmForge: choose its class above.`;
+          : String(r.group || '').startsWith('name:') ? `"${r.folderMiss}" in the photo's name is not a class in Daffodils ERP: choose its class above.`
+            : `The folder "${r.folderMiss}" is not a class in Daffodils ERP: choose its class above.`;
       }
       else {
         const k = `${p.classId}|${norm(r.name)}`;

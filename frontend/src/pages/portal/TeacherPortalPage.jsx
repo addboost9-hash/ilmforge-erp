@@ -100,7 +100,7 @@ export default function TeacherPortalPage() {
   const { user, logout } = useAuthStore();
   const [activeTab, setActiveTab] = useState('dashboard');
   const navigate = useNavigate();
-  const schoolName = localStorage.getItem('registeredSchoolName') || 'IlmForge School';
+  const schoolName = localStorage.getItem('registeredSchoolName') || 'Daffodils Foundation School';
   const logo = localStorage.getItem('schoolLogoPreview');
 
   const { data: classes = [] } = useQuery({
@@ -1969,7 +1969,7 @@ function TutorialsTab() {
         <div style={{ background: '#fff', border: '1px dashed #CBD5E1', borderRadius: 14, padding: '28px 20px', textAlign: 'center', color: '#64748B', fontSize: 13.5, lineHeight: 1.6 }}>
           <Video size={32} color="#94A3B8" aria-hidden="true" style={{ marginBottom: 8 }} />
           <div style={{ fontWeight: 700, color: NAVY }}>No training videos yet</div>
-          Your school admin can add videos under Video Tutorials. For help now, WhatsApp IlmForge support at <a href="https://wa.me/923465146609" target="_blank" rel="noopener noreferrer" style={{ color: '#0F766E', fontWeight: 700 }}>0346-5146609</a>.
+          Your school admin can add videos under Video Tutorials. For help now, WhatsApp Daffodils ERP support at <a href="https://wa.me/923465146609" target="_blank" rel="noopener noreferrer" style={{ color: '#0F766E', fontWeight: 700 }}>0346-5146609</a>.
         </div>
       ) : null}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 16 }}>

@@ -97,7 +97,7 @@ export default function FeeCollectionPage() {
         date: backdated
           ? pkDate(paidOn, { day: '2-digit', month: 'short', year: 'numeric' })
           : pkDate(paidOn),
-        schoolName: localStorage.getItem('registeredSchoolName') || 'IlmForge School',
+        schoolName: localStorage.getItem('registeredSchoolName') || 'Daffodils Foundation School',
         cashierName: localStorage.getItem('userName') || 'Admin',
       });
       setShowModal(false);
@@ -735,7 +735,7 @@ export default function FeeCollectionPage() {
                   ].map(([l, v]) => `<div class="row"><span class="label">${l}</span><span class="val">${v}</span></div>`).join('')}
                   </div>
                   <div class="thankyou">Thank you for timely payment!</div>
-                  <div class="footer">Powered by IlmForge School Management System</div>
+                  <div class="footer">Powered by Daffodils Foundation ERP</div>
                   <script>window.onload=()=>window.print()<\/script></body></html>`;
                   const w = window.open('', '_blank', 'width=480,height=640');
                   if (w) { w.document.write(printHtml); w.document.close(); }

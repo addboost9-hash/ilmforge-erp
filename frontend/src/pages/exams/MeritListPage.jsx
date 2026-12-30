@@ -86,7 +86,7 @@ export default function MeritListPage() {
   const selectedExam    = exams.find(e => String(e.id) === String(examId));
 
   const students  = meritData?.students || meritData || [];
-  const schoolName = localStorage.getItem('schoolName') || 'IlmForge School';
+  const schoolName = localStorage.getItem('schoolName') || 'Daffodils Foundation School';
 
   /* Computed stats */
   const present     = students.filter(s => !s.isAbsent);

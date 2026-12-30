@@ -674,7 +674,7 @@ function ViewManualModal({ sop, onClose }) {
               userSelect: 'none',
               whiteSpace: 'nowrap',
             }}>
-              Copyright IlmForge
+              Copyright Daffodils ERP
             </div>
 
             {/* Header / Letterhead */}
@@ -693,7 +693,7 @@ function ViewManualModal({ sop, onClose }) {
                 </div>
                 <div>
                   <div style={{ color: '#fff', fontWeight: 800, fontSize: 20, fontFamily: 'Poppins, Inter, sans-serif', letterSpacing: '-0.02em' }}>
-                    IlmForge
+                    Daffodils ERP
                   </div>
                   <div style={{ color: 'rgba(255,255,255,0.75)', fontSize: 11, fontFamily: 'Inter, sans-serif', letterSpacing: '0.1em', textTransform: 'uppercase', marginTop: 2 }}>
                     School Management System — Standard Operating Procedure
@@ -733,7 +733,7 @@ function ViewManualModal({ sop, onClose }) {
               }}>
                 <div>
                   <div style={{ fontSize: 10, color: '#94a3b8', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.5 }}>Developed By</div>
-                  <div style={{ fontSize: 12.5, fontWeight: 600, color: '#374151', marginTop: 2 }}>IlmForge Academic Team</div>
+                  <div style={{ fontSize: 12.5, fontWeight: 600, color: '#374151', marginTop: 2 }}>Daffodils ERP Academic Team</div>
                 </div>
                 <div>
                   <div style={{ fontSize: 10, color: '#94a3b8', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.5 }}>Document Type</div>
@@ -764,7 +764,7 @@ function ViewManualModal({ sop, onClose }) {
                 fontFamily: 'Inter, sans-serif',
               }}>
                 <div style={{ fontSize: 11, color: '#94a3b8' }}>
-                  © IlmForge School Management System
+                  © Daffodils Foundation ERP
                 </div>
                 <div style={{ fontSize: 11, color: '#94a3b8' }}>
                   Academic Year 2025–2026

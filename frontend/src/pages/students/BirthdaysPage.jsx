@@ -44,7 +44,7 @@ function BirthdayCard({ person, index, type }) {
         <div style={{ fontSize:11, color:'#94a3b8' }}>{fmtDob(person?.dob)}</div>
       </div>
       {phone && (
-        <a href={`https://wa.me/92${String(phone).replace(/^0/,'').replace(/[^0-9]/g,'')}?text=${encodeURIComponent(`Happy Birthday ${person?.name}! 🎂 Wishing you a wonderful day from IlmForge!`)}`}
+        <a href={`https://wa.me/92${String(phone).replace(/^0/,'').replace(/[^0-9]/g,'')}?text=${encodeURIComponent(`Happy Birthday ${person?.name}! 🎂 Wishing you a wonderful day from Daffodils ERP!`)}`}
           target="_blank" rel="noreferrer"
           style={{ flexShrink:0, width:34, height:34, borderRadius:8, background:'#f0fdf4', border:'1px solid #86efac', display:'flex', alignItems:'center', justifyContent:'center', textDecoration:'none' }}>
           <Phone size={14} color="#15803d" />
@@ -81,7 +81,7 @@ export default function BirthdaysPage() {
   const wishAll = useMutation({
     mutationFn: () => {
       const phones = [...students, ...staff].map(p => p.emergencyPhone || p.parent?.phone || p.phone).filter(Boolean);
-      return api.post('/notifications/sms', { phones, message: `Happy Birthday! 🎂 Wishing you a wonderful day from the IlmForge family!` });
+      return api.post('/notifications/sms', { phones, message: `Happy Birthday! 🎂 Wishing you a wonderful day from the Daffodils ERP family!` });
     },
     onSuccess: r => toast.success(r.data.message || 'Birthday wishes sent!'),
     onError:   () => toast.error('Check SMS settings'),

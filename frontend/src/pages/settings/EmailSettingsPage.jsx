@@ -63,7 +63,7 @@ export default function EmailSettingsPage() {
     smtpUser: '',
     smtpPass: '',
     fromEmail: '',
-    fromName: 'IlmForge School ERP',
+    fromName: 'Daffodils Foundation ERP',
   });
   const [showPass, setShowPass] = useState(false);
   const [testEmail, setTestEmail] = useState('');
@@ -116,7 +116,7 @@ export default function EmailSettingsPage() {
       {/* What emails are sent */}
       <div className="card" style={{ marginBottom: 16 }}>
         <div className="card-header">
-          <h3>📧 Which Emails Does IlmForge Send?</h3>
+          <h3>📧 Which Emails Does Daffodils ERP Send?</h3>
         </div>
         <div className="card-body">
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(220px,1fr))', gap: 10 }}>
@@ -166,7 +166,7 @@ export default function EmailSettingsPage() {
               </div>
               <div className="form-group">
                 <label htmlFor="email-from-name" className="form-label">From Name</label>
-                <input id="email-from-name" className="form-input" value={form.fromName} onChange={e => setForm({...form, fromName: e.target.value})} placeholder="IlmForge School ERP" />
+                <input id="email-from-name" className="form-input" value={form.fromName} onChange={e => setForm({...form, fromName: e.target.value})} placeholder="Daffodils Foundation ERP" />
               </div>
             </div>
             <div className="form-group">
@@ -258,7 +258,7 @@ export default function EmailSettingsPage() {
                   ['SMTP_USER', 'af56f0001@smtp-brevo.com'],
                   ['SMTP_PASS', 'c019515...TowSjGv'],
                   ['FROM_EMAIL', 'addboost9@gmail.com'],
-                  ['FROM_NAME', 'IlmForge School ERP'],
+                  ['FROM_NAME', 'Daffodils Foundation ERP'],
                 ].map(([k, v]) => (
                   <div key={k} style={{ marginBottom: 6, display: 'flex', gap: 8 }}>
                     <span style={{ color: '#93c5fd' }}>{k}</span>
@@ -268,7 +268,7 @@ export default function EmailSettingsPage() {
                 ))}
               </div>
               <button onClick={() => {
-                const text = `SMTP_HOST=smtp-relay.brevo.com\nSMTP_PORT=587\nSMTP_USER=af56f0001@smtp-brevo.com\nSMTP_PASS=YOUR_BREVO_SMTP_KEY\nFROM_EMAIL=addboost9@gmail.com\nFROM_NAME=IlmForge School ERP`;
+                const text = `SMTP_HOST=smtp-relay.brevo.com\nSMTP_PORT=587\nSMTP_USER=af56f0001@smtp-brevo.com\nSMTP_PASS=YOUR_BREVO_SMTP_KEY\nFROM_EMAIL=addboost9@gmail.com\nFROM_NAME=Daffodils Foundation ERP`;
                 navigator.clipboard?.writeText(text);
                 toast.success('Env vars copied!');
               }} className="btn btn-outline btn-sm" style={{ marginTop: 10 }}>

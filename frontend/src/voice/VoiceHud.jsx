@@ -229,13 +229,13 @@ function Settings({ onClose }) {
           ))}
         </fieldset>
         <Toggle label="Hands-free" hint="Keep listening after each command. Say “stop” to end." checked={settings.handsFree} onChange={(v) => setSetting('handsFree', v)} />
-        <Toggle label="Wake word" hint="In hands-free, act only on sentences that start with “IlmForge” or “Computer”. Useful in a busy office." checked={settings.wakeWord} onChange={(v) => setSetting('wakeWord', v)} />
+        <Toggle label="Wake word" hint="In hands-free, act only on sentences that start with “Daffodils ERP” or “Computer”. Useful in a busy office." checked={settings.wakeWord} onChange={(v) => setSetting('wakeWord', v)} />
         <Toggle label="Spoken replies" hint="Read what was done aloud." checked={settings.speak} onChange={(v) => setSetting('speak', v)} />
         <Toggle label="Sounds" hint="A short tone when listening starts, a command works, or is not understood." checked={settings.sounds} onChange={(v) => setSetting('sounds', v)} />
       </div>
       <p className="ilm-vnote">
         Your words are turned into text by the browser’s speech service (Google in Chrome, Microsoft in Edge).
-        IlmForge does not record or keep any audio.
+        Daffodils ERP does not record or keep any audio.
       </p>
     </Sheet>
   );

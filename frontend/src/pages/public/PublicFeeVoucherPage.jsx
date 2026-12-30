@@ -100,7 +100,7 @@ function VoucherCopy({ label, labelColor, student, invoice, school, bankDetails,
   const year      = invoice?.year || new Date().getFullYear();
 
   const logo       = school?.logoUrl || localStorage.getItem('schoolLogoPreview');
-  const schoolName = school?.name    || localStorage.getItem('registeredSchoolName') || 'IlmForge School';
+  const schoolName = school?.name    || localStorage.getItem('registeredSchoolName') || 'Daffodils Foundation School';
   const address    = [school?.address, school?.city].filter(Boolean).join(', ');
   const phone      = school?.phone  || '';
 
@@ -367,7 +367,7 @@ export default function PublicFeeVoucherPage() {
     if (!student) return;
     const phone = student?.emergencyPhone?.replace(/\D/g, '') || '';
     const msg = encodeURIComponent(
-      `*${school?.name || 'IlmForge'} Fee Voucher*\n\n` +
+      `*${school?.name || 'Daffodils ERP'} Fee Voucher*\n\n` +
       `Student: *${student?.name}*\n` +
       `Roll No: ${student?.rollNo}\n` +
       `Class: ${student?.class?.name || '—'}\n` +

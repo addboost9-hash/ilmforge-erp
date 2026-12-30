@@ -95,7 +95,7 @@ const empty = {
   headerStyle:'white',
   sidebarPosition:'left',
   dashboardPreset:'classic',
-  logoText:'IlmForge',
+  logoText:'Daffodils ERP',
 };
 
 export default function WebsiteManagementPage() {

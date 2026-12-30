@@ -769,7 +769,7 @@ function TabulationTab({ classes }) {
   /* Print */
   const handlePrint = () => {
     if (!rows.length || !selectedTest) return;
-    const schoolName = localStorage.getItem('schoolName') || 'IlmForge School';
+    const schoolName = localStorage.getItem('schoolName') || 'Daffodils Foundation School';
     const schoolLogo = localStorage.getItem('schoolLogoPreview') || '';
     const className  = selectedClass?.name || `Class ${classId}`;
     const secName    = selectedSection?.name || '';
@@ -1033,7 +1033,7 @@ function PositionHoldersTab({ classes }) {
 
   const handlePrint = () => {
     if (!topStudents.length) return;
-    const schoolName = localStorage.getItem('schoolName') || 'IlmForge School';
+    const schoolName = localStorage.getItem('schoolName') || 'Daffodils Foundation School';
     const schoolLogo = localStorage.getItem('schoolLogoPreview') || '';
     const className  = selectedClass?.name || `Class ${classId}`;
     const watermarkCss  = buildWatermarkCss({ mode: 'a4', color: '#0F4C45' });

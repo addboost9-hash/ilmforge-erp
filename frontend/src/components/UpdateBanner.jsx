@@ -42,7 +42,7 @@ export default function UpdateBanner() {
     <div role="status" aria-live="polite" style={bar}>
       <RefreshCw size={16} aria-hidden="true" style={{ flexShrink: 0 }} />
       <span style={{ flex: '1 1 220px', minWidth: 0 }}>
-        A new version of IlmForge is ready. Save what you are typing, then refresh.
+        A new version of Daffodils ERP is ready. Save what you are typing, then refresh.
       </span>
       <span style={{ display: 'flex', gap: 6 }}>
         <button type="button" onClick={reloadNow} style={{ ...btn, background: '#fff', color: '#1E3A5F' }}>

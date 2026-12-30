@@ -100,7 +100,7 @@ export default function VerifyEmailOTPPage() {
       if (data.data.school?.campuses?.[0]?.id) {
         localStorage.setItem('campusId', data.data.school.campuses[0].id);
       }
-      toast.success('Email verified! Welcome to IlmForge 🎉');
+      toast.success('Email verified! Welcome to Daffodils ERP 🎉');
       nav('/dashboard');
     } catch (err) {
       toast.error(err.response?.data?.message || 'Invalid OTP. Please try again.');
@@ -174,9 +174,9 @@ export default function VerifyEmailOTPPage() {
           <div style={{ fontWeight:700, color:'#92400E', marginBottom:4 }}>📧 Email not received?</div>
           <div style={{ color:'#78350F', lineHeight:1.6 }}>
             1. Check your <strong>Spam / Junk</strong> folder<br/>
-            2. Search for "<strong>IlmForge</strong>" in your inbox<br/>
+            2. Search for "<strong>Daffodils ERP</strong>" in your inbox<br/>
             3. Wait 1-2 minutes, then click <strong>Resend Code</strong><br/>
-            4. Still nothing? WhatsApp IlmForge support: <a href="https://wa.me/923465146609" target="_blank" rel="noreferrer" style={{ color:'#92400E', fontWeight:700 }}>0346-5146609</a>
+            4. Still nothing? WhatsApp Daffodils ERP support: <a href="https://wa.me/923465146609" target="_blank" rel="noreferrer" style={{ color:'#92400E', fontWeight:700 }}>0346-5146609</a>
           </div>
         </div>
 

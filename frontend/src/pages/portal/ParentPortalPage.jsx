@@ -327,7 +327,7 @@ export default function ParentPortalPage() {
     return acc;
   }, {});
 
-  const schoolName = localStorage.getItem('registeredSchoolName') || 'IlmForge School';
+  const schoolName = localStorage.getItem('registeredSchoolName') || 'Daffodils Foundation School';
   const logo       = localStorage.getItem('schoolLogoPreview');
 
   /* ══════════════════════════════════════════════════════════
@@ -981,7 +981,7 @@ export default function ParentPortalPage() {
 
         {/* Footer */}
         <div style={{ textAlign:'center', marginTop:24, padding:'16px', color:'#94A3B8', fontSize:12 }}>
-          {schoolName} · Powered by IlmForge · Ilm Ko Asaan Banaye
+          {schoolName} · Powered by Daffodils ERP · Learning for Life
         </div>
       </div>
 

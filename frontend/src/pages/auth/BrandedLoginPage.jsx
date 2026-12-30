@@ -90,7 +90,7 @@ export default function BrandedLoginPage() {
     }
   };
 
-  const schoolName = school?.name || (schoolError ? 'School Not Found' : 'IlmForge School');
+  const schoolName = school?.name || (schoolError ? 'School Not Found' : 'Daffodils Foundation School');
   const schoolCity = school?.city || school?.address || 'Pakistan';
   const logo       = school?.logoUrl || (localStorage.getItem('schoolLogoPreview') || null);
   const clr        = schoolColor(schoolName);
@@ -135,13 +135,13 @@ export default function BrandedLoginPage() {
         {/* IlmForge brand */}
         <div style={{ textAlign:'center', marginBottom:40 }}>
           <div style={{ display:'inline-flex', alignItems:'center', gap:10, marginBottom:6 }}>
-            <GraduationCap size={28} color="#D97706"/>
-            <span style={{ fontSize:28, fontWeight:900, color:'white', letterSpacing:'-0.5px' }}>
-              ilm<span style={{ color: clr.accent, fontFamily:"'Noto Nastaliq Urdu','Jameel Noori Nastaleeq',serif" }}>فورج</span>
+            <GraduationCap size={28} color="#F7C744"/>
+            <span style={{ fontSize:26, fontWeight:800, color:'white', letterSpacing:'-0.4px', fontFamily:"'Poppins',sans-serif" }}>
+              Daffodils <span style={{ color: '#F7C744' }}>Foundation</span>
             </span>
           </div>
           <p style={{ color:'rgba(255,255,255,0.5)', fontSize:12, margin:0, letterSpacing:2, textTransform:'uppercase' }}>
-            School Management System
+            ERP System · Learning for Life
           </p>
         </div>
 
@@ -180,7 +180,7 @@ export default function BrandedLoginPage() {
         {/* Powered by footer */}
         <div style={{ position:'absolute', bottom:24, display:'flex', alignItems:'center', gap:6, color:'rgba(255,255,255,0.3)', fontSize:11 }}>
           <BookOpen size={12}/>
-          <span>Powered by <strong style={{ color:'#D97706' }}>IlmForge</strong> · اِلم کو آسان بنائے</span>
+          <span><strong style={{ color:'#F7C744' }}>Daffodils Foundation ERP</strong> · Learning for Life</span>
         </div>
       </div>
 
@@ -292,7 +292,7 @@ export default function BrandedLoginPage() {
 
           {/* Footer */}
           <p style={{ fontSize:11.5, color:'#cbd5e1', textAlign:'center', marginTop:24, marginBottom:0 }}>
-            © 2026 IlmForge School Management System
+            © 2026 Daffodils Foundation ERP
           </p>
         </div>
       </div>

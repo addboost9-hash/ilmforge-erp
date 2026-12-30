@@ -35,7 +35,7 @@ export default function UpdatesCard({ version, lastCheck }) {
     setProgress(null);
     const r = await desktop.updates.install();
     if (!r.ok) { setBusy(''); toast.error(r.message); return; }
-    toast.success(`Installing IlmForge ${r.version}. IlmForge closes now.`);
+    toast.success(`Installing Daffodils ERP ${r.version}. Daffodils ERP closes now.`);
   };
   const fromFile = async () => {
     setBusy('file');
@@ -51,10 +51,10 @@ export default function UpdatesCard({ version, lastCheck }) {
     <section id="updates" className="bg-white rounded-2xl border border-slate-200 p-5 scroll-mt-4">
       <div className="flex flex-wrap items-start justify-between gap-3 mb-3">
         <h2 className="flex items-center gap-2 text-sm font-bold text-slate-800"><DownloadCloud className="w-4 h-4 text-teal-600" aria-hidden="true" />Updates</h2>
-        <span className="text-xs text-slate-500">This computer has <b className="text-slate-800">IlmForge {version}</b>{lastCheck ? ` · checked ${day(lastCheck)}` : ''}</span>
+        <span className="text-xs text-slate-500">This computer has <b className="text-slate-800">Daffodils ERP {version}</b>{lastCheck ? ` · checked ${day(lastCheck)}` : ''}</span>
       </div>
       <p className="text-xs text-slate-600 mb-4">
-        New versions bring the changes made to IlmForge online. Updating keeps every record: a backup is made first, IlmForge closes while the new version installs, and the database is brought up to date when it opens again.
+        New versions bring the changes made to Daffodils ERP online. Updating keeps every record: a backup is made first, Daffodils ERP closes while the new version installs, and the database is brought up to date when it opens again.
       </p>
 
       {check && !check.ok && (
@@ -62,11 +62,11 @@ export default function UpdatesCard({ version, lastCheck }) {
       )}
       {check?.ok && !check.newer && (
         <p className="text-xs bg-emerald-50 text-emerald-900 rounded-xl p-3 mb-3 flex items-start gap-2" role="status"><CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
-          {latest ? `IlmForge ${check.current} is the newest version.` : 'No desktop version has been published yet.'}</p>
+          {latest ? `Daffodils ERP ${check.current} is the newest version.` : 'No desktop version has been published yet.'}</p>
       )}
       {check?.ok && check.newer && latest && (
         <div className="bg-teal-50 text-teal-950 rounded-xl p-4 mb-3 space-y-2" role="status">
-          <p className="text-sm font-bold">IlmForge {latest.version} is available <span className="font-normal text-xs">({day(latest.publishedAt)}, {formatBytes(latest.installer?.size)})</span></p>
+          <p className="text-sm font-bold">Daffodils ERP {latest.version} is available <span className="font-normal text-xs">({day(latest.publishedAt)}, {formatBytes(latest.installer?.size)})</span></p>
           {latest.notes && <pre className="text-xs whitespace-pre-wrap font-sans max-h-48 overflow-y-auto bg-white/60 rounded-lg p-3">{latest.notes}</pre>}
           {busy === 'install' && (
             <div className="text-xs" role="status">
@@ -86,7 +86,7 @@ export default function UpdatesCard({ version, lastCheck }) {
         <button type="button" className={ghost} disabled={!!busy} onClick={fromFile}><Usb className="w-3.5 h-3.5" /> Install an update from a file…</button>
       </div>
       <p className="text-[11px] text-slate-500 mt-3">
-        No internet here? On any computer with internet download <span className="font-mono">IlmForge-Setup.exe</span> from <a href={DESKTOP_DOWNLOAD.releases} target="_blank" rel="noreferrer" className="underline">the IlmForge releases page</a>, bring it on a USB drive, and use "Install an update from a file".
+        No internet here? On any computer with internet download <span className="font-mono">IlmForge-Setup.exe</span> from <a href={DESKTOP_DOWNLOAD.releases} target="_blank" rel="noreferrer" className="underline">the Daffodils ERP releases page</a>, bring it on a USB drive, and use "Install an update from a file".
       </p>
     </section>
   );

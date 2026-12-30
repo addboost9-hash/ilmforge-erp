@@ -233,7 +233,7 @@ export default function StudentsPage() {
   });
   const printList = () => {
     const sub = [tab === 'inactive' ? 'Students who have left' : 'Current students', counts && `${counts.boys} boys · ${counts.girls} girls`].filter(Boolean).join(' · ');
-    if (!printClassList({ school, title: heading, subtitle: sub, students })) toast.error('Printing was blocked. Allow pop-ups for IlmForge and try again.');
+    if (!printClassList({ school, title: heading, subtitle: sub, students })) toast.error('Printing was blocked. Allow pop-ups for Daffodils ERP and try again.');
   };
 
   const classRow = (c) => {

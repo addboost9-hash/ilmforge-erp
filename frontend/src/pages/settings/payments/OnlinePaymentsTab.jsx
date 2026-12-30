@@ -201,7 +201,7 @@ function GatewayCard({ name, g, networks, desktop }) {
   const badge = !g.on ? <Badge tone="off">Off</Badge> : live ? <Badge tone="ok">Live</Badge> : <Badge tone="test">Test mode</Badge>;
   const subs = {
     jazzcash: 'The parent pays on JazzCash\'s page (JazzCash wallet, card or a shop voucher); the fee is recorded by itself.',
-    easypaisa: 'The parent pays on Easypaisa\'s page; IlmForge confirms it with Easypaisa and records the fee by itself.',
+    easypaisa: 'The parent pays on Easypaisa\'s page; Daffodils ERP confirms it with Easypaisa and records the fee by itself.',
     biller: 'Every challan gets a consumer number the parent pays from any bank app, ATM, JazzCash or Easypaisa; recorded by itself.',
   };
 

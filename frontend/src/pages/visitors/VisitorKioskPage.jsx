@@ -126,7 +126,7 @@ export default function VisitorKioskPage() {
       <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '14px 22px', background: '#fff', borderBottom: '1px solid #E2E8F0' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           {me?.school?.logoUrl && <img src={me.school.logoUrl} alt="" style={{ width: 46, height: 46, objectFit: 'contain' }} />}
-          <strong style={{ fontSize: 22, color: NAVY }} dir="auto">{me?.school?.name || 'IlmForge'}</strong>
+          <strong style={{ fontSize: 22, color: NAVY }} dir="auto">{me?.school?.name || 'Daffodils ERP'}</strong>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
           <button type="button" onClick={() => setLang(rtl ? 'en' : 'ur')} style={{ ...btn(false), fontSize: 17, padding: '10px 18px' }}>{t.lang}</button>

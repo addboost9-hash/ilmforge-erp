@@ -69,7 +69,7 @@ export const hint = { fontSize: 12, color: '#64748B' };
    desktop/scripts/guide-pdf.js usb-reader). */
 export const READER_GUIDE = `${import.meta.env.BASE_URL || '/'}guides/IlmForge-USB-Fingerprint-Reader-Guide.pdf`;
 /* The IlmForge Biometric Connector's guide, for a USB reader on a school
-   computer with IlmForge online (CONNECTOR_GUIDE.md, made by
+   computer with Daffodils ERP online (CONNECTOR_GUIDE.md, made by
    desktop/scripts/guide-pdf.js connector). */
 export const CONNECTOR_GUIDE = `${import.meta.env.BASE_URL || '/'}guides/IlmForge-Biometric-Connector-Guide.pdf`;
 

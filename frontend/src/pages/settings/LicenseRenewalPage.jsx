@@ -74,7 +74,7 @@ export default function LicenseRenewalPage() {
             Renew License
           </h3>
           <p style={{ margin: '0 0 20px', fontSize: 13, color: '#64748b' }}>
-            Request a new license key and expiry date from IlmForge support:<br />
+            Request a new license key and expiry date from Daffodils ERP support:<br />
             <strong>WhatsApp: 0346-5146609</strong>
           </p>
 
@@ -131,7 +131,7 @@ export default function LicenseRenewalPage() {
       {/* Contact box */}
       <div style={{ marginTop: 20, padding: 16, background: '#f8fafc', borderRadius: 10, border: '1px solid #e2e8f0', textAlign: 'center' }}>
         <p style={{ margin: 0, fontSize: 13, color: '#64748b' }}>
-          Contact IlmForge support for your license
+          Contact Daffodils ERP support for your license
         </p>
         <a href="https://wa.me/923465146609" target="_blank" rel="noreferrer"
           style={{ display: 'inline-block', marginTop: 8, padding: '8px 20px', background: '#25d366', color: 'white', borderRadius: 8, fontSize: 13, fontWeight: 700, textDecoration: 'none' }}>

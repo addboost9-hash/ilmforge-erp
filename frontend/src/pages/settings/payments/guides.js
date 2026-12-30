@@ -24,7 +24,7 @@ export const OVERVIEW = [
   {
     key: 'online',
     title: 'Online connection (automatic)',
-    who: 'Schools with a merchant account (IlmForge online only)',
+    who: 'Schools with a merchant account (Daffodils ERP online only)',
     how: 'JazzCash or Easypaisa checkout, or 1Bill / Kuickpay with the challan\'s consumer number. The payment is recorded by itself, with a receipt and a WhatsApp message: nobody checks anything.',
     cost: 'A merchant account from the provider (they charge a fee per payment).',
   },
@@ -82,7 +82,7 @@ export const GUIDES = {
       'Done. Parents see "Pay online – Easypaisa" in the parent portal; a payment is recorded by itself with a receipt.',
     ],
     notes: [
-      'IlmForge never takes Easypaisa\'s word from the browser: after every payment it asks Easypaisa itself (the Inquire Transaction API) before recording anything.',
+      'Daffodils ERP never takes Easypaisa\'s word from the browser: after every payment it asks Easypaisa itself (the Inquire Transaction API) before recording anything.',
       'A payment that shows "Waiting": open it in Fees › Online Payments and press "Ask Easypaisa again".',
     ],
   },
@@ -103,4 +103,4 @@ export const GUIDES = {
   },
 };
 
-export const DESKTOP_NOTE = 'Online connections (JazzCash, Easypaisa checkout, 1Bill / Kuickpay) need IlmForge online: the providers must reach the school\'s server from the internet, and a school computer cannot be reached. Wallets, Raast and bank challans work in the desktop app as usual.';
+export const DESKTOP_NOTE = 'Online connections (JazzCash, Easypaisa checkout, 1Bill / Kuickpay) need Daffodils ERP online: the providers must reach the school\'s server from the internet, and a school computer cannot be reached. Wallets, Raast and bank challans work in the desktop app as usual.';

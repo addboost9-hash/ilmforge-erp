@@ -116,9 +116,9 @@ router.post('/test-email', wrap(async (req, res) => {
   if (!result.success) return res.status(502).json({ success: false, message: result.error || 'SMTP connection failed.' });
   const sendResult = await sendEmail({
     to,
-    subject: 'IlmForge Email Test ✅',
-    html: '<p><strong>IlmForge SMTP Test</strong></p><p>Your email settings are working correctly! 🎉</p><p style="color:#64748b;font-size:12px">— IlmForge School Management System</p>',
-    text: 'IlmForge SMTP Test — Your email settings are working correctly!',
+    subject: 'Daffodils ERP Email Test ✅',
+    html: '<p><strong>Daffodils ERP SMTP Test</strong></p><p>Your email settings are working correctly! 🎉</p><p style="color:#64748b;font-size:12px">— Daffodils Foundation ERP</p>',
+    text: 'Daffodils ERP SMTP Test — Your email settings are working correctly!',
   });
   res.json(sendResult);
 }));
@@ -218,7 +218,7 @@ router.post('/smtp-test', wrap(async (req, res) => {
 
   const send = await sendEmail({
     to,
-    subject: `[${process.env.PLATFORM_NAME || 'IlmForge'}] SMTP Test`,
+    subject: `[${process.env.PLATFORM_NAME || 'Daffodils ERP'}] SMTP Test`,
     html: '<p>SMTP verify successful. OTP emails are ready if mailbox policy allows sending.</p>',
   });
 

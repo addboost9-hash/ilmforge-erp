@@ -43,7 +43,7 @@ export default class ErrorBoundary extends Component {
             <div style={{ fontSize: 40, marginBottom: 10 }} aria-hidden="true">⚠️</div>
             <h2 style={{ fontSize: 18, fontWeight: 700, color: '#1E3A5F', margin: '0 0 8px' }}>This page could not be shown</h2>
             <p style={{ fontSize: 13.5, color: '#64748B', lineHeight: 1.6, margin: '0 0 20px' }}>
-              Your data is safe and the rest of IlmForge still works. Try again, or open another page from the menu.
+              Your data is safe and the rest of Daffodils ERP still works. Try again, or open another page from the menu.
             </p>
             <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
               <button type="button" style={{ ...btn, background: '#0D9488', color: '#fff' }} onClick={() => this.setState({ hasError: false, error: null })}>

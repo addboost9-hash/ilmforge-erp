@@ -6,7 +6,7 @@ export default function NotFoundPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const signedIn = useAuthStore((s) => s.isAuthenticated);
-  useEffect(() => { document.title = 'Page not found · IlmForge'; }, []);
+  useEffect(() => { document.title = 'Page not found · Daffodils ERP'; }, []);
   // Opened straight from a wrong link there is nothing to go back to.
   const back = () => (location.key === 'default' ? navigate(signedIn ? '/portal' : '/', { replace: true }) : navigate(-1));
 
@@ -30,7 +30,7 @@ export default function NotFoundPage() {
             letterSpacing: '0.02em',
           }}
         >
-          IlmForge
+          Daffodils ERP
         </span>
         <span
           style={{
@@ -138,7 +138,7 @@ export default function NotFoundPage() {
               e.currentTarget.style.color = 'var(--navy, #0f172a)';
             }}
           >
-            {signedIn ? 'Go to my home page' : 'Go to IlmForge home'}
+            {signedIn ? 'Go to my home page' : 'Go to Daffodils ERP home'}
           </Link>
         </div>
       </div>
@@ -153,7 +153,7 @@ export default function NotFoundPage() {
           fontSize: '0.75rem',
         }}
       >
-        IlmForge &mdash; School Management System
+        Daffodils ERP &mdash; School Management System
       </div>
     </div>
   );

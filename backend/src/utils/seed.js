@@ -4,7 +4,7 @@ const bcrypt = require('bcryptjs');
 const prisma = new PrismaClient();
 
 async function main() {
-  console.log('🌱 Seeding IlmForge demo data...');
+  console.log('🌱 Seeding Daffodils ERP demo data...');
 
   // ── Guard: skip if already seeded ──────────────────────────
   const existingAdmin = await prisma.user.findFirst({

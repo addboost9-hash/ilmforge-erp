@@ -385,7 +385,7 @@ export default function DailyBalancesheetPage() {
   const handlePrint = () => printSheets({
     date, sheets, imported, totals,
     school: {
-      name: school?.name || localStorage.getItem('registeredSchoolName') || 'IlmForge School',
+      name: school?.name || localStorage.getItem('registeredSchoolName') || 'Daffodils Foundation School',
       address: school?.address || '',
     },
   });

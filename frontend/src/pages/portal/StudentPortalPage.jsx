@@ -439,7 +439,7 @@ function ProfilePanel({ open, onClose, student, rollNo, schoolName, studentPhoto
           </Link>
 
           <div style={{ textAlign: 'center', marginTop: 18, color: '#94A3B8', fontSize: 11.5 }}>
-            {schoolName} · Powered by IlmForge
+            {schoolName} · Powered by Daffodils ERP
           </div>
         </div>
       </div>
@@ -575,7 +575,7 @@ export default function StudentPortalPage() {
     return () => document.body.classList.remove('has-bottom-nav');
   }, []);
 
-  const schoolName = localStorage.getItem('registeredSchoolName') || 'IlmForge School';
+  const schoolName = localStorage.getItem('registeredSchoolName') || 'Daffodils Foundation School';
   const logo       = localStorage.getItem('schoolLogoPreview');
   const rollNo = user?.rollNo || user?.username || '';
 

@@ -119,7 +119,7 @@ export default function SyllabusPage() {
   };
 
   const printSyllabus = (syl) => {
-    const schoolName = localStorage.getItem('registeredSchoolName') || 'IlmForge School';
+    const schoolName = localStorage.getItem('registeredSchoolName') || 'Daffodils Foundation School';
     const logo = localStorage.getItem('schoolLogoPreview') || '';
     const units = syl.units || [];
     const completedCount = units.filter(u => u.completed).length;

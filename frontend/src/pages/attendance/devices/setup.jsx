@@ -15,7 +15,7 @@ export const KINDS = [
   {
     kind: 'zkteco', icon: Fingerprint, title: 'ZKTeco (or eSSL) machine with a screen',
     text: 'A wall machine: fingerprint, face or card. Its menu has Comm. → Cloud Server Setting (or ADMS).',
-    tag: 'Sends by itself · IlmForge can put names and fingers on it',
+    tag: 'Sends by itself · Daffodils ERP can put names and fingers on it',
   },
   {
     kind: 'usb', icon: Usb, title: 'Small USB fingerprint reader',
@@ -84,7 +84,7 @@ export function ZkSetup({ conn, failed, retry }) {
           <Field label="HTTPS / SSL" value="Off" mono={false} copyable={false} />
         </div>
         {conn.addresses.length > 1 && <p style={{ ...hint, marginBottom: 0 }}>This computer has more than one network address: {conn.addresses.join(', ')}. Use the one on the same network as the machine (usually 192.168.x.x).</p>}
-        <p style={{ ...hint, marginBottom: 0 }}>Keep IlmForge open on this computer. Give this computer a fixed address in the router (DHCP reservation) so the machine always finds it, and allow IlmForge in Windows Firewall for private networks.</p>
+        <p style={{ ...hint, marginBottom: 0 }}>Keep Daffodils ERP open on this computer. Give this computer a fixed address in the router (DHCP reservation) so the machine always finds it, and allow Daffodils ERP in Windows Firewall for private networks.</p>
       </>
     );
   }
@@ -97,7 +97,7 @@ export function ZkSetup({ conn, failed, retry }) {
         <Field label="HTTPS / SSL" value={conn.https ? 'On' : 'Off'} mono={false} copyable={false} />
       </div>
       <p style={{ ...hint, marginBottom: 0 }}>{conn.note} Before that: <strong>Menu → System → Date Time</strong>: the right time; <strong>Menu → Comm. → Ethernet</strong> (or Wi-Fi): gateway and DNS are the school's router, so the machine has the internet.</p>
-      <p style={{ ...hint, marginBottom: 0 }}>No <strong>HTTPS</strong> (or SSL) switch in its Cloud Server Setting? Then it cannot reach IlmForge online: upload its log file from a USB stick instead (Add a machine or reader → Any machine: upload its log file), or use IlmForge Desktop on the school's computer.</p>
+      <p style={{ ...hint, marginBottom: 0 }}>No <strong>HTTPS</strong> (or SSL) switch in its Cloud Server Setting? Then it cannot reach Daffodils ERP online: upload its log file from a USB stick instead (Add a machine or reader → Any machine: upload its log file), or use IlmForge Desktop on the school's computer.</p>
     </>
   );
 }
@@ -217,11 +217,11 @@ export function HikSetup({ conn, pushKey, failed, retry }) {
         <Field label="Protocol" value={L.https ? 'HTTPS' : 'HTTP'} mono={false} copyable={false} small />
       </div>
       <ol start={4} style={steps}>
-        <li>Each person's <strong>Employee ID</strong> on the machine must be their IlmForge <strong>Device ID</strong> (the People &amp; fingers tab lists them: Print list). Add them under <strong>User Management → Add</strong> with that number, then their face, fingerprint or card. People already on the machine under other numbers are linked once on People &amp; fingers → Users on the machines.</li>
+        <li>Each person's <strong>Employee ID</strong> on the machine must be their Daffodils ERP <strong>Device ID</strong> (the People &amp; fingers tab lists them: Print list). Add them under <strong>User Management → Add</strong> with that number, then their face, fingerprint or card. People already on the machine under other numbers are linked once on People &amp; fingers → Users on the machines.</li>
         <li>The machine's time: <strong>Configuration → System → Time Settings</strong>: time zone (GMT+05:00) Islamabad, Karachi, and the right time (or NTP).</li>
         <li>Show a face at the machine: the punch appears on this page within seconds.</li>
       </ol>
-      {L.https && <p style={{ ...hint, margin: 0 }}>If the machine's HTTP Listening has no HTTPS choice, it cannot reach IlmForge online. Upload its USB file instead (on its card: Upload a log file), or use IlmForge Desktop on the school's computer.</p>}
+      {L.https && <p style={{ ...hint, margin: 0 }}>If the machine's HTTP Listening has no HTTPS choice, it cannot reach Daffodils ERP online. Upload its USB file instead (on its card: Upload a log file), or use IlmForge Desktop on the school's computer.</p>}
     </div>
   );
 }

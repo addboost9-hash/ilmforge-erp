@@ -28,7 +28,7 @@ export function PublicShell({ school, title, back, children, narrow }) {
         )}
       </header>
       <main className={`ps-main ${narrow ? 'is-narrow' : ''}`}>{children}</main>
-      <footer className="ps-foot">Powered by IlmForge · School management for Pakistan</footer>
+      <footer className="ps-foot">Powered by Daffodils ERP · School management for Pakistan</footer>
     </div>
   );
 }

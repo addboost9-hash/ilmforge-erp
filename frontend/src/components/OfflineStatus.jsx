@@ -21,7 +21,7 @@ import useAuthStore from '../store/auth.store';
 import { isDesktop, localServer } from '../utils/desktop';
 
 /* What "connected" means: the internet for the online app; the school's
-   own IlmForge computer for the desktop edition used across the school
+   own Daffodils ERP computer for the desktop edition used across the school
    network. In the desktop app itself the server is on the same computer,
    so it never goes offline. */
 const WORDS = localServer

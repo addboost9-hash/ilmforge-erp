@@ -73,7 +73,7 @@ Format each section clearly with numbered questions. Include an answer key at th
   };
 
   const printWorksheet = () => {
-    const schoolName = localStorage.getItem('registeredSchoolName') || 'IlmForge School';
+    const schoolName = localStorage.getItem('registeredSchoolName') || 'Daffodils Foundation School';
     const logo = localStorage.getItem('schoolLogoPreview') || '';
     const content = typeof worksheet === 'string'
       ? worksheet

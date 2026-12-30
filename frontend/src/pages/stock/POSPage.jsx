@@ -11,7 +11,7 @@ import { ShoppingCart, Plus, Minus, Trash2, Printer, Search, Package } from 'luc
 const Rs = v => 'Rs. ' + Number(v || 0).toLocaleString('en-PK');
 
 function printReceipt(cart, total, school) {
-  const sName = school?.name || localStorage.getItem('registeredSchoolName') || 'IlmForge School';
+  const sName = school?.name || localStorage.getItem('registeredSchoolName') || 'Daffodils Foundation School';
   const rows = cart.map(i => `
     <tr>
       <td>${i.name}</td>
@@ -40,7 +40,7 @@ function printReceipt(cart, total, school) {
       <tbody>${rows}</tbody>
     </table>
     <div class="total">TOTAL: Rs. ${total.toLocaleString('en-PK')}</div>
-    <div class="footer">Thank you! — IlmForge</div>
+    <div class="footer">Thank you! — Daffodils ERP</div>
   </body></html>`;
   const w = window.open('', '_blank', 'width=400,height=600');
   w.document.write(html); w.document.close(); w.print();

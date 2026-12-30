@@ -111,7 +111,7 @@ function LeftList({ id, name, onDone }) {
     <div style={{ display: 'grid', gap: 8 }}>
       <div style={{ fontSize: 13 }}>{left.length} on {name} who have left the school: <span style={{ color: '#475569' }}>{left.slice(0, 12).map((u) => `${u.name || 'user'} (${u.pin})`).join(', ')}{left.length > 12 ? '…' : ''}</span></div>
       <div><button type="button" className="btn btn-sm" style={{ background: '#DC2626', color: '#fff' }} disabled={go.isPending} onClick={() => go.mutate()}><UserMinus size={13} /> Take {left.length} off the machine</button></div>
-      <div style={hint}>Their fingerprints on the machine are deleted too; their attendance in IlmForge is kept.</div>
+      <div style={hint}>Their fingerprints on the machine are deleted too; their attendance in Daffodils ERP is kept.</div>
     </div>
   );
 }
@@ -171,7 +171,7 @@ function NetForm({ d, onSave, saving }) {
   const [f, setF] = useState({ ipAddress: d.ipAddress || '', port: String(d.port || 4370), commKey: '' });
   return (
     <form onSubmit={(e) => { e.preventDefault(); onSave({ ipAddress: f.ipAddress.trim(), port: Number(f.port) || 4370, ...(f.commKey !== '' && { commKey: f.commKey }) }); }} style={{ display: 'grid', gap: 8 }}>
-      <div style={{ fontSize: 13 }}>Where IlmForge reads <strong>{d.name}</strong> on the school network. On the machine: <strong>Menu → Comm. → Ethernet</strong> (or Wi-Fi) shows its IP address; <strong>Comm Key</strong> its password (0 or empty: none).</div>
+      <div style={{ fontSize: 13 }}>Where Daffodils ERP reads <strong>{d.name}</strong> on the school network. On the machine: <strong>Menu → Comm. → Ethernet</strong> (or Wi-Fi) shows its IP address; <strong>Comm Key</strong> its password (0 or empty: none).</div>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
         <label className="form-group" style={{ margin: 0, flex: '1 1 150px' }}><span className="form-label">IP address</span>
           <input className="form-input" value={f.ipAddress} onChange={(e) => setF({ ...f, ipAddress: e.target.value })} placeholder="192.168.1.201" style={{ fontFamily: 'monospace' }} /></label>
@@ -181,7 +181,7 @@ function NetForm({ d, onSave, saving }) {
           <input className="form-input" inputMode="numeric" value={f.commKey} onChange={(e) => setF({ ...f, commKey: e.target.value.replace(/\D/g, '') })} placeholder="unchanged" /></label>
         <button type="submit" className="btn btn-sm btn-teal" disabled={saving}>{saving ? 'Connecting…' : 'Save and connect'}</button>
       </div>
-      <div style={hint}>Empty address: not read over the network (Cloud Server mode only). Tip: a fixed address for the machine in the router (DHCP reservation) is best, though IlmForge finds it again by itself when it changes.</div>
+      <div style={hint}>Empty address: not read over the network (Cloud Server mode only). Tip: a fixed address for the machine in the router (DHCP reservation) is best, though Daffodils ERP finds it again by itself when it changes.</div>
     </form>
   );
 }
@@ -256,7 +256,7 @@ export default function MachineCard({ d, isAdmin, classes, conn }) {
         {d.kind === 'file'
           ? (imp ? <>Last file{imp.file ? ` ${imp.file}` : ''}, {dayTimeOf(imp.at)}: {num(imp.marked)} marked of {num(imp.received)}{imp.notLinked ? `, ${num(imp.notLinked)} not linked` : ''}</> : 'Upload the log file from the machine to mark its punches.')
           : <>{linked ? 'Last heard' : 'Last contact'} {ago(d.lastSeen)}{d.ip ? ` · ${d.ip}` : ''}{d.lastPunchAt ? ` · last punch ${timeOf(d.lastPunchAt)}` : ''}</>}
-        {!d.isActive && <strong style={{ color: '#B91C1C' }}> · switched off in IlmForge (its punches are refused)</strong>}
+        {!d.isActive && <strong style={{ color: '#B91C1C' }}> · switched off in Daffodils ERP (its punches are refused)</strong>}
       </div>
       <LanLine d={d} isAdmin={isAdmin} reading={act.isPending} onRead={() => act.mutate({ path: 'read-now' })} />
       {connector && cx.reader && !cx.reader.connected && <div style={{ fontSize: 12, color: '#B45309' }}>The fingerprint reader is not connected to {cx.computer || 'the computer'}: plug it straight into the computer (not through a hub), then press <strong>Reconnect reader</strong> on the connector&apos;s Attendance screen.</div>}
@@ -269,7 +269,7 @@ export default function MachineCard({ d, isAdmin, classes, conn }) {
           <AlertTriangle size={15} />
           <span style={{ flex: 1, minWidth: 200 }}>
             {connector
-              ? <>The clock of {cx.computer || 'the connector\'s computer'} is about {Math.round(Math.abs(d.clockOffsetSec) / 60)} min {d.clockOffsetSec > 0 ? 'slow' : 'fast'}. IlmForge corrects the scan times by it; set the computer's date and time to automatic (Windows Settings → Time &amp; language).</>
+              ? <>The clock of {cx.computer || 'the connector\'s computer'} is about {Math.round(Math.abs(d.clockOffsetSec) / 60)} min {d.clockOffsetSec > 0 ? 'slow' : 'fast'}. Daffodils ERP corrects the scan times by it; set the computer's date and time to automatic (Windows Settings → Time &amp; language).</>
               : <>Its clock is about {Math.round(Math.abs(d.clockOffsetSec) / 60)} min {d.clockOffsetSec > 0 ? 'slow' : 'fast'}: punch times come from it.</>}
           </span>
           {isAdmin && !connector && <button type="button" className="btn btn-sm btn-outline" onClick={() => act.mutate({ path: 'command', body: { action: 'clock' } })}><Clock size={13} /> Set clock</button>}
@@ -281,7 +281,7 @@ export default function MachineCard({ d, isAdmin, classes, conn }) {
         <Stat label="Punches today" value={num(d.punchesToday)} sub={d.notLinkedToday ? `${d.notLinkedToday} not linked` : null} />
         {zk && (
           <>
-            <Stat label="Users on it" value={num(info.users)} sub={d.known?.users ? `${d.known.linked} linked in IlmForge` : null} />
+            <Stat label="Users on it" value={num(info.users)} sub={d.known?.users ? `${d.known.linked} linked in Daffodils ERP` : null} />
             <Stat label="Fingers on it" value={num(info.fingers)} sub={info.fpVersion ? `version ${info.fpVersion}` : null} />
             <Stat label="Faces on it" value={num(info.faces)} sub={info.faceVersion ? `version ${info.faceVersion}` : null} />
             <Stat label="Punches stored" value={num(info.punches)} sub={info.firmware ? info.firmware.slice(0, 22) : null} />
@@ -307,7 +307,7 @@ export default function MachineCard({ d, isAdmin, classes, conn }) {
             <button type="button" className="btn btn-sm btn-outline" aria-expanded={more} onClick={() => setMore((v) => !v)}>More {more ? <ChevronUp size={13} /> : <ChevronDown size={13} />}</button>
             {waiting > 0 && <button type="button" className="btn btn-sm btn-outline" onClick={() => act.mutate({ path: 'cancel' })}><Square size={12} /> Stop {waiting} waiting</button>}
           </div>
-          {lanOnly && <div style={hint}>Enrol people on the machine itself (Menu → User Mgt.) with each person's Device ID as their number. Users on it come into IlmForge by themselves, for linking.</div>}
+          {lanOnly && <div style={hint}>Enrol people on the machine itself (Menu → User Mgt.) with each person's Device ID as their number. Users on it come into Daffodils ERP by themselves, for linking.</div>}
           {more && (
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
               {zk && (
@@ -334,7 +334,7 @@ export default function MachineCard({ d, isAdmin, classes, conn }) {
         <div style={{ background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: 10, padding: 12, display: 'grid', gap: 10, minWidth: 0 }}>
           {panel === 'send' && (
             <>
-              <div style={{ fontSize: 13 }}>Put names and Device IDs on <strong>{d.name}</strong>. Then enrol each finger on the machine (Menu → User Mgt.), or from IlmForge (People → Enrol).</div>
+              <div style={{ fontSize: 13 }}>Put names and Device IDs on <strong>{d.name}</strong>. Then enrol each finger on the machine (Menu → User Mgt.), or from Daffodils ERP (People → Enrol).</div>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
                 <WhoPicker value={who} onChange={setWho} classes={classes} />
                 <button type="button" className="btn btn-sm btn-teal" disabled={act.isPending} onClick={() => act.mutate({ path: 'send-people', body: whoBody(who) })}><Send size={13} /> Send</button>
@@ -348,7 +348,7 @@ export default function MachineCard({ d, isAdmin, classes, conn }) {
           )}
           {panel === 'fingers' && (
             <>
-              <div style={{ fontSize: 13 }}>Copy the fingerprints (and faces) IlmForge keeps to <strong>{d.name}</strong>: enrol once on any machine, and every machine knows the finger. Only what fits this machine's version is sent.</div>
+              <div style={{ fontSize: 13 }}>Copy the fingerprints (and faces) Daffodils ERP keeps to <strong>{d.name}</strong>: enrol once on any machine, and every machine knows the finger. Only what fits this machine's version is sent.</div>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
                 <WhoPicker value={who} onChange={setWho} classes={classes} />
                 <label style={{ fontSize: 12.5, display: 'flex', gap: 6, alignItems: 'center' }}><input type="checkbox" checked={restore} onChange={(e) => setRestore(e.target.checked)} /> This machine was reset or replaced: send everything back</label>
@@ -397,7 +397,7 @@ export default function MachineCard({ d, isAdmin, classes, conn }) {
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
               <span style={{ fontSize: 13, flex: '1 1 240px' }}>{connector
                 ? <>Remove {d.name}? The IlmForge Biometric Connector on {cx.computer || 'its computer'} stops at once, and scans it has not sent yet are refused. To use it again, sign in on it and press <strong>Pair this computer</strong>. Attendance already marked and fingerprints are kept.</>
-                : <>Remove {d.name} from IlmForge? Its punches are refused from then on. Attendance it marked and fingerprints it sent are kept.</>}</span>
+                : <>Remove {d.name} from Daffodils ERP? Its punches are refused from then on. Attendance it marked and fingerprints it sent are kept.</>}</span>
               <button type="button" className="btn btn-sm" style={{ background: '#DC2626', color: '#fff' }} disabled={remove.isPending} onClick={() => remove.mutate()}>Yes, remove</button>
               <button type="button" className="btn btn-sm btn-outline" onClick={() => setPanel(null)}>Cancel</button>
             </div>

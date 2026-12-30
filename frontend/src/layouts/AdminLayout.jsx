@@ -576,7 +576,7 @@ export default function AdminLayout() {
   const breadcrumbSegments = [...pathSegments.slice(0, Math.min(pathSegments.length, 3) - 1).map(segLabel), pageLabel];
 
   /* Browser tab title: the page's own name */
-  useEffect(() => { document.title = `${pageLabel} — IlmForge`; }, [pageLabel]);
+  useEffect(() => { document.title = `${pageLabel} — Daffodils ERP`; }, [pageLabel]);
 
   /* The sidebar link for this page, worked out once */
   const currentLink = activeLink(location.pathname);
@@ -641,7 +641,7 @@ export default function AdminLayout() {
           borderBottom:'1px solid rgba(255,255,255,0.08)',
         }}>
           {/* The school leads: this is their system, not ours. IlmForge stays
-              as the attribution line underneath. Falls back to the IlmForge
+              as the attribution line underneath. Falls back to the Daffodils ERP
               mark only while the school is still unknown. */}
           <div style={{display:'flex', alignItems:'center', gap:10, marginBottom: collapsed ? 0 : 10}}>
             {schoolLogo ? (
@@ -670,7 +670,7 @@ export default function AdminLayout() {
                   {schoolDisplayName}
                 </div>
                 <div style={{fontSize:10.5, color:'rgba(255,255,255,0.62)', marginTop:2, letterSpacing:0.3}}>
-                  Powered by ilm<span style={{color:'#F59E0B', fontFamily:"'Noto Nastaliq Urdu',serif", fontSize:12}}>فورج</span>
+                  Daffodils Foundation <span style={{color:'#F7C744', fontWeight:700}}>ERP</span>
                 </div>
               </div>
             )}
@@ -811,7 +811,7 @@ export default function AdminLayout() {
               fontSize:10.5, color:'rgba(255,255,255,0.55)', letterSpacing:0.4,
             }}>
               {/* No version number: a fixed "v3.3" stayed behind every release. */}
-              IlmForge • Pakistan <PkFlag size={13} />
+              Daffodils ERP • Pakistan <PkFlag size={13} />
             </div>
           )}
         </div>
@@ -1227,7 +1227,7 @@ export default function AdminLayout() {
             fontSize: 11, color: '#94a3b8',
             borderTop: '1px solid rgba(27,47,110,0.06)',
           }}>
-            Powered by <strong style={{ color: '#1B2F6E' }}>IlmForge</strong> — ilmفورج • Ilm Ko Asaan Banaye 🎓
+            <strong style={{ color: '#1D45A0' }}>Daffodils Foundation ERP</strong> · <em>Non scholae sed vitae discimus</em> · Learning for Life
           </div>
           <FloatingActionButton />
         </main>
@@ -1266,8 +1266,8 @@ export default function AdminLayout() {
                 ? <img src={logo} alt="" style={{ width: 44, height: 44, borderRadius: 10, objectFit: 'cover', border: '2px solid rgba(255,255,255,0.4)', marginBottom: 8 }} />
                 : <IlmForgeIcon size={44} light style={{ marginBottom: 8 }} />
               }
-              <div style={{ color: 'white', fontWeight: 800, fontSize: 15 }}>{school?.name || 'IlmForge School'}</div>
-              <div style={{ color: 'rgba(255,255,255,0.7)', fontSize: 11, marginTop: 2 }}>Ilm Ko Asaan Banaye <PkFlag size={14} /></div>
+              <div style={{ color: 'white', fontWeight: 800, fontSize: 15 }}>{school?.name || 'Daffodils Foundation School'}</div>
+              <div style={{ color: 'rgba(255,255,255,0.7)', fontSize: 11, marginTop: 2 }}>Learning for Life <PkFlag size={14} /></div>
             </div>
 
             {/* Content */}

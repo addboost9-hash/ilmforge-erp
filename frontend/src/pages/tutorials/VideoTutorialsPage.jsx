@@ -130,7 +130,7 @@ export default function VideoTutorialsPage() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 18, flexWrap: 'wrap' }}>
           <BookOpen size={40} aria-hidden="true" style={{ flexShrink: 0, opacity: 0.9 }} />
           <div style={{ flex: '1 1 260px' }}>
-            <h2 style={{ fontSize: 17, fontWeight: 800, margin: '0 0 4px' }}>New to IlmForge?</h2>
+            <h2 style={{ fontSize: 17, fontWeight: 800, margin: '0 0 4px' }}>New to Daffodils ERP?</h2>
             <p style={{ fontSize: 13.5, color: 'rgba(255,255,255,0.8)', margin: 0, lineHeight: 1.6 }}>
               The User Manual walks through every module step by step: admissions, attendance, fees, exams, salaries and reports.
             </p>
@@ -207,7 +207,7 @@ export default function VideoTutorialsPage() {
                           <Play size={13} aria-hidden="true" /> Watch <ExternalLink size={11} aria-hidden="true" />
                         </a>
                       ) : null}
-                      <span style={{ fontSize: 11.5, color: '#64748B' }}>{own ? 'Added by your school' : 'From IlmForge'}</span>
+                      <span style={{ fontSize: 11.5, color: '#64748B' }}>{own ? 'Added by your school' : 'From Daffodils ERP'}</span>
                       {canManage && own ? (
                         <button type="button" className="btn btn-sm btn-ghost" style={{ marginLeft: 'auto', color: '#B91C1C' }}
                           aria-label={`Remove ${t.title}`}

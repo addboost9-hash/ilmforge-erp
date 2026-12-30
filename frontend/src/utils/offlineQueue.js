@@ -63,7 +63,7 @@ function enqueue({ url, body, label }) {
 }
 
 const QUEUED_MESSAGE = localServer
-  ? 'The school\'s IlmForge computer could not be reached: saved on this device. It will be sent automatically when the connection is back.'
+  ? 'The school\'s Daffodils ERP computer could not be reached: saved on this device. It will be sent automatically when the connection is back.'
   : 'No internet: saved on this device. It will be sent automatically when you are back online.';
 
 /**

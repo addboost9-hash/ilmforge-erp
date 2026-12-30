@@ -693,7 +693,7 @@ const SECTIONS = [
       {
         title: 'New: old records, earlier dates, fixing student records',
         steps: [
-          { n:1, text:'Settings → Past Records brings in fees, previous balances, salaries and expenses from before the school used IlmForge, each on its real date' },
+          { n:1, text:'Settings → Past Records brings in fees, previous balances, salaries and expenses from before the school used Daffodils ERP, each on its real date' },
           { n:2, text:'Fee Collection, Payroll and Expenses take the date something really happened ("Payment date", "Paid on", "Date")' },
           { n:3, text:'Student Registry: list a whole class, see what is missing, edit any record, add or change photos; the same photo buttons are on ID Cards, Certificates and the Admission Form' },
           { n:4, text:'Details: Import, Export & Photos → "Past records", "Entering something that happened earlier" and "Fixing a student\'s record"' },
@@ -833,7 +833,7 @@ const SECTIONS = [
       {
         title: 'What works offline',
         steps: [
-          { n:1, text:'IlmForge opens on a computer or phone that has used it before, even with no internet' },
+          { n:1, text:'Daffodils ERP opens on a computer or phone that has used it before, even with no internet' },
           { n:2, text:'Pages you opened earlier show the data they had when you last saw them' },
           { n:3, text:'A dark bar at the bottom says "You\'re offline" while there is no connection' },
           { n:4, text:'Fees, admissions, marks and settings need the internet: you are told, and your form stays filled in' },
@@ -861,7 +861,7 @@ const SECTIONS = [
     icon: '🖥️',
     color: '#0d2056',
     title: 'IlmForge Desktop (No Internet)',
-    desc: 'IlmForge on the school\'s own computer: install, licence, setup, other computers, backups, updates',
+    desc: 'Daffodils ERP on the school\'s own computer: install, licence, setup, other computers, backups, updates',
     chapters: [
       {
         title: "Installing and activating",
@@ -869,7 +869,7 @@ const SECTIONS = [
           { n:1, text:"Windows 10 or 11 (64-bit), about 1 GB free. Double-click IlmForge-Setup-<version>.exe" },
           { n:2, text:"If Windows says \"Windows protected your PC\": More info → Run anyway (the installer is not yet code-signed)" },
           { n:3, text:"Accept the licence agreement → Install. No administrator password is needed" },
-          { n:4, text:"IlmForge asks for the licence and shows This computer's ID (send it to IlmForge for a one-computer licence)" },
+          { n:4, text:"Daffodils ERP asks for the licence and shows This computer's ID (send it to Daffodils ERP for a one-computer licence)" },
           { n:5, text:"Paste the licence (starts with ILMF1.) or Open a licence file… → Activate. No internet needed" },
         ],
       },
@@ -877,8 +877,8 @@ const SECTIONS = [
         title: "Setting up the school (once)",
         steps: [
           { n:1, text:"Start a new school: school name, your name, email (your sign-in), password. Then do First-time setup" },
-          { n:2, text:"Or bring it from IlmForge online: online, Backup & Restore → Download everything for the desktop app → a .ilmforge file" },
-          { n:3, text:"Bring that file to the computer, choose \"Bring the school from IlmForge online\" and pick it: every record comes across" },
+          { n:2, text:"Or bring it from Daffodils ERP online: online, Backup & Restore → Download everything for the desktop app → a .ilmforge file" },
+          { n:3, text:"Bring that file to the computer, choose \"Bring the school from Daffodils ERP online\" and pick it: every record comes across" },
           { n:4, text:"Everyone signs in with the same email or phone and password as online" },
           { n:5, text:"Or Restore a desktop backup: for a school moving to a new computer" },
         ],
@@ -890,7 +890,7 @@ const SECTIONS = [
           { n:1, text:"This Computer (sidebar) → Other computers and phones in the school → On" },
           { n:2, text:"It shows an address like http://192.168.1.10:8090: open it in Chrome or Edge on any device on the school Wi-Fi" },
           { n:3, text:"First time: Windows asks about the network → tick Private networks → Allow" },
-          { n:4, text:"Keep IlmForge open on the main computer; closing the window keeps it running by the clock (right-click the icon → Quit)" },
+          { n:4, text:"Keep Daffodils ERP open on the main computer; closing the window keeps it running by the clock (right-click the icon → Quit)" },
         ],
         note: 'If the address stops working after the router restarts, This Computer shows the new one. A fixed address in the router stops it changing.',
       },
@@ -899,7 +899,7 @@ const SECTIONS = [
         steps: [
           { n:1, text:"Automatic: every day while open (last 14 kept), on closing if none in 4 hours, before an update or a restore" },
           { n:2, text:"This Computer → Back up now, or Save a copy to… (USB drive)" },
-          { n:3, text:"To put one back: Put back next to it, or Restore from a file… IlmForge asks first and keeps the current data" },
+          { n:3, text:"To put one back: Put back next to it, or Restore from a file… Daffodils ERP asks first and keeps the current data" },
           { n:4, text:"Files: C:\\Users\\<you>\\AppData\\Roaming\\IlmForge (This Computer → Open folder)" },
         ],
         warning: 'Save a copy to a USB drive every week and keep it away from the computer: a backup on the same computer does not survive a broken disk, theft or a virus.',
@@ -909,19 +909,19 @@ const SECTIONS = [
         steps: [
           { n:1, text:"Forgotten password: on the main computer, Forgot Password? on the sign-in page (or Help → Reset a password…). No emailed code" },
           { n:2, text:"New computer: Save a copy to… on the old one; install and activate on the new one; choose Restore a desktop backup" },
-          { n:3, text:"A licence for one computer does not work on another: ask IlmForge for one for the new computer's ID" },
-          { n:4, text:"Updating with internet: This Computer → Updates → Check for updates → Download and install (or Help → Check for updates…). IlmForge also tells you once when a new version is out" },
+          { n:3, text:"A licence for one computer does not work on another: ask Daffodils ERP for one for the new computer's ID" },
+          { n:4, text:"Updating with internet: This Computer → Updates → Check for updates → Download and install (or Help → Check for updates…). Daffodils ERP also tells you once when a new version is out" },
           { n:5, text:"Updating without internet: on any computer with internet download IlmForge-Setup.exe (online: Backup & Restore → Download IlmForge desktop), bring it on a USB drive → This Computer → Updates → Install an update from a file…" },
-          { n:6, text:"Either way a backup is made first, IlmForge closes while the new version installs, and every record stays; the database is brought up to date when it opens again" },
+          { n:6, text:"Either way a backup is made first, Daffodils ERP closes while the new version installs, and every record stays; the database is brought up to date when it opens again" },
         ],
       },
       {
         title: "The licence",
         steps: [
           { n:1, text:"This Computer shows who it is licensed to, until when, and the days left" },
-          { n:2, text:"From 14 days before the end, IlmForge reminds you each time it opens" },
-          { n:3, text:"Renew: get a new licence from IlmForge (WhatsApp 0346-5146609) → This Computer → Enter a new licence" },
-          { n:4, text:"If it ends, IlmForge opens at the licence screen until a new one is entered. The records stay untouched" },
+          { n:2, text:"From 14 days before the end, Daffodils ERP reminds you each time it opens" },
+          { n:3, text:"Renew: get a new licence from Daffodils ERP (WhatsApp 0346-5146609) → This Computer → Enter a new licence" },
+          { n:4, text:"If it ends, Daffodils ERP opens at the licence screen until a new one is entered. The records stay untouched" },
         ],
         note: 'SMS, WhatsApp and email to parents need the computer to have internet. AI help is not switched on in the desktop app. Uninstalling removes the program only, never the school\'s records.',
       },
@@ -944,18 +944,18 @@ const SECTIONS = [
           { n:1, text:"IlmForge desktop works on its own database on the computer (SQLite), as always. Nothing about daily work changes" },
           { n:2, text:"Given a SQL Server database, it also copies every record there (students, fees, attendance, results, staff, settings: all 92 tables) and keeps it up to date within about half a minute" },
           { n:3, text:"Use it to look at the records with your own SQL queries (SQL Server Management Studio, Excel, Power BI)" },
-          { n:4, text:"And as a second place the records live: if the computer's database is lost or damaged, IlmForge makes it again from SQL Server" },
-          { n:5, text:"If SQL Server is switched off or cannot be reached, IlmForge keeps working; the changes wait and are copied when SQL Server answers again" },
+          { n:4, text:"And as a second place the records live: if the computer's database is lost or damaged, Daffodils ERP makes it again from SQL Server" },
+          { n:5, text:"If SQL Server is switched off or cannot be reached, Daffodils ERP keeps working; the changes wait and are copied when SQL Server answers again" },
         ],
-        note: 'The copy is for reading. Change records in IlmForge, not in SQL Server: IlmForge writes over the copy, and a change made only in SQL Server is lost at the next update.',
+        note: 'The copy is for reading. Change records in Daffodils ERP, not in SQL Server: Daffodils ERP writes over the copy, and a change made only in SQL Server is lost at the next update.',
       },
       {
         title: "Install SQL Server Express (free) on the same computer",
         steps: [
           { n:1, text:"Download SQL Server Express (free) from Microsoft (search \"SQL Server 2022 Express download\"), run it, choose Basic, accept, Install" },
           { n:2, text:"Download and install SQL Server Management Studio (SSMS, free) to look at the records with queries" },
-          { n:3, text:"In IlmForge: This Computer → SQL Server copy → \"SQL Server is installed on this computer? Get it ready for IlmForge\" → Get SQL Server ready" },
-          { n:4, text:"Windows asks for administrator permission (the person who installed SQL Server approves). IlmForge turns TCP/IP on, creates the database IlmForge and gives this Windows account a login that owns it" },
+          { n:3, text:"In Daffodils ERP: This Computer → SQL Server copy → \"SQL Server is installed on this computer? Get it ready for Daffodils ERP\" → Get SQL Server ready" },
+          { n:4, text:"Windows asks for administrator permission (the person who installed SQL Server approves). Daffodils ERP turns TCP/IP on, creates the database Daffodils ERP and gives this Windows account a login that owns it" },
           { n:5, text:"The form is filled in: press Test the connection, then Start copying" },
         ],
         tip: 'The full guide (PDF, with pictures of each SQL Server screen) is on the release page: online, Backup & Restore → Setup guide (PDF).',
@@ -965,16 +965,16 @@ const SECTIONS = [
         steps: [
           { n:1, text:"This Computer → SQL Server copy. Fill in: Server (e.g. localhost\\SQLEXPRESS, or 192.168.1.10,1433 on another computer), Database, and how to sign in" },
           { n:2, text:"Sign in with This Windows account, or with a SQL Server login (user name and password)" },
-          { n:3, text:"Or Paste a connection string, as SSMS gives it: Server=localhost\\SQLEXPRESS;Database=IlmForge;Trusted_Connection=True;TrustServerCertificate=True" },
+          { n:3, text:"Or Paste a connection string, as SSMS gives it: Server=localhost\\SQLEXPRESS;Database=Daffodils ERP;Trusted_Connection=True;TrustServerCertificate=True" },
           { n:4, text:"Test the connection. If the database does not exist yet, press Create the database. Then Start copying" },
           { n:5, text:"The first copy takes a minute or two for a big school; the card shows each table as it goes. After that: Up to date" },
         ],
-        note: 'The password is kept sealed by Windows for this Windows user only; it is never shown again or stored as plain text. Use an empty database made for IlmForge: IlmForge never touches tables it did not make.',
+        note: 'The password is kept sealed by Windows for this Windows user only; it is never shown again or stored as plain text. Use an empty database made for Daffodils ERP: Daffodils ERP never touches tables it did not make.',
       },
       {
         title: "Looking at the records in SQL Server Management Studio",
         steps: [
-          { n:1, text:"Open SSMS → Server name: the same as in IlmForge (e.g. localhost\\SQLEXPRESS) → Connect. Expand Databases → IlmForge → Tables" },
+          { n:1, text:"Open SSMS → Server name: the same as in Daffodils ERP (e.g. localhost\\SQLEXPRESS) → Connect. Expand Databases → Daffodils ERP → Tables" },
           { n:2, text:"New Query, then e.g.: SELECT COUNT(*) FROM Student WHERE deletedAt IS NULL" },
           { n:3, text:"Students with their class: SELECT s.name, c.name AS class FROM Student s LEFT JOIN Class c ON c.id = s.classId WHERE s.deletedAt IS NULL ORDER BY c.name, s.name" },
           { n:4, text:"Which column links to which table: SELECT * FROM _IlmForgeRelations ORDER BY fromTable" },
@@ -985,21 +985,21 @@ const SECTIONS = [
         title: "Checking the copy, and when something goes wrong",
         steps: [
           { n:1, text:"Compare record counts: every table counted here and in SQL Server, side by side" },
-          { n:2, text:"Copy changes now (without waiting), or Copy everything again (empties IlmForge's tables in SQL Server and fills them again)" },
-          { n:3, text:"Cannot reach SQL Server: IlmForge keeps working; check SQL Server is running and TCP/IP is on. The changes are copied when it answers" },
-          { n:4, text:"Needs your decision: the database is another computer's copy, or has tables IlmForge did not make. Choose to replace them, or use another database" },
-          { n:5, text:"After an IlmForge update that changes the tables, the copy is made again in full by itself" },
+          { n:2, text:"Copy changes now (without waiting), or Copy everything again (empties Daffodils ERP's tables in SQL Server and fills them again)" },
+          { n:3, text:"Cannot reach SQL Server: Daffodils ERP keeps working; check SQL Server is running and TCP/IP is on. The changes are copied when it answers" },
+          { n:4, text:"Needs your decision: the database is another computer's copy, or has tables Daffodils ERP did not make. Choose to replace them, or use another database" },
+          { n:5, text:"After a Daffodils ERP update that changes the tables, the copy is made again in full by itself" },
         ],
       },
       {
         title: "Bringing the records back from SQL Server",
         steps: [
-          { n:1, text:"Database damaged but IlmForge opens: This Computer → SQL Server copy → Bring the records back from SQL Server (press twice)" },
-          { n:2, text:"IlmForge does not open: the error screen offers Bring the records back from SQL Server" },
-          { n:3, text:"New computer: install and activate IlmForge, then at Set up the school choose Bring the school back from SQL Server, give the connection, Look for the copy → Bring the school back" },
+          { n:1, text:"Database damaged but Daffodils ERP opens: This Computer → SQL Server copy → Bring the records back from SQL Server (press twice)" },
+          { n:2, text:"Daffodils ERP does not open: the error screen offers Bring the records back from SQL Server" },
+          { n:3, text:"New computer: install and activate Daffodils ERP, then at Set up the school choose Bring the school back from SQL Server, give the connection, Look for the copy → Bring the school back" },
           { n:4, text:"Everything comes back as it was at the copy's last update, with the same ids; everyone signs in with their passwords. The old database is kept in the backups folder" },
         ],
-        warning: 'The SQL Server copy does not replace backups: keep saving a backup to a USB drive every week. A record deleted in IlmForge is deleted in the copy too.',
+        warning: 'The SQL Server copy does not replace backups: keep saving a backup to a USB drive every week. A record deleted in Daffodils ERP is deleted in the copy too.',
       },
     ],
   },
@@ -1033,7 +1033,7 @@ const SECTIONS = [
           { n:2, text:'The bell at the top of every admin page shows a red count: open it to see the application' },
           { n:3, text:'The dashboard "Needs attention" list shows new applications waiting for a call back' },
           { n:4, text:"An email goes to the school's registered email address (when email is set up)" },
-          { n:5, text:'If IlmForge is open, a short message pops up within a minute' },
+          { n:5, text:'If Daffodils ERP is open, a short message pops up within a minute' },
         ],
         note: "Another school's form can never send an application to you. Each form sends only to its own school.",
       },
@@ -1134,7 +1134,7 @@ const SECTIONS = [
         steps: [
           { n:1, text:'Students sheet — required: Student Name, Father Name, Class. Also: Father CNIC, Gender, Date of Birth, B-Form, Section, Parent Phone, Parent Email, Address, Blood Group, Admission Date' },
           { n:2, text:'Staff sheet — required: Name, and a Phone or Email. Also: Designation, Role, CNIC, Department, Joining Date, Monthly Salary (Rs), Status (Active, or Left for someone who no longer works here: added for their old salaries, with no login)' },
-          { n:3, text:'Leave Roll No and Employee Code blank — IlmForge creates them (e.g. C5A-26-001, TCH-26-0019)' },
+          { n:3, text:'Leave Roll No and Employee Code blank — Daffodils ERP creates them (e.g. C5A-26-001, TCH-26-0019)' },
           { n:4, text:'Dates are day first: 14/03/2014 is 14 March. Type phones as 03001234567' },
           { n:5, text:'Sidebar → Import & Export → Choose Excel file. "Check before importing" lists every problem by sheet, row and column. Nothing is saved yet' },
           { n:6, text:'Click "Import". Then click "Download login details" straight away — it lists every new username and password' },
@@ -1277,9 +1277,9 @@ const SECTIONS = [
         title: 'Fingerprint and face machines (any make)',
         steps: [
           { n:1, text:'Attendance Tracker → Fingerprint Machines → Add a machine or reader: choose ZKTeco, Small USB fingerprint reader, Hikvision, another make, or "Any machine: upload its log file"; give it a name (a ZKTeco also needs its serial number)' },
-          { n:2, text:'Type what IlmForge shows into the machine (ZKTeco: Cloud Server Setting; Hikvision: HTTP Listening; another make: its private link). It says "IlmForge hears" at the first call or punch. A USB file: choose it, check the preview, Mark attendance' },
+          { n:2, text:'Type what Daffodils ERP shows into the machine (ZKTeco: Cloud Server Setting; Hikvision: HTTP Listening; another make: its private link). It says "Daffodils ERP hears" at the first call or punch. A USB file: choose it, check the preview, Mark attendance' },
           { n:3, text:'Put names on it (everyone, staff or one class), then enrol fingers on the machine or with Enrol on the People tab' },
-          { n:4, text:'Copy fingers here: fingerprints kept by IlmForge go to the school\'s other machines, or back to a machine that was reset' },
+          { n:4, text:'Copy fingers here: fingerprints kept by Daffodils ERP go to the school\'s other machines, or back to a machine that was reset' },
           { n:5, text:'An old machine with users already: Get users and fingers, then link each user on People → Users on the machines' },
           { n:6, text:'Rules: auto-absent at a set time (not when the machines were silent), staff shifts, the late rule; Staff timesheet shows each month' },
         ],
@@ -1291,20 +1291,20 @@ const SECTIONS = [
           { n:1, text:'Install ZKTeco\'s driver once: ZKFinger SDK for Windows (on the reader\'s CD, from the seller, or ZKTeco\'s website). Choose x64 if it asks' },
           { n:2, text:'Plug the reader into the computer where IlmForge Desktop runs. Attendance Tracker → Fingerprint Machines → Machines → "Fingerprint reader on this computer (USB)" shows Connected within a minute. Nothing to add or type' },
           { n:3, text:'Enrol a finger → find the person → choose the finger → Start → press the same finger three times, lifting it each time. Or People & fingers → Enrol → machine "Fingerprint reader (USB)" → Start on the reader' },
-          { n:4, text:'Each press marks attendance at once (Present or Late; Left after the check-out minutes), whichever IlmForge page is open. Last presses shows each one; the Punch log lists them under "Fingerprint reader (USB)"' },
-          { n:5, text:'Keep IlmForge open (minimised) in school hours. In Windows: sleep Never, and USB power saving off on each USB Root Hub (Device Manager → Power Management)' },
+          { n:4, text:'Each press marks attendance at once (Present or Late; Left after the check-out minutes), whichever Daffodils ERP page is open. Last presses shows each one; the Punch log lists them under "Fingerprint reader (USB)"' },
+          { n:5, text:'Keep Daffodils ERP open (minimised) in school hours. In Windows: sleep Never, and USB power saving off on each USB Root Hub (Device Manager → Power Management)' },
         ],
-        note: 'IlmForge keeps the fingerprints (and its backups include them), so a replaced reader works at once. They are not copied to wall machines. "Driver needed" means the ZKFinger SDK is missing; the Guide button on the reader\'s panel opens the full setup guide (PDF).',
-        warning: 'IlmForge online in a browser cannot reach a USB reader by itself: online, use the free IlmForge Biometric Connector (next section).',
+        note: 'Daffodils ERP keeps the fingerprints (and its backups include them), so a replaced reader works at once. They are not copied to wall machines. "Driver needed" means the ZKFinger SDK is missing; the Guide button on the reader\'s panel opens the full setup guide (PDF).',
+        warning: 'Daffodils ERP online in a browser cannot reach a USB reader by itself: online, use the free IlmForge Biometric Connector (next section).',
       },
       {
-        title: 'USB fingerprint reader with IlmForge online — IlmForge Biometric Connector',
+        title: 'USB fingerprint reader with Daffodils ERP online — IlmForge Biometric Connector',
         steps: [
           { n:1, text:'On the Windows computer with the reader: install ZKTeco\'s driver once (ZKFinger SDK 5, 64-bit), then plug the reader in' },
           { n:2, text:'Attendance Tracker → Fingerprint Machines → Add a machine or reader → Small USB fingerprint reader → Download the connector, and run it. If Windows says "Windows protected your PC": More info → Run anyway' },
           { n:3, text:'The connector\'s set-up asks for the server address shown on that page (https://ilmforge-erp.onrender.com) and an admin\'s email and password: it pairs the computer by itself. The page says "paired" within seconds' },
           { n:4, text:'In the connector: Enrol fingerprints → find the person → Enrol → press the same finger three times. Then open Attendance and leave it open in school hours' },
-          { n:5, text:'Each press marks attendance in IlmForge within seconds. With no internet, presses are kept on that computer and sent by themselves when it comes back' },
+          { n:5, text:'Each press marks attendance in Daffodils ERP within seconds. With no internet, presses are kept on that computer and sent by themselves when it comes back' },
         ],
         note: 'The Machines tab shows the connector as a card: Connected, Reader unplugged or Last heard. The same connector reads visitors\' fingerprints on the Visitor Desk. Every step, with pictures of what to press: Setup guide (PDF) on the same page.',
         warning: 'Keep that computer switched on in school hours, set to never sleep, and the connector open.',
@@ -1546,7 +1546,7 @@ export default function UserManualPage() {
             <div style={{ fontSize:40 }}>📖</div>
             <div>
               <h1 style={{ margin:0, fontSize:24, fontWeight:900, display:'flex', alignItems:'center', gap:10 }}>
-                IlmForge User Manual
+                Daffodils ERP User Manual
                 <span style={{ background:'rgba(255,255,255,0.2)', padding:'3px 12px', borderRadius:99, fontSize:13, fontWeight:800 }}>v3.4</span>
               </h1>
               <p style={{ margin:'4px 0 0', opacity:0.8, fontSize:13 }}>11 sections · 60+ chapters · BISE cards · POS · Homework Diary · 12-step demo script</p>
@@ -1687,7 +1687,7 @@ export default function UserManualPage() {
       {/* ── Footer ── */}
       <div style={{ background:'#F8FAFC', border:'1px solid #E5E7EB', borderRadius:12, padding:'20px 24px', textAlign:'center', marginTop:16 }}>
         <div style={{ fontSize:20, marginBottom:6 }}>🎓 <PkFlag size={22} style={{ verticalAlign: '-3px' }} /></div>
-        <div style={{ fontWeight:800, color:'#1E3A5F', fontSize:15 }}>IlmForge School Management System</div>
+        <div style={{ fontWeight:800, color:'#1E3A5F', fontSize:15 }}>Daffodils Foundation ERP</div>
         <div style={{ fontSize:12, color:'#6B7280', marginTop:6 }}>
           Pakistan's #1 School ERP · Made in Pakistan · Live: <strong>https://ilmforge-erp.vercel.app</strong>
         </div>

@@ -109,7 +109,7 @@ function openPrint(titleText, bodyHtml) {
   <div class="body-content">${bodyHtml}</div>
   <div class="footer">
     <div class="sig"><div class="sig-line"></div>Prepared By</div>
-    <div style="font-size:10px;color:#CBD5E1;">IlmForge School Management System</div>
+    <div style="font-size:10px;color:#CBD5E1;">Daffodils Foundation ERP</div>
     <div class="sig"><div class="sig-line"></div>Principal / Head</div>
   </div>
 </body>

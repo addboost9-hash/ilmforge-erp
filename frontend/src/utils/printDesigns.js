@@ -19,7 +19,7 @@ export function printIDCard(student, school, opts = {}) {
   const initials = name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
   const themeColor = opts.color || school?.themeColor || '#0D9488';
   const wmLogo = (school?.logoUrl || (typeof window !== 'undefined' ? localStorage.getItem('schoolLogoPreview') : '') || '').trim();
-  const wmSchool = esc(school?.name || 'IlmForge School');
+  const wmSchool = esc(school?.name || 'Daffodils Foundation School');
   const watermarkCss = buildWatermarkCss({ mode: 'compact', position: 'absolute', color: '#0F172A', logoSize: '132px', textSize: '11px', textMarginTop: '6px' });
   const watermarkHtml = buildWatermarkMarkup({ logo: wmLogo, text: wmSchool, imgAlt: 'watermark' });
   const w = window.open('', '_blank', 'width=380,height=620');
@@ -56,7 +56,7 @@ export function printIDCard(student, school, opts = {}) {
     <div class="card">
       ${watermarkHtml}
       <div class="top">
-        <div class="school">${esc(school?.name || 'IlmForge School')}</div>
+        <div class="school">${esc(school?.name || 'Daffodils Foundation School')}</div>
         <div class="sub">Student Identity Card · ${esc(opts.session || '2025-26')}</div>
       </div>
       <div class="avatar-wrap"><div class="avatar">${initials}</div></div>
@@ -94,7 +94,7 @@ export function printFeeVoucher(invoice, student, school) {
   // "July 2026" whether the month was stored as "7" or "July"; raw it read "7 2026".
   const period = feePeriod(invoice);
   const wmLogo = school?.logoUrl || (typeof window !== 'undefined' ? localStorage.getItem('schoolLogoPreview') : '') || '';
-  const wmSchool = esc(school?.name || 'IlmForge School');
+  const wmSchool = esc(school?.name || 'Daffodils Foundation School');
   const watermarkCss = buildWatermarkCss({ mode: 'compact', position: 'absolute', color: '#0F172A', containerClass: 'v-wm', logoClass: 'v-wm-img', fallbackClass: 'v-wm-fallback', textClass: 'v-wm-text', logoSize: '102px', textSize: '11px', textMarginTop: '6px' });
 
   const copyBlock = (label) => `
@@ -105,7 +105,7 @@ export function printFeeVoucher(invoice, student, school) {
         <div class="v-school">
           <div class="v-logo">${esc((school?.name || 'IF')[0])}</div>
           <div>
-            <div class="v-sname">${esc(school?.name || 'IlmForge School')}</div>
+            <div class="v-sname">${esc(school?.name || 'Daffodils Foundation School')}</div>
             <div class="v-saddr">${esc(school?.address || '')}</div>
           </div>
         </div>

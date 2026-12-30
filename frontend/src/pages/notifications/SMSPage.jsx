@@ -25,12 +25,12 @@ const TAGS = [
 ];
 
 const QUICK_TEMPLATES = [
-  { name: 'Fee Reminder',    msg: 'Dear {{parent_name}},\nYour child {{student_name}} (Class {{class}}) has an outstanding fee of Rs. {{amount}} for {{month}}. Please pay at your earliest convenience.\n— IlmForge' },
-  { name: 'Absent Alert',    msg: 'Dear {{parent_name}},\n{{student_name}} was ABSENT today. Please ensure regular attendance.\n— IlmForge' },
-  { name: 'Fee Received ✅', msg: 'Dear {{parent_name}},\nFee payment of Rs. {{amount}} received for {{student_name}} ({{month}}). Thank you!\n— IlmForge' },
-  { name: 'Exam Reminder',   msg: 'Dear {{parent_name}},\nExams of {{student_name}} ({{class}}) begin soon. Please ensure preparation.\n— IlmForge' },
-  { name: 'Holiday Notice',  msg: 'Dear Parents,\nSchool will remain CLOSED on {{date}} due to public holiday. Classes resume next day.\n— IlmForge' },
-  { name: 'Fee Due Notice',  msg: 'Dear {{parent_name}},\nFee of Rs. {{amount}} for {{student_name}} is due on {{due_date}}. Avoid late charges.\n— IlmForge' },
+  { name: 'Fee Reminder',    msg: 'Dear {{parent_name}},\nYour child {{student_name}} (Class {{class}}) has an outstanding fee of Rs. {{amount}} for {{month}}. Please pay at your earliest convenience.\n— Daffodils ERP' },
+  { name: 'Absent Alert',    msg: 'Dear {{parent_name}},\n{{student_name}} was ABSENT today. Please ensure regular attendance.\n— Daffodils ERP' },
+  { name: 'Fee Received ✅', msg: 'Dear {{parent_name}},\nFee payment of Rs. {{amount}} received for {{student_name}} ({{month}}). Thank you!\n— Daffodils ERP' },
+  { name: 'Exam Reminder',   msg: 'Dear {{parent_name}},\nExams of {{student_name}} ({{class}}) begin soon. Please ensure preparation.\n— Daffodils ERP' },
+  { name: 'Holiday Notice',  msg: 'Dear Parents,\nSchool will remain CLOSED on {{date}} due to public holiday. Classes resume next day.\n— Daffodils ERP' },
+  { name: 'Fee Due Notice',  msg: 'Dear {{parent_name}},\nFee of Rs. {{amount}} for {{student_name}} is due on {{due_date}}. Avoid late charges.\n— Daffodils ERP' },
 ];
 
 /* ─── Delivery Report Row ──────────────────────────────────────── */

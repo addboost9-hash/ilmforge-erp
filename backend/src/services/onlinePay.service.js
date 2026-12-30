@@ -157,7 +157,7 @@ async function settingsFor(schoolId, base) {
 async function saveGateway({ schoolId, userId, name, body, base }) {
   const G = GATEWAYS[name];
   if (!G) throw bad('Unknown connection.', 404);
-  if (desktop()) throw bad('Online connections work in IlmForge online only: JazzCash, Easypaisa and the bill networks cannot reach a school computer.');
+  if (desktop()) throw bad('Online connections work in Daffodils ERP online only: JazzCash, Easypaisa and the bill networks cannot reach a school computer.');
   const s = await readSettings(schoolId);
   const payment = s.payment || {};
   const prev = payment.gateways?.[name] || {};
@@ -185,7 +185,7 @@ async function saveGateway({ schoolId, userId, name, body, base }) {
   if (body?.mode === 'live' && prev.mode !== 'live') {
     if (!next.tested?.sandbox && !next.tested?.live) {
       throw bad(name === 'biller'
-        ? 'Live is allowed after the network\'s test payment has reached IlmForge (see "Tested" above).'
+        ? 'Live is allowed after the network\'s test payment has reached Daffodils ERP (see "Tested" above).'
         : 'Make a test payment first (Rs 10, Test mode). Live is allowed once one has gone through.');
     }
     next.mode = 'live';
@@ -407,7 +407,7 @@ const orderRef = (schoolId) => `IF${schoolId.toString(36)}${Date.now().toString(
 async function startCheckout({ schoolId, base, name, student, amount, user, test, back }) {
   const G = GATEWAYS[name];
   if (!G?.checkout) throw bad('Unknown payment method.', 404);
-  if (desktop()) throw bad('Online payment works in IlmForge online only.');
+  if (desktop()) throw bad('Online payment works in Daffodils ERP online only.');
   const payment = (await readSettings(schoolId)).payment || {};
   const g = payment.gateways?.[name] || {};
   if (missingOf(g, name).length) throw bad(`${G.label} is not set up yet.`);
@@ -432,7 +432,7 @@ async function startCheckout({ schoolId, base, name, student, amount, user, test
   const creds = credsOf(payment, name);
   const urls = endpoints(base, schoolId)[name];
   const form = name === 'jazzcash'
-    ? jazzcash.checkout(creds, { ref, amountPaisa: amt, description: test ? 'IlmForge test payment' : `School fee ${student.name}`, billRef: ref, returnUrl: urls.returnUrl, studentRef: student ? String(student.id) : 'TEST' }, mode)
+    ? jazzcash.checkout(creds, { ref, amountPaisa: amt, description: test ? 'Daffodils ERP test payment' : `School fee ${student.name}`, billRef: ref, returnUrl: urls.returnUrl, studentRef: student ? String(student.id) : 'TEST' }, mode)
     : easypaisa.checkout(creds, { ref, amountPaisa: amt, returnUrl: `${urls.returnUrl}/${ref}`, mobile: student?.emergencyPhone || '' }, mode);
   await audit(prisma, schoolId, user?.id, test ? 'ONLINE_PAYMENT_TEST_STARTED' : 'ONLINE_PAYMENT_STARTED', t.id, { gateway: name, ref, amount: amt, mode });
   return { ref, amount: amt, mode, form };

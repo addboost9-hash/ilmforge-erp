@@ -121,7 +121,7 @@ export function PersonFinder({ onPick }) {
   );
 }
 
-const HOW = { sent: 'put on by IlmForge', auto: 'by its number', manual: 'linked by the office' };
+const HOW = { sent: 'put on by Daffodils ERP', auto: 'by its number', manual: 'linked by the office' };
 
 function MachineUsers() {
   const qc = useQueryClient();
@@ -156,7 +156,7 @@ function MachineUsers() {
     <Section id="machine-users" title="Users on the machines" icon={Link2}
       right={show === 'unlinked' && sureCount > 0 && <button type="button" className="btn btn-sm btn-teal" disabled={sure.isPending} onClick={() => sure.mutate()}><Sparkles size={13} /> Link {sureCount} clear match{sureCount === 1 ? '' : 'es'} by name</button>}>
       <p style={{ fontSize: 13, color: '#475569', marginTop: 0 }}>
-        Everyone enrolled on the school's machines, by their user number. People put on by IlmForge are linked already. A machine that had users before IlmForge: use <strong>Get users and fingers</strong> on it, then link each user here once — no need to enrol the fingers again. Punches from a user not linked are kept and marked when you link them.
+        Everyone enrolled on the school's machines, by their user number. People put on by Daffodils ERP are linked already. A machine that had users before Daffodils ERP: use <strong>Get users and fingers</strong> on it, then link each user here once — no need to enrol the fingers again. Punches from a user not linked are kept and marked when you link them.
       </p>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 10 }}>
         <div role="tablist" aria-label="Which users" style={{ display: 'inline-flex', border: '1px solid #CBD5E1', borderRadius: 8, overflow: 'hidden' }}>
@@ -259,7 +259,7 @@ export default function PeopleView({ isAdmin, classes }) {
           <Tile label="Face kept" value={s.withFace ?? '…'} of={s.total} tone="#7C3AED" />
         </div>
         <p style={{ fontSize: 13, color: '#475569', marginTop: 0 }}>
-          <strong>Kept</strong> means a machine sent IlmForge the fingerprint after it was enrolled: it is backed up, and copied to the school's other machines with <strong>Copy fingers here</strong>.
+          <strong>Kept</strong> means a machine sent Daffodils ERP the fingerprint after it was enrolled: it is backed up, and copied to the school's other machines with <strong>Copy fingers here</strong>.
         </p>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 10, alignItems: 'center' }}>
           <select aria-label="Who" className="form-select" style={{ width: 'auto' }} value={ptype} onChange={(e) => { setPtype(e.target.value); if (e.target.value === 'staff') setPclass(''); }}>

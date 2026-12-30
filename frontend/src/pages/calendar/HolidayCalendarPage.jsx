@@ -81,7 +81,7 @@ export default function HolidayCalendarPage() {
       const ti = typeInfo(h.type);
       return `<tr><td>${new Date(h.date).toLocaleDateString('en-PK')}</td><td>${h.endDate ? new Date(h.endDate).toLocaleDateString('en-PK') : '—'}</td><td>${h.title}</td><td style="color:${ti.color}">${ti.label}</td><td>${h.desc||'—'}</td></tr>`;
     }).join('');
-    const schoolName = localStorage.getItem('registeredSchoolName') || 'IlmForge School';
+    const schoolName = localStorage.getItem('registeredSchoolName') || 'Daffodils Foundation School';
     const logo = localStorage.getItem('schoolLogoPreview') || '';
     const w = window.open('', '_blank');
     w.document.write(`<html><head><title>Holiday Calendar</title><style>

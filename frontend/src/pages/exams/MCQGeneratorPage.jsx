@@ -120,7 +120,7 @@ export default function MCQGeneratorPage() {
   const addMCQ = () => setMcqs(prev => [...prev, emptyMCQ()]);
 
   const printMCQPaper = () => {
-    const schoolName = localStorage.getItem('registeredSchoolName') || 'IlmForge School';
+    const schoolName = localStorage.getItem('registeredSchoolName') || 'Daffodils Foundation School';
     const logo = localStorage.getItem('schoolLogoPreview') || '';
 
     // Build 2-column layout
@@ -192,7 +192,7 @@ export default function MCQGeneratorPage() {
   };
 
   const printAnswerKey = () => {
-    const schoolName = localStorage.getItem('registeredSchoolName') || 'IlmForge School';
+    const schoolName = localStorage.getItem('registeredSchoolName') || 'Daffodils Foundation School';
 
     const rows = mcqs.map((q, i) =>
       `<tr><td style="text-align:center;font-weight:700">${i + 1}</td><td>${q.question?.substring(0, 60) || '(Question)'}${(q.question?.length || 0) > 60 ? '...' : ''}</td><td style="text-align:center;font-weight:800;color:#1B2F6E">${q.answer}</td></tr>`

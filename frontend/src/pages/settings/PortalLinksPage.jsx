@@ -62,7 +62,7 @@ function posterHTML({ school, url, qr }) {
     <p class="scan">Scan with your phone camera to apply online</p>
     <div class="url">${esc(url)}</div>
     ${contact ? `<div class="contact">${contact}</div>` : ''}
-    <div class="foot">Powered by IlmForge</div>
+    <div class="foot">Powered by Daffodils ERP</div>
   </div></body></html>`;
 }
 

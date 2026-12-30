@@ -340,7 +340,7 @@ export default function SchoolMentorHub() {
                 cursor: 'pointer', fontSize: 12, fontWeight: 500,
               }}
             >
-              ← Back to IlmForge
+              ← Back to Daffodils ERP
             </button>
           </div>
         </div>

@@ -44,7 +44,7 @@ async function exportStudentsExcel(students, filename = 'students-report.xlsx') 
 }
 
 function printStudentList(students, title, school) {
-  const sName = school?.name || localStorage.getItem('registeredSchoolName') || 'IlmForge School';
+  const sName = school?.name || localStorage.getItem('registeredSchoolName') || 'Daffodils Foundation School';
   const rows = students.map((s, i) => `
     <tr style="background:${i%2===0?'#fff':'#f9f9f9'}">
       <td>${i+1}</td>
@@ -88,7 +88,7 @@ function printStudentList(students, title, school) {
       <tbody>${rows}</tbody>
     </table>
     <div style="text-align:center;margin-top:20px;font-size:9px;color:#666">
-      Powered by IlmForge School Management System | ${new Date().toLocaleString('en-PK')}
+      Powered by Daffodils Foundation ERP | ${new Date().toLocaleString('en-PK')}
     </div>
   </body></html>`;
   const w = window.open('', '_blank', 'width=1000,height=700');

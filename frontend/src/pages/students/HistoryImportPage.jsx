@@ -175,7 +175,7 @@ export default function HistoryImportPage() {
             <History size={20} color="#0F3D33" /> Past Records
           </h1>
           <p style={{ color: '#64748b', fontSize: 13, marginTop: 2 }}>
-            Fees, salaries and expenses from before the school used IlmForge, each on the date it happened
+            Fees, salaries and expenses from before the school used Daffodils ERP, each on the date it happened
           </p>
         </div>
       </div>
@@ -338,7 +338,7 @@ export default function HistoryImportPage() {
             <p style={{ margin: 0 }}><strong>First add your students and staff</strong> in <Link to="/settings/import-export" style={linkStyle}>Import &amp; Export</Link>, including those who have left (students: Status Inactive; staff: Status Left). Past records find them by roll number and employee code.</p>
             <p style={{ margin: 0 }}><strong>Fee History</strong> has one row per student per month: the bill, what was paid and on which day. Or use <strong>Previous Balance</strong> for just what each student still owed; it becomes one unpaid bill you can collect in Fee Collection. Use one or the other for the same months, not both. Anything left unpaid is a real due that parents see and are reminded about, so enter an amount the school has written off as Concession.</p>
             <p style={{ margin: 0 }}><strong>Salary History</strong> has one row per staff member per month, Paid or Unpaid. Paid salaries are also counted under the expense category Salaries, so do not list them again on the <strong>Expenses</strong> sheet.</p>
-            <p style={{ margin: 0 }}>Months are written <strong>07/2025</strong>, dates day first: <strong>08/07/2025</strong> is 8 July 2025. Amounts in rupees. A month already in IlmForge is skipped, so importing the same file twice adds nothing.</p>
+            <p style={{ margin: 0 }}>Months are written <strong>07/2025</strong>, dates day first: <strong>08/07/2025</strong> is 8 July 2025. Amounts in rupees. A month already in Daffodils ERP is skipped, so importing the same file twice adds nothing.</p>
           </div>
         </div>
       )}
@@ -372,7 +372,7 @@ function Done({ results, onAgain }) {
             <div style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>
               {results.stopped
                 ? 'The import stopped part-way. What is listed here is saved: upload the same file again to finish.'
-                : `They now show in reports, the dashboard, each student's fee record and Payroll, on their own dates.${skipped ? ` ${plural(skipped, 'row was', 'rows were')} already in IlmForge and skipped.` : ''}`}
+                : `They now show in reports, the dashboard, each student's fee record and Payroll, on their own dates.${skipped ? ` ${plural(skipped, 'row was', 'rows were')} already in Daffodils ERP and skipped.` : ''}`}
             </div>
           </div>
         </div>
@@ -434,7 +434,7 @@ function EarlierImports({ batches, onUndone }) {
       <div className="card-header"><div className="card-title">Earlier imports</div></div>
       <div className="table-wrap">
         <table className="data-table">
-          <thead><tr><th>Imported</th><th>By</th><th>In IlmForge now</th><th style={{ textAlign: 'right' }}>Amount</th><th /></tr></thead>
+          <thead><tr><th>Imported</th><th>By</th><th>In Daffodils ERP now</th><th style={{ textAlign: 'right' }}>Amount</th><th /></tr></thead>
           <tbody>
             {batches.map((b) => {
               const left = what(b.stillIn);
@@ -503,7 +503,7 @@ function Tally({ label, t, lines }) {
       </div>
       {shown.map((l) => <div key={l} style={{ fontSize: 12.5, fontVariantNumeric: 'tabular-nums' }}>{l}</div>)}
       <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-        {t.total === 0 ? 'Sheet left empty' : t.skip ? `${t.skip} already in IlmForge` : 'none already in IlmForge'}
+        {t.total === 0 ? 'Sheet left empty' : t.skip ? `${t.skip} already in Daffodils ERP` : 'none already in Daffodils ERP'}
         {t.error ? <span style={{ color: '#B23742' }}> · {t.error} with problems</span> : null}
       </div>
     </div>

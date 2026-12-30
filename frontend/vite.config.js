@@ -138,9 +138,9 @@ export default defineConfig({
 
       /* ─── Web App Manifest ─── */
       manifest: {
-        name: 'IlmForge School ERP',
-        short_name: 'IlmForge',
-        description: 'Pakistan ka #1 School Management System — Ilm Ko Asaan Banaye',
+        name: 'Daffodils Foundation ERP',
+        short_name: 'Daffodils ERP',
+        description: 'Daffodils Foundation School — Learning for Life',
         theme_color: '#1B2F6E',
         background_color: '#ffffff',
         display: 'standalone',          // full-screen, no browser UI

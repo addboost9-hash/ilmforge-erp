@@ -364,7 +364,7 @@ export function parseNumber(text) {
   return total || null;
 }
 
-const WAKE = /^(?:(?:hey|hi|ok|okay|hello)\s+)?(?:ilm\s?forge|ilmforge|film\s?forge|elm\s?forge|ill\s?forge|ilam\s?forge|علم\s?فورج|computer|کمپیوٹر)(?:\s+|$)/iu;
+const WAKE = /^(?:(?:hey|hi|ok|okay|hello)\s+)?(?:daffodils?|dafodils?|daffodil\s?erp|ilm\s?forge|ilmforge|film\s?forge|elm\s?forge|ill\s?forge|ilam\s?forge|علم\s?فورج|computer|کمپیوٹر)(?:\s+|$)/iu;
 
 /** "IlmForge, open students" → { woke: true, rest: "open students" }. */
 export function stripWake(text) {

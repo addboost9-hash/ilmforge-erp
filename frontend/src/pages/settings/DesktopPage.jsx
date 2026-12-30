@@ -61,7 +61,7 @@ export default function DesktopPage() {
         <h1 className="text-lg font-bold text-slate-800 flex items-center gap-2"><Monitor className="w-5 h-5 text-teal-600" /> This computer</h1>
         <p className="text-sm text-slate-600">
           {localServer
-            ? 'Backups, the licence, the SQL Server copy, updates and the school network are managed on the school\'s main computer, in the IlmForge app (Help → This computer).'
+            ? 'Backups, the licence, the SQL Server copy, updates and the school network are managed on the school\'s main computer, in the Daffodils ERP app (Help → This computer).'
             : 'This page is part of IlmForge desktop, the edition that runs on the school\'s own computer without internet.'}
         </p>
         {!localServer && (
@@ -105,7 +105,7 @@ export default function DesktopPage() {
               <div><dt className="text-slate-400 font-semibold uppercase tracking-wide text-[10px]">Last automatic backup</dt><dd className="text-slate-800 font-bold text-sm mt-0.5">{ago(i?.lastAutoBackupAt) || 'Never'}</dd></div>
             </div>
           </dl>
-          <p className="text-[11px] text-slate-500 mt-3">Installing, upgrading or uninstalling IlmForge never removes this folder.</p>
+          <p className="text-[11px] text-slate-500 mt-3">Installing, upgrading or uninstalling Daffodils ERP never removes this folder.</p>
         </Card>
 
         <Card icon={KeyRound} title="Licence" aside={<button type="button" className={ghost} onClick={() => run('lic', () => desktop.licenseOpen())}>Enter a new licence</button>}>
@@ -140,7 +140,7 @@ export default function DesktopPage() {
         )}
       >
         <p className="text-xs text-slate-600 mb-3">
-          A complete backup is made every day while IlmForge is open, and the last 14 are kept on this computer.
+          A complete backup is made every day while Daffodils ERP is open, and the last 14 are kept on this computer.
           {' '}<b>Also save a copy to a USB drive every week</b>: a backup on the same computer does not survive a broken disk, theft or a virus.
         </p>
         <div className="border border-slate-100 rounded-xl overflow-hidden">
@@ -177,7 +177,7 @@ export default function DesktopPage() {
       <Card icon={i?.lan ? Wifi : WifiOff} title="Other computers and phones in the school">
         <div className="flex flex-wrap items-start gap-4">
           <div className="flex-1 min-w-[16rem] text-xs text-slate-600 space-y-2">
-            <p>Teachers and office staff can use IlmForge on their own computer, tablet or phone through the school Wi-Fi or network, with no internet. This computer keeps the records; keep IlmForge open here while others use it.</p>
+            <p>Teachers and office staff can use Daffodils ERP on their own computer, tablet or phone through the school Wi-Fi or network, with no internet. This computer keeps the records; keep Daffodils ERP open here while others use it.</p>
             {i?.lan && (i.addresses.length ? (
               <div className="bg-teal-50 rounded-lg p-3 space-y-1.5">
                 <div className="text-[10px] font-bold uppercase tracking-wide text-teal-800">On the other device, open</div>
@@ -201,7 +201,7 @@ export default function DesktopPage() {
               className={`relative w-11 h-6 rounded-full transition ${i?.lan ? 'bg-teal-600' : 'bg-slate-300'} disabled:opacity-50`}
             >
               <span className={`absolute top-0.5 w-5 h-5 rounded-full bg-white shadow transition-all ${i?.lan ? 'left-[22px]' : 'left-0.5'}`} />
-              <span className="sr-only">Let other computers use IlmForge</span>
+              <span className="sr-only">Let other computers use Daffodils ERP</span>
             </button>
           </label>
         </div>

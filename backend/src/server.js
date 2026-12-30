@@ -105,7 +105,7 @@ app.listen(PORT, '0.0.0.0', () => {  // 0.0.0.0 = accept connections from all ne
   const localIPs = getLocalIPs();
 
   console.log('\n' + '═'.repeat(60));
-  console.log('  🎓 IlmForge School Management System');
+  console.log('  🎓 Daffodils Foundation ERP');
   console.log('  اِلم کو آسان بنائے 🇵🇰');
   console.log('═'.repeat(60));
   console.log(`\n  Mode: ${isLocal ? '📴 LOCAL/OFFLINE' : '☁️  CLOUD'}`);

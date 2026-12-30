@@ -1,16 +1,18 @@
 /**
- * ilmفورج — Premium Brand Identity v3.0
+ * Daffodils Foundation ERP — brand identity
  * ════════════════════════════════════════════════════════
  *
- *   Professional bilingual wordmark:
- *   "ilm"   → Latin  · Poppins ExtraBold · Navy
- *   "فورج"  → Urdu   · Nastaliq script   · Gold gradient
+ *   The school's DD monogram on a daffodil-yellow tile with crimson laurels
+ *   (mark.mjs), "Daffodils Foundation" in Poppins, "ERP SYSTEM" below.
+ *   (The component names are the earlier IlmForge ones, kept so every page
+ *   that uses them shows the new brand without changes.)
  *
  *   Variants:
- *   <IlmForgeLogo />        — Full logo (icon + wordmark)
- *   <IlmForgeIcon />        — Icon mark only (app icon, favicon)
+ *   <IlmForgeLogo />        — Full logo (mark + name)
+ *   <IlmForgeIcon />        — The mark only (app icon, favicon)
  *   <IlmForgeWordmark />    — Text only
  *   <IlmForgeBadge />       — Pill badge (landing, cards)
+ *   <DaffodilsCrest />      — The full crest (login, landing)
  *   <RoboBuddyMascot />     — Mascot
  */
 
@@ -61,7 +63,7 @@ export function IlmForgeIcon({ size = 44, className = '', light = false, style }
     <span
       className={className}
       role="img"
-      aria-label="IlmForge"
+      aria-label={BRAND.name}
       style={{
         display: 'inline-flex', width: size, height: size, flexShrink: 0, lineHeight: 0,
         filter: light
@@ -75,7 +77,7 @@ export function IlmForgeIcon({ size = 44, className = '', light = false, style }
 }
 
 /* ════════════════════════════════════════════════════════
-   MAIN LOGO — icon + professional wordmark
+   MAIN LOGO — the mark + "Daffodils Foundation" / "ERP SYSTEM"
 ════════════════════════════════════════════════════════ */
 export function IlmForgeLogo({
   size      = 42,
@@ -84,87 +86,27 @@ export function IlmForgeLogo({
   compact   = false,
   className = '',
 }) {
-  const navyC  = light ? T.white   : T.navy;
-  const goldC  = light ? T.gold    : T.goldDk;
-  const subC   = light ? 'rgba(255,255,255,0.60)' : '#94a3b8';
-  const divC   = light ? 'rgba(255,255,255,0.25)' : '#e2e8f0';
-
+  const nameC = light ? T.white : BRAND.blue;
+  const subC  = light ? BRAND.yellow : BRAND.red;
   return (
-    <div
-      className={className}
-      style={{
-        display:     'flex',
-        alignItems:  'center',
-        gap:          size * 0.3,
-        userSelect:  'none',
-      }}
-    >
+    <div className={className} style={{ display: 'flex', alignItems: 'center', gap: size * 0.3, userSelect: 'none' }}>
       <IlmForgeIcon size={size} light={light} />
-
       {showText && (
-        <div style={{ display:'flex', flexDirection:'column', gap: compact ? 0 : 2 }}>
-
-          {/* ── Wordmark row ── */}
-          <div style={{
-            display:     'flex',
-            alignItems:  'baseline',
-            gap:          4,
-            lineHeight:   1,
+        <div style={{ display: 'flex', flexDirection: 'column', gap: compact ? 1 : size * 0.09, minWidth: 0 }}>
+          <span style={{
+            fontSize: size * 0.44, fontWeight: 800, color: nameC, lineHeight: 1.05,
+            fontFamily: "'Poppins','Montserrat',sans-serif", letterSpacing: '-0.02em', whiteSpace: 'nowrap',
           }}>
-            {/* "ilm" — clean Latin */}
-            <span style={{
-              fontSize:    size * 0.54,
-              fontWeight:  900,
-              color:       navyC,
-              fontFamily:  "'Poppins','Montserrat','Arial Black',sans-serif",
-              letterSpacing: '-0.035em',
-              lineHeight:  1,
-            }}>
-              ilm
-            </span>
-
-            {/* Micro divider */}
-            <span style={{
-              width:         1.5,
-              height:        size * 0.4,
-              background:    divC,
-              borderRadius:  2,
-              alignSelf:     'center',
-              flexShrink:    0,
-            }} />
-
-            {/* "فورج" — Urdu Nastaliq, gold */}
-            <span style={{
-              fontSize:    size * 0.5,
-              fontWeight:  700,
-              color:       goldC,
-              fontFamily:  "'Noto Nastaliq Urdu','Jameel Noori Nastaleeq','Arabic Typesetting',serif",
-              letterSpacing: '0.01em',
-              lineHeight:  1,
-              direction:   'rtl',
-              display:     'inline-block',
-              /* Gold gradient via background-clip on modern browsers */
-              background:  `linear-gradient(135deg, ${T.goldLt}, ${T.gold}, ${T.goldDk})`,
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
-              backgroundClip: 'text',
-            }}>
-              فورج
-            </span>
-          </div>
-
-          {/* ── Tagline ── */}
+            Daffodils Foundation
+          </span>
           {!compact && (
             <span style={{
-              fontSize:      size * 0.165,
-              fontWeight:    600,
-              color:         subC,
-              letterSpacing: '0.13em',
-              textTransform: 'uppercase',
-              fontFamily:    "'Inter','Source Sans Pro',sans-serif",
-              lineHeight:    1,
+              display: 'flex', alignItems: 'center', gap: size * 0.14, fontSize: size * 0.19, fontWeight: 700,
+              color: subC, letterSpacing: '0.32em', textTransform: 'uppercase', lineHeight: 1,
+              fontFamily: "'Inter','Source Sans Pro',sans-serif", whiteSpace: 'nowrap',
             }}>
-              علم کو آسان بنائے&nbsp; <PkFlag size="1.4em" />
+              <span aria-hidden="true" style={{ width: size * 0.34, height: Math.max(2, size * 0.045), borderRadius: 2, background: subC, flexShrink: 0 }} />
+              ERP System
             </span>
           )}
         </div>
@@ -182,56 +124,16 @@ export function IlmForgeWordmark({
   showTagline = true,
   className = '',
 }) {
-  const navyC = light ? T.white   : T.navy;
-  const subC  = light ? 'rgba(255,255,255,0.55)' : '#94a3b8';
-
+  const nameC = light ? T.white : BRAND.blue;
+  const subC  = light ? BRAND.yellow : BRAND.red;
   return (
-    <div className={className} style={{ display:'flex', flexDirection:'column', gap:4, lineHeight:1 }}>
-      <div style={{ display:'flex', alignItems:'baseline', gap:6 }}>
-        {/* ilm */}
-        <span style={{
-          fontSize,
-          fontWeight:  900,
-          color:       navyC,
-          fontFamily:  "'Poppins','Montserrat','Arial Black',sans-serif",
-          letterSpacing: '-0.04em',
-        }}>
-          ilm
-        </span>
-
-        {/* divider */}
-        <span style={{
-          width: 2, height: fontSize * 0.75,
-          background: light ? 'rgba(255,255,255,0.3)' : '#e2e8f0',
-          borderRadius: 2, alignSelf:'center',
-        }} />
-
-        {/* فورج — gradient gold */}
-        <span style={{
-          fontSize:    fontSize * 0.92,
-          fontWeight:  700,
-          fontFamily:  "'Noto Nastaliq Urdu','Jameel Noori Nastaleeq',serif",
-          direction:   'rtl',
-          display:     'inline-block',
-          background:  `linear-gradient(135deg, ${T.goldLt}, ${T.gold} 40%, ${T.goldDk})`,
-          WebkitBackgroundClip: 'text',
-          WebkitTextFillColor: 'transparent',
-          backgroundClip: 'text',
-        }}>
-          فورج
-        </span>
-      </div>
-
+    <div className={className} style={{ display: 'flex', flexDirection: 'column', gap: fontSize * 0.18, lineHeight: 1 }}>
+      <span style={{ fontSize, fontWeight: 800, color: nameC, fontFamily: "'Poppins','Montserrat',sans-serif", letterSpacing: '-0.025em' }}>
+        Daffodils Foundation
+      </span>
       {showTagline && (
-        <span style={{
-          fontSize:    fontSize * 0.28,
-          fontWeight:  600,
-          color:       subC,
-          letterSpacing:'0.15em',
-          textTransform:'uppercase',
-          fontFamily:  "'Inter',sans-serif",
-        }}>
-          علم کو آسان بنائے&nbsp; <PkFlag size="1.4em" />
+        <span style={{ fontSize: fontSize * 0.3, fontWeight: 700, color: subC, letterSpacing: '0.3em', textTransform: 'uppercase', fontFamily: "'Inter',sans-serif" }}>
+          ERP System · {BRAND.tagline}
         </span>
       )}
     </div>
@@ -244,104 +146,51 @@ export function IlmForgeWordmark({
 export function IlmForgeBadge({ light = false, size = 'md' }) {
   const pad = size === 'sm' ? '4px 10px' : size === 'lg' ? '8px 20px' : '6px 14px';
   const fs  = size === 'sm' ? 11 : size === 'lg' ? 16 : 13;
-
   return (
     <div style={{
-      display:        'inline-flex',
-      alignItems:     'center',
-      gap:             6,
-      padding:         pad,
-      borderRadius:    999,
-      background:      light
-        ? 'rgba(255,255,255,0.15)'
-        : `linear-gradient(135deg, ${T.navy}, #243e8f)`,
-      border:          light
-        ? '1px solid rgba(255,255,255,0.25)'
-        : '1px solid rgba(27,47,110,0.4)',
-      backdropFilter:  'blur(8px)',
-      boxShadow:       '0 2px 12px rgba(27,47,110,0.18)',
+      display: 'inline-flex', alignItems: 'center', gap: 8, padding: pad, borderRadius: 999,
+      background: light ? 'rgba(255,255,255,0.15)' : `linear-gradient(135deg, ${BRAND.blueDeep}, ${BRAND.blue})`,
+      border: light ? '1px solid rgba(255,255,255,0.25)' : '1px solid rgba(29,69,160,0.4)',
+      backdropFilter: 'blur(8px)', boxShadow: '0 2px 12px rgba(18,48,111,0.18)',
     }}>
       <IlmForgeIcon size={fs + 8} light />
-
-      {/* ilm */}
-      <span style={{
-        fontSize,
-        fontWeight:  900,
-        color:       T.white,
-        fontFamily:  "'Poppins',sans-serif",
-        letterSpacing: '-0.02em',
-        lineHeight:  1,
-      }}>ilm</span>
-
-      {/* فورج */}
-      <span style={{
-        fontSize:   fs * 0.92,
-        fontWeight: 700,
-        fontFamily: "'Noto Nastaliq Urdu',serif",
-        direction:  'rtl',
-        background: `linear-gradient(135deg, ${T.goldLt}, ${T.goldDk})`,
-        WebkitBackgroundClip: 'text',
-        WebkitTextFillColor:  'transparent',
-        backgroundClip: 'text',
-        lineHeight: 1,
-      }}>فورج</span>
-
-      {/* PK flag */}
-      <PkFlag size={Math.round((fs - 2) * 1.3)} />
+      <span style={{ fontSize: fs, fontWeight: 800, color: T.white, fontFamily: "'Poppins',sans-serif", letterSpacing: '-0.01em', lineHeight: 1 }}>
+        Daffodils <span style={{ color: BRAND.yellow }}>ERP</span>
+      </span>
     </div>
   );
 }
 
 /* ════════════════════════════════════════════════════════
    HERO BRAND — large display for landing page
-   Full SVG with premium effects
 ════════════════════════════════════════════════════════ */
 export function IlmForgeHeroBrand({ width = 420 }) {
   const h = width * 0.28;
   return (
-    <svg width={width} height={h} viewBox={`0 0 ${width} ${h}`} xmlns="http://www.w3.org/2000/svg">
-      <defs>
-        <linearGradient id="hero_navy" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%"   stopColor={T.navy}/>
-          <stop offset="100%" stopColor="#243e8f"/>
-        </linearGradient>
-        <linearGradient id="hero_gold" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%"   stopColor={T.goldLt}/>
-          <stop offset="50%"  stopColor={T.gold}/>
-          <stop offset="100%" stopColor={T.goldDk}/>
-        </linearGradient>
-        <filter id="hero_glow">
-          <feGaussianBlur stdDeviation="3" result="blur"/>
-          <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
-        </filter>
-      </defs>
-
-      {/* "ilm" */}
-      <text
-        x="0" y={h * 0.82}
-        fontFamily="'Poppins','Montserrat','Arial Black',sans-serif"
-        fontSize={h * 0.82}
-        fontWeight="900"
-        fill="url(#hero_navy)"
-        letterSpacing="-4"
-      >ilm</text>
-
-      {/* Vertical divider */}
-      <rect x={width * 0.41} y={h * 0.1} width="3" height={h * 0.8}
-            rx="1.5" fill={T.goldDk} opacity="0.5"/>
-
-      {/* "فورج" */}
-      <text
-        x={width * 0.97} y={h * 0.8}
-        fontFamily="'Noto Nastaliq Urdu','Jameel Noori Nastaleeq',serif"
-        fontSize={h * 0.75}
-        fontWeight="700"
-        fill="url(#hero_gold)"
-        textAnchor="end"
-        direction="rtl"
-        filter="url(#hero_glow)"
-      >فورج</text>
+    <svg width={width} height={h} viewBox={`0 0 ${width} ${h}`} xmlns="http://www.w3.org/2000/svg" role="img" aria-label={BRAND.name}>
+      <text x="0" y={h * 0.56} fontFamily="'Poppins','Montserrat',sans-serif" fontSize={h * 0.5} fontWeight="800" fill={BRAND.blue} letterSpacing="-1">Daffodils</text>
+      <rect x="2" y={h * 0.7} width={width * 0.09} height={h * 0.05} rx="2" fill={BRAND.red} />
+      <text x={width * 0.12} y={h * 0.78} fontFamily="'Inter',sans-serif" fontSize={h * 0.17} fontWeight="700" fill={BRAND.red} letterSpacing={h * 0.05}>FOUNDATION ERP</text>
     </svg>
+  );
+}
+
+/* ════════════════════════════════════════════════════════
+   CREST — the school's full crest (name, monogram, laurels, motto), a
+   picture made from the crest drawing: for the login and landing pages
+════════════════════════════════════════════════════════ */
+export function DaffodilsCrest({ size = 160, className = '', style, shadow = true }) {
+  return (
+    <img
+      src={size > 160 ? '/brand/daffodils-crest-640.png' : '/brand/daffodils-crest-320.png'}
+      width={size} height={size} alt={`${BRAND.school} crest`} decoding="async"
+      className={className}
+      style={{
+        width: size, height: size, display: 'block', userSelect: 'none',
+        filter: shadow ? 'drop-shadow(0 12px 28px rgba(5,14,40,0.35))' : undefined,
+        ...style,
+      }}
+    />
   );
 }
 
@@ -393,10 +242,8 @@ export function RoboBuddyMascot({ size = 180, waving = true, className = '' }) {
       {/* Brand strip on body */}
       <rect x="66" y="140" width="66" height="20" rx="6" fill="url(#rb2_brand)" opacity="0.12"/>
       <rect x="66" y="140" width="66" height="20" rx="6" fill="none" stroke="url(#rb2_brand)" strokeWidth="1" strokeOpacity="0.3"/>
-      {/* ilm text on body */}
-      <text x="80" y="154" fontFamily="'Poppins',sans-serif" fontSize="10" fontWeight="900" fill={T.navy} opacity="0.7">ilm</text>
-      {/* فورج text on body */}
-      <text x="110" y="153" fontFamily="'Noto Nastaliq Urdu',serif" fontSize="9" fontWeight="700" fill={T.goldDk} textAnchor="middle" direction="rtl">فورج</text>
+      {/* The name on the body */}
+      <text x="99" y="153.5" fontFamily="'Poppins',sans-serif" fontSize="8.2" fontWeight="800" fill={BRAND.blue} textAnchor="middle" letterSpacing="0.6">DAFFODILS</text>
 
       {/* Chest LED dots */}
       <rect x="74" y="120" width="46" height="14" rx="5" fill="url(#rb2_brand)" opacity="0.1" stroke="url(#rb2_brand)" strokeWidth="1" strokeOpacity="0.3"/>

@@ -141,7 +141,7 @@ export function paperRegisterDocument({ school = {}, rows = 18 }) {
   <h2>VISITOR REGISTER</h2>
   <div class="meta"><span>Date: ______________________</span><span>Written by: ______________________</span><span>Page ____</span></div>
   <table><thead><tr>${cols.map((c, i) => `<th style="width:${widths[i]}">${c}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table>
-  <div class="note">For use when the internet or the computer is down. Enter each line later in IlmForge: Visitor Desk → Write in later (with the times written here).</div>
+  <div class="note">For use when the internet or the computer is down. Enter each line later in Daffodils ERP: Visitor Desk → Write in later (with the times written here).</div>
 </body></html>`;
 }
 

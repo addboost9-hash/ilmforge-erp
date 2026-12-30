@@ -97,7 +97,7 @@ function printReport({ rows, period, totalAmount, totalDiscount, school }) {
     </table>
     <p style="font-size:10px;color:#64748B;margin-top:10px">
       Fees are listed on the day they were received. "Entered" marks a fee keyed in on a later day;
-      "${IMPORTED}" marks old records entered into IlmForge. Printed ${esc(new Date().toLocaleString('en-PK', { timeZone: 'Asia/Karachi' }))}.
+      "${IMPORTED}" marks old records entered into Daffodils ERP. Printed ${esc(new Date().toLocaleString('en-PK', { timeZone: 'Asia/Karachi' }))}.
     </p>`;
   const title = `Fee Collection Report — ${period}`;
   printHTML(printDocumentShell({ title, body, size: 'A4 landscape', margin: '10mm' }), { title });
@@ -163,7 +163,7 @@ export default function FeeCollectionReportPage() {
     printReport({
       rows, period, totalAmount, totalDiscount,
       school: {
-        name: school?.name || localStorage.getItem('registeredSchoolName') || 'IlmForge School',
+        name: school?.name || localStorage.getItem('registeredSchoolName') || 'Daffodils Foundation School',
         address: school?.address || '',
       },
     });

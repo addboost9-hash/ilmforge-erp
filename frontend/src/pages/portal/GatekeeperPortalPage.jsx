@@ -313,7 +313,7 @@ export default function GatekeeperPortalPage() {
   const schoolName =
     branding?.schoolName ||
     localStorage.getItem('registeredSchoolName') ||
-    'IlmForge School';
+    'Daffodils Foundation School';
   const logo = branding?.logo || localStorage.getItem('schoolLogoPreview');
 
   const [activeTab, setActiveTab] = useState('barcode');

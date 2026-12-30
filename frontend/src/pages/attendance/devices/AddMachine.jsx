@@ -36,7 +36,7 @@ function FirstContact({ id, kind }) {
   if (d?.lastSeen) {
     return (
       <div className="alert alert-success" role="status" style={{ margin: 0, display: 'flex', gap: 8, alignItems: 'center' }}>
-        <CheckCircle2 size={18} /> <span><strong>IlmForge hears {d.name}</strong> ({ago(d.lastSeen)}).{d.punchesToday ? ` ${d.punchesToday} punch${d.punchesToday === 1 ? '' : 'es'} today.` : ''}</span>
+        <CheckCircle2 size={18} /> <span><strong>Daffodils ERP hears {d.name}</strong> ({ago(d.lastSeen)}).{d.punchesToday ? ` ${d.punchesToday} punch${d.punchesToday === 1 ? '' : 'es'} today.` : ''}</span>
       </div>
     );
   }
@@ -45,7 +45,7 @@ function FirstContact({ id, kind }) {
     <div role="status" style={{ display: 'grid', gap: 6, fontSize: 13, color: '#334155' }}>
       <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
         <Loader2 size={16} className="spin" style={{ animation: 'spin 1s linear infinite' }} />
-        {kind === 'zkteco' ? 'Waiting for the machine to call IlmForge: it calls within a minute of saving.' : 'Waiting for the first punch: show a face or press a finger on the machine.'}
+        {kind === 'zkteco' ? 'Waiting for the machine to call Daffodils ERP: it calls within a minute of saving.' : 'Waiting for the first punch: show a face or press a finger on the machine.'}
       </div>
       {long && (
         <div className="alert alert-warning" style={{ margin: 0, fontSize: 12.5 }}>
@@ -190,7 +190,7 @@ export default function AddMachine({ conn, connFailed, retryConn, preset, onClos
             )}
           </div>
           {kind === 'zkteco' && <div style={hint}>The serial number is on the machine: <strong>Menu → System Info → Device Info → Serial Number</strong> (also on the sticker on the back).</div>}
-          {(kind === 'hikvision' || kind === 'web') && <div style={hint}>IlmForge makes a private link for this machine; the next step shows what to type into it.</div>}
+          {(kind === 'hikvision' || kind === 'web') && <div style={hint}>Daffodils ERP makes a private link for this machine; the next step shows what to type into it.</div>}
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             {!preset?.kind && <button type="button" className="btn btn-outline btn-sm" onClick={() => setStep(1)}><ArrowLeft size={13} /> Back</button>}
             <button type="submit" className="btn btn-teal btn-sm" disabled={add.isPending || !form.name.trim() || (kind === 'zkteco' && !form.serialNo.trim())}>{add.isPending ? 'Adding…' : kind === 'file' ? 'Add, then upload its file' : 'Add, then connect it'}</button>
@@ -203,7 +203,7 @@ export default function AddMachine({ conn, connFailed, retryConn, preset, onClos
           {kind === 'zkteco' && !made.viaLan && <ZkSetup conn={conn} failed={connFailed} retry={retryConn} />}
           {made.viaLan && (
             <div className="alert alert-success" role="status" style={{ margin: 0, display: 'flex', gap: 8, alignItems: 'center' }}>
-              <CheckCircle2 size={18} /> <span><strong>{made.name} is connected.</strong> IlmForge reads its punches every few seconds{made.ipAddress ? ` (${made.ipAddress})` : ''}. Nothing needs to be typed into it.</span>
+              <CheckCircle2 size={18} /> <span><strong>{made.name} is connected.</strong> Daffodils ERP reads its punches every few seconds{made.ipAddress ? ` (${made.ipAddress})` : ''}. Nothing needs to be typed into it.</span>
             </div>
           )}
           {kind === 'hikvision' && <HikSetup conn={conn} pushKey={made.pushKey} failed={connFailed} retry={retryConn} />}

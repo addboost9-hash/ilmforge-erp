@@ -35,7 +35,7 @@ const ageText = dob => {
 /* ── Print function ─────────────────────────────────────── */
 export function printAdmissionForm(student, school) {
   const logo    = school?.logoUrl || localStorage.getItem('schoolLogoPreview') || '';
-  const sName   = school?.name   || localStorage.getItem('registeredSchoolName') || 'IlmForge School';
+  const sName   = school?.name   || localStorage.getItem('registeredSchoolName') || 'Daffodils Foundation School';
   const sAddr   = school?.address || '';
   const sPhone  = school?.phone   || '';
   const sEmail  = school?.email   || '';
@@ -271,7 +271,7 @@ export function printAdmissionForm(student, school) {
   </div>
 
   <div style="text-align:center; margin-top:12px; font-size:8.5px; color:#94a3b8; border-top:1px solid #e2e8f0; padding-top:8px;">
-    Powered by IlmForge School Management System &nbsp;|&nbsp; Generated: ${new Date().toLocaleString('en-PK')} &nbsp;|&nbsp; ${sName}
+    Powered by Daffodils Foundation ERP &nbsp;|&nbsp; Generated: ${new Date().toLocaleString('en-PK')} &nbsp;|&nbsp; ${sName}
   </div>
 </div>
 </body>
