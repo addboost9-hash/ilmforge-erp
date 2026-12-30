@@ -15,6 +15,8 @@ const MODELS = [
   // The Visitor Desk (tests/visitors)
   'visitor', 'visitorLog', 'visitorFingerprint', 'fingerprintRequest', 'visitorRecordUpdate', 'admissionLead',
   'parentComplaint', 'parent', 'parentStudent', 'gatePass', 'feeInvoice', 'user',
+  // Pairing codes (tests/attendance/connector), sign-in (tests/auth)
+  'otpToken',
 ];
 // Unique keys, so a second row is refused as the database would (P2002).
 const UNIQUE = {

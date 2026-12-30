@@ -44,6 +44,13 @@ public interface IConnectorStore
 
     EventCounts Counts(DateTimeOffset dayStartUtc, DateTimeOffset dayEndUtc);
 
+    /// <summary>
+    /// This computer now belongs to another school: scans of any other school that were
+    /// not sent are set aside (kept, shown in the history, never sent to the new school,
+    /// where the same numbers are other people). Returns how many.
+    /// </summary>
+    int SetAsideOtherSchools(int schoolId, string message, DateTimeOffset atUtc);
+
     /// <summary>Delete scans IlmForge has (synced or rejected) from before a date. Pending scans are never deleted.</summary>
     int PurgeFinished(DateTimeOffset olderThanUtc);
 

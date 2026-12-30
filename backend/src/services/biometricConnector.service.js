@@ -5,8 +5,9 @@
  * is not next to it; IlmForge Desktop has its own reader (usbReader.service).
  *
  * The connector is one of the school's machines (BiometricDevice, kind
- * "connector"). The school's administrator signs in from the connector and
- * pairs it: it gets a key of its own, shown once; only the key's SHA-256 is
+ * "connector"). The school's administrator signs in from the connector, or
+ * types a pairing code made on the website, and pairs it: it gets a key of
+ * its own, shown once; only the key's SHA-256 is
  * kept, and removing the machine in IlmForge ends the key at once. With the
  * key the connector may only say it is alive, download the school's reader
  * fingerprints (to find whose finger was pressed, also with no internet) and
@@ -73,7 +74,7 @@ function audit({ schoolId, user, action, kind, personId, resourceId, details, ip
 
 const infoOf = (d) => { try { return JSON.parse(d?.infoJson || '{}') || {}; } catch { return {}; } };
 
-/* ══ Pairing (the administrator, signed in from the connector) ══ */
+/* ══ Pairing (the administrator, signed in from the connector or with a code) ══ */
 
 /** The school, its branches and how fingerprints are kept: the connector's set-up wizard. */
 async function setup(schoolId) {
@@ -89,7 +90,7 @@ async function setup(schoolId) {
  * Pair a connector (or pair the same computer again: replaceId, the old key
  * stops). Returns the key once; it is never shown again.
  */
-async function pair({ schoolId, user, body, ip, ua }) {
+async function pair({ schoolId, user, body, ip, ua, via = 'sign-in' }) {
   const name = text(body?.name, 60) || 'Fingerprint connector';
   const computer = text(body?.computer, 60);
   const appVersion = text(body?.appVersion, 20);
@@ -99,7 +100,7 @@ async function pair({ schoolId, user, body, ip, ua }) {
     if (!c) return fail('That branch is not in this school.', 404);
   }
   const key = newKey();
-  const info = { computer, appVersion, pairedAt: new Date(), pairedBy: user?.id || null };
+  const info = { computer, appVersion, pairedAt: new Date(), pairedBy: user?.id || null, pairedVia: via };
   const replaceId = parseInt(body?.replaceId, 10) || null;
   let device = replaceId ? await prisma.biometricDevice.findFirst({ where: { id: replaceId, schoolId, kind: KIND } }) : null;
   if (replaceId && !device) return fail('The connector to replace was not found: pair it as a new one.', 404);
@@ -113,9 +114,93 @@ async function pair({ schoolId, user, body, ip, ua }) {
       data: { schoolId, kind: KIND, name, deviceType: 'thumb', isActive: true, keyHash: hashKey(key), campusId, infoJson: JSON.stringify(info), infoAt: new Date() },
     });
   }
-  await audit({ schoolId, user, action: replaceId ? 'BIOMETRIC_CONNECTOR_REPAIRED' : 'BIOMETRIC_CONNECTOR_PAIRED', resourceId: device.id, details: { deviceId: device.id, name, computer, campusId }, ip, ua });
+  await audit({ schoolId, user, action: replaceId ? 'BIOMETRIC_CONNECTOR_REPAIRED' : 'BIOMETRIC_CONNECTOR_PAIRED', resourceId: device.id, details: { deviceId: device.id, name, computer, campusId, via }, ip, ua });
   const school = await prisma.school.findUnique({ where: { id: schoolId }, select: { id: true, name: true, slug: true } });
   return { data: { key, device: { id: device.id, name: device.name, campusId: device.campusId || null }, school } };
+}
+
+/* ══ Pairing with a code: no password typed on the connector ══
+ *
+ * The administrator, already signed in on the IlmForge website, asks for a
+ * code (Attendance Tracker → Fingerprint Machines → Add a machine or reader →
+ * Small USB fingerprint reader → Get a pairing code) and types it into the
+ * connector's set-up. The code stands in for the sign-in, for pairing only:
+ * 8 letters and digits (none that look alike), one use, 15 minutes. Only its
+ * SHA-256 is kept, as an OtpToken of type "connector_pair" belonging to the
+ * administrator who asked; asking again ends their earlier code. A code
+ * works only while that administrator and the school are active.
+ */
+const PAIR_CODE_TYPE = 'connector_pair';
+const PAIR_CODE_MINUTES = 15;
+const PAIR_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O, no 1/I
+const PAIR_ROLES = ['super_admin', 'admin', 'principal']; // as routes/biometricConnector.routes.js
+const PAIR_PAGE = 'Attendance Tracker → Fingerprint Machines → Add a machine or reader → Small USB fingerprint reader → Get a pairing code';
+
+const pairCodeHash = (code) => hashKey(`connector-pair:${code}`);
+/** As typed: any case, with or without the dash and spaces. */
+const tidyPairCode = (v) => String(v ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+const showPairCode = (c) => `${c.slice(0, 4)}-${c.slice(4)}`;
+
+function newPairCode() {
+  let c = '';
+  for (let i = 0; i < 8; i += 1) c += PAIR_ALPHABET[crypto.randomInt(PAIR_ALPHABET.length)];
+  return c;
+}
+
+/** A new code for the administrator signed in on the website. */
+async function makePairCode({ schoolId, user, ip, ua }) {
+  if (!user?.id) return fail('Sign in again, then get a code.', 401);
+  await prisma.otpToken.updateMany({ where: { userId: user.id, type: PAIR_CODE_TYPE, isUsed: false }, data: { isUsed: true } });
+  const code = newPairCode();
+  const expiresAt = new Date(Date.now() + PAIR_CODE_MINUTES * 60e3);
+  await prisma.otpToken.create({ data: { userId: user.id, otpHash: pairCodeHash(code), type: PAIR_CODE_TYPE, expiresAt, isUsed: false } });
+  await audit({ schoolId, user, action: 'BIOMETRIC_CONNECTOR_CODE', details: { expiresAt }, ip, ua });
+  return { data: { code: showPairCode(code), expiresAt, minutes: PAIR_CODE_MINUTES } };
+}
+
+/** The code a connector typed, if it can still pair: { token, user, schoolId } or a failure. */
+async function liveCode(raw) {
+  const code = tidyPairCode(raw);
+  const bad = fail(`That pairing code is not right, or it has expired (a code works for ${PAIR_CODE_MINUTES} minutes, once). Get a new one on the IlmForge website: ${PAIR_PAGE}.`, 404, { code: 'bad_code' });
+  if (code.length !== 8) return bad;
+  const token = await prisma.otpToken.findFirst({ where: { otpHash: pairCodeHash(code), type: PAIR_CODE_TYPE, isUsed: false, expiresAt: { gt: new Date() } } });
+  if (!token) return bad;
+  const user = await prisma.user.findFirst({ where: { id: token.userId, deletedAt: null }, include: { school: true } });
+  if (!user || !user.isActive || !PAIR_ROLES.includes(user.role)) {
+    return fail("The account that made this code cannot pair connectors any more. Ask the school's administrator for a new code.", 403, { code: 'bad_code' });
+  }
+  if (!user.school || user.school.status !== 'active') {
+    return fail("The school's IlmForge account is not active (expired or switched off), so it cannot pair a connector. Renew it first.", 403, { code: 'school_inactive' });
+  }
+  return { token, user, schoolId: user.schoolId };
+}
+
+/** The school a code belongs to, its branches and rules: shown before pairing. The code is not used up. */
+async function checkPairCode(raw) {
+  const r = await liveCode(raw);
+  if (r.error) return r;
+  return { data: { ...(await setup(r.schoolId)), expiresAt: r.token.expiresAt } };
+}
+
+/** Pair with a code: the same as pair() by the administrator who made it. The code is used up. */
+async function claimPairCode(body = {}, { ip, ua } = {}) {
+  const r = await liveCode(body.code);
+  if (r.error) return r;
+  // A wrong branch is refused before the code is used up, so it can be typed again.
+  const campusId = parseInt(body.campusId, 10) || null;
+  if (campusId) {
+    const c = await prisma.campus.findFirst({ where: { id: campusId, schoolId: r.schoolId }, select: { id: true } }).catch(() => null);
+    if (!c) return fail('That branch is not in this school.', 404);
+  }
+  // One use: of two computers typing it at the same moment, one pairs.
+  const took = await prisma.otpToken.updateMany({ where: { id: r.token.id, isUsed: false }, data: { isUsed: true } });
+  if (!took.count) return liveCode('');
+  const paired = await pair({ schoolId: r.schoolId, user: r.user, body, ip, ua, via: 'code' });
+  if (paired.error) {
+    await prisma.otpToken.updateMany({ where: { id: r.token.id }, data: { isUsed: false } }).catch(() => null);
+    return paired;
+  }
+  return { data: { ...paired.data, setup: await setup(r.schoolId) } };
 }
 
 /* ══ The connector, with its key ══ */
@@ -623,5 +708,6 @@ async function purgeLeft({ schoolId, user, ip, ua }) {
 module.exports = {
   KIND, FORMATS, SLOT, FINGER, MAX_EVENTS,
   setup, pair, deviceForKey, hello, download, templates, takeEvents, ownConnector, enrol, removeFingers, enrolment, overview, purgeLeft,
-  _test: { hashKey, newKey, signature, leftPins },
+  makePairCode, checkPairCode, claimPairCode, PAIR_CODE_MINUTES,
+  _test: { hashKey, newKey, signature, leftPins, pairCodeHash, tidyPairCode },
 };

@@ -4,8 +4,11 @@
  * Connector), Hikvision (HTTP listening to its secret link), any other make
  * or program (its secret link), and the kinds as the office chooses them.
  */
-import { Copy, AlertTriangle, Fingerprint, ScanFace, Globe, Usb, ExternalLink, Download, BookOpen, HardDrive, RefreshCw } from 'lucide-react';
-import { copy, hint, CONNECTOR_GUIDE } from './shared';
+import { useEffect, useState } from 'react';
+import { useMutation } from '@tanstack/react-query';
+import { Copy, AlertTriangle, Fingerprint, ScanFace, Globe, Usb, ExternalLink, Download, BookOpen, HardDrive, RefreshCw, KeyRound, Loader2 } from 'lucide-react';
+import api from '../../../api/client';
+import { copy, hint, errText, CONNECTOR_GUIDE } from './shared';
 import useAuthStore from '../../../store/auth.store';
 
 export const KINDS = [
@@ -113,7 +116,7 @@ export function ConnectorSetup({ conn, failed, retry }) {
       <ol style={steps}>
         <li><strong>The reader's driver.</strong> On the computer the reader plugs into, install ZKTeco's <strong>ZKFinger SDK 5 for Windows (64-bit)</strong> once (from the reader's seller or its CD), then plug the reader in.</li>
         <li><strong>The connector.</strong> Download it below and run it on that computer → <strong>Next → Install → Finish</strong>. If Windows says <em>Windows protected your PC</em>: <strong>More info → Run anyway</strong>.</li>
-        <li><strong>Pair it.</strong> In the connector's set-up: type the <strong>server address</strong> below, sign in with this school's <strong>admin</strong> account, choose the branch → <strong>Pair this computer</strong>. It then shows on this page by itself.</li>
+        <li><strong>Pair it.</strong> In the connector's set-up, at <strong>Connect to your school</strong>: choose <strong>Pairing code</strong> and type the code below (or sign in with this school's <strong>admin</strong> account). Choose the branch → <strong>Pair this computer</strong>. It then shows on this page by itself.</li>
         <li><strong>Enrol fingers</strong> in the connector (<strong>Enrol fingerprints</strong>: the same finger three times), then keep its <strong>Attendance</strong> screen open (minimise it, don't close it).</li>
       </ol>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -121,11 +124,60 @@ export function ConnectorSetup({ conn, failed, retry }) {
         <a className="btn btn-outline btn-sm" href={CONNECTOR_GUIDE} target="_blank" rel="noreferrer"><BookOpen size={14} /> Setup guide (PDF)</a>
         {c.page && c.page !== c.url && <a className="btn btn-outline btn-sm" href={c.page} target="_blank" rel="noreferrer"><ExternalLink size={13} /> What's new</a>}
       </div>
+      <PairCode />
       <div style={fields}>
-        <Field label="Server address (type it into the connector)" value={c.server || '—'} small />
+        <Field label="Server address (already filled in the connector)" value={c.server || '—'} small />
         <Field label="School code (only if it asks)" value={slug || '—'} small />
       </div>
       <p style={{ ...hint, margin: 0 }}>For a ZKTeco <strong>Live20R</strong>, <strong>SLK20R</strong> or <strong>ZK9500</strong> on Windows 10 or 11 (64-bit). Fingers are matched on that computer, so attendance keeps working with no internet and is sent when it is back. The same connector reads visitors' fingerprints at the Visitor Desk.</p>
+    </div>
+  );
+}
+
+/*
+ * A one-use pairing code for the connector: typed there instead of the
+ * administrator's email and password. It works for 15 minutes, once; a new
+ * one ends the one before. The countdown runs on this computer's clock from
+ * the moment the code arrived, so a wrong clock here does not matter.
+ */
+export function PairCode() {
+  const [made, setMade] = useState(null); // { code, until }
+  const [now, setNow] = useState(() => Date.now());
+  const make = useMutation({
+    mutationFn: () => api.post('/biometric/connector/pair-code', {}, { silent: true }).then((r) => r.data.data),
+    onSuccess: (d) => setMade({ code: d.code, until: Date.now() + (d.minutes || 15) * 60e3 }),
+  });
+  useEffect(() => {
+    if (!made) return undefined;
+    setNow(Date.now());
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [made]);
+  const left = made ? Math.max(0, made.until - now) : 0;
+  const expired = Boolean(made) && left === 0;
+  const mmss = `${Math.floor(left / 60e3)}:${String(Math.floor((left % 60e3) / 1000)).padStart(2, '0')}`;
+  const box = { border: '1.5px solid #99F6E4', background: '#F0FDFA', borderRadius: 12, padding: '12px 14px', display: 'grid', gap: 8, minWidth: 0 };
+
+  return (
+    <div style={box} aria-live="polite">
+      <div style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 13, color: '#134E4A', fontWeight: 700 }}>
+        <KeyRound size={16} style={{ flexShrink: 0 }} /> Pairing code: the easiest way, no password typed on that computer
+      </div>
+      {made && !expired && (
+        <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+          <span style={{ fontFamily: 'ui-monospace, Consolas, monospace', fontSize: 30, fontWeight: 800, letterSpacing: 4, color: '#0F172A' }} aria-label={`Pairing code ${made.code.split('').join(' ')}`}>{made.code}</span>
+          <button type="button" className="btn btn-outline btn-sm" onClick={() => copy(made.code)}><Copy size={13} /> Copy</button>
+          <span style={{ fontSize: 12.5, color: '#0F766E' }}>Works for <strong style={{ fontVariantNumeric: 'tabular-nums' }}>{mmss}</strong>, once.</span>
+        </div>
+      )}
+      {expired && <div style={{ fontSize: 13, color: '#9A3412' }}>That code has expired. Get a new one; it takes a second.</div>}
+      {make.isError && <div role="alert" style={{ fontSize: 13, color: '#B91C1C' }}>{errText(make.error, 'The code could not be made. Check the internet and try again.')}</div>}
+      <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+        <button type="button" className={made && !expired ? 'btn btn-outline btn-sm' : 'btn btn-teal btn-sm'} disabled={make.isPending} onClick={() => make.mutate()}>
+          {make.isPending ? <Loader2 size={13} style={{ animation: 'spin 1s linear infinite' }} /> : <KeyRound size={13} />} {made ? 'Get a new code' : 'Get a pairing code'}
+        </button>
+        <span style={{ ...hint, margin: 0 }}>In the connector: <strong>Connect to your school → Pairing code</strong>, type it, then <strong>Check code</strong>. Needs connector 1.3.0 or later; an older one signs in with the admin account instead.</span>
+      </div>
     </div>
   );
 }

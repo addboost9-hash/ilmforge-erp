@@ -8,6 +8,7 @@
  *
  *   GET    /biometric/connector/setup                     the school, its branches, how fingerprints are kept
  *   POST   /biometric/connector/pair                      pair this computer: its key, shown once
+ *   POST   /biometric/connector/pair-code                 a one-use code (15 minutes) to type into the connector instead of signing in there
  *   GET    /biometric/connector/overview                  connectors, enrolled people, fingerprints of people who left
  *   GET    /biometric/connector/enrolment/:kind/:id       a person's fingers, agreement and history
  *   POST   /biometric/connector/enrol                     keep a fingerprint the connector enrolled
@@ -40,6 +41,10 @@ router.get('/setup', wrap(async (req, res) => {
 
 router.post('/pair', wrap(async (req, res) => {
   send(res, await C.pair({ schoolId: req.schoolId, user: req.user, body: req.body || {}, ...meta(req) }), true);
+}));
+
+router.post('/pair-code', wrap(async (req, res) => {
+  send(res, await C.makePairCode({ schoolId: req.schoolId, user: req.user, ...meta(req) }), true);
 }));
 
 router.get('/overview', wrap(async (req, res) => {

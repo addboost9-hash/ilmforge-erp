@@ -221,6 +221,8 @@ public class ViewModelTests
         Assert.Equal(3, vm.Step.Number);
         bool? refused = null;
         vm.PasswordReset += r => refused = r;
+        Assert.True(vm.UseCode); // a pairing code is offered first
+        vm.UseSignIn = true;
 
         vm.Identifier = "head";
         vm.Password = "wrong";
@@ -228,7 +230,10 @@ public class ViewModelTests
         Assert.Equal(3, vm.Step.Number);
         Assert.True(refused);
         Assert.Equal("", vm.Password);
-        Assert.StartsWith("Not passed yet: ", vm.Error);
+        // Said once, in the step's own box (not again as "Not passed yet").
+        Assert.Null(vm.Error);
+        Assert.Equal("failed", vm.Step.State);
+        Assert.StartsWith(SignInText.WrongPassword, vm.Step.Message);
 
         vm.Password = "right";
         await vm.NextCommand.ExecuteAsync(null);
@@ -242,6 +247,97 @@ public class ViewModelTests
         Assert.True(env.Settings.Current.IsPaired);
         Assert.Equal("ifc_test_key_0123456789abcdef", env.Store.GetSecret(Secrets.DeviceKey));
         Assert.Equal(5, vm.Step.Number);
+    }
+
+    [Fact]
+    public async Task A_pairing_code_from_the_website_pairs_with_no_password()
+    {
+        using var env = new TestEnv(paired: false);
+        var (vm, _) = Wizard(env);
+        env.Settings.Update(s => { s.Setup.Steps["1"] = "ok"; s.Setup.Steps["2"] = "ok"; });
+        vm.ShowPage();
+        Assert.Equal(3, vm.Step.Number);
+        Assert.True(vm.UseCode);
+
+        vm.PairCode = " k7m4 qx9p ";
+        await vm.NextCommand.ExecuteAsync(null);
+        Assert.Equal(4, vm.Step.Number);
+        Assert.Equal("ok", env.Settings.Current.Setup.Steps["3"]);
+        Assert.Contains("Test School", vm.Steps[2].Message);
+        Assert.False(env.Session.IsSignedIn);
+        await Wait.Until(() => !vm.Busy, "the school loaded from the code");
+        Assert.Equal(new[] { "All branches (students of every branch)", "Main (main)", "Girls branch" }, vm.Campuses.Select(c => c.Name));
+        vm.Campus = vm.Campuses[2];
+
+        await vm.NextCommand.ExecuteAsync(null);
+        Assert.Equal(5, vm.Step.Number);
+        var s = env.Settings.Current;
+        Assert.True(s.IsPaired);
+        Assert.Equal((7, 9, 5, "Girls branch"), (s.SchoolId!.Value, s.DeviceId!.Value, s.CampusId!.Value, s.CampusName));
+        Assert.Equal("ifc_code_key_0123456789abcdef", env.Store.GetSecret(Secrets.DeviceKey));
+        Assert.Equal("08:15", s.Rules?.LateAfter);
+        Assert.Single(env.Erp.CodePairs);
+        Assert.True(env.Erp.CodeUsed);
+    }
+
+    [Fact]
+    public async Task A_wrong_short_or_used_pairing_code_says_what_to_do()
+    {
+        using var env = new TestEnv(paired: false);
+        var (vm, _) = Wizard(env);
+        env.Settings.Update(s => { s.Setup.Steps["1"] = "ok"; s.Setup.Steps["2"] = "ok"; });
+        vm.ShowPage();
+
+        vm.PairCode = "K7M4";
+        await vm.NextCommand.ExecuteAsync(null);
+        Assert.Equal(3, vm.Step.Number);
+        Assert.Contains("8 letters and numbers; this has 4", vm.Step.Message);
+
+        vm.PairCode = "AAAA-BBBB";
+        await vm.NextCommand.ExecuteAsync(null);
+        Assert.Equal(3, vm.Step.Number);
+        Assert.Contains("not right, or it has expired", vm.Step.Message);
+
+        // Checked, then used up elsewhere (or expired) before pairing: back to step 3 for a new one.
+        vm.PairCode = "K7M4-QX9P";
+        await vm.NextCommand.ExecuteAsync(null);
+        await Wait.Until(() => !vm.Busy, "the school loaded");
+        env.Erp.CodeUsed = true;
+        await vm.NextCommand.ExecuteAsync(null);
+        Assert.Equal(4, vm.Step.Number);
+        Assert.False(env.Settings.Current.IsPaired);
+        Assert.Equal("failed", env.Settings.Current.Setup.Steps["3"]);
+        Assert.Contains("expired", vm.Error);
+    }
+
+    [Fact]
+    public async Task Moving_to_another_school_never_sends_the_old_schools_scans_there()
+    {
+        using var env = new TestEnv(paired: false);
+        var (vm, _) = Wizard(env);
+        // Set up for school 3 before, then unpaired: one scan of school 3 was never sent.
+        env.Settings.Update(s => { s.SchoolId = 3; s.SchoolName = "Old School"; s.Setup.Steps["1"] = "ok"; s.Setup.Steps["2"] = "ok"; });
+        env.Store.AddEvent(new AttendanceEvent { EventId = "old-1", SchoolId = 3, DeviceId = 1, PersonId = 42, Pin = "142", PersonName = "Ali", OccurredAtUtc = DateTimeOffset.UtcNow, CreatedAtUtc = DateTimeOffset.UtcNow });
+        string? asked = null;
+        AdminGate.Answer = (q, _) => { asked = q; return false; };
+        vm.ShowPage();
+
+        vm.PairCode = "K7M4QX9P";
+        await vm.NextCommand.ExecuteAsync(null);
+        Assert.Contains("set up for Old School. Move it to Test School?", asked);
+        Assert.Contains("1 scan(s) not sent yet are kept aside", asked);
+        Assert.Equal(3, vm.Step.Number);
+        Assert.Contains("Not moved", vm.Step.Message);
+
+        AdminGate.Answer = (_, _) => true;
+        await vm.NextCommand.ExecuteAsync(null);
+        await Wait.Until(() => !vm.Busy, "the school loaded");
+        await vm.NextCommand.ExecuteAsync(null);
+        Assert.Equal(7, env.Settings.Current.SchoolId);
+        var old = env.Store.GetEvent("old-1")!;
+        Assert.Equal(EventState.Rejected, old.State);
+        Assert.Equal("other_school", old.Result);
+        Assert.Empty(env.Store.PendingDue(DateTimeOffset.UtcNow.AddYears(1), 10));
     }
 
     [Fact]

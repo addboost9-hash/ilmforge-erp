@@ -903,9 +903,15 @@ for the school, from buying to troubleshooting, is the **Setup guide (PDF)** und
 2. **Fingerprint Machines → Add a machine or reader → Small USB fingerprint reader →
    Download the connector**, and run it. If Windows says *Windows protected your PC*:
    **More info → Run anyway**.
-3. The connector's set-up asks for the **server address** shown on that page
-   (`https://ilmforge-erp.onrender.com`) and the school admin's email and password, then
-   **Pair this computer**. IlmForge's page says *"… is paired on …"* by itself.
+3. The connector's set-up already has the **server address** (`https://ilmforge-erp.onrender.com`).
+   At **Connect to your school**, the easiest way is a **pairing code**: on the same IlmForge
+   page click **Get a pairing code**, type the 8 letters/digits into the connector →
+   **Check code** (it works once, for 15 minutes; connector 1.3.0 or later). Or choose
+   **Admin email and password** and sign in with the school admin's account (the same as on
+   the website). Then choose the branch → **Pair this computer**. IlmForge's page says
+   *"… is paired on …"* by itself.
+   If the sign-in is refused, the connector says why (wrong password, the school's account
+   expired, too many tries…); a pairing code avoids typing the password there at all.
 4. In the connector: **Enrol fingerprints** → find the person → **Enrol** → press the same
    finger three times. Then leave its **Attendance** page open in school hours.
 

@@ -17,16 +17,15 @@ public partial class SetupWizardView : UserControl
             if (e.OldValue is SetupWizardViewModel old) old.PasswordReset -= OnPasswordReset;
             if (e.NewValue is SetupWizardViewModel vm) vm.PasswordReset += OnPasswordReset;
         };
+        Pw.Changed += p =>
+        {
+            if (DataContext is SetupWizardViewModel vm) vm.Password = p;
+        };
     }
 
     private void OnPasswordReset(bool refused)
     {
         Pw.Clear();
-        if (refused) Pw.Focus();
-    }
-
-    private void OnPassword(object sender, RoutedEventArgs e)
-    {
-        if (DataContext is SetupWizardViewModel vm) vm.Password = Pw.Password;
+        if (refused) Pw.FocusBox();
     }
 }

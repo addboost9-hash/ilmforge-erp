@@ -11,7 +11,7 @@ use it every day. A shorter guide written for schools is [CONNECTOR_GUIDE.md](..
 | Computer | Windows 10 (version 1607 or later) or Windows 11, **64-bit**, a free USB port, internet (it keeps working through outages) |
 | Reader | ZKTeco USB reader: **Live20R** / **SLK20R** or ZK9500 — one per computer |
 | Driver | ZKTeco's **ZKFinger SDK for Windows** (5.x), installed once — see [DEVICE-SETUP.md](DEVICE-SETUP.md) |
-| IlmForge | The school's IlmForge address (online: `https://ilmforge-erp.onrender.com`) and the school's **administrator (admin)** account (a principal's account cannot pair or enrol) |
+| IlmForge | The school's IlmForge address (online: `https://ilmforge-erp.onrender.com`, already filled in) and either a **pairing code** that the school's administrator makes on the website (connector 1.3.0 or later) or the school's **administrator (admin)** account. Enrolling fingerprints always needs the admin account (a principal's account cannot enrol) |
 | Installer | `IlmForgeBiometricConnectorSetup.exe`, version 1.2.0: on IlmForge's **Add a machine or reader → Small USB fingerprint reader → Download the connector**, or the [download page](https://github.com/addboost9-hash/ilmforge-erp/releases/tag/connector-v1.2.0) (under *Assets*; its SHA-256 is on the same page) |
 
 No administrator rights are needed to install the connector, and nothing else has to be installed
@@ -39,7 +39,7 @@ Steps can be left and resumed; the list on the left shows each step's result.
 |---|---|---|
 | 1. IlmForge server | Enter the address (`https://…`) | It is a valid HTTPS address |
 | 2. Test the connection | Nothing (it runs by itself; a sleeping server can take a minute) | IlmForge answers |
-| 3. Administrator sign-in | Email or phone, password, and the school code if the account is in several schools | The admin signed in |
+| 3. Connect to your school | **Pairing code** (easiest): on the IlmForge website, **Fingerprint Machines → Add a machine or reader → Small USB fingerprint reader → Get a pairing code**, type the 8 letters/digits → **Check code**. Or **Admin email and password**: the same email (or mobile number) and password as on the website; the school code only if that account is in several schools | The code is right, or the admin signed in |
 | 4. School and branch | Choose **All branches** or one branch, name the connector (e.g. *Main gate reader*), **Pair this computer** | IlmForge gave this computer its key |
 | 5. Connect the reader | Plug the reader in | The reader is open |
 | 6. Driver and library | Nothing (it checks by itself) | USB, Windows driver, ZKFinger library and reader all OK |
@@ -57,8 +57,13 @@ blocked while it is on. It reads no real fingers, step 6 shows as skipped, and e
 before real use.
 
 When the reader or its driver is missing, step 5 lists what Windows sees (USB, Windows driver, ZKTeco's
-driver) with **Reconnect reader** and **Open the setup guide**. **Next** runs the step's check (sign in,
-pair, test sync…) instead of only moving on.
+driver) with **Reconnect reader** and **Open the setup guide**. **Next** runs the step's check (check the
+code, sign in, pair, test sync…) instead of only moving on.
+
+A pairing code works once and for 15 minutes; making a new one ends the earlier one. With a code the
+connector never sees a password. If the sign-in is refused, the connector says why: wrong email/mobile or
+password, the school's IlmForge account expired or switched off, the account switched off, or too many
+tries (wait 15 minutes). The connector remembers the email or mobile number (never the password).
 
 ## Enrol students and staff
 

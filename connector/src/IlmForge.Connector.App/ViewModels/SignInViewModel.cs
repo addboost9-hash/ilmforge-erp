@@ -23,6 +23,7 @@ public sealed partial class SignInViewModel : ObservableObject
         _settings = settings;
         _log = log;
         _schoolCode = settings.Current.SchoolSlug ?? "";
+        _identifier = settings.Current.LastSignIn ?? "";
     }
 
     public string Server => _settings.Current.ErpUrl;
@@ -68,8 +69,9 @@ public sealed partial class SignInViewModel : ObservableObject
         }
         catch (ErpException e)
         {
-            Error = e.StatusCode == 401 ? "The email/phone or password is not right. Type the password again." : e.Message;
-            _log.LogInformation("Sign-in refused: {Kind} {Status}", e.Kind, e.StatusCode);
+            // AdminSession has put the refusal in words to act on (SignInText).
+            Error = e.Message;
+            _log.LogInformation("Sign-in refused for {Who}: {Kind} {Status} {Code}", SignInText.Mask(Identifier), e.Kind, e.StatusCode, e.Code);
         }
         catch (Exception e)
         {

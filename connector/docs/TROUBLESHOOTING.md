@@ -52,8 +52,18 @@ contain fingerprints, passwords, keys or sign-in tokens.
 | *The address must start with https://…* | Use the HTTPS address (`https://ilmforge-erp.onrender.com` for IlmForge online). The website address (`…vercel.app`) does not work here |
 | Connection test slow, then OK | Normal: a sleeping server can take up to a minute to wake |
 | *This connector is not paired any more…* | It was re-paired elsewhere or removed in IlmForge: **Settings → Pair again** (administrator) |
-| *The email/phone or password is not right.* | Check them; an account in several schools needs the **school code** |
-| *Only the administrator can do this.* | Sign in with the school's admin account (a principal's account is not allowed) |
+| Sign-in does not work at step 3 | Easiest: choose **Pairing code** instead. On the IlmForge website: **Fingerprint Machines → Add a machine or reader → Small USB fingerprint reader → Get a pairing code**, type it into the connector → **Check code** (connector 1.3.0 or later) |
+| *The email/phone or password is not right…* | Use exactly what works on the IlmForge website (try signing in there). The password is case-sensitive: watch the **Caps Lock is on** warning, or tick **Show password**. If the account is in several schools, also type the **school code** (on the website's connector page) |
+| *This school's IlmForge account is not active…* | The school's plan expired or it was switched off: renew it (or ask IlmForge support), then sign in again |
+| *This account is switched off in IlmForge…* | The school's owner switches it on again, or sign in with another admin account |
+| *Too many wrong passwords from this computer…* | Wait 15 minutes (or use a pairing code), then try again with the right password |
+| *This account's mobile number is not verified yet…* | Sign in once on the IlmForge website and type the code sent to the phone, then sign in in the connector |
+| *… is a principal (teacher, …) account… Only the school's administrator…* | Sign in with the school's admin account, or use a pairing code made by the admin on the website |
+| *IlmForge asks you to change your password first…* | Sign in on the website, set a new password, then use it in the connector |
+| *That pairing code is not right, or it has expired…* | Codes work once and for 15 minutes: **Get a new code** on the website and type it (letters and digits only; the dash is optional) |
+| *This IlmForge server does not have pairing codes yet…* | The server is older: choose **Admin email and password** instead |
+| *This computer was set up for … Move it to …?* | It was paired with another school before. **Yes** removes that school's fingerprints from this computer and keeps its unsent scans aside (in **History**, never sent to the new school); then remove the old connector on that school's **Machines** page. **No** keeps the old pairing |
+| *This computer is paired with … Sign in with an account of that school…* | Outside the set-up the connector only accepts the admin of the school it is paired with. To move it, open **Set-up** |
 | Sign-in asked again | The administrator's sign-in ends after 15 minutes without use; scans carry on without it |
 | Enrolment says it needs the internet | Enrolment saves the fingerprint in IlmForge first: connect, then enrol |
 | *This fingerprint comes from the connector's simulated reader…* | The simulated reader (testing only) is on: IlmForge does not keep its test fingerprints. **Fingerprint reader → Switch off the simulated reader (use the real one)**, plug in the real reader, enrol again |

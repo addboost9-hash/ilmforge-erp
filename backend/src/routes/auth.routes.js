@@ -95,11 +95,11 @@ router.post('/verify-email', wrap(async (req, res) => {
 // Throttled in app.js by IP + account, failed attempts only — see the note at
 // the top of this file for why a plain per-IP limit does not work here.
 router.post('/login', wrap(async (req, res) => {
-  const { email, phone, password, schoolSlug } = req.body;
+  const { email, phone, password, schoolSlug, purpose } = req.body;
   if (!password || (!email && !phone)) {
     return res.status(400).json({ success: false, message: 'Email/phone and password are required.' });
   }
-  const data = await authService.login({ email, phone, password, schoolSlug });
+  const data = await authService.login({ email, phone, password, schoolSlug, purpose });
   res.json({ success: true, data });
 }));
 

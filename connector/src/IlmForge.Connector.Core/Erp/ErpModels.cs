@@ -37,6 +37,9 @@ public sealed class LoginResult
     public AdminUser? User { get; set; }
     public SchoolRef? School { get; set; }
     public bool MustChangePassword { get; set; }
+
+    /// <summary>Other schools the same email and password are an administrator of (asked with purpose "connector").</summary>
+    public List<SchoolRef> AlsoIn { get; set; } = new();
 }
 
 public sealed class CampusRef
@@ -93,6 +96,9 @@ public sealed class PairResult
     public string Key { get; set; } = "";
     public DeviceRef Device { get; set; } = new();
     public SchoolRef? School { get; set; }
+
+    /// <summary>Paired with a code (no sign-in): the school's branches, rules and fingerprint formats.</summary>
+    public SetupInfo? Setup { get; set; }
 }
 
 /// <summary>A student or staff member from GET /biometric/people.</summary>

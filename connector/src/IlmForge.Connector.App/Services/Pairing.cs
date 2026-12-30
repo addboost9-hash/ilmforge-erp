@@ -13,9 +13,9 @@ public static class Pairing
 {
     public const string ServerChangedReason = "The server address changed, so this computer must be paired again. Scans waiting here are kept.";
 
-    public const string UnpairedReason = "This computer was unpaired. Sign in (step 3) and pair it (step 4) to take attendance again; the server, reader and rules set up before are kept. Scans waiting here are kept.";
+    public const string UnpairedReason = "This computer was unpaired. Connect to your school (step 3: a pairing code from the website, or the admin's sign-in) and pair it (step 4) to take attendance again; the server, reader and rules set up before are kept. Scans waiting here are kept.";
 
-    public const string RerunReason = "Pair again or change the branch: sign in (step 3) and pair (step 4). Attendance carries on with the current pairing until then; Cancel keeps the current set-up.";
+    public const string RerunReason = "Pair again or change the branch: connect to your school (step 3: a pairing code or the admin's sign-in) and pair (step 4). Attendance carries on with the current pairing until then; Cancel keeps the current set-up.";
 
     /// <summary>Steps that depend on the pairing: the sign-in, pairing, the sync test, saving the key, the summary.</summary>
     private static readonly string[] PairingSteps = { "3", "4", "10", "11", "12" };

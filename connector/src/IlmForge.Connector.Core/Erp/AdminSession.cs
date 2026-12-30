@@ -54,26 +54,42 @@ public sealed class AdminSession
         }
     }
 
-    public async Task SignInAsync(string identifier, string password, string? schoolCode, CancellationToken ct = default)
+    /// <summary>
+    /// Other schools the same email and password administer (IlmForge names them), so
+    /// the screen can say how to choose one (the school code). Empty for most people.
+    /// </summary>
+    public IReadOnlyList<SchoolRef> AlsoIn { get; private set; } = Array.Empty<SchoolRef>();
+
+    /// <param name="allowOtherSchool">
+    /// The set-up only: a computer set up for one school may be moved to another (it
+    /// asks first). Everywhere else an account of another school is refused.
+    /// </param>
+    public async Task SignInAsync(string identifier, string password, string? schoolCode, bool allowOtherSchool = false, CancellationToken ct = default)
     {
-        if (string.IsNullOrWhiteSpace(identifier) || string.IsNullOrEmpty(password))
-            throw new ErpException(ErpErrorKind.Validation, "Enter your IlmForge email (or phone) and password.");
+        var id = SignInText.Identifier(identifier);
+        if (id.Length == 0 || string.IsNullOrEmpty(password))
+            throw new ErpException(ErpErrorKind.Validation, "Enter your IlmForge email (or mobile number) and password: the same ones you use on the IlmForge website.");
         _erp.BaseUri = ErpClient.NormalizeBaseUrl(_settings.Current.ErpUrl);
-        var r = await _erp.LoginAsync(identifier, password, schoolCode, ct).ConfigureAwait(false);
+        LoginResult r;
+        try { r = await _erp.LoginAsync(id, password, SignInText.SchoolCode(schoolCode), ct).ConfigureAwait(false); }
+        catch (ErpException e) { throw SignInText.Explain(e); }
         if (r.User is null || string.IsNullOrEmpty(r.AccessToken))
             throw new ErpException(ErpErrorKind.BadResponse, "The server's answer to the sign-in could not be read.");
         if (!AdminRoles.Contains(r.User.Role))
-            throw new ErpException(ErpErrorKind.Forbidden, "Only the school's administrator (admin account) can set up the connector and enrol fingerprints. A principal's account cannot: sign in with the admin account.");
+            throw new ErpException(ErpErrorKind.Forbidden, SignInText.NotAdmin(r.User, r.School), 403, "NOT_ADMIN");
         if (r.MustChangePassword)
-            throw new ErpException(ErpErrorKind.Forbidden, "IlmForge asks you to change your password first. Change it on the IlmForge website, then sign in here.");
+            throw new ErpException(ErpErrorKind.Forbidden, "IlmForge asks you to change your password first. Change it on the IlmForge website, then sign in here.", 403, "MUST_CHANGE_PASSWORD");
         var s = _settings.Current;
-        if (s.IsPaired && s.SchoolId != r.User.SchoolId)
-            throw new ErpException(ErpErrorKind.Forbidden, $"This computer is paired with {s.SchoolName ?? "another school"}. Sign in with an account of that school.");
+        if (!allowOtherSchool && s.IsPaired && s.SchoolId != r.User.SchoolId)
+            throw new ErpException(ErpErrorKind.Forbidden, $"This computer is paired with {s.SchoolName ?? "another school"}. Sign in with an account of that school (or open Set-up to move it to {r.School?.Name ?? "your school"}).", 403, "OTHER_SCHOOL");
         _access = r.AccessToken;
         _refreshToken = r.RefreshToken;
         _issuedAt = _lastUse = _clock.GetUtcNow();
         User = r.User;
         School = r.School;
+        AlsoIn = r.AlsoIn?.Where(x => !string.IsNullOrWhiteSpace(x.Name)).ToList() ?? new List<SchoolRef>();
+        // Offered next time (never the password).
+        if (!string.Equals(s.LastSignIn, id, StringComparison.Ordinal)) _settings.Update(x => x.LastSignIn = id);
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
@@ -124,6 +140,7 @@ public sealed class AdminSession
         _refreshToken = null;
         User = null;
         School = null;
+        AlsoIn = Array.Empty<SchoolRef>();
         if (was) Changed?.Invoke(this, EventArgs.Empty);
     }
 }

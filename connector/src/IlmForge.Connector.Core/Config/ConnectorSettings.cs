@@ -46,6 +46,10 @@ public sealed class ConnectorSettings
     public int? SchoolId { get; set; }
     public string? SchoolName { get; set; }
     public string? SchoolSlug { get; set; }
+
+    /// <summary>The email or phone last signed in with, offered next time (never the password).</summary>
+    public string? LastSignIn { get; set; }
+
     public int? CampusId { get; set; }
     public string? CampusName { get; set; }
 

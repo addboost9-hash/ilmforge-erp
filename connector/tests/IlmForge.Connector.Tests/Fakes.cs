@@ -45,6 +45,20 @@ public sealed class FakeErp : IErpClient
     public ErpException? EnrolError { get; set; }
     public ErpException? RefreshError { get; set; }
 
+    /// <summary>The sign-in is refused with this (as IlmForge would: its code and words).</summary>
+    public ErpException? LoginError { get; set; }
+    public List<SchoolRef> LoginAlsoIn { get; } = new();
+
+    // What the sign-in was sent
+    public string? LastLoginIdentifier;
+    public string? LastLoginSchoolCode;
+
+    // Pairing codes: the one code the website made, for school CodeSchool
+    public string PairCodeValue { get; set; } = "K7M4QX9P";
+    public int CodeSchool { get; set; } = 7;
+    public bool CodeUsed;
+    public List<PairRequest> CodePairs { get; } = new();
+
     // What the server holds
     public Dictionary<string, RemotePerson> People { get; } = new();
     public Dictionary<int, RemoteTemplate> Templates { get; } = new();
@@ -139,7 +153,10 @@ public sealed class FakeErp : IErpClient
     public Task<LoginResult> LoginAsync(string identifier, string password, string? schoolCode, CancellationToken ct = default)
     {
         Fail();
-        if (password != "right") throw new ErpException(ErpErrorKind.Unauthorized, "Invalid credentials", 401);
+        LastLoginIdentifier = identifier;
+        LastLoginSchoolCode = schoolCode;
+        if (LoginError is not null) throw LoginError;
+        if (password != "right") throw new ErpException(ErpErrorKind.Unauthorized, "Invalid credentials.", 401, "INVALID_CREDENTIALS");
         return Task.FromResult(new LoginResult
         {
             AccessToken = "access-1",
@@ -147,6 +164,38 @@ public sealed class FakeErp : IErpClient
             User = new AdminUser { Id = 1, Name = "Head", Role = LoginRole, SchoolId = LoginSchool },
             School = new SchoolRef { Id = LoginSchool, Name = "Test School", Slug = "test" },
             MustChangePassword = MustChangePassword,
+            AlsoIn = LoginAlsoIn.ToList(),
+        });
+    }
+
+    private static ErpException BadCode() => new(ErpErrorKind.NotFound, "That pairing code is not right, or it has expired.", 404, "bad_code");
+
+    public Task<SetupInfo> CheckPairCodeAsync(string code, CancellationToken ct = default)
+    {
+        Fail();
+        if (code != PairCodeValue || CodeUsed) throw BadCode();
+        return Task.FromResult(new SetupInfo
+        {
+            School = new SchoolRef { Id = CodeSchool, Name = CodeSchool == LoginSchool ? "Test School" : "Code School", Slug = "code-school" },
+            Campuses = new() { new CampusRef { Id = 4, Name = "Main", IsMain = true }, new CampusRef { Id = 5, Name = "Girls branch" } },
+            Formats = new() { "reader" },
+            Rules = new RulesInfo { LateAfter = "08:15", TimeZone = "+05:00" },
+        });
+    }
+
+    public Task<PairResult> ClaimPairCodeAsync(string code, PairRequest request, CancellationToken ct = default)
+    {
+        Fail();
+        if (code != PairCodeValue || CodeUsed) throw BadCode();
+        CodeUsed = true;
+        CodePairs.Add(request);
+        var school = new SchoolRef { Id = CodeSchool, Name = CodeSchool == LoginSchool ? "Test School" : "Code School", Slug = "code-school" };
+        return Task.FromResult(new PairResult
+        {
+            Key = "ifc_code_key_0123456789abcdef",
+            Device = new DeviceRef { Id = request.ReplaceId ?? 9, Name = request.Name, CampusId = request.CampusId },
+            School = school,
+            Setup = new SetupInfo { School = school, Formats = new() { "reader" }, Rules = new RulesInfo { LateAfter = "08:15", TimeZone = "+05:00" } },
         });
     }
 

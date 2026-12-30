@@ -563,3 +563,100 @@ describe('two computers enrolling the same person at once', () => {
     } finally { prisma.biometricTemplate.upsert = real; }
   });
 });
+
+describe('pairing with a code made on the website (no password on the connector)', () => {
+  const connectorRoutes = require('../../src/routes/connectorDevice.routes.js');
+  const office = (extra = {}) => ({ id: 1, schoolId: 1, role: 'admin', email: 'office@school.pk', isActive: true, deletedAt: null, school: { id: 1, name: 'Future Foundation School', slug: 'ffs', status: 'active' }, ...extra });
+  const makeCode = async (user = admin, schoolId = 1) => {
+    const r = await call(biometric, { method: 'POST', url: '/connector/pair-code', user, schoolId });
+    return r;
+  };
+  const check = (code) => call(machine, { method: 'POST', url: '/connector/pair/check', body: json({ code }) });
+  const claim = (body) => call(machine, { method: 'POST', url: '/connector/pair/claim', body: json({ name: 'Gate PC', computer: 'GATE-1', appVersion: '1.3.0', ...body }) });
+  beforeEach(() => { db.store.user.push(office()); connectorRoutes.resetPairTries(); });
+
+  it('the administrator gets a one-use code for 15 minutes; only its hash is kept', async () => {
+    const r = await makeCode();
+    expect(r.status).toBe(201);
+    expect(r.body.data.code).toMatch(/^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/);
+    expect(r.body.data.minutes).toBe(15);
+    const row = db.store.otpToken.at(-1);
+    expect(row).toMatchObject({ userId: 1, type: 'connector_pair', isUsed: false });
+    expect(row.otpHash).toBe(C._test.pairCodeHash(r.body.data.code.replace('-', '')));
+    expect(JSON.stringify(db.store)).not.toContain(r.body.data.code.replace('-', ''));
+    expect((await makeCode(teacher)).status).toBe(403);
+  });
+
+  it('a new code ends the earlier one', async () => {
+    const first = (await makeCode()).body.data.code;
+    const second = (await makeCode()).body.data.code;
+    expect((await check(first)).body.code).toBe('bad_code');
+    expect((await check(second)).status).toBe(200);
+  });
+
+  it('check shows the school and its branches, typed any way, and keeps the code usable', async () => {
+    const code = (await makeCode()).body.data.code;
+    const r = await check(` ${code.toLowerCase().replace('-', ' ')} `);
+    expect(r.status).toBe(200);
+    expect(r.body.data.school).toMatchObject({ id: 1, name: 'Future Foundation School', slug: 'ffs' });
+    expect(r.body.data.campuses.map((c) => c.name)).toEqual(['Main', 'Girls branch']);
+    expect(r.body.data.formats).toContain('reader');
+    expect(db.store.otpToken.at(-1).isUsed).toBe(false);
+  });
+
+  it('claim pairs the computer for the school, once', async () => {
+    const code = (await makeCode()).body.data.code;
+    const r = await claim({ code, campusId: 2 });
+    expect(r.status).toBe(200);
+    const { key, device, school, setup } = r.body.data;
+    expect(key).toMatch(/^ifc_/);
+    expect(school).toMatchObject({ id: 1, name: 'Future Foundation School' });
+    expect(setup.rules).toMatchObject({ lateAfter: '08:00' });
+    expect(db.store.biometricDevice.find((d) => d.id === device.id)).toMatchObject({ schoolId: 1, campusId: 2, kind: 'connector', keyHash: sha(key) });
+    expect(JSON.parse(db.store.biometricDevice[0].infoJson)).toMatchObject({ computer: 'GATE-1', pairedBy: 1, pairedVia: 'code' });
+    expect(db.store.auditLog.some((a) => a.action === 'BIOMETRIC_CONNECTOR_PAIRED' && a.details.includes('"via":"code"'))).toBe(true);
+    expect((await dev(key, { method: 'POST', url: '/connector/v1/hello', body: json({}) })).status).toBe(200);
+    const again = await claim({ code });
+    expect([again.status, again.body.code]).toEqual([404, 'bad_code']);
+    expect(db.store.biometricDevice).toHaveLength(1);
+  });
+
+  it("another school's branch is refused and the code stays usable", async () => {
+    const code = (await makeCode()).body.data.code;
+    expect((await claim({ code, campusId: 9 })).status).toBe(404);
+    expect((await claim({ code })).status).toBe(200);
+  });
+
+  it('pairs the same computer again in place (replaceId), never a connector of another school', async () => {
+    const { device } = await pairAs();
+    const code = (await makeCode()).body.data.code;
+    const r = await claim({ code, replaceId: device.id });
+    expect(r.body.data.device.id).toBe(device.id);
+    const other = await pairAs(2);
+    const code2 = (await makeCode()).body.data.code;
+    expect((await claim({ code: code2, replaceId: other.device.id })).status).toBe(404);
+  });
+
+  it('an expired code, a removed administrator or an inactive school cannot pair', async () => {
+    let code = (await makeCode()).body.data.code;
+    db.store.otpToken.at(-1).expiresAt = new Date(Date.now() - 1000);
+    expect((await check(code)).body.code).toBe('bad_code');
+    code = (await makeCode()).body.data.code;
+    db.store.user[0].isActive = false;
+    expect((await check(code)).status).toBe(403);
+    db.store.user[0].isActive = true;
+    db.store.user[0].school.status = 'inactive';
+    const r = await claim({ code });
+    expect([r.status, r.body.code]).toEqual([403, 'school_inactive']);
+    expect(db.store.biometricDevice).toHaveLength(0);
+  });
+
+  it('wrong codes are limited per address; a right one is not counted', async () => {
+    for (let i = 0; i < 20; i += 1) expect((await check('AAAA-AAAA')).status).toBe(404);
+    const r = await check('AAAA-AAAA');
+    expect([r.status, r.body.code]).toEqual([429, 'too_many']);
+    connectorRoutes.resetPairTries();
+    const code = (await makeCode()).body.data.code;
+    for (let i = 0; i < 25; i += 1) expect((await check(code)).status).toBe(200);
+  });
+});

@@ -400,8 +400,36 @@ const resendOTP = async ({ userId }) => {
   };
 };
 
-// Login
-const login = async ({ email, phone, password, schoolSlug }) => {
+// Roles that may set up the IlmForge Biometric Connector (/biometric/connector).
+const CONNECTOR_ROLES = ['super_admin', 'admin'];
+
+/*
+ * Which of the accounts an email or phone fits is meant, once the password
+ * has been checked against all of them. Neither is unique across schools: an
+ * owner's phone is also a parent's in another school, an old school that
+ * expired and a new one share the email. The first account used to win, so a
+ * sign-in could land on the expired school ("School account is inactive") or
+ * on a teacher's account while the person's own admin account was fine; on
+ * the website the school's own link hid this (it sends the school), the
+ * connector and the plain /login page do not.
+ *
+ * In order: the school whose link opened the sign-in (or whose code was
+ * typed), for the connector an administrator's account, then an account that
+ * can sign in at all (active, school active). Ties keep the order found.
+ */
+const usableAccount = (u) => Boolean(u.isActive && u.school && u.school.status === 'active');
+const pickAccount = (fits, { linkSchoolId = null, wantRoles = null } = {}) => {
+  const score = (u) => (linkSchoolId && u.schoolId === linkSchoolId ? 4 : 0)
+    + (wantRoles && wantRoles.includes(u.role) ? 2 : 0)
+    + (usableAccount(u) ? 1 : 0);
+  return fits.reduce((best, u) => (score(u) > score(best) ? u : best), fits[0]);
+};
+
+// Login. purpose: 'connector' from the IlmForge Biometric Connector (an
+// administrator's account is preferred, and other schools the same email and
+// password administer are named, so the right school can be chosen there).
+const login = async ({ email, phone, password, schoolSlug, purpose }) => {
+  const forConnector = purpose === 'connector';
   // Build OR conditions: support login by email (case-insensitive) or phone number
   const identifier = email || phone;
   const normalizedEmail = identifier ? identifier.trim().toLowerCase() : null;
@@ -428,21 +456,20 @@ const login = async ({ email, phone, password, schoolSlug }) => {
     ? [...rows.filter((r) => schoolOf(r) === linkSchool.id), ...rows.filter((r) => schoolOf(r) !== linkSchool.id)]
     : rows);
 
-  let user = null;
   const matches = linkFirst(
     await prisma.user.findMany({ where: { ...where, deletedAt: null }, include: { school: true }, take: 20 }),
     (u) => u.schoolId,
   );
-  if (matches.length === 1) {
-    user = matches[0];
-  } else if (matches.length > 1) {
-    // Previously findFirst picked one at random, so the person was told
-    // "Invalid credentials" whenever it picked their other school.
-    for (const m of matches) {
-      if (await bcrypt.compare(password, m.passwordHash)) { user = m; break; }
-    }
-    if (!user) user = matches[0]; // wrong password: recorded against the likeliest account below
+  // The password is checked against every account the email/phone fits, and
+  // only then is one chosen (pickAccount). An account's state (deactivated,
+  // school inactive) is told only to someone who knows its password.
+  const fits = [];
+  for (const m of matches) {
+    if (m.passwordHash && await bcrypt.compare(password, m.passwordHash)) fits.push(m);
   }
+  let user = fits.length
+    ? pickAccount(fits, { linkSchoolId: linkSchool?.id || null, wantRoles: forConnector ? CONNECTOR_ROLES : null })
+    : null;
 
   // Fall back to the student's roll number. A student's stored email is a
   // synthetic address they never see (name.rollno@slug.student); the roll
@@ -452,7 +479,7 @@ const login = async ({ email, phone, password, schoolSlug }) => {
   // of them — so this cannot just take the first match. It collects every
   // candidate and lets the password decide which school the person belongs
   // to; a wrong-tenant row simply fails bcrypt and is skipped.
-  if (!user && identifier) {
+  if (!user && !matches.length && identifier) {
     // Case does not matter to a person typing a roll number. Generated roll
     // numbers are upper case, so "nura-26-016" is also tried as "NURA-26-016";
     // on PostgreSQL the match is fully case-insensitive.
@@ -483,17 +510,19 @@ const login = async ({ email, phone, password, schoolSlug }) => {
     }
   }
 
-  if (!user) throw { status: 401, message: 'Invalid credentials.' };
-  if (!user.isActive) throw { status: 403, message: 'Account is deactivated. Contact your admin.' };
-  if (!user.school || user.school.status !== 'active') throw { status: 403, message: 'School account is inactive.' };
-
-  const isValid = await bcrypt.compare(password, user.passwordHash);
-  if (!isValid) {
-    await prisma.auditLog.create({
-      data: { schoolId: user.schoolId, userId: user.id, action: 'LOGIN_FAILED', resource: 'user', resourceId: user.id }
-    });
-    throw { status: 401, message: 'Invalid credentials.' };
+  if (!user) {
+    // A wrong password is recorded against the likeliest account.
+    const likeliest = matches[0];
+    if (likeliest) {
+      await prisma.auditLog.create({
+        data: { schoolId: likeliest.schoolId, userId: likeliest.id, action: 'LOGIN_FAILED', resource: 'user', resourceId: likeliest.id }
+      });
+    }
+    throw { status: 401, message: 'Invalid credentials.', code: 'INVALID_CREDENTIALS' };
   }
+  // The codes let a program (the connector) say what to do in its own words.
+  if (!user.isActive) throw { status: 403, message: 'Account is deactivated. Contact your admin.', code: 'ACCOUNT_DEACTIVATED' };
+  if (!user.school || user.school.status !== 'active') throw { status: 403, message: 'School account is inactive.', code: 'SCHOOL_INACTIVE' };
 
   /* Student and parent accounts made before passwords were random still have
      the password worked out from the roll number or the phone ("roll + 123",
@@ -530,7 +559,20 @@ const login = async ({ email, phone, password, schoolSlug }) => {
     data: { schoolId: user.schoolId, userId: user.id, action: 'LOGIN_SUCCESS', resource: 'user', resourceId: user.id }
   });
 
-  return { ...tokens, user: sanitizeUser(user), school: publicSchool(user.school), mustChangePassword: user.mustChangePassword };
+  // The connector names the other schools this email and password administer,
+  // so a person with more than one school can choose (its school code box).
+  const alsoIn = [];
+  if (forConnector) {
+    for (const f of fits) {
+      if (f.schoolId === user.schoolId || !CONNECTOR_ROLES.includes(f.role) || !usableAccount(f)) continue;
+      if (!alsoIn.some((s) => s.slug === f.school.slug)) alsoIn.push({ name: f.school.name, slug: f.school.slug });
+    }
+  }
+
+  return {
+    ...tokens, user: sanitizeUser(user), school: publicSchool(user.school), mustChangePassword: user.mustChangePassword,
+    ...(alsoIn.length && { alsoIn }),
+  };
 };
 
 /* The old default passwords, worked out from the roll number or the phone. */

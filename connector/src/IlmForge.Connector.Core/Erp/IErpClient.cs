@@ -80,6 +80,13 @@ public interface IErpClient
 
     Task<PairResult> PairAsync(string accessToken, PairRequest request, CancellationToken ct = default);
 
+    // Pairing with a code made on the IlmForge website: no sign-in on this computer
+    /// <summary>The school a pairing code belongs to, its branches and rules. The code stays usable.</summary>
+    Task<SetupInfo> CheckPairCodeAsync(string code, CancellationToken ct = default);
+
+    /// <summary>Pair with the code (used up): the key, shown once, and the school's set-up.</summary>
+    Task<PairResult> ClaimPairCodeAsync(string code, PairRequest request, CancellationToken ct = default);
+
     Task<IReadOnlyList<ErpPerson>> SearchPeopleAsync(string accessToken, string type, string search, CancellationToken ct = default);
 
     Task<EnrolmentInfo> GetEnrolmentAsync(string accessToken, string kind, int personId, CancellationToken ct = default);

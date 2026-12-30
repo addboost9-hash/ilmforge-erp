@@ -107,7 +107,7 @@ public sealed partial class SetupWizardViewModel : PageViewModel
         {
             new(1, "IlmForge server", "The address of your school's IlmForge server.", true),
             new(2, "Test the connection", "Checks that this computer reaches the IlmForge server over HTTPS.", true),
-            new(3, "Administrator sign-in", "Sign in with the school's administrator (admin) account.", true),
+            new(3, "Connect to your school", "Type the pairing code from the IlmForge website, or sign in with the school's admin account.", true),
             new(4, "School and branch", "Choose the branch this reader is for, and pair this computer with IlmForge.", true),
             new(5, "Connect the reader", "Install ZKTeco's driver once, then plug the USB fingerprint reader into this computer.", true),
             new(6, "Driver and library", "Checks Windows' driver and ZKTeco's driver (ZKFinger SDK) for the reader.", true),
@@ -126,6 +126,10 @@ public sealed partial class SetupWizardViewModel : PageViewModel
         });
         _erpUrl = settings.Current.ErpUrl;
         _connectorName = $"Fingerprint reader — {Environment.MachineName}";
+        _identifier = settings.Current.LastSignIn ?? "";
+        _schoolCode = settings.Current.SchoolSlug ?? "";
+        // A pairing code first, unless this computer was set up before by signing in.
+        _useCode = string.IsNullOrEmpty(settings.Current.LastSignIn);
     }
 
     public override string Title => "Set-up";
@@ -153,6 +157,27 @@ public sealed partial class SetupWizardViewModel : PageViewModel
     [ObservableProperty] private string _identifier = "";
     [ObservableProperty] private string _schoolCode = "";
     [ObservableProperty] private string? _signedInText;
+
+    /// <summary>Step 3: a pairing code from the website (true), or the admin's email and password.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(UseSignIn))]
+    private bool _useCode = true;
+
+    public bool UseSignIn
+    {
+        get => !UseCode;
+        set => UseCode = !value;
+    }
+
+    [ObservableProperty] private string _pairCode = "";
+    [ObservableProperty] private string? _codeText;
+
+    /// <summary>Other schools the account administers, and how to choose one (or null).</summary>
+    [ObservableProperty] private string? _alsoInText;
+
+    // A pairing code that was checked (step 3) and the school it is for: pairing (step 4) uses it up.
+    private string? _checkedCode;
+    private SetupInfo? _codeSetup;
     [ObservableProperty] private CampusChoice? _campus;
     [ObservableProperty] private string _connectorName;
     [ObservableProperty] private string? _encryptionText;
@@ -207,7 +232,7 @@ public sealed partial class SetupWizardViewModel : PageViewModel
         foreach (var st in Steps)
             st.State = s.Setup.Steps.TryGetValue(st.Number.ToString(System.Globalization.CultureInfo.InvariantCulture), out var v) ? v : "";
         // Pairing is kept; a sign-in is not (it lives in memory only). Pairing again needs one.
-        if (!_session.IsSignedIn && (!s.IsPaired || s.Setup.Rerun)) Steps[2].State = "";
+        if (!_session.IsSignedIn && _checkedCode is null && (!s.IsPaired || s.Setup.Rerun)) Steps[2].State = "";
         if (!s.IsPaired) Steps[3].State = "";
     }
 
@@ -233,7 +258,10 @@ public sealed partial class SetupWizardViewModel : PageViewModel
         switch (Step.Number)
         {
             case 2: await TestConnectionAsync(); break;
-            case 3: SignedInText = _session.IsSignedIn ? $"Signed in as {_session.User?.Name ?? _session.User?.Email} ({_session.User?.Role}) — {_session.School?.Name}." : null; break;
+            case 3:
+                SignedInText = _session.IsSignedIn ? SignedInLine() : null;
+                if (_checkedCode is null) CodeText = null;
+                break;
             case 4: await LoadSchoolAsync(); break;
             case 5: OnReader(); break;
             case 6: await CheckDriverAsync(); break;
@@ -276,7 +304,10 @@ public sealed partial class SetupWizardViewModel : PageViewModel
             {
                 case 1: if (!SaveServer()) return; break;
                 case 2 when !Step.Passed: await TestConnectionCoreAsync(); break;
-                case 3 when !Step.Passed: await SignInCoreAsync(); break;
+                case 3 when !Step.Passed:
+                    if (UseCode) await CheckCodeCoreAsync();
+                    else await SignInCoreAsync();
+                    break;
                 case 4 when !Step.Passed: await PairCoreAsync(); break;
                 case 6 when !Step.Passed: await CheckDriverCoreAsync(); break;
                 case 7 when !Step.Passed: await TestPressCoreAsync(); break;
@@ -286,7 +317,11 @@ public sealed partial class SetupWizardViewModel : PageViewModel
                 case 11 when !Step.Passed: await SaveSecurelyCoreAsync(); break;
             }
             if (Step.Mandatory && !Step.Passed && Step.Number != 12)
-                Error = "Not passed yet: " + (Step.Message ?? (Step.Number == 5 ? ReaderText : null) ?? "do what the step asks, then press Next again.");
+            {
+                // A refusal already shown in the step's own box is not said a second time.
+                var shown = Step.Message is not null && (Step.State == "failed" || Step.Number == 3);
+                if (!shown) Error = "Not passed yet: " + (Step.Message ?? (Step.Number == 5 ? ReaderText : null) ?? "do what the step asks, then press Next again.");
+            }
             else
                 next = true;
         }, "Set-up");
@@ -382,6 +417,58 @@ public sealed partial class SetupWizardViewModel : PageViewModel
     }
 
     // ── 3 ──
+    partial void OnUseCodeChanged(bool value)
+    {
+        Error = null;
+        if (Step.Number == 3 && !Step.Passed) Steps[2].Message = null;
+    }
+
+    private string SignedInLine()
+        => $"Signed in as {_session.User?.Name ?? _session.User?.Email} ({SignInText.RoleName(_session.User?.Role)}) for {_session.School?.Name ?? "your school"}.";
+
+    [RelayCommand]
+    private Task CheckCodeAsync() => RunAsync(CheckCodeCoreAsync, "Pairing code");
+
+    /// <summary>The code from the website: which school it is for (the code is used up only by pairing, step 4).</summary>
+    private async Task CheckCodeCoreAsync()
+    {
+        var code = SignInText.PairCode(PairCode);
+        if (code.Length != 8)
+        {
+            Mark(3, "failed", code.Length == 0
+                ? "Type the pairing code from the IlmForge website (8 letters and numbers, for example K7M4-QX9P)."
+                : $"A pairing code has 8 letters and numbers; this has {code.Length}. Type it again from the IlmForge website.");
+            return;
+        }
+        _erp.BaseUri = ErpClient.NormalizeBaseUrl(_settings.Current.ErpUrl);
+        Notice = "Checking the code… a sleeping server can take up to a minute to wake.";
+        SetupInfo info;
+        try
+        {
+            info = await _erp.CheckPairCodeAsync(code);
+        }
+        catch (ErpException e)
+        {
+            Notice = null;
+            Log.LogInformation("Set-up: pairing code refused: {Kind} {Status} {Code}", e.Kind, e.StatusCode, e.Code);
+            Mark(3, "failed", e.Message);
+            return;
+        }
+        Notice = null;
+        if (info.School is null) throw new ErpException(ErpErrorKind.BadResponse, "The server's answer to the code could not be read.");
+        if (!ConfirmSchool(info.School.Id, info.School.Name))
+        {
+            Mark(3, "", $"Not moved: this computer stays with {_settings.Current.SchoolName ?? "its school"}.");
+            return;
+        }
+        _checkedCode = code;
+        _codeSetup = info;
+        PairCode = code[..4] + "-" + code[4..];
+        CodeText = $"Code accepted for {info.School.Name}. Next: choose the branch and pair this computer.";
+        Mark(3, "ok", CodeText);
+        Log.LogInformation("Set-up: pairing code accepted for school {Id}", info.School.Id);
+    }
+
     [RelayCommand]
     private Task SignInAsync() => RunAsync(SignInCoreAsync, "Sign-in");
 
@@ -390,14 +477,18 @@ public sealed partial class SetupWizardViewModel : PageViewModel
         var failed = true;
         try
         {
-            await _session.SignInAsync(Identifier, Password, SchoolCode);
+            await _session.SignInAsync(Identifier, Password, SchoolCode, allowOtherSchool: true);
             failed = false;
         }
         catch (ErpException e)
         {
-            Mark(3, "failed", e.StatusCode == 401 ? "The email/phone or password is not right. Type the password again." : e.Message);
-            if (e.StatusCode == 401) { Error = Steps[2].Message; return; }
-            throw;
+            // Every refusal is in the log (never the password), so support can see what happened.
+            Log.LogInformation("Set-up: sign-in refused for {Who}: {Kind} {Status} {Code}", SignInText.Mask(Identifier), e.Kind, e.StatusCode, e.Code);
+            var easier = e.StatusCode is 401 or 429 || e.Code is "NOT_ADMIN" or "INVALID_CREDENTIALS"
+                ? " Easier: choose \"Pairing code\" above; no password is typed on this computer."
+                : "";
+            Mark(3, "failed", e.Message + easier);
+            return;
         }
         finally
         {
@@ -405,26 +496,76 @@ public sealed partial class SetupWizardViewModel : PageViewModel
             Password = "";
             PasswordReset?.Invoke(failed);
         }
-        SignedInText = $"Signed in as {_session.User?.Name ?? _session.User?.Email} ({_session.User?.Role}) — {_session.School?.Name}.";
+        if (!ConfirmSchool(_session.User?.SchoolId, _session.School?.Name))
+        {
+            _session.SignOut();
+            Mark(3, "", $"Not moved: this computer stays with {_settings.Current.SchoolName ?? "its school"}.");
+            return;
+        }
+        _checkedCode = null;
+        _codeSetup = null;
+        SignedInText = SignedInLine();
+        var others = _session.AlsoIn;
+        AlsoInText = others.Count == 0 ? null
+            : $"This account is also the administrator of {string.Join(", ", others.Select(o => o.Name))}. To set up this computer for "
+              + (others.Count == 1 ? "it" : "one of them") + " instead, type its school code ("
+              + string.Join(", ", others.Select(o => o.Slug).Where(x => !string.IsNullOrEmpty(x))) + ") in the box above and sign in again.";
         Mark(3, "ok", SignedInText);
         Log.LogInformation("Set-up: administrator {Id} signed in", _session.User?.Id);
+    }
+
+    /// <summary>
+    /// A computer set up for one school, now for another: asked first, saying what
+    /// happens to the first school's fingerprints and unsent scans (see MoveSchool).
+    /// </summary>
+    private bool ConfirmSchool(int? schoolId, string? schoolName)
+    {
+        var s = _settings.Current;
+        if (schoolId is null || s.SchoolId is not int old || old == schoolId) return true;
+        var pending = _store.Counts(DateTimeOffset.UtcNow, DateTimeOffset.UtcNow).Pending;
+        var was = s.SchoolName ?? "another school";
+        var now = schoolName ?? "this school";
+        return AdminGate.Confirm(
+            $"This computer was set up for {was}. Move it to {now}?\n\n"
+            + $"{was}'s fingerprints are removed from this computer"
+            + (pending > 0 ? $", and its {pending} scan(s) not sent yet are kept aside here (History) and never sent to {now}" : "")
+            + $". Remove this connector in {was}'s IlmForge too ({Help.MachinesPath}).",
+            "Move to another school");
+    }
+
+    /// <summary>Paired for another school than before: the old school's data is not used for the new one.</summary>
+    private void MoveSchool(int? oldSchool, int newSchool, string? newName)
+    {
+        if (oldSchool is null || oldSchool == newSchool) return;
+        var setAside = _store.SetAsideOtherSchools(newSchool, $"Taken for the school this computer was set up for before; not sent to {newName ?? "the new school"}.", DateTimeOffset.UtcNow);
+        // Its fingerprints are those of the other school's people: none may match here.
+        _store.ApplyTemplates(_library.Format, Array.Empty<LocalTemplate>(), Array.Empty<int>(), Array.Empty<LocalPerson>());
+        Log.LogWarning("Set-up: moved from school {Old} to {New}; {Count} unsent scan(s) of the old school set aside", oldSchool, newSchool, setAside);
     }
 
     // ── 4 ──
     private Task LoadSchoolAsync() => RunAsync(async () =>
     {
-        if (!_session.IsSignedIn)
+        SetupInfo setup;
+        if (_checkedCode is not null && _codeSetup is not null && !_session.IsSignedIn)
+        {
+            setup = _codeSetup;
+        }
+        else if (!_session.IsSignedIn)
         {
             if (_settings.Current.IsPaired && !_settings.Current.Setup.Rerun) return;
-            Error = "Sign in first (step 3).";
+            Error = "Connect to your school first (step 3): a pairing code or the admin's sign-in.";
             return;
         }
-        var token = await _session.GetAccessTokenAsync();
-        var setup = await _erp.GetSetupAsync(token);
+        else
+        {
+            var token = await _session.GetAccessTokenAsync();
+            setup = await _erp.GetSetupAsync(token);
+        }
         Campuses.Clear();
         Campuses.Add(new CampusChoice(null, "All branches (students of every branch)"));
         foreach (var c in setup.Campuses) Campuses.Add(new CampusChoice(c.Id, c.Name + (c.IsMain ? " (main)" : "")));
-        var current = _settings.Current.CampusId;
+        var current = _settings.Current.SchoolId == setup.School?.Id ? _settings.Current.CampusId : null;
         Campus = Campuses.FirstOrDefault(c => c.Id == current) ?? Campuses[0];
         if (setup.Rules is not null) _settings.Update(x => { x.Rules = setup.Rules; x.TimeZone = setup.Rules.TimeZone; });
         EncryptionText = setup.Encryption?.Sealed == true
@@ -439,12 +580,37 @@ public sealed partial class SetupWizardViewModel : PageViewModel
 
     private async Task PairCoreAsync()
     {
-        if (!_session.IsSignedIn) { Error = "Sign in first (step 3)."; return; }
+        var byCode = _checkedCode is not null && (!_session.IsSignedIn || UseCode);
+        if (!byCode && !_session.IsSignedIn) { Error = "Connect to your school first (step 3): a pairing code or the admin's sign-in."; return; }
         if (string.IsNullOrWhiteSpace(ConnectorName)) { Error = "Give this connector a name (for example: Main gate reader)."; return; }
         var s = _settings.Current;
-        var replace = s.DeviceId is int id && s.SchoolId == _session.User?.SchoolId ? id : (int?)null;
-        var token = await _session.GetAccessTokenAsync();
-        var r = await _erp.PairAsync(token, new PairRequest(ConnectorName.Trim(), Environment.MachineName, _app.Version, Campus?.Id, replace));
+        var schoolId = byCode ? _codeSetup?.School?.Id : _session.User?.SchoolId;
+        var replace = s.DeviceId is int id && s.SchoolId == schoolId ? id : (int?)null;
+        var request = new PairRequest(ConnectorName.Trim(), Environment.MachineName, _app.Version, Campus?.Id, replace);
+        PairResult r;
+        if (byCode)
+        {
+            try
+            {
+                r = await _erp.ClaimPairCodeAsync(_checkedCode!, request);
+            }
+            catch (ErpException e) when (e.Code == "bad_code")
+            {
+                // Expired (15 minutes) or used meanwhile: back to step 3 for a new one.
+                _checkedCode = null;
+                _codeSetup = null;
+                Mark(3, "failed", e.Message);
+                throw;
+            }
+        }
+        else
+        {
+            var token = await _session.GetAccessTokenAsync();
+            r = await _erp.PairAsync(token, request);
+        }
+        var school = r.School ?? (byCode ? _codeSetup?.School : _session.School);
+        var newSchool = school?.Id ?? schoolId;
+        if (newSchool is int ns) MoveSchool(s.SchoolId, ns, school?.Name);
         _store.SetSecret(Secrets.DeviceKey, r.Key);
         _settings.Update(x =>
         {
@@ -452,15 +618,19 @@ public sealed partial class SetupWizardViewModel : PageViewModel
             x.DeviceName = r.Device.Name;
             x.CampusId = r.Device.CampusId;
             x.CampusName = Campus?.Id is null ? null : Campus.Name.Replace(" (main)", "", StringComparison.Ordinal);
-            x.SchoolId = r.School?.Id ?? _session.User?.SchoolId;
-            x.SchoolName = r.School?.Name ?? _session.School?.Name;
-            x.SchoolSlug = r.School?.Slug ?? _session.School?.Slug;
+            x.SchoolId = newSchool;
+            x.SchoolName = school?.Name;
+            x.SchoolSlug = school?.Slug;
             x.TemplatesSignature = null;
             x.TemplatesSinceUtc = null;
+            if (r.Setup?.Rules is { } rules) { x.Rules = rules; x.TimeZone = rules.TimeZone; }
         });
+        // A code is used once.
+        _checkedCode = null;
+        _codeSetup = null;
         _sync.Repaired();
-        Mark(4, "ok", $"Paired as \"{r.Device.Name}\" (#{r.Device.Id}) for {r.School?.Name ?? _session.School?.Name}{(Campus?.Id is null ? "" : " — " + Campus.Name)}.");
-        Log.LogInformation("Set-up: paired as device {Id} (replace={Replace})", r.Device.Id, replace);
+        Mark(4, "ok", $"Paired as \"{r.Device.Name}\" (#{r.Device.Id}) for {school?.Name ?? "the school"}{(Campus?.Id is null ? "" : " — " + Campus.Name)}.");
+        Log.LogInformation("Set-up: paired as device {Id} (replace={Replace}, by code={ByCode})", r.Device.Id, replace, byCode);
         Notice = Steps[3].Message;
     }
 

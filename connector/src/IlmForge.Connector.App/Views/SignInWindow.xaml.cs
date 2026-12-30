@@ -21,10 +21,14 @@ public partial class SignInWindow : Window
         vm.Failed += () =>
         {
             Pw.Clear();
-            Pw.Focus();
+            Pw.FocusBox();
         };
-        Loaded += (_, _) => IdBox.Focus();
+        Pw.Changed += p => _vm.Password = p;
+        // The email or phone used last time is filled in: the password is what is typed.
+        Loaded += (_, _) =>
+        {
+            if (string.IsNullOrWhiteSpace(vm.Identifier)) IdBox.Focus();
+            else Pw.FocusBox();
+        };
     }
-
-    private void OnPassword(object sender, RoutedEventArgs e) => _vm.Password = Pw.Password;
 }

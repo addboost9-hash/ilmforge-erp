@@ -113,9 +113,12 @@ public sealed class ErpClient : IErpClient
     public Task<LoginResult> LoginAsync(string identifier, string password, string? schoolCode, CancellationToken ct = default)
     {
         var id = (identifier ?? "").Trim();
+        var slug = string.IsNullOrWhiteSpace(schoolCode) ? null : schoolCode.Trim();
+        // purpose: IlmForge then prefers the person's administrator account and names
+        // the other schools they administer (an email or phone can be in several schools).
         object body = id.Contains('@', StringComparison.Ordinal)
-            ? new { email = id, password, schoolSlug = string.IsNullOrWhiteSpace(schoolCode) ? null : schoolCode.Trim() }
-            : new { phone = id, password, schoolSlug = string.IsNullOrWhiteSpace(schoolCode) ? null : schoolCode.Trim() };
+            ? new { email = id, password, schoolSlug = slug, purpose = "connector" }
+            : new { phone = id, password, schoolSlug = slug, purpose = "connector" };
         return CallAsync<LoginResult>(HttpMethod.Post, "api/v1/auth/login", body, null, Who.User, TimeSpan.FromSeconds(75), ct);
     }
 
@@ -127,6 +130,15 @@ public sealed class ErpClient : IErpClient
 
     public Task<PairResult> PairAsync(string accessToken, PairRequest request, CancellationToken ct = default)
         => CallAsync<PairResult>(HttpMethod.Post, "api/v1/biometric/connector/pair", request, accessToken, Who.User, TimeSpan.FromSeconds(30), ct);
+
+    // A sleeping server takes up to a minute to wake: the code is often the first thing sent.
+    public Task<SetupInfo> CheckPairCodeAsync(string code, CancellationToken ct = default)
+        => CallAsync<SetupInfo>(HttpMethod.Post, "machine/connector/pair/check", new { code }, null, Who.Pairing, TimeSpan.FromSeconds(75), ct);
+
+    public Task<PairResult> ClaimPairCodeAsync(string code, PairRequest request, CancellationToken ct = default)
+        => CallAsync<PairResult>(HttpMethod.Post, "machine/connector/pair/claim",
+            new { code, name = request.Name, computer = request.Computer, appVersion = request.AppVersion, campusId = request.CampusId, replaceId = request.ReplaceId },
+            null, Who.Pairing, TimeSpan.FromSeconds(75), ct);
 
     public async Task<IReadOnlyList<ErpPerson>> SearchPeopleAsync(string accessToken, string type, string search, CancellationToken ct = default)
     {
@@ -181,7 +193,8 @@ public sealed class ErpClient : IErpClient
 
     private static string Kind(string kind) => kind == "staff" ? "staff" : "student";
 
-    private enum Who { User, Device }
+    // User: signed in (or signing in). Device: the connector's key. Pairing: a pairing code.
+    private enum Who { User, Device, Pairing }
 
     private async Task<T> CallAsync<T>(HttpMethod method, string relative, object? body, string? bearer, Who who, TimeSpan timeout, CancellationToken ct, (string Name, string Value)? header = null)
     {
@@ -235,6 +248,9 @@ public sealed class ErpClient : IErpClient
     {
         var n = (int)status;
         var msg = string.IsNullOrWhiteSpace(message) ? null : message;
+        // An IlmForge from before pairing codes answers its "not a connector address" instead.
+        if (who == Who.Pairing && n == 404 && code is null)
+            return new ErpException(ErpErrorKind.NotFound, "This IlmForge server does not have pairing codes yet (it is an older version). Choose \"Admin email and password\" and sign in instead.", n, "no_codes");
         return n switch
         {
             401 when who == Who.Device => new ErpException(ErpErrorKind.Revoked, msg ?? "This connector is not paired any more: sign in to pair it again.", n, code),
@@ -242,6 +258,8 @@ public sealed class ErpClient : IErpClient
             403 => new ErpException(ErpErrorKind.Forbidden, msg ?? "Not allowed.", n, code),
             404 => new ErpException(ErpErrorKind.NotFound, msg ?? "Not found on the server. The server may be an older IlmForge: update it.", n, code),
             400 or 409 or 413 or 422 => new ErpException(ErpErrorKind.Validation, msg ?? "The server refused this.", n, code),
+            // A sign-in or a pairing code is never tried again by itself: the person waits.
+            429 when who != Who.Device => new ErpException(ErpErrorKind.Forbidden, msg ?? "Too many tries. Wait 15 minutes, then try again.", n, code),
             429 => new ErpException(ErpErrorKind.Server, "The server asked to slow down: trying again shortly.", n, code),
             >= 500 => new ErpException(ErpErrorKind.Server, "The IlmForge server had a problem. It is tried again by itself.", n, code),
             >= 200 and < 300 => new ErpException(ErpErrorKind.BadResponse, msg ?? "The server's answer could not be read.", n, code),

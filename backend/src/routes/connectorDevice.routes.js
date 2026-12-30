@@ -9,6 +9,12 @@
  *   GET  /machine/connector/v1/jobs        ?wait=25 work from the Visitor Desk (read a visitor's finger), held open until there is some
  *   POST /machine/connector/v1/jobs/:id    { state: progress|found|new|failed, … } how far it got → its status (anything but "taken": stop)
  *
+ * Before it has a key, pairing with a code made on the website (no sign-in
+ * on the connector):
+ *
+ *   POST /machine/connector/pair/check     { code } → the school, its branches and rules (the code stays usable)
+ *   POST /machine/connector/pair/claim     { code, name, computer, appVersion, campusId?, replaceId? } → its key, shown once
+ *
  * The key goes in the Authorization header (Bearer ifc_…), never in the
  * address, so it is not written to access logs. Mounted inside
  * machinePush.routes.js (/machine: the machines' rate limit, before the JSON
@@ -38,6 +44,41 @@ function bodyOf(req) {
 }
 
 router.use((req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
+
+/* Pairing codes. A code is 8 of 32 letters and digits and lives 15 minutes,
+   so guessing one is hopeless; wrong codes are still limited per address
+   (20 in 15 minutes) so nobody can try. Right ones are not counted. */
+const PAIR_TRIES = 20;
+const PAIR_WINDOW_MS = 15 * 60e3;
+const pairTries = new Map();
+const pairBlocked = (ip) => {
+  const t = pairTries.get(ip);
+  return Boolean(t && t.until > Date.now() && t.n >= PAIR_TRIES);
+};
+const pairFailed = (ip) => {
+  const now = Date.now();
+  const t = pairTries.get(ip);
+  if (!t || t.until <= now) pairTries.set(ip, { n: 1, until: now + PAIR_WINDOW_MS });
+  else t.n += 1;
+  if (pairTries.size > 10000) for (const [k, v] of pairTries) if (v.until <= now) pairTries.delete(k);
+};
+router.resetPairTries = () => pairTries.clear(); // tests
+
+const pairRoute = (work) => wrap(async (req, res) => {
+  const ip = String(req.ip || 'unknown');
+  if (pairBlocked(ip)) return reply(res, 429, { success: false, code: 'too_many', message: 'Too many wrong pairing codes from this computer. Wait 15 minutes, then type a new code.' });
+  const body = bodyOf(req);
+  if (!body || body.tooBig) return reply(res, 400, { success: false, message: 'The connector sent something unreadable.' });
+  const r = await work(body, { ip, ua: req.get?.('user-agent') });
+  if (r.error) {
+    if (r.code === 'bad_code') pairFailed(ip);
+    return reply(res, r.status, { success: false, message: r.error, ...(r.code && { code: r.code }) });
+  }
+  return reply(res, 200, { success: true, data: r.data });
+});
+
+router.post('/pair/check', pairRoute((body) => C.checkPairCode(body.code)));
+router.post('/pair/claim', pairRoute((body, meta) => C.claimPairCode(body, meta)));
 
 // Every route: the connector's key.
 router.use('/v1', wrap(async (req, res, next) => {

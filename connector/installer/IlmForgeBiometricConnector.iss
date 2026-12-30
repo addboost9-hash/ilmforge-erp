@@ -1,7 +1,7 @@
 ; IlmForge Biometric Connector — Windows installer (Inno Setup 6).
 ;
 ; Build with build.ps1 (it publishes the program first), or by hand:
-;   ISCC.exe /DAppVersion=1.2.0 /DPublishDir=..\artifacts\publish IlmForgeBiometricConnector.iss
+;   ISCC.exe /DAppVersion=1.3.0 /DPublishDir=..\artifacts\publish IlmForgeBiometricConnector.iss
 ;   Signed (build.ps1 -CertThumbprint does this): add /DSignTool=ilmforge and
 ;   /S"ilmforge=signtool.exe sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 /sha1 <thumbprint> $f"
 ;
@@ -20,7 +20,7 @@
 ;     replaced, and a silent upgrade opens it again afterwards.
 
 #ifndef AppVersion
-  #define AppVersion "1.2.0"
+  #define AppVersion "1.3.0"
 #endif
 #ifndef PublishDir
   #define PublishDir "..\artifacts\publish"

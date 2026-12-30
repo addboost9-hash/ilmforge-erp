@@ -21,10 +21,15 @@ USB port mein lagayein (hub mein nahi, seedha computer mein).
 reader → Small USB fingerprint reader → Download the connector**. File chala kar install karein.
 Agar Windows kahe *"Windows protected your PC"* to **More info → Run anyway**.
 
-**3.** Connector khud set-up kholta hai. **Server address** mein
-`https://ilmforge-erp.onrender.com` likhein, phir school ke **admin** ka email aur password,
-branch chunein aur **Pair this computer** dabayein. Website par aik minute mein *"paired"* aa
-jata hai. Set-up ke baqi steps khud check hote hain: har step par **Next** dabate jayein.
+**3.** Connector khud set-up kholta hai. **Server address** pehle se likha hota hai
+(`https://ilmforge-erp.onrender.com`): **Next** dabayein. **Connect to your school** step par
+sab se aasaan tareeqa **Pairing code** hai: website par (admin ke account se) **Get a pairing
+code** dabayein, jo 8 harf ka code aaye (maslan `K7M4-QX9P`) woh connector mein likhein →
+**Check code** → branch chunein → **Pair this computer**. Is computer par koi password nahi
+likhna parta. Code 15 minute tak, sirf aik dafa chalta hai (connector 1.3.0 ya naya).
+Doosra tareeqa: **Admin email and password**, wohi jo website par istemal karte hain. Website
+par aik minute mein *"paired"* aa jata hai. Baqi steps khud check hote hain: har step par
+**Next** dabate jayein.
 
 **4.** Connector mein **Enrol fingerprints** → naam ya roll number likh kar bachay ko chunein →
 **Enrol** → **wohi ungli teen dafa** reader par rakhein (har dafa utha kar).
@@ -117,7 +122,7 @@ most check themselves. Press **Next** after each.
 |---|---|
 | IlmForge server | Type `https://ilmforge-erp.onrender.com` (the address on IlmForge's page). Not the website address ending in *vercel.app* |
 | Test the connection | Nothing. The first time a sleeping server can take up to a minute |
-| Administrator sign-in | The school admin's email or phone and password (and the school code, only if it asks). The password is never stored |
+| Connect to your school | **Pairing code (easiest, connector 1.3.0 and later)**: on IlmForge's page press **Get a pairing code**, type the 8-character code here → **Check code**. No password is typed on this computer; a code works once, for 15 minutes. **Or Admin email and password**: the same email (or mobile number) and password as on the website (the school code only if your account is in more than one school; the school's link can be pasted instead). The password is never stored |
 | School and branch | Choose **All branches** or one branch, give the reader a name (e.g. *Main gate reader*), press **Pair this computer** |
 | Connect the reader | Plug the reader in, if it is not already |
 | Driver and library | Nothing: it checks the USB port, Windows' driver and ZKTeco's library |
@@ -184,7 +189,9 @@ never attendance.
 | Times are off by minutes or hours | Set the computer's date, time and time zone to automatic (Settings → Time & language) |
 | The card says **Waiting for the connector** | The set-up was not finished: open the connector and finish its steps |
 | **Server address** step fails | Type `https://ilmforge-erp.onrender.com` exactly. Check the computer has internet |
-| Sign-in refused | Use the school's **admin** account (a teacher's or principal's account cannot pair) |
+| Sign-in refused | Use a **pairing code** instead (step 5): no password needed. Otherwise the connector says why: *not right* → type the website's email/mobile and password exactly, Caps Lock off (**Show password** helps); *not an admin account* → use the school's admin account (a teacher's or principal's cannot pair); *mobile number not verified* → sign in once on the website and verify it; *school not active* → renew the school's plan; *too many wrong passwords* → wait 15 minutes |
+| *That pairing code is not right, or it has expired* | Press **Get a new code** on IlmForge's page and type the new one (a code works once, for 15 minutes) |
+| The connector asks to **move this computer to another school** | It was set up for another school before. **Yes** removes that school's fingerprints from this computer; its scans not sent yet are kept aside in History and never sent to the new school |
 | Two cards for the same computer | Remove the older one on IlmForge's **Machines** tab (**Remove**) |
 
 Still stuck? In the connector, open **Logs**, select the last lines → **Copy selected**, and

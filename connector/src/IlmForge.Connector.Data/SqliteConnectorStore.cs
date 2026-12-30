@@ -383,6 +383,20 @@ public sealed class SqliteConnectorStore : IConnectorStore
         return list;
     }
 
+    public int SetAsideOtherSchools(int schoolId, string message, DateTimeOffset atUtc)
+    {
+        lock (_write)
+        {
+            using var c = Connect();
+            using var cmd = c.CreateCommand();
+            cmd.CommandText = "UPDATE events SET state = 'rejected', result = 'other_school', message = $message, synced_at = $at, next_attempt_at = NULL WHERE state = 'pending' AND school_id <> $school";
+            cmd.Parameters.AddWithValue("$message", message);
+            cmd.Parameters.AddWithValue("$at", Iso(atUtc));
+            cmd.Parameters.AddWithValue("$school", schoolId);
+            return cmd.ExecuteNonQuery();
+        }
+    }
+
     public IReadOnlyList<AttendanceEvent> PendingDue(DateTimeOffset nowUtc, int max)
         => QueryEvents("WHERE state = 'pending' AND (next_attempt_at IS NULL OR next_attempt_at <= $now)", cmd => cmd.Parameters.AddWithValue("$now", Iso(nowUtc)), "occurred_at ASC", max);
 
