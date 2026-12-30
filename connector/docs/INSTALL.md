@@ -12,7 +12,7 @@ use it every day. A shorter guide written for schools is [CONNECTOR_GUIDE.md](..
 | Reader | ZKTeco USB reader: **Live20R** / **SLK20R** or ZK9500 — one per computer |
 | Driver | ZKTeco's **ZKFinger SDK for Windows** (5.x), installed once — see [DEVICE-SETUP.md](DEVICE-SETUP.md) |
 | IlmForge | The school's IlmForge address (online: `https://ilmforge-erp.onrender.com`, already filled in) and either a **pairing code** that the school's administrator makes on the website (connector 1.3.0 or later) or the school's **administrator (admin)** account. Enrolling fingerprints always needs the admin account (a principal's account cannot enrol) |
-| Installer | `IlmForgeBiometricConnectorSetup.exe`, version 1.2.0: on IlmForge's **Add a machine or reader → Small USB fingerprint reader → Download the connector**, or the [download page](https://github.com/addboost9-hash/ilmforge-erp/releases/tag/connector-v1.2.0) (under *Assets*; its SHA-256 is on the same page) |
+| Installer | `IlmForgeBiometricConnectorSetup.exe`, version 1.3.0: on IlmForge's **Add a machine or reader → Small USB fingerprint reader → Download the connector**, or the [download page](https://github.com/addboost9-hash/ilmforge-erp/releases/tag/connector-v1.3.0) (under *Assets*; its SHA-256 is on the same page) |
 
 No administrator rights are needed to install the connector, and nothing else has to be installed
 first (it includes the .NET runtime). Installing the ZKTeco driver may need an administrator.
@@ -132,6 +132,11 @@ installs anything by itself.
 Version 1.2.0 also: keeps Windows awake while the attendance screen shows; reconnects the reader and
 syncs after sleep; restarts by itself after a crash or a Windows update; shows a red banner when scans
 are kept but not sent (removed or switched off on the website, or the computer's clock is wrong).
+
+Version 1.3.0: connects with a **pairing code** from the website (no password typed on that computer);
+the admin's sign-in picks the right account when an email or mobile number is in several schools, and a
+refused sign-in says why; **Show password** and a Caps Lock warning; moving a computer to another school
+asks first and never sends the old school's waiting scans to the new one.
 
 ## Uninstall
 
