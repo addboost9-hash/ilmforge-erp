@@ -1,7 +1,8 @@
 # Testing report
 
 Date: 24 December 2026, updated 26 December 2026 after a review of the fingerprint features, and again for
-visitors' fingerprints at the Visitor Desk (connector 1.1.0, section 1b). Build computer: Windows 11 Pro 24H2 (26100), x64,
+visitors' fingerprints at the Visitor Desk (connector 1.1.0, section 1b), and on 30 December 2026 for connector 1.3.0
+(pairing code and sign-in, section 1d). Build computer: Windows 11 Pro 24H2 (26100), x64,
 .NET SDK 9.0.302 targeting .NET 8.
 
 **No fingerprint reader and no ZKFinger SDK (`libzkfp.dll`) were available on the build computer.
@@ -79,6 +80,24 @@ against its SHA-256.
 
 Not run: the connector's windows themselves (layout is unchecked), the installer on a computer (closing
 an open connector, the driver page's guide button), and a real reader (section 4).
+
+## 1d. Connector 1.3.0 (pairing code, sign-in that works) — 30 December 2026
+
+Everything below ran on a clean checkout of commit 53f8547.
+
+| Check | How | Result |
+|---|---|---|
+| Connector tests | `dotnet test` (Release) | **220 / 220 passed** (185 before; 35 new: email/phone and school-code tidy-up, each refusal's message, pairing code checked and claimed, wrong/used code, moving to another school, set-up step 3), 0 warnings |
+| Backend tests | `vitest run` | **45 files, 650 passed**; new: `tests/auth/login-choice.test.mjs` 8 / 8 (account choice, codes, nothing told before the password), 8 pairing-code tests in `tests/attendance/connector.test.mjs` |
+| Website | `vite build` | Built |
+| Server on PostgreSQL | The committed backend (production mode, no `.env`) on a throwaway PostgreSQL 18 database, an HTTP script | **20 / 20**: connector sign-in; wrong password → 401 `INVALID_CREDENTIALS`; website sign-in unchanged; admin makes a code (not without sign-in), stored only as a hash; code checked in any case and with spaces; short code → `bad_code`; a branch of another school refused and the code kept; claim → key, device and the school's set-up, audit says *paired by code*; second use → `bad_code`; the new key works; a new code ends the earlier one; school expired → `school_inactive` / `SCHOOL_INACTIVE` only with the right password (a wrong one still says just *not right*); 21 wrong codes → 429 `too_many` |
+| The connector's own client | A small program using the connector's real `ErpClient` and `AdminSession` against the same server | **9 / 9**: wrong password gives the plain message; spaces and an invisible character around the email are removed; the email is remembered (never the password); typed code tidied; code checked and claimed (key, device, set-up); used and short codes refused as *not right* (not "trying again") |
+| Live contract check | LiveCheck against the same server | **40 / 40** (sign-in, pairing, enrolment, attendance, Visitor Desk, removal, re-pairing) |
+| Installer | `build.ps1 -Iscc` (Inno Setup 6.7.3) | Compiled with no warnings; `IlmForgeBiometricConnectorSetup.exe` 48.2 MB, version 1.3.0, SHA-256 `112D3997F5789E01A4DB16CE70504626C83937D3C7302700207CA022F7BF61EA`. Not code-signed. Not published yet |
+
+Found and fixed while testing: a refused sign-in was shown twice (red line and the step box); *Not moved* was
+replaced by *Not passed yet*. Not run: the installer on a computer, the connector's windows beyond step 3
+(seen once on screen while it was made), and a real reader (section 4).
 
 ## 2. Problems found by this testing, and fixed
 
