@@ -176,7 +176,7 @@ export function IlmForgeHeroBrand({ width = 420 }) {
 }
 
 /* ════════════════════════════════════════════════════════
-   CREST — the school's full crest (name, monogram, laurels, motto), a
+   CREST — the school's full crest (name, monogram, laurels, "ERP System" ribbon), a
    picture made from the crest drawing: for the login and landing pages
 ════════════════════════════════════════════════════════ */
 export function DaffodilsCrest({ size = 160, className = '', style, shadow = true }) {

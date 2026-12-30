@@ -7,7 +7,7 @@
  * One drawing for every place the mark appears: the app's logo (Brand.jsx)
  * and the browser tab and installed-app icons (frontend/public/icons, made
  * from this file by desktop/scripts/make-icon.js). The full crest, with the
- * school's name and motto, is frontend/public/brand/daffodils-crest.svg
+ * school's name and its "ERP System" ribbon, is frontend/public/brand/daffodils-crest.svg
  * (pictures of it: daffodils-crest-320.png and -640.png).
  *
  *   markSvg({ detail, tile, size })
