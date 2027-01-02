@@ -28,7 +28,7 @@ import { PkFlag } from '../../components/brand/Brand';
    DEMO SCRIPT — 12-step client presentation (~26 minutes)
 ═══════════════════════════════════════════════════════════ */
 const DEMO_SCRIPT = [
-  { step: 1,  action: 'Login',            detail: 'Go to ilmforge-erp.vercel.app → Login as Admin (demo@ilmforge / Admin@123)', time: '1 min' },
+  { step: 1,  action: 'Login',            detail: "Open the school's sign-in page → sign in with the school admin account", time: '1 min' },
   { step: 2,  action: 'Dashboard Tour',   detail: 'Show Smart Workflow Hub banner → KPI cards → Recent Activity feed', time: '2 min' },
   { step: 3,  action: 'Workflow Hub',     detail: 'Click 🔄 Smart Workflow Hub → walk the New Admission cycle step by step', time: '3 min' },
   { step: 4,  action: 'Admit Student',    detail: 'Admissions → Wizard → Fill form → capture live camera photo → show auto roll number', time: '3 min' },
@@ -860,7 +860,7 @@ const SECTIONS = [
     id: 'desktop',
     icon: '🖥️',
     color: '#0d2056',
-    title: 'IlmForge Desktop (No Internet)',
+    title: 'Daffodils ERP Desktop (No Internet)',
     desc: 'Daffodils ERP on the school\'s own computer: install, licence, setup, other computers, backups, updates',
     chapters: [
       {
@@ -911,7 +911,7 @@ const SECTIONS = [
           { n:2, text:"New computer: Save a copy to… on the old one; install and activate on the new one; choose Restore a desktop backup" },
           { n:3, text:"A licence for one computer does not work on another: ask Daffodils ERP for one for the new computer's ID" },
           { n:4, text:"Updating with internet: This Computer → Updates → Check for updates → Download and install (or Help → Check for updates…). Daffodils ERP also tells you once when a new version is out" },
-          { n:5, text:"Updating without internet: on any computer with internet download IlmForge-Setup.exe (online: Backup & Restore → Download IlmForge desktop), bring it on a USB drive → This Computer → Updates → Install an update from a file…" },
+          { n:5, text:"Updating without internet: on any computer with internet download IlmForge-Setup.exe (online: Backup & Restore → Download Daffodils ERP Desktop), bring it on a USB drive → This Computer → Updates → Install an update from a file…" },
           { n:6, text:"Either way a backup is made first, Daffodils ERP closes while the new version installs, and every record stays; the database is brought up to date when it opens again" },
         ],
       },
@@ -941,7 +941,7 @@ const SECTIONS = [
       {
         title: "What it is",
         steps: [
-          { n:1, text:"IlmForge desktop works on its own database on the computer (SQLite), as always. Nothing about daily work changes" },
+          { n:1, text:"Daffodils ERP Desktop works on its own database on the computer (SQLite), as always. Nothing about daily work changes" },
           { n:2, text:"Given a SQL Server database, it also copies every record there (students, fees, attendance, results, staff, settings: all 92 tables) and keeps it up to date within about half a minute" },
           { n:3, text:"Use it to look at the records with your own SQL queries (SQL Server Management Studio, Excel, Power BI)" },
           { n:4, text:"And as a second place the records live: if the computer's database is lost or damaged, Daffodils ERP makes it again from SQL Server" },
@@ -1286,19 +1286,19 @@ const SECTIONS = [
         note: 'Online, a machine that sends by itself needs HTTPS in that setting; without it, upload its USB file. People on Hikvision and other makes are enrolled on the machine with their Device ID. The bell warns when a ZKTeco is offline, a clock is off, or someone punching is not linked.',
       },
       {
-        title: 'USB fingerprint reader on this computer (ZKTeco Live20R) — IlmForge Desktop',
+        title: 'USB fingerprint reader on this computer (ZKTeco Live20R) — Daffodils ERP Desktop',
         steps: [
           { n:1, text:'Install ZKTeco\'s driver once: ZKFinger SDK for Windows (on the reader\'s CD, from the seller, or ZKTeco\'s website). Choose x64 if it asks' },
-          { n:2, text:'Plug the reader into the computer where IlmForge Desktop runs. Attendance Tracker → Fingerprint Machines → Machines → "Fingerprint reader on this computer (USB)" shows Connected within a minute. Nothing to add or type' },
+          { n:2, text:'Plug the reader into the computer where Daffodils ERP Desktop runs. Attendance Tracker → Fingerprint Machines → Machines → "Fingerprint reader on this computer (USB)" shows Connected within a minute. Nothing to add or type' },
           { n:3, text:'Enrol a finger → find the person → choose the finger → Start → press the same finger three times, lifting it each time. Or People & fingers → Enrol → machine "Fingerprint reader (USB)" → Start on the reader' },
           { n:4, text:'Each press marks attendance at once (Present or Late; Left after the check-out minutes), whichever Daffodils ERP page is open. Last presses shows each one; the Punch log lists them under "Fingerprint reader (USB)"' },
           { n:5, text:'Keep Daffodils ERP open (minimised) in school hours. In Windows: sleep Never, and USB power saving off on each USB Root Hub (Device Manager → Power Management)' },
         ],
         note: 'Daffodils ERP keeps the fingerprints (and its backups include them), so a replaced reader works at once. They are not copied to wall machines. "Driver needed" means the ZKFinger SDK is missing; the Guide button on the reader\'s panel opens the full setup guide (PDF).',
-        warning: 'Daffodils ERP online in a browser cannot reach a USB reader by itself: online, use the free IlmForge Biometric Connector (next section).',
+        warning: 'Daffodils ERP online in a browser cannot reach a USB reader by itself: online, use the free Daffodils Biometric Connector (next section).',
       },
       {
-        title: 'USB fingerprint reader with Daffodils ERP online — IlmForge Biometric Connector',
+        title: 'USB fingerprint reader with Daffodils ERP online — Daffodils Biometric Connector',
         steps: [
           { n:1, text:'On the Windows computer with the reader: install ZKTeco\'s driver once (ZKFinger SDK 5, 64-bit), then plug the reader in' },
           { n:2, text:'Attendance Tracker → Fingerprint Machines → Add a machine or reader → Small USB fingerprint reader → Download the connector, and run it. If Windows says "Windows protected your PC": More info → Run anyway' },

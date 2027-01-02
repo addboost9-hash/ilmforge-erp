@@ -23,6 +23,7 @@ import {
   ClipboardList, Radio, ShieldCheck, FileText, Copy, Trash2, Users, Plus, Fingerprint, Volume2,
 } from 'lucide-react';
 import api from '../../api/client';
+import { confirmAction } from '../../components/ui/dialogs';
 import useAuthStore from '../../store/auth.store';
 import { printHTML } from '../../utils/print';
 import {
@@ -905,7 +906,18 @@ function Kiosks() {
   const remove = useMutation({
     mutationFn: (id) => api.delete(`/visitor-desk/kiosks/${id}`).then((r) => r.data),
     onSuccess: (r) => { toast.success(r.message); qc.invalidateQueries({ queryKey: [...LISTS, 'kiosks'] }); },
+    onError: (e) => toast.error(e.response?.data?.message || 'Could not remove it.'),
   });
+  // The tablet's link stops working at once and cannot be brought back, so ask.
+  const askRemove = async (k) => {
+    const ok = await confirmAction({
+      title: `Remove ${k.name}?`,
+      message: 'This tablet stops working straight away. To use it again you add it again and open the new link on it.',
+      confirmLabel: 'Remove tablet',
+      danger: true,
+    });
+    if (ok) remove.mutate(k.id);
+  };
   const copy = async () => {
     try { await navigator.clipboard.writeText(made.link); toast.success('Link copied.'); } catch { toast.error('Select the link and copy it.'); }
   };
@@ -932,7 +944,7 @@ function Kiosks() {
         {(data || []).map((k) => (
           <div key={k.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, padding: '8px 10px', border: '1px solid #E2E8F0', borderRadius: 10 }}>
             <span style={{ fontSize: 13 }}><strong>{k.name}</strong> <span style={{ color: '#64748B' }}>· added {dayOf(k.createdAt)}{k.lastSeenAt ? ` · last used ${dayOf(k.lastSeenAt)} ${timeOf(k.lastSeenAt)}` : ' · not used yet'}</span></span>
-            <button type="button" className="btn btn-outline btn-sm" onClick={() => remove.mutate(k.id)} aria-label={`Remove ${k.name}`}><Trash2 size={13} /> Remove</button>
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => askRemove(k)} disabled={remove.isPending} aria-label={`Remove ${k.name}`}><Trash2 size={13} /> Remove</button>
           </div>
         ))}
       </div>

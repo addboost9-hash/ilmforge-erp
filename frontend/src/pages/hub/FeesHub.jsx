@@ -1,7 +1,7 @@
 /** Fees & Accounts Hub — collect, generate, defaulters, vouchers */
 import { lazy, Suspense } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { DollarSign, Wallet, AlertCircle, Receipt, FileText, Settings, Tag, Percent, TrendingUp, BookOpen, ScanLine, CreditCard, Globe, Heart, CalendarDays, Landmark } from 'lucide-react';
+import { DollarSign, Wallet, AlertCircle, Receipt, FileText, Settings, Tag, Percent, TrendingUp, BookOpen, ScanLine, Globe, CalendarDays, Landmark } from 'lucide-react';
 
 const FeeDashboard   = lazy(() => import('../fees/FeeDashboardPage'));
 const FeeCollection  = lazy(() => import('../fees/FeeCollectionPage'));
@@ -15,18 +15,8 @@ const FeeTypes       = lazy(() => import('../fees/FeeTypesPage'));
 const Discounted     = lazy(() => import('../fees/DiscountedStudentsPage'));
 const FeeIncrement   = lazy(() => import('../fees/FeeIncrementPage'));
 const AccountingPage  = lazy(() => import('../accounting/AccountingPage'));
-const ParentWallet    = lazy(() => import('../fees/ParentWalletPage'));
 const InvoicesManage = lazy(() => import('../fees/FeeInvoicesManagePage'));
 const FeeBarcodeCollectionPage = lazy(() => import('../fees/FeeBarcodeCollectionPage'));
-const EmiPlansPage   = lazy(() => import('../fees/EmiPlansPage').catch(() => ({
-  default: () => (
-    <div className="card">
-      <div className="card-body" style={{ padding: 32, textAlign: 'center', color: '#999', fontSize: 14 }}>
-        Page coming soon
-      </div>
-    </div>
-  ),
-})));
 const OnlinePaymentPage = lazy(() => import('../fees/OnlinePaymentPage').catch(() => ({
   default: () => (
     <div className="card">
@@ -60,8 +50,6 @@ const TABS = [
   { id: 'increment',       label: 'Fee Inc/Dec',      icon: TrendingUp,  render: L(FeeIncrement) },
   { id: 'accounting',      label: 'Accounting',       icon: BookOpen,    render: L(AccountingPage) },
   { id: 'barcode-collect', label: 'Barcode Collect',  icon: ScanLine,    render: L(FeeBarcodeCollectionPage) },
-  { id: 'wallet',          label: '💳 Parent Wallet',  icon: Heart,       render: L(ParentWallet) },
-  { id: 'emi',             label: 'EMI Plans',        icon: CreditCard,  render: L(EmiPlansPage) },
   { id: 'online-payment',  label: 'Online Payment',   icon: Globe,       render: L(OnlinePaymentPage) },
 ];
 

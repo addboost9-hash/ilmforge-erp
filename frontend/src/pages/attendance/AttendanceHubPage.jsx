@@ -252,10 +252,6 @@ function MarkAttendanceModal({ row, date, onClose, onSaved }) {
               <span style={{ fontSize: 11, color: '#6B7280', fontWeight: 600 }}>{item.label}</span>
             </div>
           ))}
-          <div style={{ marginLeft: 'auto', display: 'flex', flexDirection: 'column', justifyContent: 'center', fontSize: 12, color: '#6B7280' }}>
-            <div>Platform: -</div>
-            <div>Created By/On: -</div>
-          </div>
         </div>
 
         {/* Table */}
@@ -1100,7 +1096,7 @@ function ReportsTab() {
 
 /* ─── Main Hub Page ───────────────────────────────────────────── */
 /* The other ways attendance is marked, each on its own page: fingerprint and
-   face machines (with the USB reader on IlmForge Desktop), face attendance
+   face machines (with the USB reader on Daffodils ERP Desktop), face attendance
    on a phone, and the kiosk for ID cards. */
 function OtherWays() {
   const isAdmin = ['admin', 'super_admin', 'principal'].includes(useAuthStore((s) => s.user?.role));
@@ -1134,10 +1130,12 @@ export default function AttendanceHubPage() {
     color: mainTab === tab ? TEAL : '#6B7280',
     fontSize: 14,
     transition: 'all 0.15s',
+    whiteSpace: 'nowrap',
+    flexShrink: 0,
   });
 
   return (
-    <div style={{ padding: 20, background: '#F9FAFB', minHeight: '100vh' }}>
+    <div style={{ padding: 'clamp(10px, 3vw, 20px)', background: '#F9FAFB', minHeight: '100vh' }}>
       {/* Hub Onboarding Modal */}
       {showHubOnboarding && (
         <div style={{position:'fixed',inset:0,background:'rgba(15,23,42,0.55)',backdropFilter:'blur(10px)',zIndex:2000,display:'flex',alignItems:'center',justifyContent:'center',padding:20}}>
@@ -1199,17 +1197,18 @@ export default function AttendanceHubPage() {
         }}
       >
         {/* Main tabs */}
-        <div style={{ display: 'flex', borderBottom: '1px solid #E5E7EB' }}>
-          <button style={mainTabStyle('student')} onClick={() => setMainTab('student')}>
+        {/* Scrolls sideways on a phone instead of pushing the page wider. */}
+        <div role="tablist" style={{ display: 'flex', borderBottom: '1px solid #E5E7EB', overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
+          <button role="tab" aria-selected={mainTab === 'student'} style={mainTabStyle('student')} onClick={() => setMainTab('student')}>
             Student Attendance
           </button>
-          <button style={mainTabStyle('staff')} onClick={() => setMainTab('staff')}>
+          <button role="tab" aria-selected={mainTab === 'staff'} style={mainTabStyle('staff')} onClick={() => setMainTab('staff')}>
             Staff Attendance
           </button>
-          <button style={mainTabStyle('register')} onClick={() => setMainTab('register')}>
+          <button role="tab" aria-selected={mainTab === 'register'} style={mainTabStyle('register')} onClick={() => setMainTab('register')}>
             Attendance Register
           </button>
-          <button style={mainTabStyle('reports')} onClick={() => setMainTab('reports')}>
+          <button role="tab" aria-selected={mainTab === 'reports'} style={mainTabStyle('reports')} onClick={() => setMainTab('reports')}>
             Reports
           </button>
         </div>

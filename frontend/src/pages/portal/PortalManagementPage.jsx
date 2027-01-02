@@ -87,6 +87,15 @@ const sendCredentialEmail = async (person, role, school) => {
   );
 };
 
+// A password nobody can guess, in letters that are hard to misread when it
+// is read out over the phone (no 0/O, 1/l/I).
+function strongPassword() {
+  const letters = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ';
+  const digits = '23456789';
+  const pick = (set, n) => Array.from(crypto.getRandomValues(new Uint32Array(n)), (x) => set[x % set.length]).join('');
+  return pick(letters, 4) + pick(digits, 4) + pick(letters, 2);
+}
+
 /* ════════════════════════════════════════════════════
    MAIN COMPONENT
 ════════════════════════════════════════════════════ */
@@ -695,14 +704,16 @@ export default function PortalManagementPage() {
             <div className="modal-body">
               <div className="form-group">
                 <label htmlFor="reset-password-input" className="form-label">New Password</label>
-                <input id="reset-password-input" className="form-input" type="text" placeholder="Enter new password (min 6 chars)"
+                <input id="reset-password-input" className="form-input" type="text" placeholder="At least 8 characters" autoComplete="new-password"
                   value={newPassword} onChange={e=>setNewPassword(e.target.value)}/>
               </div>
               <div style={{ display:'flex', gap:8, flexWrap:'wrap', marginTop:4 }}>
-                {['teacher123','parent123','changeme1','ilmforge1'].map(p=>(
-                  <button key={p} className="btn btn-sm btn-outline" onClick={()=>setNewPassword(p)}
-                    style={{ fontSize:11, fontFamily:'monospace' }}>{p}</button>
-                ))}
+                <button type="button" className="btn btn-sm btn-outline" onClick={()=>setNewPassword(strongPassword())}>
+                  <Key size={12}/> Make a strong password
+                </button>
+                {newPassword && newPassword.length<8 && (
+                  <span style={{ fontSize:12, color:'#B91C1C', alignSelf:'center' }}>{8-newPassword.length} more character(s) needed</span>
+                )}
               </div>
               <div className="alert alert-teal" style={{ marginTop:12 }}>
                 <span>📧</span>

@@ -2,7 +2,8 @@
  * IlmForge — Premium Split-Layout Login (v3.4 redesign)
  * Left dark navy branding panel (45%) + right glass card form panel (55%).
  * Responsive: on mobile the branding panel collapses to a compact top bar.
- * All auth logic (login, demo fill, role redirect, toasts) preserved exactly.
+ * All auth logic (login, role redirect, toasts) preserved exactly. (The "demo
+ * credentials" box is gone: it showed a real admin e-mail to every visitor.)
  */
 import { useState, useEffect } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
@@ -29,7 +30,6 @@ export default function LoginPage() {
   const { login, isLoading } = useAuthStore();
   const [form, setForm] = useState({ email: '', password: '' });
   const [showPw, setShowPw] = useState(false);
-  const [showDemo, setShowDemo] = useState(false);
 
   const [params] = useSearchParams();
   const slug = params.get('slug') || (typeof window !== 'undefined' ? localStorage.getItem('schoolSlug') : null);
@@ -275,29 +275,6 @@ export default function LoginPage() {
               {isLoading ? <Loader2 size={17} className="animate-spin" /> : <><ArrowRight size={17} /> Sign In Securely 🔒</>}
             </button>
           </form>
-
-          {/* Demo access subtle collapsible (not on a school's own desktop app) */}
-          {!localServer && <div style={{marginTop:12,textAlign:'center'}}>
-            <button onClick={()=>setShowDemo(s=>!s)}
-              type="button"
-              style={{background:'none',border:'none',color:'#94a3b8',fontSize:11,cursor:'pointer',textDecoration:'underline'}}>
-              {showDemo ? 'Hide' : 'Show'} demo credentials
-            </button>
-            {showDemo && (
-              <div style={{marginTop:8,background:'#f8fafc',borderRadius:10,padding:12,border:'1px solid #e2e8f0',textAlign:'left'}}>
-                <div style={{fontSize:10,fontWeight:700,color:'#94a3b8',marginBottom:8,letterSpacing:1}}>DEMO ACCESS</div>
-                {[
-                  {label:'🛡️ Admin', email:'addboost9@gmail.com', pass:'your-password'},
-                ].map(d=>(
-                  <div key={d.label} onClick={()=>setForm({email:d.email,password:d.pass})}
-                    style={{padding:'6px 8px',background:'white',borderRadius:6,marginBottom:4,cursor:'pointer',fontSize:12,border:'1px solid #e2e8f0',display:'flex',justifyContent:'space-between'}}>
-                    <span style={{fontWeight:600,color:'#1B2F6E'}}>{d.label}</span>
-                    <span style={{color:'#64748b'}}>{d.email}</span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>}
 
           {/* Public separator */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '22px 0 12px' }}>

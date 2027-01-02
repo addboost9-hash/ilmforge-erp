@@ -11,13 +11,16 @@ export default function ForgotPasswordPage() {
 
   const submit = async (e) => {
     e.preventDefault();
-    if (!email) return toast.error('Email required');
+    const value = email.trim().toLowerCase();
+    if (!value) return toast.error('Enter the email address you sign in with');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value)) return toast.error('That is not an email address. Signed in with a phone number or roll number? Ask the school office to reset your password.');
     setLoading(true);
     try {
-      await api.post('/auth/forgot-password', { email });
+      await api.post('/auth/forgot-password', { email: value });
       setSent(true);
-      toast.success('Reset link sent to your email!');
-    } catch { toast.error('Something went wrong'); } finally { setLoading(false); }
+    } catch (err) {
+      toast.error(err?.response?.data?.message || (err?.response ? 'The reset link could not be sent. Try again in a minute.' : 'No internet connection. Connect and try again.'));
+    } finally { setLoading(false); }
   };
 
   return (
@@ -27,10 +30,10 @@ export default function ForgotPasswordPage() {
           <Mail size={28} color="#2563EB" />
         </div>
         <h1 style={{ fontSize:22, fontWeight:800, color:'#1E3A5F', margin:'0 0 8px' }}>Forgot Password?</h1>
-        <p style={{ color:'#64748B', marginBottom:28, fontSize:14 }}>Enter your email and we'll send a reset link.</p>
+        <p style={{ color:'#64748B', marginBottom:28, fontSize:14 }}>Enter the email address you sign in with, and we&apos;ll send a link to set a new password.</p>
         {sent ? (
-          <div style={{ padding:16, background:'#dcfce7', borderRadius:10, color:'#15803d', fontSize:14 }}>
-            ✅ Reset link sent! Check your inbox.
+          <div role="status" style={{ padding:16, background:'#dcfce7', borderRadius:10, color:'#15803d', fontSize:14, textAlign:'left' }}>
+            ✅ If an account uses <strong>{email.trim().toLowerCase()}</strong>, a reset link is on its way. Check the inbox (and the spam folder). The link works for a limited time.
           </div>
         ) : (
           <form onSubmit={submit} style={{ display:'flex', flexDirection:'column', gap:16 }}>
@@ -43,6 +46,9 @@ export default function ForgotPasswordPage() {
             </button>
           </form>
         )}
+        <p style={{ marginTop:16, fontSize:12.5, color:'#64748B', background:'#F8FAFC', border:'1px solid #E2E8F0', borderRadius:10, padding:'10px 12px', textAlign:'left' }}>
+          Parents, students and staff who sign in with a <strong>phone number</strong> or <strong>roll number</strong>: ask the school office. An admin can set a new password in Portal Management.
+        </p>
         <p style={{ marginTop:20, fontSize:13, color:'#64748B' }}>
           <Link to="/login" style={{ color:'#2563EB' }}>← Back to Login</Link>
         </p>

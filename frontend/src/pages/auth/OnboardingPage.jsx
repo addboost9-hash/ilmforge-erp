@@ -77,9 +77,12 @@ function CredentialsModal({ onGoToDashboard, logoPreview, primaryColor }) {
   const adminPass   = (() => { try { return localStorage.getItem('registrationPassword') || ''; } catch { return ''; } })();
   const schoolName  = (() => { try { return localStorage.getItem('registeredSchoolName') || 'Your School'; } catch { return 'Your School'; } })();
 
+  // The address this site is open on, so the link is right on a custom
+  // domain and on the school's own computer too.
+  const origin = typeof window !== 'undefined' ? window.location.origin : '';
   const loginUrl = slug
-    ? `https://ilmforge-erp.vercel.app/login?slug=${slug}`
-    : 'https://ilmforge-erp.vercel.app/login';
+    ? `${origin}/login?slug=${encodeURIComponent(slug)}`
+    : `${origin}/login`;
 
   const copyField = (text, key) => {
     if (!text) return;

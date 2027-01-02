@@ -12,6 +12,7 @@ import useAuthStore from '../store/auth.store';
 import useLanguageStore from '../store/language.store';
 import { LANGUAGES, t as i18nT } from '../i18n/translations';
 import api from '../api/client';
+import { useQuery } from '@tanstack/react-query';
 import { LogOut, Menu, ChevronRight, Search, X, Calendar } from 'lucide-react';
 import LicenseBanner from '../components/license/LicenseBanner';
 import VoiceMicButton from '../voice/VoiceMicButton';
@@ -236,10 +237,7 @@ export default function AdminLayout() {
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const profileMenuRef = useRef(null);
 
-  /* Auto-collapse refs */
-  const inactivityTimerRef = useRef(null);
   const sidebarRef         = useRef(null);
-  const isMouseInSidebar   = useRef(false);
 
   /* Save pin preference */
   const togglePin = useCallback(() => {
@@ -250,42 +248,8 @@ export default function AdminLayout() {
     });
   }, []);
 
-  /* 5-second inactivity auto-collapse — only when pinned open */
-  const resetInactivityTimer = useCallback(() => {
-    if (!isDesktop) return;
-    if (inactivityTimerRef.current) clearTimeout(inactivityTimerRef.current);
-    inactivityTimerRef.current = setTimeout(() => {
-      // Auto-collapse only if mouse is NOT inside sidebar
-      if (!isMouseInSidebar.current) {
-        setIsPinnedOpen(prev => {
-          if (prev) {
-            localStorage.setItem('sb_pinned', 'false');
-            return false;
-          }
-          return prev;
-        });
-      }
-    }, 5000);
-  }, [isDesktop]);
-
-  /* Track global mouse movement for inactivity */
-  useEffect(() => {
-    if (!isDesktop) return;
-    // At most twice a second: a moving mouse fires this hundreds of times.
-    let last = 0;
-    const onMove = () => {
-      const now = performance.now();
-      if (now - last < 500) return;
-      last = now;
-      resetInactivityTimer();
-    };
-    document.addEventListener('mousemove', onMove, { passive: true });
-    resetInactivityTimer(); // start timer on mount
-    return () => {
-      document.removeEventListener('mousemove', onMove);
-      if (inactivityTimerRef.current) clearTimeout(inactivityTimerRef.current);
-    };
-  }, [isDesktop, resetInactivityTimer]);
+  // A pinned sidebar stays open until it is unpinned: no timer folds it
+  // while someone is typing in a form.
 
   /* Search state */
   const [searchQuery,   setSearchQuery]   = useState('');
@@ -307,6 +271,17 @@ export default function AdminLayout() {
   const SW = isDesktop ? (collapsed ? SIDEBAR_COLLAPSED : SIDEBAR_WIDTH) : SIDEBAR_WIDTH;
 
   const role = user?.role || '';
+
+  // The header shows the school's active academic session, not a fixed year.
+  // Sessions are an admin setting, so only admins ask for them.
+  const isAdmin = role === 'super_admin' || role === 'admin';
+  const { data: sessions } = useQuery({
+    queryKey: ['sessions'],
+    queryFn: () => api.get('/settings/sessions', { silent: true }).then(r => r.data.data || []),
+    enabled: isAdmin,
+    staleTime: 10 * 60 * 1000,
+  });
+  const activeSession = Array.isArray(sessions) ? sessions.find(x => x.isActive) : null;
   const { lang } = useLanguageStore();
 
   const navForRole = useMemo(() =>
@@ -614,14 +589,10 @@ export default function AdminLayout() {
         ref={sidebarRef}
         className={`sidebar${collapsed ? ' collapsed' : ''}${mobileOpen ? ' mobile-open' : ''}`}
         onMouseEnter={() => {
-          isMouseInSidebar.current = true;
-          if (inactivityTimerRef.current) clearTimeout(inactivityTimerRef.current);
           if (isDesktop && !isPinnedOpen) setIsHoverExpanded(true);
         }}
         onMouseLeave={() => {
-          isMouseInSidebar.current = false;
           if (isDesktop && !isPinnedOpen) setIsHoverExpanded(false);
-          resetInactivityTimer(); // restart timer when mouse leaves sidebar
         }}
         style={{
           width: SW,
@@ -829,8 +800,8 @@ export default function AdminLayout() {
           {/* Left: hamburger + breadcrumb */}
           <div className="hdr-left" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <button
-              aria-label={isPinnedOpen ? 'Collapse sidebar (auto-collapses after 5s inactivity)' : 'Pin sidebar open'}
-              title={isPinnedOpen ? '📌 Pinned — click to unpin (auto-collapses in 5s)' : '📌 Click to pin sidebar'}
+              aria-label={isPinnedOpen ? 'Collapse sidebar' : 'Pin sidebar open'}
+              title={isPinnedOpen ? 'Pinned open — click to fold the menu' : 'Click to keep the menu open'}
               onClick={() => isDesktop ? togglePin() : setMobileOpen(o => !o)}
               style={{
                 width: 36, height: 36, borderRadius: 6,
@@ -1081,21 +1052,25 @@ export default function AdminLayout() {
             {/* Notification bell: real alerts (admissions, complaints, leave) */}
             <NotificationBell />
 
-            {/* Academic session badge */}
-            <div
-              className="hdr-session"
-              title="Academic Session 2025-2026"
-              style={{
-                display: 'flex', alignItems: 'center', gap: 5,
-                padding: '4px 10px', borderRadius: 4,
-                border: '1px solid #dee2e6', background: '#f4f6f9',
-                color: '#555', fontSize: 12, fontWeight: 600,
-                whiteSpace: 'nowrap',
-              }}
-            >
-              <Calendar size={13} style={{ color: '#0073b7', flexShrink: 0 }} />
-              <span>2025-2026</span>
-            </div>
+            {/* Academic session badge: the active session, or a nudge to set one */}
+            {isAdmin && sessions && (
+              <Link
+                to="/settings/sessions"
+                className="hdr-session"
+                title={activeSession ? `Academic session ${activeSession.name} — click to change` : 'No academic session is active — click to set one'}
+                style={{
+                  display: 'flex', alignItems: 'center', gap: 5,
+                  padding: '4px 10px', borderRadius: 4,
+                  border: `1px solid ${activeSession ? '#dee2e6' : '#f5c27a'}`,
+                  background: activeSession ? '#f4f6f9' : '#fff8ec',
+                  color: activeSession ? '#555' : '#9a5b00', fontSize: 12, fontWeight: 600,
+                  whiteSpace: 'nowrap', textDecoration: 'none',
+                }}
+              >
+                <Calendar size={13} style={{ color: activeSession ? '#0073b7' : '#c07a00', flexShrink: 0 }} />
+                <span>{activeSession ? activeSession.name : 'Set session'}</span>
+              </Link>
+            )}
 
             {/* User avatar chip with dropdown */}
             <div ref={profileMenuRef} style={{ position: 'relative' }}>

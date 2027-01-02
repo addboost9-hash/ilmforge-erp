@@ -15,7 +15,7 @@ import {
   Award, FileText, ChevronLeft, Send, Bell, AlertCircle,
   CheckCircle, Clock, MessageSquare, Calendar, LogOut, Printer,
 } from 'lucide-react';
-import { printFeeVoucher, exportToCSV, StatusBadge } from '../../components/PortalUtils';
+import { printFeeVoucher, exportToCSV, StatusBadge, ErrorState } from '../../components/PortalUtils';
 import { feePeriod } from '../../utils/feeMonth';
 import { printMyResultCard } from '../../utils/resultCardPrint';
 import PayFeeDialog from '../../components/portal/PayFeeDialog';
@@ -48,13 +48,16 @@ const SUBJECT_COLORS = [
 const subjectColor = name =>
   SUBJECT_COLORS[(name||'').charCodeAt(0) % SUBJECT_COLORS.length];
 
+/* The same fallback scale as the student portal: the server's default
+   grading (backend exam.routes.js DEFAULT_THRESHOLDS: A+ 90, A 80, B 65,
+   C 50, D 40, below 40 fails). Each subject's grade comes from the server
+   (the school's own grading); this is for the overall grade, which the
+   results API does not send, and for a mark saved without a grade. */
+const GRADE_SCALE  = [[90,'A+'], [80,'A'], [65,'B'], [50,'C'], [40,'D']];
+const GRADE_COLORS = { 'A+':'#15803D', A:'#0D9488', B:'#2563EB', C:'#D97706', D:'#EA580C', F:'#DC2626' };
 const gradeLabel = pct => {
-  if (pct >= 90) return { g:'A+', c:'#15803D' };
-  if (pct >= 80) return { g:'A',  c:'#0D9488' };
-  if (pct >= 70) return { g:'B',  c:'#2563EB' };
-  if (pct >= 60) return { g:'C',  c:'#D97706' };
-  if (pct >= 50) return { g:'D',  c:'#EA580C' };
-  return { g:'F', c:'#DC2626' };
+  const g = (GRADE_SCALE.find(([min]) => pct >= min) || [0, 'F'])[1];
+  return { g, c: GRADE_COLORS[g] };
 };
 
 const complaintStatusStyle = s => ({
@@ -185,19 +188,21 @@ export default function ParentPortalPage() {
   const child = selectedChild || children[0] || null;
 
   /* ── Fee data ── */
-  const { data: feeData } = useQuery({
+  const { data: feeData, isLoading: feesLoading, isError: feesError, refetch: refetchFees } = useQuery({
     queryKey: ['parent-fees', child?.id],
     queryFn:  () => api.get('/fees/student/' + child.id).then(r => r.data.data),
     enabled:  !!child,
     staleTime: 60_000,
   });
+  // "Nil" and "no invoices" only once the fees have actually loaded.
+  const feesReady = !feesLoading && !feesError;
 
   const invoices    = feeData?.invoices || [];
   const unpaidCount = invoices.filter(i => i.status !== 'paid').length;
   const totalDue    = invoices.filter(i => i.status !== 'paid').reduce((s,i) => s + (i.dueAmount||0), 0);
 
   /* ── Attendance summary ── */
-  const { data: attendSummaryData, isLoading: attendSummaryLoading } = useQuery({
+  const { data: attendSummaryData, isLoading: attendSummaryLoading, isError: attendSummaryError, refetch: refetchAttendSummary } = useQuery({
     queryKey: ['parent-attendance-summary', child?.id, attendMonth, attendYear],
     queryFn:  () =>
       // Explicit studentId keeps a parent with multiple children in the same class
@@ -220,7 +225,7 @@ export default function ParentPortalPage() {
   }, [attendSummaryData, child]);
 
   const STATUS_MAP_PARENT = { present: 'P', absent: 'A', leave: 'L', late: 'Lt' };
-  const { data: attendHistoryData = [], isLoading: attendHistoryLoading } = useQuery({
+  const { data: attendHistoryData = [], isLoading: attendHistoryLoading, isError: attendHistoryError, refetch: refetchAttendHistory } = useQuery({
     queryKey: ['parent-attendance-history', child?.id, attendMonth, attendYear],
     queryFn:  () =>
       api.get(`/attendance/student/${child.id}/history`).then(r => {
@@ -235,6 +240,8 @@ export default function ParentPortalPage() {
   });
 
   const attendLoading = attendSummaryLoading || attendHistoryLoading;
+  const attendError   = attendSummaryError || attendHistoryError;
+  const retryAttend   = () => { if (attendSummaryError) refetchAttendSummary(); if (attendHistoryError) refetchAttendHistory(); };
 
   const dayMap = useMemo(() => {
     const m = {};
@@ -247,7 +254,7 @@ export default function ParentPortalPage() {
   }, [attendHistoryData, attendMonth, attendYear]);
 
   /* ── Exams / Results ── */
-  const { data: examsRaw = [], isLoading: examsLoading } = useQuery({
+  const { data: examsRaw = [], isLoading: examsLoading, isError: examsError, refetch: refetchExams } = useQuery({
     queryKey: ['parent-exams', child?.classId],
     queryFn:  () =>
       api.get('/exams', { params:{ classId: child.classId } }).then(r => r.data.data || []),
@@ -267,7 +274,7 @@ export default function ParentPortalPage() {
   const upcomingExams = allExamsForOverview.filter(e => !e.isPublished);
 
   /* ── Homework ── */
-  const { data: hwRaw = [], isLoading: hwLoading } = useQuery({
+  const { data: hwRaw = [], isLoading: hwLoading, isError: hwError, refetch: refetchHw } = useQuery({
     queryKey: ['parent-homework', child?.classId],
     queryFn:  () =>
       api.get('/homework', { params:{ classId: child.classId, limit:30 } }).then(r => r.data.data || []),
@@ -286,7 +293,7 @@ export default function ParentPortalPage() {
   }, [hwRaw]);
 
   /* ── Complaints ── */
-  const { data: complaintsRaw = [], isLoading: compLoading } = useQuery({
+  const { data: complaintsRaw = [], isLoading: compLoading, isError: compError, refetch: refetchComp } = useQuery({
     queryKey: ['parent-complaints', user?.id],
     queryFn:  () =>
       api.get('/complaints', { params:{ parentId: user?.id } }).then(r => r.data.data || []),
@@ -304,7 +311,7 @@ export default function ParentPortalPage() {
   });
 
   /* ── Announcements ── */
-  const { data: announcements = [], isLoading: annLoading } = useQuery({
+  const { data: announcements = [], isLoading: annLoading, isError: annError, refetch: refetchAnn } = useQuery({
     queryKey: ['parent-announcements'],
     queryFn:  () =>
       api.get('/announcements', { params:{ role:'parent', limit:20 } }).then(r => r.data.data || []),
@@ -313,9 +320,9 @@ export default function ParentPortalPage() {
   });
 
   /* ── Timetable (real API) ── */
-  const { data: timetableSlots = [] } = useQuery({
+  const { data: timetableSlots = [], isLoading: ttLoading, isError: ttError, refetch: refetchTt } = useQuery({
     queryKey: ['parent-timetable', child?.classId, child?.sectionId],
-    queryFn:  () => api.get('/timetable', { params:{ classId: child?.classId, sectionId: child?.sectionId } }).then(r => r.data.data || []).catch(() => []),
+    queryFn:  () => api.get('/timetable', { params:{ classId: child?.classId, sectionId: child?.sectionId } }).then(r => r.data.data || []),
     enabled:  !!child?.classId && activeTab === 'timetable',
     staleTime: 10 * 60_000,
   });
@@ -518,8 +525,9 @@ export default function ParentPortalPage() {
                 <div style={{ display:'grid', gridTemplateColumns:'repeat(2,1fr)', gap:10, marginBottom:16 }}>
                   {[
                     // Red only when something is owed: "Rs. 0" on red read as a warning.
-                    { label:'Due Amount',    value: totalDue > 0 ? Rs(totalDue) : 'Nil',          preset: totalDue > 0 ? 'red' : 'teal', Icon:DollarSign },
-                    { label:'Paid Invoices', value: invoices.filter(i=>i.status==='paid').length, preset:'green',  Icon:CreditCard  },
+                    // "Nil" only once the fees have loaded: "…" while loading, "—" if they failed.
+                    { label:'Due Amount',    value: feesLoading ? '…' : feesError ? '—' : totalDue > 0 ? Rs(totalDue) : 'Nil', preset: feesReady && totalDue > 0 ? 'red' : 'teal', Icon:DollarSign },
+                    { label:'Paid Invoices', value: feesLoading ? '…' : feesError ? '—' : invoices.filter(i=>i.status==='paid').length, preset:'green',  Icon:CreditCard  },
                     { label:'Class',         value: child.class?.name||'—',                       preset:'blue',   Icon:BookOpen    },
                     { label:'Roll No',       value: child.rollNo||'—',                            preset:'purple', Icon:Award       },
                   ].map(({ label, value, preset, Icon }) => {
@@ -628,7 +636,11 @@ export default function ParentPortalPage() {
                     </button>
                   </div>
                 )}
-                {invoices.length===0 ? (
+                {feesLoading ? (
+                  <LoadingCard msg="Loading fees…"/>
+                ) : feesError ? (
+                  <ErrorCard message="The fee record could not be loaded." onRetry={refetchFees}/>
+                ) : invoices.length===0 ? (
                   <div className="card" style={{ background:'#fff', borderRadius:12, padding:'36px', textAlign:'center', color:'#94A3B8', border:'1px solid #E5E7EB' }}>
                     <FileText size={36} style={{ opacity:0.3, marginBottom:8 }}/>
                     <div>No fee invoices found</div>
@@ -697,6 +709,8 @@ export default function ParentPortalPage() {
             {activeTab==='attend' && child && (
               <AttendanceTab
                 attendLoading={attendLoading}
+                attendError={attendError}
+                onRetry={retryAttend}
                 myAttendance={myAttendance}
                 dayMap={dayMap}
                 attendMonth={attendMonth}
@@ -719,6 +733,8 @@ export default function ParentPortalPage() {
               <div>
                 {examsLoading ? (
                   <LoadingCard msg="Loading results…"/>
+                ) : examsError ? (
+                  <ErrorCard message="Results could not be loaded." onRetry={refetchExams}/>
                 ) : publishedExams.length === 0 ? (
                   <EmptyCard icon="🏆" title="Results Not Announced Yet"
                     desc="Published exam results will appear here once the school releases them." />
@@ -735,6 +751,8 @@ export default function ParentPortalPage() {
               <div>
                 {hwLoading ? (
                   <LoadingCard msg="Loading homework…"/>
+                ) : hwError ? (
+                  <ErrorCard message="Homework could not be loaded." onRetry={refetchHw}/>
                 ) : hwRaw.length === 0 ? (
                   <EmptyCard icon="📚" title="No Homework Yet" desc="Assigned homework will appear here."/>
                 ) : (
@@ -836,6 +854,8 @@ export default function ParentPortalPage() {
                 <div style={{ fontSize:12.5, fontWeight:700, color:'#6B7280', marginBottom:8, letterSpacing:.5, textTransform:'uppercase' }}>Your Complaints</div>
                 {compLoading ? (
                   <LoadingCard msg="Loading complaints…"/>
+                ) : compError ? (
+                  <ErrorCard message="Your complaints could not be loaded." onRetry={refetchComp}/>
                 ) : complaintsRaw.length === 0 ? (
                   <EmptyCard icon="📝" title="No Complaints" desc="You haven't submitted any complaints yet."/>
                 ) : (
@@ -874,6 +894,8 @@ export default function ParentPortalPage() {
               <div>
                 {annLoading ? (
                   <LoadingCard msg="Loading announcements…"/>
+                ) : annError ? (
+                  <ErrorCard message="Announcements could not be loaded." onRetry={refetchAnn}/>
                 ) : announcements.length === 0 ? (
                   <EmptyCard icon="📢" title="No Announcements" desc="School announcements will appear here."/>
                 ) : (
@@ -912,7 +934,11 @@ export default function ParentPortalPage() {
                 <div style={{ fontWeight:700, fontSize:15, color:NAVY, marginBottom:14, display:'flex', alignItems:'center', gap:8 }}>
                   📅 {child.name}'s Timetable — {child.class?.name}
                 </div>
-                {timetableSlots.length === 0 ? (
+                {ttLoading ? (
+                  <LoadingCard msg="Loading timetable…"/>
+                ) : ttError ? (
+                  <ErrorCard message="The timetable could not be loaded." onRetry={refetchTt}/>
+                ) : timetableSlots.length === 0 ? (
                   <div style={{ background:'#fff', borderRadius:12, border:'1px solid #e2e8f0', padding:32, textAlign:'center', color:'#94a3b8' }}>
                     <div style={{ fontSize:32, marginBottom:8 }}>📅</div>
                     <div style={{ fontWeight:600 }}>Timetable not published yet</div>
@@ -1005,15 +1031,24 @@ function LoadingCard({ msg }) {
   );
 }
 
+// A failed load: a short message and Retry, instead of an empty list.
+function ErrorCard({ message, onRetry }) {
+  return (
+    <div style={{ background:'#fff', borderRadius:12, border:'1px solid #E5E7EB' }}>
+      <ErrorState message={message} onRetry={() => onRetry()} />
+    </div>
+  );
+}
+
 /* ── Leave Application Tab ──────────────────────────────── */
 function LeaveTab({ child, NAVY, CYAN }) {
   const qc = useQueryClient();
   const [form, setForm] = useState({ fromDate: new Date().toISOString().split('T')[0], toDate: new Date().toISOString().split('T')[0], reason: '', leaveType: 'Sick Leave' });
   const [submitted, setSubmitted] = useState(false);
 
-  const { data: leaves = [], isLoading } = useQuery({
+  const { data: leaves = [], isLoading, isError, refetch } = useQuery({
     queryKey: ['parent-leaves', child?.id],
-    queryFn: () => api.get('/leaves', { params: { studentId: child?.id, limit: 20 } }).then(r => r.data.data || []).catch(() => []),
+    queryFn: () => api.get('/leaves', { params: { studentId: child?.id, limit: 20 } }).then(r => r.data.data || []),
     enabled: !!child?.id,
   });
 
@@ -1023,7 +1058,7 @@ function LeaveTab({ child, NAVY, CYAN }) {
       if (!form.reason.trim()) throw new Error('Reason is required');
       return api.post('/leaves', { ...form, studentId: child?.id, applicantType: 'student', applicantId: child?.id });
     },
-    onSuccess: () => { qc.invalidateQueries(['parent-leaves']); setSubmitted(true); setForm({ fromDate: new Date().toISOString().split('T')[0], toDate: new Date().toISOString().split('T')[0], reason: '', leaveType: 'Sick Leave' }); },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['parent-leaves'] }); setSubmitted(true); setForm({ fromDate: new Date().toISOString().split('T')[0], toDate: new Date().toISOString().split('T')[0], reason: '', leaveType: 'Sick Leave' }); },
     onError: err => toast.error(err.response?.data?.message || err.message || 'Failed to submit'),
   });
 
@@ -1068,6 +1103,7 @@ function LeaveTab({ child, NAVY, CYAN }) {
       <div style={{ background:'#fff', borderRadius:12, border:'1px solid #E5E7EB', overflow:'hidden' }}>
         <div style={{ padding:'14px 18px', borderBottom:'1px solid #F1F5F9', fontWeight:700, fontSize:13.5, color:NAVY }}>Leave History</div>
         {isLoading ? <div style={{ padding:24, textAlign:'center', color:'#94A3B8' }}>Loading…</div>
+        : isError ? <ErrorState message="The leave history could not be loaded." onRetry={() => refetch()} />
         : leaves.length === 0 ? <div style={{ padding:32, textAlign:'center', color:'#94A3B8', fontSize:13 }}>No leave applications yet</div>
         : leaves.map(l => {
           const sc = STATUS_COLORS[l.status?.toLowerCase()] || STATUS_COLORS.pending;
@@ -1104,7 +1140,7 @@ const ATT_COLORS = {
   Lt: { bg:'#DBEAFE', c:'#1D4ED8', label:'Lt' },
 };
 
-function AttendanceTab({ attendLoading, myAttendance, dayMap, attendMonth, attendYear, onPrevMonth, onNextMonth }) {
+function AttendanceTab({ attendLoading, attendError, onRetry, myAttendance, dayMap, attendMonth, attendYear, onPrevMonth, onNextMonth }) {
   const firstDay = new Date(attendYear, attendMonth, 1).getDay();
   const daysInMonth = new Date(attendYear, attendMonth + 1, 0).getDate();
 
@@ -1131,6 +1167,8 @@ function AttendanceTab({ attendLoading, myAttendance, dayMap, attendMonth, atten
 
         {attendLoading ? (
           <div style={{ textAlign:'center', padding:'24px', color:'#6B7280', fontSize:13 }}>⏳ Loading…</div>
+        ) : attendError ? (
+          <ErrorState message="Attendance could not be loaded." onRetry={() => onRetry()} />
         ) : (
           <>
             <div style={{ display:'grid', gridTemplateColumns:'repeat(7,1fr)', gap:4 }}>
@@ -1168,7 +1206,7 @@ function AttendanceTab({ attendLoading, myAttendance, dayMap, attendMonth, atten
         )}
       </div>
 
-      {!attendLoading && (
+      {!attendLoading && !attendError && (
         <div style={{ display:'grid', gridTemplateColumns:'repeat(2,1fr)', gap:10, marginBottom:12 }}>
           {[
             { label:'Present', value:summary.P,  bg:'#DCFCE7', c:'#15803D', Icon:CheckCircle  },
@@ -1187,7 +1225,7 @@ function AttendanceTab({ attendLoading, myAttendance, dayMap, attendMonth, atten
         </div>
       )}
 
-      {!attendLoading && summary.pct !== null && (
+      {!attendLoading && !attendError && summary.pct !== null && (
         <div style={{ background:'#fff', borderRadius:12, border:'1px solid #E5E7EB', padding:'14px 20px', display:'flex', justifyContent:'space-between', alignItems:'center' }}>
           <span style={{ fontWeight:700, fontSize:14, color:'#1B2F6E' }}>Attendance Percentage</span>
           <span style={{ fontWeight:800, fontSize:22, color: summary.pct >= 75 ? '#15803D' : '#DC2626' }}>
@@ -1196,7 +1234,7 @@ function AttendanceTab({ attendLoading, myAttendance, dayMap, attendMonth, atten
         </div>
       )}
 
-      {!attendLoading && !myAttendance && (
+      {!attendLoading && !attendError && !myAttendance && (
         <div style={{ background:'#FEF3C7', border:'1px solid #FDE68A', borderRadius:10, padding:'12px 16px', marginTop:12, color:'#B45309', fontSize:13 }}>
           No attendance data found for this month.
         </div>
@@ -1216,25 +1254,34 @@ function AttendanceTab({ attendLoading, myAttendance, dayMap, attendMonth, atten
 // to fetch their own child's marks at all — see the new
 // GET /exams/:id/my-results route added in exam.routes.js, used here.
 function ExamCard({ exam, studentId, student }) {
-  const { data: marksRaw = [], isLoading: marksLoading } = useQuery({
+  const { data: marksRaw = [], isLoading: marksLoading, isError: marksError, refetch: refetchMarks } = useQuery({
     queryKey: ['exam-my-results', exam.id, studentId],
-    queryFn: () => api.get(`/exams/${exam.id}/my-results`, { params: { studentId } }).then(r => r.data.data || []).catch(() => []),
+    queryFn: () => api.get(`/exams/${exam.id}/my-results`, { params: { studentId } }).then(r => r.data.data || []),
     enabled: !!exam.id && !!studentId,
     staleTime: 5 * 60_000,
   });
 
-  const studentMarks = useMemo(() => marksRaw.map(m => ({
-    subject:  m.subject?.name || 'Subject',
-    obtained: m.isAbsent ? null : m.obtainedMarks,
-    total:    m.totalMarks || 100,
-    grade:    m.isAbsent ? 'ABS' : (m.grade || null),
-  })), [marksRaw]);
+  const studentMarks = useMemo(() => marksRaw.map(m => {
+    const total = m.totalMarks || 100;
+    return {
+      subject:  m.subject?.name || 'Subject',
+      obtained: m.isAbsent ? null : m.obtainedMarks,
+      total,
+      isAbsent: !!m.isAbsent,
+      // The grade the server saved with the mark (the school's grading); the
+      // scale only when there is none. An absence is saved as 0 marks, so F.
+      grade:    m.grade || gradeLabel(((m.obtainedMarks ?? 0) / total) * 100).g,
+    };
+  }), [marksRaw]);
 
   const overallObtained = studentMarks.reduce((s,m) => s + (m.obtained ?? 0), 0);
   const overallTotal    = studentMarks.reduce((s,m) => s + m.total, 0);
-  const overallPct      = overallTotal > 0 ? Math.round((overallObtained / overallTotal) * 100) : null;
-  const grade           = overallPct !== null ? gradeLabel(overallPct) : null;
-  const passed          = studentMarks.length === 0 ? true : studentMarks.every(m => m.grade !== 'F');
+  // Graded on the exact percentage, as the server does (39.6% is not a 40).
+  const overallExact    = overallTotal > 0 ? (overallObtained / overallTotal) * 100 : null;
+  const overallPct      = overallExact !== null ? Math.round(overallExact) : null;
+  const grade           = overallExact !== null ? gradeLabel(overallExact) : null;
+  // Pass as on the school's result card: no F overall or in any subject.
+  const passed          = grade?.g !== 'F' && studentMarks.every(m => m.grade !== 'F');
 
   // The school's result card (letterhead, position in the class, grading,
   // remarks), as a provisional copy: the signed and stamped one comes from school.
@@ -1286,14 +1333,14 @@ function ExamCard({ exam, studentId, student }) {
 
       {studentMarks.length > 0 && (
         <div className="card-body" style={{ padding:'0 0 8px' }}>
-          <div style={{ display:'grid', gridTemplateColumns:'1fr auto auto auto', padding:'8px 18px', background:'#F8FAFC', fontSize:11.5, fontWeight:700, color:'#6B7280', letterSpacing:.3 }}>
-            <span>SUBJECT</span><span style={{ textAlign:'right' }}>MARKS</span><span style={{ textAlign:'right', paddingLeft:16 }}>TOTAL</span><span style={{ textAlign:'right', paddingLeft:16 }}>%</span>
+          <div style={{ display:'grid', gridTemplateColumns:'1fr auto auto auto auto', padding:'8px 18px', background:'#F8FAFC', fontSize:11.5, fontWeight:700, color:'#6B7280', letterSpacing:.3 }}>
+            <span>SUBJECT</span><span style={{ textAlign:'right' }}>MARKS</span><span style={{ textAlign:'right', paddingLeft:16 }}>TOTAL</span><span style={{ textAlign:'right', paddingLeft:16 }}>%</span><span style={{ textAlign:'right', paddingLeft:16 }}>GRADE</span>
           </div>
           {studentMarks.map((s, i) => {
             const pct  = s.obtained !== null && s.total > 0 ? Math.round((s.obtained/s.total)*100) : null;
             const fail = s.grade === 'F';
             return (
-              <div key={i} style={{ display:'grid', gridTemplateColumns:'1fr auto auto auto', padding:'10px 18px', borderBottom:'1px solid #F1F5F9', alignItems:'center' }}>
+              <div key={i} style={{ display:'grid', gridTemplateColumns:'1fr auto auto auto auto', padding:'10px 18px', borderBottom:'1px solid #F1F5F9', alignItems:'center' }}>
                 <span style={{ fontSize:13, color:NAVY, fontWeight:600 }}>{s.subject}</span>
                 <span style={{ fontSize:13, fontWeight:700, color: fail ? '#DC2626' : '#15803D', textAlign:'right' }}>
                   {s.obtained !== null ? s.obtained : '—'}
@@ -1302,17 +1349,22 @@ function ExamCard({ exam, studentId, student }) {
                 <span style={{ fontSize:12, color: fail ? '#DC2626' : '#0F766E', fontWeight:700, textAlign:'right', paddingLeft:16 }}>
                   {pct !== null ? pct+'%' : '—'}
                 </span>
+                <span style={{ fontSize:12, color: fail ? '#DC2626' : NAVY, fontWeight:800, textAlign:'right', paddingLeft:16, minWidth:28 }}>
+                  {s.isAbsent ? 'ABS' : s.grade}
+                </span>
               </div>
             );
           })}
         </div>
       )}
 
-      {studentMarks.length === 0 && (
+      {studentMarks.length === 0 && (marksError ? (
+        <ErrorState message="The marks could not be loaded." onRetry={() => refetchMarks()} />
+      ) : (
         <div style={{ padding:'20px 18px', color:'#94A3B8', fontSize:13, textAlign:'center' }}>
           {marksLoading ? 'Loading marks…' : 'Marks not entered yet.'}
         </div>
-      )}
+      ))}
     </div>
   );
 }

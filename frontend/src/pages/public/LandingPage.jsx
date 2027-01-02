@@ -5,7 +5,7 @@ import {
   GraduationCap, Users, DollarSign, BarChart3, Smartphone,
   Cloud, Building2, Shield, MessageSquare, CreditCard,
   Fingerprint, FileText, Bell, Zap, ChevronDown, ChevronUp,
-  Play, Check, Star, ArrowRight, Phone, Mail, MapPin,
+  Play, Check, Star, ArrowRight, Phone, MapPin,
   X
 } from 'lucide-react';
 
@@ -794,7 +794,6 @@ export default function LandingPage() {
                 {/* The support number the app itself gives everywhere (it
                     was a made-up +92 300 1234567 here). */}
                 <a href="https://wa.me/923465146609" target="_blank" rel="noreferrer" style={{ display:'flex', alignItems:'center', gap:8, fontSize:12, color:'#A5B4CB', textDecoration:'none' }}><Phone size={13} aria-hidden="true"/> 0346-5146609 (WhatsApp)</a>
-                <div style={{ display:'flex', alignItems:'center', gap:8, fontSize:12, color:'#A5B4CB' }}><Mail size={13} aria-hidden="true"/> info@ilmforge.pk</div>
               </div>
             </div>
             {[

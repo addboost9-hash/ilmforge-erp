@@ -1048,6 +1048,7 @@ export default function AdmissionWizardPage() {
                     }
                   }}
                   placeholder="XXXXX-XXXXXXX-X"
+                  inputMode="numeric"
                   maxLength={15}
                 />
                 {form.fatherCnic && (
@@ -1090,6 +1091,7 @@ export default function AdmissionWizardPage() {
                     }
                   }}
                   placeholder="XXXXX-XXXXXXX-X"
+                  inputMode="numeric"
                   maxLength={15}
                 />
                 {form.motherCnic && (
@@ -1182,6 +1184,9 @@ export default function AdmissionWizardPage() {
                     }
                   }}
                   placeholder="03XX-XXXXXXX"
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
                   maxLength={15}
                 />
                 {form.emergencyPhone && (
@@ -1194,7 +1199,7 @@ export default function AdmissionWizardPage() {
                 )}
               </Field>
               <Field label="Mother Mobile No">
-                <input className={inputCls} value={form.motherPhone} onChange={e => set('motherPhone', e.target.value)} placeholder="+92 3XX XXXXXXX" />
+                <input type="tel" inputMode="tel" className={inputCls} value={form.motherPhone} onChange={e => set('motherPhone', e.target.value)} placeholder="+92 3XX XXXXXXX" />
               </Field>
               <Field label="Email">
                 <input type="email" className={inputCls} value={form.email} onChange={e => set('email', e.target.value)} placeholder="parent@email.com (optional)" />
@@ -1218,7 +1223,7 @@ export default function AdmissionWizardPage() {
                     <input className={inputCls} value={form.prevSchoolFocalPerson} onChange={e => set('prevSchoolFocalPerson', e.target.value)} />
                   </Field>
                   <Field label="Contact No">
-                    <input className={inputCls} value={form.prevSchoolPhone} onChange={e => set('prevSchoolPhone', e.target.value)} />
+                    <input type="tel" inputMode="tel" className={inputCls} value={form.prevSchoolPhone} onChange={e => set('prevSchoolPhone', e.target.value)} />
                   </Field>
                   <Field label="School Address">
                     <input className={inputCls} value={form.prevSchoolAddress} onChange={e => set('prevSchoolAddress', e.target.value)} />
@@ -1460,6 +1465,9 @@ export default function AdmissionWizardPage() {
                     }
                   }}
                   placeholder="03XX-XXXXXXX"
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
                   maxLength={15}
                 />
                 {form.emergencyPhone && (
@@ -1493,6 +1501,7 @@ export default function AdmissionWizardPage() {
                     }
                   }}
                   placeholder="XXXXX-XXXXXXX-X"
+                  inputMode="numeric"
                   maxLength={15}
                 />
               </Field>

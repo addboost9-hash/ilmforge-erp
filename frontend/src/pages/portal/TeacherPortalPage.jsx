@@ -11,7 +11,7 @@ import api from '../../api/client';
 import { confirmAction } from '../../components/ui/dialogs';
 import { IlmForgeIcon } from '../../components/brand/Brand';
 import { youTubeId } from '../../utils/youtube';
-import { postOrQueue } from '../../utils/offlineQueue';
+import { postOrQueue, isNetworkError } from '../../utils/offlineQueue';
 import AttendanceRegisterPage from '../attendance/AttendanceRegisterPage';
 import SyllabusTab from '../exams/SyllabusTab';
 import QuestionPapersTab from '../exams/QuestionPapersTab';
@@ -113,9 +113,18 @@ export default function TeacherPortalPage() {
     queryFn: () => api.get('/exams').then(r => r.data.data || []),
     staleTime: 120_000,
   });
+  // Office notices (/noticeboard, which only admins can post to) and
+  // announcements (/announcements, where a teacher's "Post Notice" goes).
+  // The list read only the first, so a teacher never saw what they posted.
   const { data: notices = [] } = useQuery({
     queryKey: ['noticeboard'],
-    queryFn: () => api.get('/noticeboard').then(r => r.data.data || []),
+    queryFn: async () => {
+      const [nb, an] = await Promise.allSettled([api.get('/noticeboard'), api.get('/announcements')]);
+      if (nb.status === 'rejected' && an.status === 'rejected') throw nb.reason;
+      const rows = (r, source) => (r.status === 'fulfilled' ? (r.value.data.data || []).map(n => ({ ...n, source })) : []);
+      return [...rows(nb, 'notice'), ...rows(an, 'announcement')]
+        .sort((a, b) => (b.isPinned ? 1 : 0) - (a.isPinned ? 1 : 0) || new Date(b.createdAt) - new Date(a.createdAt));
+    },
     staleTime: 120_000,
     retry: false,
   });
@@ -457,6 +466,8 @@ function AttendanceTab({ classes }) {
   const [sectionId, setSectionId] = useState('');
   const [date, setDate] = useState(todayStr());
   const [attendance, setAttendance] = useState({});
+  // What is already saved for this day: { [studentId]: { status, method } }.
+  const [savedAtt, setSavedAtt] = useState({});
   const [stuList, setStuList] = useState([]);
   const [loaded, setLoaded] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -464,15 +475,27 @@ function AttendanceTab({ classes }) {
   const cls = classes.find(c => c.id === parseInt(classId));
   const sections = cls?.sections || [];
 
+  // Loads the class and what is already saved for that day (GET /attendance
+  // gives every active student with the day's record, or null). Everyone used
+  // to start as present, so reopening a marked day and saving wiped absents.
+  // If the saved day cannot be read, nothing is shown, so it cannot be
+  // overwritten by mistake.
   const loadStudents = async () => {
     if (!classId) return;
     setLoading(true);
     try {
-      const res = await api.get('/students', { params: { classId, sectionId: sectionId || undefined, status: 'active', limit: 150 } });
+      const params = { classId, sectionId: sectionId || undefined };
+      const [res, attRes] = await Promise.all([
+        api.get('/students', { params: { ...params, status: 'active', limit: 150 } }),
+        api.get('/attendance', { params: { ...params, date } }),
+      ]);
       const list = res.data.data || [];
+      const prior = {};
+      (attRes.data.data || []).forEach(s => { if (s.attendance) prior[s.id] = { status: s.attendance.status, method: s.attendance.method }; });
       setStuList(list);
+      setSavedAtt(prior);
       const m = {};
-      list.forEach(s => { m[s.id] = 'present'; });
+      list.forEach(s => { m[s.id] = prior[s.id]?.status || 'present'; });
       setAttendance(m);
       setLoaded(true);
     } catch { toast.error('Failed to load students'); }
@@ -482,18 +505,27 @@ function AttendanceTab({ classes }) {
   const saveAtt = useMutation({
     mutationFn: () => postOrQueue('/attendance/save', {
       type, classId: parseInt(classId), sectionId: sectionId ? parseInt(sectionId) : null, date,
-      records: Object.entries(attendance).map(([sid, status]) => ({ studentId: parseInt(sid), status })),
+      records: Object.entries(attendance).map(([sid, status]) => {
+        const prior = savedAtt[sid];
+        // Unchanged rows keep how they were marked (fingerprint, barcode…);
+        // the server writes "manual" when no method is sent.
+        return { studentId: parseInt(sid), status, ...(prior?.status === status && prior.method && { method: prior.method }) };
+      }),
     }, { label: `Class register, ${date}` }),
-    onSuccess: (res) => (res?.queued
-      ? toast(res.data.message, { icon: '📴', duration: 7000 })
-      : toast.success('Attendance saved successfully!')),
+    onSuccess: (res) => {
+      if (res?.queued) { toast(res.data.message, { icon: '📴', duration: 7000 }); return; }
+      const now = {};
+      Object.entries(attendance).forEach(([sid, status]) => { now[sid] = { status, method: savedAtt[sid]?.status === status ? savedAtt[sid].method : 'manual' }; });
+      setSavedAtt(now);
+      toast.success('Attendance saved successfully!');
+    },
     onError: err => toast.error(err.response?.data?.message || 'Failed to save attendance'),
   });
 
   const toggleStatus = sid => {
     setAttendance(prev => {
       const cur = prev[sid] || 'present';
-      return { ...prev, [sid]: { present: 'absent', absent: 'leave', leave: 'present' }[cur] };
+      return { ...prev, [sid]: { present: 'absent', absent: 'leave', leave: 'present', late: 'absent' }[cur] || 'present' };
     });
   };
   const markAll = status => { const m = {}; stuList.forEach(s => { m[s.id] = status; }); setAttendance(m); };
@@ -501,7 +533,9 @@ function AttendanceTab({ classes }) {
   const present = Object.values(attendance).filter(v => v === 'present').length;
   const absent  = Object.values(attendance).filter(v => v === 'absent').length;
   const leave   = Object.values(attendance).filter(v => v === 'leave').length;
-  const sStyle  = s => ({ present: { bg: '#DCFCE7', color: '#15803D' }, absent: { bg: '#FEE2E2', color: '#DC2626' }, leave: { bg: '#FEF3C7', color: '#B45309' } }[s] || { bg: '#DCFCE7', color: '#15803D' });
+  const late    = Object.values(attendance).filter(v => v === 'late').length;
+  const markedCount = stuList.filter(s => savedAtt[s.id]).length;
+  const sStyle  = s => ({ present: { bg: '#DCFCE7', color: '#15803D' }, absent: { bg: '#FEE2E2', color: '#DC2626' }, leave: { bg: '#FEF3C7', color: '#B45309' }, late: { bg: '#E0F2FE', color: '#0369A1' } }[s] || { bg: '#DCFCE7', color: '#15803D' });
 
   const inputStyle = { width: '100%', padding: '9px 12px', border: '1.5px solid #E2E8F0', borderRadius: 8, fontSize: 13, fontFamily: 'inherit', background: '#F8FAFC', outline: 'none' };
 
@@ -517,7 +551,7 @@ function AttendanceTab({ classes }) {
             { label: 'Type', content: <select value={type} onChange={e => setType(e.target.value)} style={inputStyle}><option value="student">Student</option><option value="staff">Staff</option></select> },
             { label: 'Class', content: <select value={classId} onChange={e => { setClassId(e.target.value); setSectionId(''); setLoaded(false); setStuList([]); }} style={inputStyle}><option value="">Select Class</option>{classes.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select> },
             ...(sections.length > 0 ? [{ label: 'Section', content: <select value={sectionId} onChange={e => { setSectionId(e.target.value); setLoaded(false); }} style={inputStyle}><option value="">All</option>{sections.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select> }] : []),
-            { label: 'Date', content: <input type="date" value={date} onChange={e => setDate(e.target.value)} style={{ ...inputStyle, boxSizing: 'border-box' }} /> },
+            { label: 'Date', content: <input type="date" value={date} onChange={e => { setDate(e.target.value); setLoaded(false); }} style={{ ...inputStyle, boxSizing: 'border-box' }} /> },
           ].map(({ label, content }) => (
             <div key={label} style={{ flex: '0 0 150px' }}>
               <label htmlFor={`tp-att-${label}`} style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#64748B', marginBottom: 5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>{label}</label>
@@ -533,8 +567,20 @@ function AttendanceTab({ classes }) {
 
       {loaded && stuList.length > 0 && (
         <>
+          {markedCount > 0 ? (
+            <div style={{ marginBottom: 14, padding: '10px 14px', background: '#EFF6FF', border: '1px solid #BFDBFE', borderRadius: 8, fontSize: 13, color: '#1D4ED8', fontWeight: 600 }}>
+              Already marked for {fmtDate(date)} — editing.
+              {markedCount < stuList.length
+                ? ` ${markedCount} of ${stuList.length} students have a saved status; the other ${stuList.length - markedCount} start as Present.`
+                : ' Saved statuses are shown below.'}
+            </div>
+          ) : (
+            <div style={{ marginBottom: 14, padding: '10px 14px', background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: 8, fontSize: 13, color: '#64748B', fontWeight: 600 }}>
+              Not marked yet for {fmtDate(date)}. Everyone starts as Present: tap a name's status to change it.
+            </div>
+          )}
           <div style={{ display: 'flex', gap: 12, alignItems: 'center', marginBottom: 14, flexWrap: 'wrap' }}>
-            {[['Present', present, '#15803D', '#DCFCE7'], ['Absent', absent, '#DC2626', '#FEE2E2'], ['Leave', leave, '#B45309', '#FEF3C7']].map(([l, v, c, bg]) => (
+            {[['Present', present, '#15803D', '#DCFCE7'], ['Absent', absent, '#DC2626', '#FEE2E2'], ['Leave', leave, '#B45309', '#FEF3C7'], ...(late > 0 ? [['Late', late, '#0369A1', '#E0F2FE']] : [])].map(([l, v, c, bg]) => (
               <div key={l} style={{ background: bg, borderRadius: 9, padding: '6px 14px', display: 'flex', alignItems: 'center', gap: 6 }}>
                 <span style={{ fontWeight: 800, fontSize: 16, color: c }}>{v}</span>
                 <span style={{ fontSize: 12, color: c, fontWeight: 600 }}>{l}</span>
@@ -567,7 +613,10 @@ function AttendanceTab({ classes }) {
                   <div style={{ width: 34, height: 34, borderRadius: '50%', background: `linear-gradient(135deg,${NAVY},#2563EB)`, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontWeight: 800, fontSize: 13, flexShrink: 0 }}>{(s.name || '?').charAt(0)}</div>
                   <div style={{ flex: 1 }}>
                     <div style={{ fontWeight: 700, fontSize: 13.5, color: NAVY }}>{s.name}</div>
-                    <div style={{ fontSize: 12, color: '#94A3B8' }}>Roll: {s.rollNo || '—'} · {s.section?.name || ''}</div>
+                    <div style={{ fontSize: 12, color: '#94A3B8' }}>
+                      Roll: {s.rollNo || '—'} · {s.section?.name || ''}
+                      {markedCount > 0 && !savedAtt[s.id] && <span style={{ color: '#B45309', fontWeight: 600 }}> · not marked yet</span>}
+                    </div>
                   </div>
                   <button onClick={() => toggleStatus(s.id)} style={{ width: 80, padding: '7px 0', background: ss.bg, color: ss.color, border: `2px solid ${ss.color}30`, borderRadius: 8, fontFamily: 'inherit', fontWeight: 800, fontSize: 13, cursor: 'pointer' }}>
                     {st.charAt(0).toUpperCase() + st.slice(1)}
@@ -599,7 +648,9 @@ function MarksTab({ classes, exams }) {
   const [selectedExam, setSelectedExam] = useState('');
   const [classId, setClassId] = useState('');
   const [selectedSubject, setSelectedSubject] = useState('');
-  const [marks, setMarks] = useState({});
+  // Only the boxes the teacher has touched. What is shown is this over the
+  // marks already saved, so saving never sends (or blanks) the rest.
+  const [edits, setEdits] = useState({});
   const [totalDefault, setTotalDefault] = useState(100);
 
   const exam = exams.find(e => e.id === parseInt(selectedExam));
@@ -618,49 +669,114 @@ function MarksTab({ classes, exams }) {
     queryFn: () => api.get('/students', { params: { classId: activeClassId, status: 'active', limit: 150 } }).then(r => r.data.data || []),
   });
 
-  useEffect(() => {
-    if (students.length > 0 && selectedExam) {
-      const m = {};
-      students.forEach(s => { m[s.id] = { obtained: '', absent: false }; });
-      setMarks(m);
-    }
-  }, [students, selectedExam]);
+  // Marks already saved for this exam and class (every subject; GET
+  // /exams/:id/marks). They used to be never loaded, so the boxes always
+  // opened empty.
+  const { data: savedRows = [], isLoading: savedLoad, isError: savedError, refetch: refetchSaved } = useQuery({
+    queryKey: ['exam-marks', selectedExam, activeClassId],
+    enabled: !!selectedExam && !!activeClassId,
+    queryFn: () => api.get(`/exams/${selectedExam}/marks`, { params: { classId: activeClassId } }).then(r => r.data.data || []),
+    retry: false,
+  });
+
+  // The server keeps obtained + grace; the box shows the obtained part,
+  // since a save adds the saved grace again.
+  const saved = useMemo(() => {
+    const m = {};
+    savedRows.filter(r => r.subjectId === parseInt(selectedSubject)).forEach(r => {
+      const grace = r.graceMarks || 0;
+      m[r.studentId] = { obtained: r.isAbsent ? '' : String(r.obtainedMarks - grace), absent: !!r.isAbsent, grace };
+    });
+    return m;
+  }, [savedRows, selectedSubject]);
 
   useEffect(() => { setSelectedSubject(''); }, [selectedExam]);
+  // A new exam, class or subject starts clean: marks typed for one subject
+  // used to stay in the boxes for the next.
+  useEffect(() => { setEdits({}); }, [selectedExam, activeClassId, selectedSubject]);
+
+  const subject = subjects.find(s => s.id === parseInt(selectedSubject));
+  // The server marks a subject out of its own maximum.
+  const maxMarks = subject?.totalMarks || totalDefault;
+  const BLANK = { obtained: '', absent: false };
+  const valueFor = sid => edits[sid] || saved[sid] || BLANK;
+  const isChanged = sid => {
+    if (!edits[sid]) return false;
+    const a = edits[sid], b = saved[sid] || BLANK;
+    return String(a.obtained) !== String(b.obtained) || !!a.absent !== !!b.absent;
+  };
+  const rowError = sid => {
+    const m = valueFor(sid);
+    if (m.absent || m.obtained === '') return null;
+    if (!/^\d+$/.test(String(m.obtained).trim())) return 'Enter a whole number';
+    const grace = saved[sid]?.grace || 0;
+    if (Number(m.obtained) + grace > maxMarks) return `More than ${maxMarks}`;
+    return null;
+  };
+  const setRow = (sid, patch) => setEdits(prev => ({ ...prev, [sid]: { ...(prev[sid] || saved[sid] || BLANK), ...patch } }));
+  // Obtained with any saved grace marks added: what the result will show.
+  const withGrace = sid => {
+    const m = valueFor(sid), g = saved[sid]?.grace || 0;
+    return m.absent || m.obtained === '' || !g ? m.obtained : String(Number(m.obtained) + g);
+  };
+  const changedStudents = students.filter(s => isChanged(s.id));
 
   const gradeFor = (obtained, total, absent) => {
     if (absent) return 'ABS';
     if (!obtained || !total) return '—';
     const pct = (parseInt(obtained) / parseInt(total)) * 100;
-    if (pct >= 90) return 'A+'; if (pct >= 80) return 'A'; if (pct >= 70) return 'B';
-    if (pct >= 60) return 'C';  if (pct >= 50) return 'D'; if (pct >= 40) return 'E';
+    // The server's default scale (exam.routes.js DEFAULT_THRESHOLDS), so the
+    // preview matches the result card.
+    if (pct >= 90) return 'A+'; if (pct >= 80) return 'A'; if (pct >= 65) return 'B';
+    if (pct >= 50) return 'C';  if (pct >= 40) return 'D';
     return 'F';
   };
   const gradeColor = g => {
     if (!g || g === '—' || g === 'ABS') return '#94a3b8';
     if (g === 'A+' || g === 'A') return '#15803D';
     if (g === 'B' || g === 'C') return '#1D4ED8';
-    if (g === 'D' || g === 'E') return '#B45309';
+    if (g === 'D') return '#B45309';
     return '#B91C1C';
   };
 
+  // Sends only the rows the teacher changed. An empty box used to go as 0,
+  // so saving half a class gave the other half 0. An emptied box that had
+  // a saved mark goes as null, which the server takes as "clear this mark".
   const saveMut = useMutation({
-    mutationFn: () => api.post(`/exams/${selectedExam}/marks`, {
+    mutationFn: rows => api.post(`/exams/${selectedExam}/marks`, {
       classId: parseInt(activeClassId),
       subjectId: parseInt(selectedSubject),
-      totalMarks: totalDefault,
-      marks: Object.entries(marks).map(([sid, d]) => ({
-        studentId: parseInt(sid),
+      totalMarks: maxMarks,
+      marks: rows,
+    }),
+    onSuccess: async (res) => {
+      toast.success(res.data?.message || 'Marks saved.');
+      qc.invalidateQueries({ queryKey: ['exams'] });
+      qc.invalidateQueries({ queryKey: ['teacher-exam-results'] });
+      qc.invalidateQueries({ queryKey: ['class-recent-marks'] });
+      // Show what the server now has. If that cannot be read, the typed
+      // boxes stay as they are.
+      const r = await refetchSaved();
+      if (!r.error) setEdits({});
+    },
+    onError: err => toast.error(err.response?.data?.message || 'Failed to save marks'),
+  });
+  const onSave = () => {
+    if (changedStudents.length === 0) { toast('No changes to save.'); return; }
+    const bad = changedStudents.find(s => rowError(s.id));
+    if (bad) { toast.error(`${bad.name}: ${rowError(bad.id)} (out of ${maxMarks}).`); return; }
+    saveMut.mutate(changedStudents.map(s => {
+      const d = valueFor(s.id);
+      return {
+        studentId: s.id,
         subjectId: parseInt(selectedSubject),
         // The server reads isAbsent: sent as "absent" with no marks, an
         // absent student's entry was taken as "clear this mark" and deleted.
-        obtainedMarks: d.absent ? null : parseInt(d.obtained) || 0,
+        obtainedMarks: d.absent || d.obtained === '' ? null : Number(d.obtained),
         isAbsent: !!d.absent,
-      })),
-    }),
-    onSuccess: () => { toast.success('Marks saved successfully!'); qc.invalidateQueries(['exams']); },
-    onError: err => toast.error(err.response?.data?.message || 'Failed to save marks'),
-  });
+      };
+    }));
+  };
 
   const sel = { width: '100%', padding: '9px 12px', border: '1.5px solid #E2E8F0', borderRadius: 8, fontSize: 13, fontFamily: 'inherit', background: '#F8FAFC', outline: 'none' };
   const canShowTable = selectedExam && activeClassId && selectedSubject;
@@ -700,7 +816,12 @@ function MarksTab({ classes, exams }) {
           )}
           <div style={{ flex: '0 0 120px' }}>
             <label htmlFor="tp-4" style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#64748B', marginBottom: 5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Total Marks</label>
-            <input id="tp-4" type="number" value={totalDefault} onChange={e => setTotalDefault(parseInt(e.target.value) || 100)} style={{ ...sel, boxSizing: 'border-box' }} />
+            {/* The server marks a subject out of its own maximum, so once a
+                subject is picked this shows that and cannot be changed here. */}
+            <input id="tp-4" type="number" value={maxMarks} readOnly={!!subject?.totalMarks}
+              title={subject?.totalMarks ? 'Set for this subject by the office' : undefined}
+              onChange={e => setTotalDefault(parseInt(e.target.value) || 100)}
+              style={{ ...sel, boxSizing: 'border-box', ...(subject?.totalMarks && { background: '#F1F5F9', color: '#64748B' }) }} />
           </div>
         </div>
         {selectedExam && activeClassId && !selectedSubject && (
@@ -708,10 +829,20 @@ function MarksTab({ classes, exams }) {
             Please select a subject to view and enter marks.
           </div>
         )}
+        {canShowTable && savedError && (
+          <div style={{ marginTop: 12, padding: '10px 14px', background: '#FEE2E2', border: '1px solid #FECACA', borderRadius: 8, fontSize: 13, color: '#B91C1C', fontWeight: 600 }}>
+            Could not load the marks already saved. Saving now only changes the boxes you fill in.
+          </div>
+        )}
+        {canShowTable && !savedLoad && !savedError && Object.keys(saved).length > 0 && (
+          <div style={{ marginTop: 12, padding: '10px 14px', background: '#EFF6FF', border: '1px solid #BFDBFE', borderRadius: 8, fontSize: 13, color: '#1D4ED8', fontWeight: 600 }}>
+            Marks already saved for {Object.keys(saved).length} student(s) — editing. Only the boxes you change are saved.
+          </div>
+        )}
       </div>
 
       {canShowTable && (
-        stuLoad ? <div style={{ textAlign: 'center', padding: '48px', color: '#94A3B8' }}>Loading students…</div>
+        stuLoad || savedLoad ? <div style={{ textAlign: 'center', padding: '48px', color: '#94A3B8' }}>Loading students…</div>
         : students.length === 0 ? <div className="card" style={{ background: '#fff', borderRadius: 14, border: '1px solid #E2E8F0', padding: '48px', textAlign: 'center', color: '#94A3B8' }}>No students found</div>
         : (
           <>
@@ -722,8 +853,11 @@ function MarksTab({ classes, exams }) {
                 ))}
               </div>
               {students.map((s, i) => {
-                const m = marks[s.id] || { obtained: '', absent: false };
-                const grade = gradeFor(m.obtained, totalDefault, m.absent);
+                const m = valueFor(s.id);
+                const grace = saved[s.id]?.grace || 0;
+                const err = rowError(s.id);
+                const changed = isChanged(s.id);
+                const grade = gradeFor(withGrace(s.id), maxMarks, m.absent);
                 return (
                   <div key={s.id} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 80px 60px', padding: '11px 18px', borderBottom: i < students.length - 1 ? '1px solid #F1F5F9' : 'none', alignItems: 'center' }}
                     onMouseEnter={e => e.currentTarget.style.background = '#F8FAFC'}
@@ -733,31 +867,38 @@ function MarksTab({ classes, exams }) {
                       <div style={{ fontSize: 11.5, color: '#94A3B8' }}>Roll: {s.rollNo || '—'}</div>
                     </div>
                     <div>
-                      <input aria-label={`Marks for ${s.name}`} type="number" min="0" max={totalDefault} value={m.obtained} disabled={m.absent}
-                        onChange={e => setMarks(prev => ({ ...prev, [s.id]: { ...prev[s.id], obtained: e.target.value } }))}
-                        placeholder={`/ ${totalDefault}`}
-                        style={{ width: 100, padding: '7px 10px', border: '1.5px solid #E2E8F0', borderRadius: 7, fontSize: 13, fontFamily: 'inherit', background: m.absent ? '#F1F5F9' : '#fff', outline: 'none', color: NAVY }} />
+                      <input aria-label={`Marks for ${s.name}`} aria-invalid={!!err} type="number" min="0" max={maxMarks - grace} step="1" value={m.obtained} disabled={m.absent}
+                        onChange={e => setRow(s.id, { obtained: e.target.value })}
+                        placeholder={`/ ${maxMarks}`}
+                        style={{ width: 100, padding: '7px 10px', border: `1.5px solid ${err ? '#DC2626' : changed ? '#2563EB' : '#E2E8F0'}`, borderRadius: 7, fontSize: 13, fontFamily: 'inherit', background: m.absent ? '#F1F5F9' : '#fff', outline: 'none', color: NAVY }} />
+                      {err && <div style={{ fontSize: 11, color: '#DC2626', fontWeight: 600, marginTop: 3 }}>{err}</div>}
+                      {!err && grace > 0 && !m.absent && <div style={{ fontSize: 11, color: '#64748B', marginTop: 3 }}>+{grace} grace</div>}
                     </div>
                     <div style={{ fontWeight: 800, fontSize: 15, color: gradeColor(grade) }}>{grade}</div>
                     <div>
                       <input aria-label={`${s.name} was absent`} type="checkbox" checked={m.absent}
-                        onChange={e => setMarks(prev => ({ ...prev, [s.id]: { obtained: '', absent: e.target.checked } }))}
+                        onChange={e => setRow(s.id, { obtained: '', absent: e.target.checked })}
                         style={{ width: 17, height: 17, cursor: 'pointer', accentColor: '#DC2626' }} />
                     </div>
                   </div>
                 );
               })}
             </div>
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
-              <button onClick={() => printMarksSheet({ examTitle: exam?.name || exam?.title || 'Exam', className: classes.find(c=>c.id===parseInt(activeClassId))?.name||'Class', students: students.map(s=>({...s, obtainedMarks: marks[s.id]?.obtained, totalMarks: totalDefault, grade: gradeFor(marks[s.id]?.obtained, totalDefault, marks[s.id]?.absent)})) })}
+            <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+              {changedStudents.length > 0 && (
+                <span style={{ fontSize: 12.5, color: '#2563EB', fontWeight: 600, marginRight: 'auto' }}>
+                  {changedStudents.length} unsaved change(s)
+                </span>
+              )}
+              <button onClick={() => printMarksSheet({ examTitle: exam?.name || exam?.title || 'Exam', className: classes.find(c=>c.id===parseInt(activeClassId))?.name||'Class', students: students.map(s=>({...s, obtainedMarks: withGrace(s.id), totalMarks: maxMarks, grade: gradeFor(withGrace(s.id), maxMarks, valueFor(s.id).absent)})) })}
                 style={{ padding:'10px 20px', border:'1px solid #e2e8f0', borderRadius:8, background:'white', cursor:'pointer', fontSize:13, fontWeight:600, display:'flex', alignItems:'center', gap:7, color:'#374151', fontFamily:'inherit' }}>
                 <Printer size={14}/> Print Marksheet
               </button>
-              <button onClick={() => exportToCSV(`marks-${exam?.name||'exam'}`, ['Roll No','Name','Obtained','Total','Grade'], students.map(s=>[s.rollNo||'',s.name||'',marks[s.id]?.absent?'ABS':(marks[s.id]?.obtained||''),totalDefault,gradeFor(marks[s.id]?.obtained,totalDefault,marks[s.id]?.absent)]))}
+              <button onClick={() => exportToCSV(`marks-${exam?.name||'exam'}`, ['Roll No','Name','Obtained','Total','Grade'], students.map(s=>[s.rollNo||'',s.name||'',valueFor(s.id).absent?'ABS':withGrace(s.id),maxMarks,gradeFor(withGrace(s.id),maxMarks,valueFor(s.id).absent)]))}
                 style={{ padding:'10px 20px', border:'1px solid #e2e8f0', borderRadius:8, background:'white', cursor:'pointer', fontSize:13, fontWeight:600, display:'flex', alignItems:'center', gap:7, color:'#374151', fontFamily:'inherit' }}>
                 <Download size={14}/> Export CSV
               </button>
-              <button onClick={() => saveMut.mutate()} disabled={saveMut.isPending}
+              <button onClick={onSave} disabled={saveMut.isPending}
                 style={{ padding: '11px 28px', background: NAVY, color: '#fff', border: 'none', borderRadius: 10, fontFamily: 'inherit', fontWeight: 700, fontSize: 14, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8 }}>
                 <Save size={16} />{saveMut.isPending ? 'Saving…' : 'Save Marks'}
               </button>
@@ -805,32 +946,75 @@ function HomeworkTab({ classes, homeworkApi, user }) {
     retry: false,
   });
 
+  // The same body for a new post and for a copy kept on this device.
+  // silent: this tab says what went wrong itself (no second toast).
+  const postHomework = f => api.post('/homework', {
+    classId: parseInt(f.classId),
+    sectionId: f.section ? parseInt(f.section) : undefined,
+    subjectId: f.subject ? parseInt(f.subject) : undefined,
+    description: f.description,
+    date: f.dueDate,
+    dueDate: f.dueDate,
+  }, { silent: true });
+  const refreshHomework = () => {
+    qc.invalidateQueries({ queryKey: ['homework'] });
+    qc.invalidateQueries({ queryKey: ['my-homework', user?.id] });
+  };
+
   const addMut = useMutation({
-    mutationFn: () => api.post('/homework', {
-      classId: parseInt(form.classId),
-      sectionId: form.section ? parseInt(form.section) : undefined,
-      subjectId: form.subject ? parseInt(form.subject) : undefined,
-      description: form.description,
-      date: form.dueDate,
-      dueDate: form.dueDate,
-    }),
+    mutationFn: () => postHomework(form),
     onSuccess: () => {
-      qc.invalidateQueries(['homework']);
-      qc.invalidateQueries(['my-homework', user?.id]);
+      refreshHomework();
       setForm({ subject: '', classId: '', section: '', dueDate: todayStr(), description: '' });
       toast.success('Homework posted successfully!');
     },
-    onError: () => {
-      const entry = { id: Date.now(), ...form, className: cls?.name, createdAt: new Date().toISOString() };
-      const updated = [entry, ...localHW];
+    // Only no answer at all (offline, weak signal) keeps a copy here. Any
+    // error used to be "saved locally" and never sent; the server's reason
+    // (e.g. a missing field) is now shown and the form stays filled.
+    onError: (err) => {
+      if (!isNetworkError(err)) {
+        toast.error(err.response?.data?.message || 'Could not post homework. Please try again.');
+        return;
+      }
+      const entry = {
+        id: `local-${Date.now()}`, ...form, className: cls?.name,
+        subjectName: subjects.find(s => String(s.id) === String(form.subject))?.name,
+        createdAt: new Date().toISOString(),
+      };
+      const updated = [entry, ...lsGet(LS_HW)];
       setLocalHW(updated);
       lsSet(LS_HW, updated);
       setForm({ subject: '', classId: '', section: '', dueDate: todayStr(), description: '' });
-      toast.error('Homework saved locally (API unavailable)');
+      toast('No connection: homework kept on this device. It is not sent yet — tap "Send now" when you are back online.', { icon: '📴', duration: 8000 });
     },
   });
 
-  const allHW = [...myHomework, ...localHW.filter(lh => !myHomework.find(mh => mh.id === lh.id))];
+  const [sendingId, setSendingId] = useState(null);
+  const dropLocal = id => {
+    const rest = lsGet(LS_HW).filter(h => h.id !== id);
+    lsSet(LS_HW, rest);
+    setLocalHW(rest);
+  };
+  const sendLocal = async (hw) => {
+    setSendingId(hw.id);
+    try {
+      await postHomework(hw);
+      dropLocal(hw.id);
+      refreshHomework();
+      toast.success('Homework sent.');
+    } catch (err) {
+      toast.error(isNetworkError(err)
+        ? 'Still no connection. It stays on this device: try again later.'
+        : (err.response?.data?.message || 'The server did not accept this homework.'));
+    } finally { setSendingId(null); }
+  };
+  const removeLocal = async (hw) => {
+    if (!(await confirmAction({ title: 'Delete this unsent homework?', message: 'It was never sent, so students have not seen it. This cannot be undone.', confirmLabel: 'Delete', danger: true }))) return;
+    dropLocal(hw.id);
+  };
+
+  // Copies kept on this device are marked so they show "Not sent yet".
+  const allHW = [...myHomework, ...localHW.filter(lh => !myHomework.find(mh => mh.id === lh.id)).map(lh => ({ ...lh, isLocal: true }))];
   const valid = form.classId && form.description;
   const iStyle = { width: '100%', padding: '9px 12px', border: '1.5px solid #E2E8F0', borderRadius: 8, fontSize: 13, fontFamily: 'inherit', background: '#F8FAFC', outline: 'none' };
 
@@ -919,11 +1103,13 @@ function HomeworkTab({ classes, homeworkApi, user }) {
                   {allHW.map((hw, i) => {
                     const duePast = hw.dueDate && new Date(hw.dueDate) < new Date();
                     return (
-                      <div key={hw.id || i} className="card" style={{ background: '#fff', borderRadius: 12, border: '1px solid #E2E8F0', padding: '14px 18px', borderLeft: `4px solid ${duePast ? '#DC2626' : NAVY}` }}>
+                      <div key={hw.id || i} className="card" style={{ background: hw.isLocal ? '#FFFBEB' : '#fff', borderRadius: 12, border: `1px solid ${hw.isLocal ? '#FDE68A' : '#E2E8F0'}`, padding: '14px 18px', borderLeft: `4px solid ${hw.isLocal ? '#D97706' : duePast ? '#DC2626' : NAVY}` }}>
                         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
                           <div style={{ flex: 1 }}>
                             <div style={{ fontWeight: 700, fontSize: 13.5, color: NAVY }}>
-                              {hw.subject?.name || hw.subjectName || hw.subject || 'General'} — {hw.class?.name || hw.className || '—'}
+                              {/* A copy kept here holds the subject's id, not its name. */}
+                              {hw.isLocal ? (hw.subjectName || 'General') : (hw.subject?.name || hw.subjectName || hw.subject || 'General')} — {hw.class?.name || hw.className || '—'}
+                              {hw.isLocal && <span style={{ marginLeft: 8, background: '#FEF3C7', color: '#B45309', fontSize: 10, fontWeight: 800, padding: '2px 8px', borderRadius: 99, textTransform: 'uppercase' }}>Not sent yet</span>}
                             </div>
                             <div style={{ fontSize: 13, color: '#374151', margin: '5px 0', lineHeight: 1.5 }}>{hw.description}</div>
                             <div style={{ fontSize: 11.5, color: '#94A3B8' }}>
@@ -932,7 +1118,18 @@ function HomeworkTab({ classes, homeworkApi, user }) {
                               {duePast && <span style={{ marginLeft: 8, color: '#DC2626', fontWeight: 700 }}>OVERDUE</span>}
                             </div>
                           </div>
-                          {hw.id && !hw.id.toString().startsWith(Date.now().toString().slice(0,5)) && (
+                          {hw.isLocal ? (
+                            <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
+                              <button onClick={() => sendLocal(hw)} disabled={sendingId === hw.id}
+                                style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '6px 12px', background: NAVY, border: 'none', borderRadius: 7, fontSize: 12, fontWeight: 700, color: '#fff', cursor: sendingId === hw.id ? 'wait' : 'pointer' }}>
+                                <Send size={13} /> {sendingId === hw.id ? 'Sending…' : 'Send now'}
+                              </button>
+                              <button onClick={() => removeLocal(hw)} aria-label="Delete this unsent homework" title="Delete this unsent homework"
+                                style={{ display: 'flex', alignItems: 'center', padding: '6px 8px', background: '#FEE2E2', border: 'none', borderRadius: 7, color: '#DC2626', cursor: 'pointer' }}>
+                                <Trash2 size={13} />
+                              </button>
+                            </div>
+                          ) : hw.id && (
                             <button onClick={() => setSelectedHW(hw)}
                               style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '6px 12px', background: '#EFF6FF', border: 'none', borderRadius: 7, fontSize: 12, fontWeight: 700, color: '#2563EB', cursor: 'pointer', flexShrink: 0 }}>
                               <Eye size={13} /> Submissions
@@ -1717,15 +1914,15 @@ function LeaveTab() {
 function NoticeboardTab({ notices }) {
   const qc = useQueryClient();
   const [showPost, setShowPost] = useState(false);
-  const [form, setForm] = useState({ title:'', message:'', priority:'normal' });
+  // No priority: POST /announcements has no field for it (it was sent and
+  // dropped), so the buttons for it only looked like they did something.
+  const [form, setForm] = useState({ title:'', message:'' });
 
   const postMut = useMutation({
     mutationFn: () => api.post('/announcements', { ...form, targetRoles:['teacher','student','parent'] }),
-    onSuccess: () => { qc.invalidateQueries(['noticeboard']); setShowPost(false); setForm({ title:'', message:'', priority:'normal' }); toast.success('Notice posted!'); },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['noticeboard'] }); setShowPost(false); setForm({ title:'', message:'' }); toast.success('Notice posted!'); },
     onError: err => toast.error(err.response?.data?.message || 'Failed to post notice'),
   });
-
-  const PRIORITY_COLORS = { normal:'#0073b7', high:'#d97706', urgent:'#dc2626' };
 
   return (
     <div>
@@ -1753,13 +1950,7 @@ function NoticeboardTab({ notices }) {
             <textarea id="tp-25" className="form-input" rows={3} value={form.message} onChange={e=>setForm({...form,message:e.target.value})} placeholder="Notice details…" />
           </div>
           <div style={{ display:'flex', gap:8, alignItems:'center', marginTop:8 }}>
-            <span id="tp-notice-priority" className="form-label" style={{ margin:0 }}>Priority:</span>
-            {['normal','high','urgent'].map(p => (
-              <button key={p} type="button" aria-pressed={form.priority===p} aria-describedby="tp-notice-priority" onClick={() => setForm({...form,priority:p})}
-                style={{ padding:'5px 12px', borderRadius:6, border:`2px solid ${form.priority===p?PRIORITY_COLORS[p]:'#e2e8f0'}`, background:form.priority===p?PRIORITY_COLORS[p]+'12':'white', color:form.priority===p?PRIORITY_COLORS[p]:'#64748b', fontWeight:600, fontSize:12, cursor:'pointer', textTransform:'capitalize' }}>
-                {p}
-              </button>
-            ))}
+            <span style={{ fontSize:12, color:'#64748B' }}>Goes to teachers, students and parents.</span>
             <div style={{ marginLeft:'auto', display:'flex', gap:8 }}>
               <button className="btn btn-outline btn-sm" onClick={() => setShowPost(false)}>Cancel</button>
               <button className="btn btn-teal btn-sm" onClick={() => postMut.mutate()} disabled={!form.title||!form.message||postMut.isPending}>
@@ -1779,13 +1970,13 @@ function NoticeboardTab({ notices }) {
       ) : (
         <div style={{ display:'flex', flexDirection:'column', gap:12 }}>
           {notices.map((n, i) => {
-            const priority = n.priority || 'normal';
-            const borderColor = PRIORITY_COLORS[priority] || NAVY;
+            // Office notices can be pinned; neither kind has a priority.
+            const borderColor = n.isPinned ? '#d97706' : '#0073b7';
             return (
-              <div key={n.id || i} className="card" style={{ background:'#fff', borderRadius:14, border:'1px solid #E2E8F0', padding:'18px 22px', borderLeft:`4px solid ${borderColor}` }}>
+              <div key={`${n.source}-${n.id ?? i}`} className="card" style={{ background:'#fff', borderRadius:14, border:'1px solid #E2E8F0', padding:'18px 22px', borderLeft:`4px solid ${borderColor}` }}>
                 <div style={{ display:'flex', alignItems:'flex-start', justifyContent:'space-between', gap:8 }}>
                   <div style={{ fontWeight:700, fontSize:14.5, color:NAVY, marginBottom:6 }}>{n.title}</div>
-                  {priority !== 'normal' && <span style={{ background:borderColor+'18', color:borderColor, fontSize:10, fontWeight:800, padding:'2px 8px', borderRadius:99, textTransform:'uppercase', flexShrink:0 }}>{priority}</span>}
+                  {n.isPinned && <span style={{ background:borderColor+'18', color:borderColor, fontSize:10, fontWeight:800, padding:'2px 8px', borderRadius:99, textTransform:'uppercase', flexShrink:0 }}>Pinned</span>}
                 </div>
                 <div style={{ fontSize:13, color:'#374151', lineHeight:1.6 }}>{n.content || n.message || n.description}</div>
                 <div style={{ fontSize:11.5, color:'#94A3B8', marginTop:10 }}>Posted: {fmtDate(n.createdAt)}</div>
@@ -1889,7 +2080,15 @@ function ResultPublishTab({ classes, exams }) {
                 <div style={{ background:'#FEF9C3', border:'1px solid #FDE68A', borderRadius:8, padding:'10px 14px', marginBottom:14, fontSize:12.5, color:'#92400E' }}>
                   ⚠️ Make sure ALL marks are entered before publishing. Once published, students can see their results.
                 </div>
-                <button onClick={() => publishMut.mutate()} disabled={total === 0 || publishMut.isPending}
+                {/* One tap used to publish to every parent: ask first. */}
+                <button onClick={async () => {
+                  if (!(await confirmAction({
+                    title: 'Publish results?',
+                    message: `Publish the results of ${exam?.name || exam?.title || 'this exam'}? Every student and parent will be able to see them in their portal.`,
+                    confirmLabel: 'Publish',
+                  }))) return;
+                  publishMut.mutate();
+                }} disabled={total === 0 || publishMut.isPending}
                   style={{ display:'flex', alignItems:'center', gap:8, padding:'12px 28px', background:NAVY, color:'white', border:'none', borderRadius:10, fontWeight:700, fontSize:14, cursor: total===0 ? 'not-allowed' : 'pointer', opacity: total===0 ? 0.5 : 1 }}>
                   {publishMut.isPending ? '⏳ Publishing…' : '📢 Publish Results Now'}
                 </button>
@@ -1913,7 +2112,7 @@ function PasswordTab() {
     onSuccess: () => { setMsg({ type: 'success', text: 'Password changed successfully!' }); setForm({ current: '', password: '', confirm: '' }); },
     onError: err => setMsg({ type: 'error', text: err.response?.data?.message || 'Failed to change password' }),
   });
-  const valid = form.current && form.password && form.password === form.confirm && form.password.length >= 6;
+  const valid = form.current && form.password && form.password === form.confirm && form.password.length >= 8;
   const iStyle = { width: '100%', padding: '10px 14px', border: '1.5px solid #E2E8F0', borderRadius: 9, fontSize: 13.5, fontFamily: 'inherit', background: '#F8FAFC', outline: 'none', boxSizing: 'border-box' };
 
   return (
@@ -1934,7 +2133,7 @@ function PasswordTab() {
           </div>
         ))}
         {form.password && form.confirm && form.password !== form.confirm && <div style={{ color: '#DC2626', fontSize: 12, fontWeight: 600, marginBottom: 12 }}>Passwords do not match</div>}
-        {form.password && form.password.length > 0 && form.password.length < 6 && <div style={{ color: '#B45309', fontSize: 12, fontWeight: 600, marginBottom: 12 }}>Password must be at least 6 characters</div>}
+        {form.password && form.password.length > 0 && form.password.length < 8 && <div style={{ color: '#B45309', fontSize: 12, fontWeight: 600, marginBottom: 12 }}>Password must be at least 8 characters</div>}
         <button onClick={() => changeMut.mutate()} disabled={!valid || changeMut.isPending}
           style={{ width: '100%', padding: '11px', background: valid ? NAVY : '#E2E8F0', color: valid ? '#fff' : '#94A3B8', border: 'none', borderRadius: 9, fontFamily: 'inherit', fontWeight: 700, fontSize: 14, cursor: valid ? 'pointer' : 'not-allowed' }}>
           {changeMut.isPending ? 'Changing…' : 'Change Password'}

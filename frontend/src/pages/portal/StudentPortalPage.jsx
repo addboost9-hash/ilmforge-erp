@@ -14,11 +14,12 @@ import toast from 'react-hot-toast';
 import { IlmForgeIcon } from '../../components/brand/Brand';
 import { feePeriod } from '../../utils/feeMonth';
 import { printMyResultCard } from '../../utils/resultCardPrint';
+import { ErrorState } from '../../components/PortalUtils';
 import {
   Home, DollarSign, Award, BookOpen,
   User, ChevronRight, Download, Bell,
   FileText, Calendar, Library, ChevronLeft,
-  ExternalLink, X, Clock,
+  ExternalLink, X, Clock, LogOut, Lock, CalendarPlus,
 } from 'lucide-react';
 
 /* ── Enterprise theme tokens ─────────────────────────────── */
@@ -49,14 +50,29 @@ const statusBadge = s => {
   return m[s] || m.unpaid;
 };
 
-const gradeColor = pct => {
-  if (pct >= 90) return { c: '#15803D', bg: '#DCFCE7', label: 'A+' };
-  if (pct >= 80) return { c: '#1D4ED8', bg: '#DBEAFE', label: 'A'  };
-  if (pct >= 70) return { c: '#0F766E', bg: '#CCFBF1', label: 'B'  };
-  if (pct >= 60) return { c: '#B45309', bg: '#FEF3C7', label: 'C'  };
-  if (pct >= 40) return { c: '#EA580C', bg: '#FFF7ED', label: 'D'  };
-  return            { c: '#B91C1C', bg: '#FEE2E2', label: 'F' };
+/* Grades. Each subject's grade is the one the server saved with the mark
+   (the school's own grading from Exam Settings). The results API sends no
+   overall grade, so that one, and a mark saved without a grade, use this
+   scale: the server's default (backend exam.routes.js DEFAULT_THRESHOLDS:
+   A+ 90, A 80, B 65, C 50, D 40, below 40 fails). The parent portal uses
+   the same scale, so the same marks get the same grade in both. */
+const GRADE_SCALE = [[90, 'A+'], [80, 'A'], [65, 'B'], [50, 'C'], [40, 'D']];
+const gradeFromPct = pct => (GRADE_SCALE.find(([min]) => pct >= min) || [0, 'F'])[1];
+const GRADE_STYLE = {
+  'A+': { c: '#15803D', bg: '#DCFCE7' },
+  A:    { c: '#1D4ED8', bg: '#DBEAFE' },
+  B:    { c: '#0F766E', bg: '#CCFBF1' },
+  C:    { c: '#B45309', bg: '#FEF3C7' },
+  D:    { c: '#EA580C', bg: '#FFF7ED' },
+  F:    { c: '#B91C1C', bg: '#FEE2E2' },
 };
+// The server's grade when there is one, else the scale's.
+const gradeColor = (pct, serverGrade) => {
+  const label = serverGrade || gradeFromPct(pct);
+  return { ...(GRADE_STYLE[label] || { c: '#475569', bg: '#F1F5F9' }), label };
+};
+// A subject's grade as the server's result card counts it (an absence is saved as 0 marks, so F).
+const subjectGrade = m => m.grade || gradeFromPct(((m.obtainedMarks ?? 0) / (m.totalMarks || 100)) * 100);
 
 const divisionLabel = pct => {
   if (pct >= 60) return { text: 'First Division',  c: '#15803D', bg: '#DCFCE7' };
@@ -101,6 +117,7 @@ const NAV_ITEMS = [
   { id: 'results',    label: 'Results',    Icon: Award      },
   { id: 'homework',   label: 'Homework',   Icon: BookOpen   },
   { id: 'attendance', label: 'Attend.',    Icon: Calendar   },
+  { id: 'leave',      label: 'Leave',      Icon: CalendarPlus },
   { id: 'materials',  label: 'Materials',  Icon: Library    },
 ];
 
@@ -115,6 +132,16 @@ const card = {
   marginBottom: 12,
 };
 
+// A failed load: a short message and Retry, instead of an empty list.
+function LoadError({ message, onRetry }) {
+  return (
+    <div style={{ ...card, padding: 0 }}>
+      <ErrorState message={message} onRetry={() => onRetry()} />
+    </div>
+  );
+}
+const loadingBox = { textAlign: 'center', padding: '40px', color: '#94A3B8' };
+
 /* ─────────────────────────────────────────────────────────
    ATTENDANCE CALENDAR
 ───────────────────────────────────────────────────────── */
@@ -123,9 +150,9 @@ function StudentLeaveTab({ student, card, NAVY, CYAN }) {
   const qc = useQueryClient();
   const [form, setForm] = useState({ fromDate: new Date().toISOString().split('T')[0], toDate: new Date().toISOString().split('T')[0], reason:'', leaveType:'Sick Leave' });
 
-  const { data: leaves = [] } = useQuery({
+  const { data: leaves = [], isLoading: leavesLoading, isError: leavesError, refetch: refetchLeaves } = useQuery({
     queryKey: ['student-leaves', student?.id],
-    queryFn: () => api.get('/leaves', { params:{ studentId: student?.id, limit:20 } }).then(r => r.data.data || []).catch(() => []),
+    queryFn: () => api.get('/leaves', { params:{ studentId: student?.id, limit:20 } }).then(r => r.data.data || []),
     enabled: !!student?.id,
   });
 
@@ -135,7 +162,7 @@ function StudentLeaveTab({ student, card, NAVY, CYAN }) {
       if (!form.reason.trim()) throw new Error('Reason is required');
       return api.post('/leaves', { ...form, studentId: student?.id, applicantType:'student', applicantId: student?.id });
     },
-    onSuccess: () => { qc.invalidateQueries(['student-leaves']); setForm({ fromDate: new Date().toISOString().split('T')[0], toDate: new Date().toISOString().split('T')[0], reason:'', leaveType:'Sick Leave' }); },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['student-leaves'] }); toast.success('Leave request sent. The school will review it.'); setForm({ fromDate: new Date().toISOString().split('T')[0], toDate: new Date().toISOString().split('T')[0], reason:'', leaveType:'Sick Leave' }); },
     onError: err => toast.error(err.response?.data?.message || err.message || 'The leave request could not be sent. Try again.'),
   });
 
@@ -177,7 +204,11 @@ function StudentLeaveTab({ student, card, NAVY, CYAN }) {
       </div>
 
       <div style={{ fontWeight:700, fontSize:14, color:NAVY, marginBottom:8 }}>My Leave History</div>
-      {leaves.length === 0
+      {leavesLoading
+        ? <div style={{ ...card, textAlign:'center', color:'#94A3B8', padding:24 }}>Loading…</div>
+        : leavesError
+        ? <LoadError message="Your leave history could not be loaded." onRetry={refetchLeaves} />
+        : leaves.length === 0
         ? <div style={{ ...card, textAlign:'center', color:'#94A3B8', padding:24 }}>No leave applications yet</div>
         : leaves.map(l => {
           const sc = STATUS_COLORS[l.status?.toLowerCase()] || STATUS_COLORS.pending;
@@ -351,7 +382,87 @@ function AttendanceCalendar({ history = [] }) {
 /* ─────────────────────────────────────────────────────────
    PROFILE SLIDE-OUT PANEL
 ───────────────────────────────────────────────────────── */
-function ProfilePanel({ open, onClose, student, rollNo, schoolName, studentPhoto }) {
+/* Change password, in the profile panel: /profile is an admin page and sent
+   a student straight back here. Same endpoint as the rest of the app; the
+   server wants at least 8 characters and keeps this device signed in. */
+function ChangePasswordForm() {
+  const [openForm, setOpenForm] = useState(false);
+  const [form, setForm] = useState({ current: '', password: '', confirm: '' });
+  const changeMut = useMutation({
+    mutationFn: () => api.post('/auth/change-password', { currentPassword: form.current, newPassword: form.password }),
+    onSuccess: () => {
+      toast.success('Password changed.');
+      setForm({ current: '', password: '', confirm: '' });
+      setOpenForm(false);
+    },
+    onError: err => toast.error(err.response?.data?.message || 'The password could not be changed. Try again.'),
+  });
+  const tooShort = form.password.length > 0 && form.password.length < 8;
+  const mismatch = form.confirm.length > 0 && form.password !== form.confirm;
+  const valid = form.current && form.password.length >= 8 && form.password === form.confirm;
+  const inputStyle = { width: '100%', padding: '9px 12px', border: '1.5px solid #E2E8F0', borderRadius: 8, fontSize: 13, fontFamily: 'inherit', boxSizing: 'border-box' };
+
+  return (
+    <div style={{ background: '#fff', border: '1px solid #E5E7EB', borderRadius: 12, marginTop: 4, overflow: 'hidden' }}>
+      <button
+        type="button"
+        onClick={() => setOpenForm(o => !o)}
+        aria-expanded={openForm}
+        style={{
+          width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+          background: 'transparent', border: 'none', padding: '14px 16px', cursor: 'pointer',
+          color: NAVY, fontFamily: 'inherit',
+        }}
+      >
+        <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <Lock size={16} color={NAVY} />
+          <span style={{ fontWeight: 700, fontSize: 14 }}>Change Password</span>
+        </span>
+        <ChevronRight size={16} color="#94A3B8" style={{ transform: openForm ? 'rotate(90deg)' : 'none', transition: 'transform 0.15s' }} />
+      </button>
+      {openForm && (
+        <form
+          onSubmit={e => { e.preventDefault(); if (valid && !changeMut.isPending) changeMut.mutate(); }}
+          style={{ padding: '0 16px 16px' }}
+        >
+          {[
+            { key: 'current',  label: 'Current Password', auto: 'current-password' },
+            { key: 'password', label: 'New Password',     auto: 'new-password' },
+            { key: 'confirm',  label: 'Confirm Password', auto: 'new-password' },
+          ].map(f => (
+            <div key={f.key} style={{ marginBottom: 10 }}>
+              <label htmlFor={`sp-pw-${f.key}`} style={{ fontSize: 12, fontWeight: 600, color: '#64748B', display: 'block', marginBottom: 5 }}>{f.label}</label>
+              <input
+                id={`sp-pw-${f.key}`}
+                type="password"
+                autoComplete={f.auto}
+                value={form[f.key]}
+                onChange={e => setForm(p => ({ ...p, [f.key]: e.target.value }))}
+                style={inputStyle}
+              />
+            </div>
+          ))}
+          {tooShort && <div style={{ color: '#B45309', fontSize: 12, fontWeight: 600, marginBottom: 8 }}>The new password must be at least 8 characters.</div>}
+          {mismatch && <div style={{ color: '#DC2626', fontSize: 12, fontWeight: 600, marginBottom: 8 }}>The passwords do not match.</div>}
+          <button
+            type="submit"
+            disabled={!valid || changeMut.isPending}
+            style={{
+              width: '100%', padding: '10px', border: 'none', borderRadius: 9,
+              background: valid ? NAVY : '#E2E8F0', color: valid ? '#fff' : '#94A3B8',
+              fontWeight: 700, fontSize: 14, fontFamily: 'inherit',
+              cursor: valid && !changeMut.isPending ? 'pointer' : 'not-allowed',
+            }}
+          >
+            {changeMut.isPending ? 'Changing…' : 'Change Password'}
+          </button>
+        </form>
+      )}
+    </div>
+  );
+}
+
+function ProfilePanel({ open, onClose, student, rollNo, schoolName, studentPhoto, onLogout }) {
   if (!open) return null;
   return (
     <>
@@ -423,20 +534,21 @@ function ProfilePanel({ open, onClose, student, rollNo, schoolName, studentPhoto
             </div>
           )}
 
-          <Link
-            to="/profile"
+          <ChangePasswordForm />
+
+          <button
+            type="button"
+            onClick={onLogout}
             style={{
-              display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-              background: '#fff', border: '1px solid #E5E7EB', borderRadius: 12,
-              padding: '14px 16px', marginTop: 4, textDecoration: 'none', color: NAVY,
+              width: '100%', display: 'flex', alignItems: 'center', gap: 10,
+              background: '#fff', border: '1px solid #FECACA', borderRadius: 12,
+              padding: '14px 16px', marginTop: 10, cursor: 'pointer',
+              color: '#B91C1C', fontFamily: 'inherit',
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <User size={16} color={NAVY} />
-              <span style={{ fontWeight: 700, fontSize: 14 }}>Change Password</span>
-            </div>
-            <ChevronRight size={16} color="#94A3B8" />
-          </Link>
+            <LogOut size={16} color="#B91C1C" />
+            <span style={{ fontWeight: 700, fontSize: 14 }}>Logout</span>
+          </button>
 
           <div style={{ textAlign: 'center', marginTop: 18, color: '#94A3B8', fontSize: 11.5 }}>
             {schoolName} · Powered by Daffodils ERP
@@ -456,9 +568,9 @@ function ProfilePanel({ open, onClose, student, rollNo, schoolName, studentPhoto
    results ever rendered on this tab.
 ───────────────────────────────────────────────────────── */
 function StudentExamCard({ exam }) {
-  const { data: marksArr = [] } = useQuery({
+  const { data: marksArr = [], isLoading: marksLoading, isError: marksError, refetch: refetchMarks } = useQuery({
     queryKey: ['student-exam-my-results', exam.id],
-    queryFn: () => api.get(`/exams/${exam.id}/my-results`).then(r => r.data.data || []).catch(() => []),
+    queryFn: () => api.get(`/exams/${exam.id}/my-results`).then(r => r.data.data || []),
     enabled: !!exam.id,
     staleTime: 5 * 60_000,
   });
@@ -472,12 +584,13 @@ function StudentExamCard({ exam }) {
     ? marksArr.reduce((s, m) => s + (m.totalMarks ?? 100), 0)
     : null;
 
-  const pct  = obtainedNum != null && totalNum > 0
-    ? Math.round((obtainedNum / totalNum) * 100)
-    : null;
-  const gc   = pct != null ? gradeColor(pct) : { c: '#94A3B8', bg: '#F1F5F9', label: '—' };
-  const div  = pct != null ? divisionLabel(pct) : null;
-  const passed = pct != null ? pct >= 33 : null;
+  // Graded on the exact percentage, as the server does (39.6% is not a 40).
+  const exactPct = obtainedNum != null && totalNum > 0 ? (obtainedNum / totalNum) * 100 : null;
+  const pct  = exactPct != null ? Math.round(exactPct) : null;
+  const gc   = exactPct != null ? gradeColor(exactPct) : { c: '#94A3B8', bg: '#F1F5F9', label: '—' };
+  const div  = exactPct != null ? divisionLabel(exactPct) : null;
+  // Pass as on the school's result card: no F overall or in any subject.
+  const passed = exactPct != null ? (gc.label !== 'F' && !marksArr.some(m => subjectGrade(m) === 'F')) : null;
 
   return (
     <div style={{ ...card, padding: 0, overflow: 'hidden', marginBottom: 14 }}>
@@ -492,9 +605,19 @@ function StudentExamCard({ exam }) {
           <div style={{ fontSize: 12, color: '#6B7280' }}>
             {fmtDate(exam.dateStart || exam.date || exam.examDate || exam.createdAt)}
           </div>
-          {obtainedNum == null && (
+          {obtainedNum == null && (marksLoading ? (
+            <div style={{ fontSize: 12, marginTop: 3, color: '#94A3B8' }}>Loading marks…</div>
+          ) : marksError ? (
+            <div style={{ fontSize: 12, marginTop: 3, color: '#B91C1C', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              Marks could not be loaded.
+              <button type="button" onClick={() => refetchMarks()}
+                style={{ padding: '2px 10px', borderRadius: 7, border: '1px solid #E2E8F0', background: '#fff', color: NAVY, fontSize: 11.5, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>
+                Retry
+              </button>
+            </div>
+          ) : (
             <div style={{ fontSize: 12, marginTop: 3, color: '#94A3B8' }}>Marks not entered yet</div>
-          )}
+          ))}
           {obtainedNum != null && (
             <div style={{ fontSize: 12.5, marginTop: 3, fontWeight: 700 }}>
               <span style={{ color: gc.c }}>{obtainedNum}</span>
@@ -527,8 +650,9 @@ function StudentExamCard({ exam }) {
           {marksArr.map((m, j) => {
             const subObt   = m.isAbsent ? null : (m.obtainedMarks ?? null);
             const subTotal = m.totalMarks ?? 100;
-            const subPct   = subObt != null ? Math.round((subObt / subTotal) * 100) : null;
-            const subGc    = subPct != null ? gradeColor(subPct) : { c: '#94A3B8', bg: '#F1F5F9', label: m.isAbsent ? 'ABS' : '—' };
+            const subPct   = subObt != null && subTotal > 0 ? (subObt / subTotal) * 100 : null;
+            // The grade the server saved with the mark; the scale only when there is none.
+            const subGc    = subPct != null ? gradeColor(subPct, m.grade) : { c: '#94A3B8', bg: '#F1F5F9', label: m.isAbsent ? 'ABS' : (m.grade || '—') };
 
             return (
               <div key={m.id || j} style={{ padding: '10px 16px', borderBottom: '1px solid #F1F5F9', display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -542,7 +666,7 @@ function StudentExamCard({ exam }) {
                   <span style={{ color: '#94A3B8', fontWeight: 400 }}>/{subTotal}</span>
                 </div>
                 <span style={{ background: subGc.bg, color: subGc.c, borderRadius: 6, padding: '2px 8px', fontSize: 11, fontWeight: 700, minWidth: 28, textAlign: 'center' }}>
-                  {m.grade || subGc.label}
+                  {subGc.label}
                 </span>
               </div>
             );
@@ -557,7 +681,7 @@ function StudentExamCard({ exam }) {
    MAIN COMPONENT
 ───────────────────────────────────────────────────────── */
 export default function StudentPortalPage() {
-  const { user } = useAuthStore();
+  const { user, logout } = useAuthStore();
   const [activeTab,    setActiveTab]    = useState('home');
   const [tipIndex,     setTipIndex]     = useState(0);
   const [profileOpen,  setProfileOpen]  = useState(false);
@@ -595,7 +719,7 @@ export default function StudentPortalPage() {
   const sectionId = student?.sectionId || student?.section?.id;
   const studentPhoto = student?.photo || student?.photoUrl || student?.profilePhoto || null;
 
-  const { data: feeData } = useQuery({
+  const { data: feeData, isLoading: feesLoading, isError: feesError, refetch: refetchFees } = useQuery({
     queryKey: ['portal-fees', studentId],
     queryFn:  () => api.get('/fees/student/' + studentId).then(r => r.data.data),
     enabled:   !!studentId,
@@ -604,16 +728,21 @@ export default function StudentPortalPage() {
   const invoices  = feeData?.invoices || [];
   const totalDue  = invoices.filter(i => i.status !== 'paid').reduce((s, i) => s + (i.dueAmount || 0), 0);
   const unpaidCnt = invoices.filter(i => i.status !== 'paid').length;
+  // "Nil" / "Clear" only once the fees have actually loaded.
+  const feesReady = !feesLoading && !feesError;
 
-  const { data: examsRaw = [] } = useQuery({
+  const { data: examsRaw = [], isLoading: examsLoading, isError: examsError, refetch: refetchExams } = useQuery({
     queryKey: ['portal-exams'],
     queryFn:  () => api.get('/exams').then(r => r.data.data || []),
     staleTime: 120_000,
   });
-  // Show exams that are published OR have marks already entered (status=completed)
-  const exams = examsRaw.filter(e => e.isPublished === true || e.status === 'completed' || e.status === 'results_published');
+  // Published exams (or with marks entered) of this student's class, or of
+  // the whole school: the list has every class's exams.
+  const exams = examsRaw.filter(e =>
+    (e.isPublished === true || e.status === 'completed' || e.status === 'results_published') &&
+    (!e.classId || !classId || Number(e.classId) === Number(classId)));
 
-  const { data: hwRaw = [] } = useQuery({
+  const { data: hwRaw = [], isLoading: hwLoading, isError: hwError, refetch: refetchHw } = useQuery({
     queryKey: ['portal-homework', classId],
     queryFn:  () =>
       api.get('/homework', { params: { classId, limit: 30 } }).then(r => r.data.data || []),
@@ -621,9 +750,9 @@ export default function StudentPortalPage() {
     staleTime: 60_000,
   });
 
-  const { data: announcements = [] } = useQuery({
+  const { data: announcements = [], isLoading: annLoading, isError: annError, refetch: refetchAnn } = useQuery({
     queryKey: ['portal-announcements'],
-    queryFn:  () => api.get('/announcements').then(r => r.data.data || []).catch(() => []),
+    queryFn:  () => api.get('/announcements').then(r => r.data.data || []),
     staleTime: 120_000,
   });
 
@@ -643,7 +772,7 @@ export default function StudentPortalPage() {
   const ATTEND_MIN = 75; // the school-wide shortage line (backend /attendance/deficit default)
 
   const STATUS_MAP = { present: 'P', absent: 'A', leave: 'L', late: 'Lt' };
-  const { data: attendHistory = [], isLoading: attendLoading } = useQuery({
+  const { data: attendHistory = [], isLoading: attendLoading, isError: attendError, refetch: refetchAttend } = useQuery({
     queryKey: ['portal-attend-history', studentId],
     queryFn:  () =>
       api.get(`/attendance/student/${studentId}/history`).then(r => {
@@ -676,7 +805,7 @@ export default function StudentPortalPage() {
     return acc;
   }, {});
 
-  const { data: materialsRaw = [], isLoading: matsLoading } = useQuery({
+  const { data: materialsRaw = [], isLoading: matsLoading, isError: matsError, refetch: refetchMats } = useQuery({
     queryKey: ['portal-materials', classId, sectionId],
     queryFn:  () =>
       api.get('/study-materials', { params: { classId, sectionId } })
@@ -736,6 +865,7 @@ export default function StudentPortalPage() {
         rollNo={rollNo}
         schoolName={schoolName}
         studentPhoto={studentPhoto}
+        onLogout={logout}
       />
 
       {/* ─── TOP HEADER (dark navy) ─── */}
@@ -789,6 +919,21 @@ export default function StudentPortalPage() {
             <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: 10.5 }}>Roll #{student.rollNo || rollNo || '—'}</div>
           </div>
         )}
+
+        {/* Logout — the same sign-out as the parent and teacher portals */}
+        <button
+          type="button"
+          onClick={logout}
+          title="Logout"
+          aria-label="Logout"
+          style={{
+            border: '1px solid rgba(255,255,255,0.25)', background: 'rgba(255,255,255,0.12)',
+            borderRadius: 8, width: 34, height: 34, cursor: 'pointer', flexShrink: 0,
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+          }}
+        >
+          <LogOut size={15} color="#fff" />
+        </button>
       </div>
 
       {/* ─── MAIN SCROLL AREA ─── */}
@@ -873,17 +1018,18 @@ export default function StudentPortalPage() {
                 },
                 {
                   label: 'Fee Due',
-                  value: totalDue > 0 ? Rs(totalDue) : 'Nil',
+                  // "Nil" only once the fees have loaded: "…" while loading, "—" if they failed.
+                  value: feesLoading ? '…' : feesError ? '—' : totalDue > 0 ? Rs(totalDue) : 'Nil',
                   color: '#fff',
                   // Red only when something is owed: "Nil" on red read as a warning.
-                  bg:    totalDue > 0 ? '#dd4b39' : '#00a65a',
-                  icon:  totalDue > 0 ? '⚠️' : '✔️',
-                  preset: totalDue > 0 ? 'stat-red' : 'stat-green',
+                  bg:    !feesReady ? '#64748B' : totalDue > 0 ? '#dd4b39' : '#00a65a',
+                  icon:  !feesReady ? '💰' : totalDue > 0 ? '⚠️' : '✔️',
+                  preset: !feesReady ? 'stat-teal' : totalDue > 0 ? 'stat-red' : 'stat-green',
                   onClick: () => setActiveTab('fees'),
                 },
                 {
                   label: 'Exams',
-                  value: exams.length,
+                  value: examsLoading ? '…' : examsError ? '—' : exams.length,
                   color: '#fff',
                   bg:    '#0073b7',
                   icon:  '📝',
@@ -965,7 +1111,11 @@ export default function StudentPortalPage() {
                 <Bell size={15} color={NAVY} />
                 <span style={{ fontWeight: 700, fontSize: 14, color: NAVY }}>Announcements</span>
               </div>
-              {announcements.length === 0 ? (
+              {annLoading ? (
+                <div style={{ padding: '28px', textAlign: 'center', color: '#94A3B8', fontSize: 13 }}>Loading announcements…</div>
+              ) : annError ? (
+                <ErrorState message="Announcements could not be loaded." onRetry={() => refetchAnn()} />
+              ) : announcements.length === 0 ? (
                 <div style={{ padding: '28px', textAlign: 'center', color: '#94A3B8' }}>
                   <Bell size={28} style={{ opacity: 0.3, marginBottom: 8, display: 'block', margin: '0 auto 8px' }} />
                   <div style={{ fontSize: 13 }}>No announcements yet</div>
@@ -978,7 +1128,7 @@ export default function StudentPortalPage() {
                     </div>
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ fontWeight: 700, fontSize: 13, color: NAVY, marginBottom: 2 }}>{ann.title}</div>
-                      <div style={{ fontSize: 12, color: '#6B7280', lineHeight: 1.5, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>{ann.body}</div>
+                      <div style={{ fontSize: 12, color: '#6B7280', lineHeight: 1.5, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>{ann.message || ann.body}</div>
                       <div style={{ fontSize: 11, color: '#94A3B8', marginTop: 3 }}>{fmtDate(ann.createdAt)}</div>
                     </div>
                   </div>
@@ -991,6 +1141,12 @@ export default function StudentPortalPage() {
         {/* ══ TAB: MY FEES ══ */}
         {activeTab === 'fees' && student && (
           <div>
+            {/* "All Fees Paid ✔ Clear" only once the fees have actually loaded. */}
+            {feesLoading ? (
+              <div style={{ ...card, ...loadingBox }}>Loading fees…</div>
+            ) : feesError ? (
+              <LoadError message="Your fee record could not be loaded." onRetry={refetchFees} />
+            ) : (
             <div style={{
               background: totalDue > 0 ? 'linear-gradient(135deg,#B91C1C,#DC2626)' : 'linear-gradient(135deg,#15803D,#16A34A)',
               borderRadius: 14, padding: '18px 20px', marginBottom: 12,
@@ -1003,6 +1159,7 @@ export default function StudentPortalPage() {
               </div>
               <DollarSign size={40} style={{ opacity: 0.3 }} />
             </div>
+            )}
 
             <a
               href={`/fee-voucher?roll=${encodeURIComponent(student.rollNo || rollNo || '')}`}
@@ -1017,7 +1174,7 @@ export default function StudentPortalPage() {
               <Download size={15} /> Download Fee Voucher
             </a>
 
-            {invoices.length === 0 ? (
+            {!feesReady ? null : invoices.length === 0 ? (
               <div style={{ ...card, textAlign: 'center', padding: '40px 24px', color: '#94A3B8' }}>
                 <FileText size={36} style={{ opacity: 0.3, display: 'block', margin: '0 auto 8px' }} />
                 <div style={{ fontWeight: 600, marginBottom: 4 }}>No fee records found</div>
@@ -1070,7 +1227,11 @@ export default function StudentPortalPage() {
               <div style={{ fontSize: 12.5, color: '#6B7280' }}>Published results only</div>
             </div>
 
-            {exams.length === 0 ? (
+            {examsLoading ? (
+              <div style={loadingBox}>Loading results…</div>
+            ) : examsError ? (
+              <LoadError message="Your results could not be loaded." onRetry={refetchExams} />
+            ) : exams.length === 0 ? (
               <div style={{ ...card, textAlign: 'center', padding: '40px 24px', color: '#94A3B8' }}>
                 <Award size={36} style={{ opacity: 0.3, display: 'block', margin: '0 auto 8px' }} />
                 <div style={{ fontWeight: 600, marginBottom: 4 }}>No results yet</div>
@@ -1092,7 +1253,11 @@ export default function StudentPortalPage() {
               </div>
             </div>
 
-            {hwDates.length === 0 ? (
+            {hwLoading ? (
+              <div style={loadingBox}>Loading homework…</div>
+            ) : hwError ? (
+              <LoadError message="Homework could not be loaded." onRetry={refetchHw} />
+            ) : hwDates.length === 0 ? (
               <div style={{ ...card, textAlign: 'center', padding: '40px 24px', color: '#94A3B8' }}>
                 <BookOpen size={36} style={{ opacity: 0.3, display: 'block', margin: '0 auto 8px' }} />
                 <div style={{ fontWeight: 600, marginBottom: 4 }}>No homework found</div>
@@ -1128,7 +1293,7 @@ export default function StudentPortalPage() {
           </div>
         )}
 
-        {/* ══ TAB: LEAVE (accessed from FAB or link) ══ */}
+        {/* ══ TAB: LEAVE ══ */}
         {activeTab === 'leave' && student && (
           <StudentLeaveTab student={student} card={card} NAVY={NAVY} CYAN={CYAN} />
         )}
@@ -1167,6 +1332,8 @@ export default function StudentPortalPage() {
 
             {attendLoading ? (
               <div style={{ textAlign: 'center', padding: '40px', color: '#94A3B8' }}>Loading attendance…</div>
+            ) : attendError ? (
+              <LoadError message="Your attendance could not be loaded." onRetry={refetchAttend} />
             ) : (
               <div style={{ ...card }}>
                 <AttendanceCalendar history={attendHistory} />
@@ -1203,7 +1370,7 @@ export default function StudentPortalPage() {
               </div>
             )}
 
-            {!attendLoading && attendHistory.length === 0 && (
+            {!attendLoading && !attendError && attendHistory.length === 0 && (
               <div style={{ ...card, textAlign: 'center', padding: '40px 24px', color: '#94A3B8' }}>
                 <Calendar size={36} style={{ opacity: 0.3, display: 'block', margin: '0 auto 8px' }} />
                 <div style={{ fontWeight: 600, marginBottom: 4 }}>No attendance records</div>
@@ -1244,6 +1411,8 @@ export default function StudentPortalPage() {
 
             {matsLoading ? (
               <div style={{ textAlign: 'center', padding: '40px', color: '#94A3B8' }}>Loading materials…</div>
+            ) : matsError ? (
+              <LoadError message="Study materials could not be loaded." onRetry={refetchMats} />
             ) : Object.keys(matsBySubject).length === 0 ? (
               <div style={{ ...card, textAlign: 'center', padding: '40px 24px', color: '#94A3B8' }}>
                 <Library size={36} style={{ opacity: 0.3, display: 'block', margin: '0 auto 8px' }} />

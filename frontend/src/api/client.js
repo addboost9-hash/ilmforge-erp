@@ -186,8 +186,12 @@ api.interceptors.response.use(
       });
     }
 
-    // Any other 401 (invalid token, not just expired) → logout
-    if (status === 401 && !err.config._retry) {
+    // Any other 401 (invalid token, not just expired) → logout. Not for the
+    // sign-in forms themselves: a wrong password is answered 401 too, and
+    // reloading the page there wiped what was typed (and the school's link)
+    // and hid the message. Nor when nobody is signed in on this device.
+    const authForm = /\/auth\/(login|register|forgot-password|reset-password|verify-[a-z-]+|resend-otp|resend-credentials|change-password)(\?|$)/.test(String(err.config?.url || ''));
+    if (status === 401 && !err.config?._retry && !authForm && localStorage.getItem('accessToken')) {
       clearAndRedirect();
     }
 

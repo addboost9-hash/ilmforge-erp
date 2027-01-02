@@ -1,7 +1,7 @@
 /**
- * IlmForge — Branded School Login Page
+ * Daffodils ERP — a school's own sign-in page
  * /login?slug=future-foundation-abc
- * Shows school logo + name with IlmForge navy branding
+ * The school's logo and name beside the form (stacked on a phone).
  */
 import { useState, useEffect } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
@@ -10,6 +10,7 @@ import toast from 'react-hot-toast';
 import useAuthStore from '../../store/auth.store';
 import api from '../../api/client';
 import { IlmForgeIcon } from '../../components/brand/Brand';
+import { localServer } from '../../utils/desktop';
 
 /* Generate unique gradient from school name — every school looks different */
 function schoolColor(name = '') {
@@ -45,14 +46,19 @@ export default function BrandedLoginPage() {
 
   const [school,       setSchool]       = useState(null);
   const [loadingSch,   setLoadingSch]   = useState(true);
-  const [schoolError,  setSchoolError]  = useState(false);
+  // '' | 'missing' (no school has this link) | 'failed' (no answer: offline,
+  // or the server waking up): only 'missing' may call the link invalid.
+  const [schoolError,  setSchoolError]  = useState('');
+  const [tries,        setTries]        = useState(0);
   const [form,         setForm]         = useState({ email: '', password: '' });
   const [showPw,       setShowPw]       = useState(false);
   const [justVerified, setJustVerified] = useState(ref === 'verified');
 
   useEffect(() => {
     if (!slug) { setLoadingSch(false); return; }
-    api.get(`/public/school/${slug}`)
+    setLoadingSch(true);
+    setSchoolError('');
+    api.get(`/public/school/${slug}`, { silent: true })
       .then(r => {
         const d = r.data.data;
         setSchool(d);
@@ -63,8 +69,8 @@ export default function BrandedLoginPage() {
         } catch {}
         setLoadingSch(false);
       })
-      .catch(() => { setLoadingSch(false); setSchoolError(true); });
-  }, [slug]);
+      .catch((e) => { setLoadingSch(false); setSchoolError(e?.response?.status === 404 ? 'missing' : 'failed'); });
+  }, [slug, tries]);
 
   useEffect(() => {
     if (!justVerified) return;
@@ -90,8 +96,11 @@ export default function BrandedLoginPage() {
     }
   };
 
-  const schoolName = school?.name || (schoolError ? 'School Not Found' : 'Daffodils Foundation School');
-  const schoolCity = school?.city || school?.address || 'Pakistan';
+  let savedName = '';
+  try { savedName = localStorage.getItem('schoolSlug') === slug ? (localStorage.getItem('registeredSchoolName') || '') : ''; } catch { /* not kept */ }
+  const knownName  = school?.name || (schoolError === 'missing' ? 'School Not Found' : savedName);
+  const schoolName = knownName || 'Your school';
+  const schoolCity = school?.city || school?.address || '';
   const logo       = school?.logoUrl || (localStorage.getItem('schoolLogoPreview') || null);
   const clr        = schoolColor(schoolName);
 
@@ -107,7 +116,7 @@ export default function BrandedLoginPage() {
   );
 
   return (
-    <div style={{
+    <div className="bl-root" style={{
       minHeight: '100vh',
       display: 'flex',
       background: `linear-gradient(145deg, ${clr.from} 0%, ${clr.to} 100%)`,
@@ -120,10 +129,22 @@ export default function BrandedLoginPage() {
         .inp:focus { border-color:#0073b7 !important; box-shadow:0 0 0 3px rgba(0,115,183,0.15) !important; background:#fff !important; }
         .login-btn:hover:not(:disabled) { transform:translateY(-1px); box-shadow:0 8px 24px rgba(0,115,183,0.45) !important; }
         .link-btn:hover { transform:translateY(-1px); opacity:.9; }
+        /* A phone or a narrow window: the school on top, the form below. */
+        @media (max-width: 860px) {
+          .bl-root { flex-direction: column; }
+          .bl-brand { flex: none !important; padding: 26px 20px 22px !important; }
+          .bl-top { margin-bottom: 14px !important; }
+          .bl-logo { width: 72px !important; height: 72px !important; margin-bottom: 10px !important; }
+          .bl-logo svg { width: 100% !important; height: 100% !important; }
+          .bl-school { font-size: 20px !important; }
+          .bl-city { margin-bottom: 0 !important; }
+          .bl-stats, .bl-powered { display: none !important; }
+          .bl-form { flex: 1 0 auto !important; align-items: flex-start !important; border-radius: 22px 22px 0 0 !important; padding: 26px 20px 32px !important; box-shadow: 0 -8px 40px rgba(0,0,0,0.25) !important; }
+        }
       `}</style>
 
       {/* ── Left Panel — Branding ── */}
-      <div style={{
+      <div className="bl-brand" style={{
         flex: '0 0 42%', display: 'flex', flexDirection: 'column',
         alignItems: 'center', justifyContent: 'center',
         padding: '40px 32px', position: 'relative', overflow: 'hidden',
@@ -132,8 +153,8 @@ export default function BrandedLoginPage() {
         <div style={{ position:'absolute', width:400, height:400, borderRadius:'50%', background:'rgba(255,255,255,0.03)', top:-100, left:-100, pointerEvents:'none' }}/>
         <div style={{ position:'absolute', width:300, height:300, borderRadius:'50%', background:'rgba(255,255,255,0.04)', bottom:-80, right:-80, pointerEvents:'none' }}/>
 
-        {/* IlmForge brand */}
-        <div style={{ textAlign:'center', marginBottom:40 }}>
+        {/* Daffodils Foundation ERP */}
+        <div className="bl-top" style={{ textAlign:'center', marginBottom:40 }}>
           <div style={{ display:'inline-flex', alignItems:'center', gap:10, marginBottom:6 }}>
             <GraduationCap size={28} color="#F7C744"/>
             <span style={{ fontSize:26, fontWeight:800, color:'white', letterSpacing:'-0.4px', fontFamily:"'Poppins',sans-serif" }}>
@@ -148,22 +169,22 @@ export default function BrandedLoginPage() {
         {/* School Logo + Name */}
         <div style={{ textAlign:'center', animation:'fadeUp .4s ease' }}>
           {logo ? (
-            <img src={logo} alt={schoolName}
+            <img src={logo} alt={schoolName} className="bl-logo"
               style={{ width:110, height:110, borderRadius:22, objectFit:'cover', border:'4px solid rgba(255,255,255,0.2)', boxShadow:'0 8px 32px rgba(0,0,0,0.4)', marginBottom:20 }}
             />
           ) : (
-            <IlmForgeIcon size={110} light style={{ marginBottom: 20 }} />
+            <IlmForgeIcon size={110} light className="bl-logo" style={{ marginBottom: 20 }} />
           )}
 
-          <h1 style={{ color:'white', fontSize:24, fontWeight:900, margin:'0 0 8px', letterSpacing:'-0.3px', lineHeight:1.2 }}>
+          <h1 className="bl-school" style={{ color:'white', fontSize:24, fontWeight:900, margin:'0 0 8px', letterSpacing:'-0.3px', lineHeight:1.2 }}>
             {schoolName}
           </h1>
-          <p style={{ color:'rgba(255,255,255,0.55)', fontSize:13.5, margin:'0 0 24px' }}>
-            {schoolCity} · Pakistan
+          <p className="bl-city" style={{ color:'rgba(255,255,255,0.55)', fontSize:13.5, margin:'0 0 24px' }}>
+            {schoolCity ? `${schoolCity} · Pakistan` : 'Pakistan'}
           </p>
 
           {/* Stats strip */}
-          <div style={{ display:'flex', gap:20, justifyContent:'center' }}>
+          <div className="bl-stats" style={{ display:'flex', gap:20, justifyContent:'center' }}>
             {[
               { icon:'👨‍🎓', label:'Students' },
               { icon:'📚', label:'Courses' },
@@ -178,14 +199,14 @@ export default function BrandedLoginPage() {
         </div>
 
         {/* Powered by footer */}
-        <div style={{ position:'absolute', bottom:24, display:'flex', alignItems:'center', gap:6, color:'rgba(255,255,255,0.3)', fontSize:11 }}>
+        <div className="bl-powered" style={{ position:'absolute', bottom:24, display:'flex', alignItems:'center', gap:6, color:'rgba(255,255,255,0.3)', fontSize:11 }}>
           <BookOpen size={12}/>
           <span><strong style={{ color:'#F7C744' }}>Daffodils Foundation ERP</strong> · Learning for Life</span>
         </div>
       </div>
 
       {/* ── Right Panel — Login Form ── */}
-      <div style={{
+      <div className="bl-form" style={{
         flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center',
         background: 'white', borderRadius: '24px 0 0 24px', padding: '40px',
         boxShadow: '-8px 0 60px rgba(0,0,0,0.3)',
@@ -209,14 +230,20 @@ export default function BrandedLoginPage() {
               {portalName || 'Welcome! 👋'}
             </h2>
             <p style={{ color:'#64748b', fontSize:14, margin:0 }}>
-              Sign in to the <strong style={{ color:'#1B2F6E' }}>{schoolName}</strong> portal
+              {knownName ? <>Sign in to the <strong style={{ color:'#1B2F6E' }}>{knownName}</strong> portal</> : <>Sign in to your school&apos;s portal</>}
             </p>
           </div>
 
           {/* Error */}
-          {schoolError && (
-            <div style={{ background:'#fef2f2', border:'1px solid #fecaca', color:'#b91c1c', borderRadius:10, padding:'10px 14px', fontSize:13, marginBottom:18 }}>
-              ⚠️ This school link is invalid. Use the new link from your registration email.
+          {schoolError === 'missing' && (
+            <div role="alert" style={{ background:'#fef2f2', border:'1px solid #fecaca', color:'#b91c1c', borderRadius:10, padding:'10px 14px', fontSize:13, marginBottom:18 }}>
+              ⚠️ No school has this link. Ask the school office for its sign-in link, or use the link from the registration email.
+            </div>
+          )}
+          {schoolError === 'failed' && (
+            <div role="alert" style={{ background:'#fffbeb', border:'1px solid #fde68a', color:'#92400e', borderRadius:10, padding:'10px 14px', fontSize:13, marginBottom:18, display:'flex', alignItems:'center', gap:10, flexWrap:'wrap' }}>
+              <span style={{ flex:'1 1 200px' }}>The school&apos;s details could not be loaded (no internet, or the server is starting up). You can still sign in.</span>
+              <button type="button" onClick={() => setTries((t) => t + 1)} style={{ border:'1px solid #f59e0b', background:'#fff', color:'#92400e', borderRadius:8, padding:'6px 12px', fontSize:12.5, fontWeight:700, cursor:'pointer' }}>Try again</button>
             </div>
           )}
 
@@ -254,11 +281,15 @@ export default function BrandedLoginPage() {
               </button>
             </div>
 
-            {/* Forgot */}
+            {/* Forgot: no e-mail on the school's own computer; an admin resets it there */}
             <div style={{ textAlign:'right', marginBottom:22 }}>
-              <Link to="/forgot-password" style={{ fontSize:12.5, color:'#1B2F6E', fontWeight:600, textDecoration:'none' }}>
-                Forgot password?
-              </Link>
+              {localServer ? (
+                <span style={{ fontSize:12, color:'#64748b' }}>Forgot your password? Ask the school&apos;s admin to reset it.</span>
+              ) : (
+                <Link to="/forgot-password" style={{ fontSize:12.5, color:'#1B2F6E', fontWeight:600, textDecoration:'none' }}>
+                  Forgot password?
+                </Link>
+              )}
             </div>
 
             {/* Login button */}
@@ -292,7 +323,7 @@ export default function BrandedLoginPage() {
 
           {/* Footer */}
           <p style={{ fontSize:11.5, color:'#cbd5e1', textAlign:'center', marginTop:24, marginBottom:0 }}>
-            © 2026 Daffodils Foundation ERP
+            © {new Date().getFullYear()} Daffodils Foundation ERP
           </p>
         </div>
       </div>
