@@ -296,7 +296,7 @@ describe('the dashboard bell and a Biometric Connector', () => {
       const items = await dashboard.machineAlerts(1);
       const off = items.filter((i) => /^machine-off-3\d-/.test(i.id));
       expect(off.map((i) => i.title)).toEqual(['Desk 30 is not connected', 'Desk 32 is not connected']);
-      expect(off[0].body).toMatch(/^No contact since 09:45\. Check that RECEPTION-1 is switched on and the IlmForge Biometric Connector is open on it\.$/);
+      expect(off[0].body).toMatch(/^No contact since 09:45\. Check that RECEPTION-1 is switched on and the Daffodils Biometric Connector is open on it\.$/);
       expect(off[1].body).toMatch(/Check that the computer it runs on is switched on/);
     } finally { vi.useRealTimers(); }
   });

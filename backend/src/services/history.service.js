@@ -150,7 +150,7 @@ function parseMonthYear(raw) {
   function yy(y) { return y < 100 ? 2000 + y : y; }
   function mk(year, month) {
     if (!(month >= 1 && month <= 12)) return bad(s || String(raw));
-    if (year < 2000 || year > 2100) return { error: `${pad2(month)}/${year} is not a year IlmForge can record (2000 onwards)` };
+    if (year < 2000 || year > 2100) return { error: `${pad2(month)}/${year} is not a year Daffodils ERP can record (2000 onwards)` };
     return { month, year };
   }
   function bad(text) { return { error: `"${text}" is not a month. Write it as MM/YYYY, e.g. 07/2025` }; }
@@ -414,8 +414,8 @@ function matchStudent(ctx, r, err, warn) {
   const st = found[0];
   if (typed) {
     const c = compareNames(typed, st.name);
-    if (c === 'different') { err('Student Name', `Roll number ${roll} is ${st.name} in IlmForge, not ${typed}. Check the roll number.`); return null; }
-    if (c === 'similar') warn('Student Name', `Roll number ${roll} is "${st.name}" in IlmForge (sheet says "${typed}"). It will be recorded for ${st.name}.`);
+    if (c === 'different') { err('Student Name', `Roll number ${roll} is ${st.name} in Daffodils ERP, not ${typed}. Check the roll number.`); return null; }
+    if (c === 'similar') warn('Student Name', `Roll number ${roll} is "${st.name}" in Daffodils ERP (sheet says "${typed}"). It will be recorded for ${st.name}.`);
   }
   return st;
 }
@@ -453,8 +453,8 @@ function matchStaff(ctx, r, err, warn) {
   }
   if (typed) {
     const c = compareNames(typed, st.name);
-    if (c === 'different') { err('Name', `${by} is ${st.name} in IlmForge, not ${typed}.`); return null; }
-    if (c === 'similar') warn('Name', `${by} is "${st.name}" in IlmForge (sheet says "${typed}").`);
+    if (c === 'different') { err('Name', `${by} is ${st.name} in Daffodils ERP, not ${typed}.`); return null; }
+    if (c === 'similar') warn('Name', `${by} is "${st.name}" in Daffodils ERP (sheet says "${typed}").`);
   }
   return st;
 }
@@ -554,17 +554,17 @@ async function validateHistory(schoolId, raw, { now = new Date() } = {}) {
           const sameDone = existing.payments.some((p) => p.amountPaid === paidP && pkDayIso(p.paymentDate) === dayIso);
           if (!paidP || sameDone) {
             out.action = 'skip-exists';
-            note('Fee Month', `${st.name}'s ${monthText(per.month, per.year)} bill is already in IlmForge${sameDone ? ' with this payment' : ''}. Skipped.`);
+            note('Fee Month', `${st.name}'s ${monthText(per.month, per.year)} bill is already in Daffodils ERP${sameDone ? ' with this payment' : ''}. Skipped.`);
           } else if (existing.dueAmount <= 0) {
             out.action = 'skip-exists';
-            note('Paid (Rs)', `${st.name}'s ${monthText(per.month, per.year)} bill is already paid in IlmForge. Skipped.`);
+            note('Paid (Rs)', `${st.name}'s ${monthText(per.month, per.year)} bill is already paid in Daffodils ERP. Skipped.`);
           } else if (paidP + concP > existing.dueAmount) {
-            err('Paid (Rs)', `${st.name}'s ${monthText(per.month, per.year)} bill is already in IlmForge with ${rs(existing.dueAmount / 100)} still due, but this row says ${rs(paid.value)} was paid. Record the difference in Fee Collection instead, or correct the row.`);
+            err('Paid (Rs)', `${st.name}'s ${monthText(per.month, per.year)} bill is already in Daffodils ERP with ${rs(existing.dueAmount / 100)} still due, but this row says ${rs(paid.value)} was paid. Record the difference in Fee Collection instead, or correct the row.`);
             out.action = 'error';
           } else {
             out.action = 'add-payment';
-            note('Paid (Rs)', `${st.name}'s ${monthText(per.month, per.year)} bill is already in IlmForge: this payment of ${rs(paid.value)} is added to it.`);
-            if (existing.totalAmount !== toPaisa(fee.value)) warn('Fee Amount (Rs)', `IlmForge bills ${rs(existing.totalAmount / 100)} for this month; the sheet says ${rs(fee.value)}. The IlmForge bill is kept.`);
+            note('Paid (Rs)', `${st.name}'s ${monthText(per.month, per.year)} bill is already in Daffodils ERP: this payment of ${rs(paid.value)} is added to it.`);
+            if (existing.totalAmount !== toPaisa(fee.value)) warn('Fee Amount (Rs)', `Daffodils ERP bills ${rs(existing.totalAmount / 100)} for this month; the sheet says ${rs(fee.value)}. The Daffodils ERP bill is kept.`);
           }
         }
         if (out.action === 'create' && billed - paid.value > 0 && !unpaidFeeStudents.has(st.id)) unpaidFeeStudents.set(st.id, row);
@@ -603,7 +603,7 @@ async function validateHistory(schoolId, raw, { now = new Date() } = {}) {
         seenBal.set(st.id, row);
         if (ctx.arrearsStudents.has(st.id)) {
           out.action = 'skip-exists';
-          note('Balance Due (Rs)', `${st.name} already has a previous balance in IlmForge. Skipped.`);
+          note('Balance Due (Rs)', `${st.name} already has a previous balance in Daffodils ERP. Skipped.`);
         } else if (unpaidFeeStudents.has(st.id)) {
           warn('Balance Due (Rs)', `${st.name} also has unpaid months on the Fee History sheet (row ${unpaidFeeStudents.get(st.id)}). Make sure this balance does not include them, or they are counted twice.`);
         }
@@ -1090,7 +1090,7 @@ async function undoBatch({ schoolId, actorUserId, batchId }) {
     if (collected.length) {
       const names = await tx.student.findMany({ where: { id: { in: collected.map((c) => c.studentId) } }, select: { id: true, name: true } });
       const n = new Map(names.map((s) => [s.id, s.name]));
-      throw Object.assign(new Error(`Fees have been collected in IlmForge against bills from this import (${collected.map((c) => `${n.get(c.studentId) || 'a student'}, ${monthText(monthNumber(c.invoice.month) || 1, c.invoice.year)}`).join('; ')}). Undo is blocked so those receipts stay correct.`), { status: 409 });
+      throw Object.assign(new Error(`Fees have been collected in Daffodils ERP against bills from this import (${collected.map((c) => `${n.get(c.studentId) || 'a student'}, ${monthText(monthNumber(c.invoice.month) || 1, c.invoice.year)}`).join('; ')}). Undo is blocked so those receipts stay correct.`), { status: 409 });
     }
     const paidLater = await tx.salaryRecord.findMany({
       where: { schoolId, importBatch: batchId, status: 'issued', issuedBy: { not: null } },
@@ -1155,12 +1155,12 @@ function addHistoryReadMe(wb, { schoolName, categories }) {
     if (opts.height) r.height = opts.height;
   };
   ws.addRow([]);
-  line(`IlmForge — past records${schoolName ? ` for ${schoolName}` : ''}`, { size: 16, bold: true, color: GREEN, height: 26 });
-  line('Fees, salaries and expenses from before the school used IlmForge. Fill only the sheets you need, then import the file from Settings › Past Records.', { color: MUTED, height: 30 });
+  line(`Daffodils ERP — past records${schoolName ? ` for ${schoolName}` : ''}`, { size: 16, bold: true, color: GREEN, height: 26 });
+  line('Fees, salaries and expenses from before the school used Daffodils ERP. Fill only the sheets you need, then import the file from Settings › Past Records.', { color: MUTED, height: 30 });
   ws.addRow([]);
   line('Before you start', { bold: true, size: 12 });
   [
-    'Students and staff must already be in IlmForge (Settings › Import & Export). Add students who have left with Status = Inactive, and staff who have left with Status = Left.',
+    'Students and staff must already be in Daffodils ERP (Settings › Import & Export). Add students who have left with Status = Inactive, and staff who have left with Status = Left.',
     'Rows find their student by Roll No, and their staff member by Employee Code (or CNIC or phone). The sheets "Students (reference)" and "Staff (reference)" list them for you to copy from.',
   ].forEach((t) => line(t, { height: 32 }));
   ws.addRow([]);
@@ -1183,7 +1183,7 @@ function addHistoryReadMe(wb, { schoolName, categories }) {
   [
     'Nothing is saved until you check the preview and press Import. Each row is filed on its real date, so reports, the dashboard and each student\'s fee record show the right months.',
     'No message is sent to parents or staff, and imported fees are not counted as any accountant\'s cash in hand.',
-    'Months already in IlmForge are skipped, so importing the same file twice adds nothing. A bill generated in IlmForge but paid by hand gets the payment added to it.',
+    'Months already in Daffodils ERP are skipped, so importing the same file twice adds nothing. A bill generated in Daffodils ERP but paid by hand gets the payment added to it.',
     'Every import can be undone from Settings › Past Records, as long as nothing has been collected or paid against it since.',
   ].forEach((t) => line(t, { height: 32 }));
   return ws;
@@ -1225,7 +1225,7 @@ async function buildHistoryTemplate(schoolId) {
     prisma.expenseCategory.findMany({ where: { schoolId }, select: { name: true }, orderBy: { name: 'asc' } }),
   ]);
   const wb = new ExcelJS.Workbook();
-  wb.creator = 'IlmForge';
+  wb.creator = 'Daffodils ERP';
   addHistoryReadMe(wb, { schoolName: school?.name, categories: [...new Set(categories.map((c) => c.name))] });
   for (const key of SHEET_KEYS) addDataSheet(wb, SHEETS[key]);
   addReferenceSheet(wb, 'Students (reference)', [

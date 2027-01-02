@@ -34,7 +34,7 @@ function validateKeyFormat(key) {
 router.get('/status', authMiddleware, (req, res) => {
   // IlmForge desktop checks its own signed licence before the server starts.
   if (process.env.ILMFORGE_DESKTOP === '1') {
-    return res.json({ success: true, data: { mode: 'desktop', message: 'Licensed by the IlmForge desktop app' } });
+    return res.json({ success: true, data: { mode: 'desktop', message: 'Licensed by the Daffodils ERP Desktop app' } });
   }
   const lic = readLicense();
   const isOffline = (process.env.DATABASE_URL || '').startsWith('file:');
@@ -107,7 +107,7 @@ router.post('/renew', authMiddleware, requireRole('super_admin', 'admin'), async
     return res.status(404).json({ success: false, message: 'School not found.' });
   }
   if (!validateLicenseKey(key, schoolId, school.plan, expiryDate)) {
-    return res.status(403).json({ success: false, message: 'License key is invalid or was not issued for this school. Contact IlmForge support.' });
+    return res.status(403).json({ success: false, message: 'License key is invalid or was not issued for this school. Contact Daffodils ERP support.' });
   }
 
   try {

@@ -154,7 +154,7 @@ router.post('/admissions/:slug', applyLimiter, wrap(async (req, res) => {
       html: `<p>A new admission application was submitted on <strong>${esc(school.name)}</strong>'s online form.</p>
         <table cellpadding="6" style="border-collapse:collapse;font-family:Arial,sans-serif;font-size:14px">
         ${rows.map(([k, v]) => `<tr><td style="color:#64748B">${esc(k)}</td><td><strong>${esc(v)}</strong></td></tr>`).join('')}
-        </table><p>Open IlmForge › Admissions › Admission Inquiries to follow it up.</p>`,
+        </table><p>Open Daffodils ERP › Admissions › Admission Inquiries to follow it up.</p>`,
       text: rows.map(([k, v]) => `${k}: ${v}`).join('\n'),
     }).catch(() => { /* logged by the email service */ });
   }

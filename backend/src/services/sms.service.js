@@ -74,7 +74,7 @@ const testSmsCredentials = async (accountSid, authToken, fromNumber, testTo) => 
     if (testTo) {
       const to = normalizePKPhone(testTo);
       const msg = await twilio.messages.create({
-        body: 'IlmForge SMS test — credentials working! ✓',
+        body: 'Daffodils ERP SMS test — credentials working! ✓',
         from: fromNumber,
         to,
       });

@@ -107,11 +107,11 @@ async function request({ schoolId, user, body = {} }) {
   const d = id ? await prisma.biometricDevice.findFirst({ where: { id, schoolId, kind: KIND } }) : null;
   if (!d) return fail('Choose the fingerprint connector the visitor will press on.', 404);
   const [r] = (await readers(schoolId)).filter((x) => x.id === d.id);
-  if (!r) return fail(`${d.name} is switched off in IlmForge: switch it on in Attendance Tracker → Fingerprint Machines → Machines.`, 409);
+  if (!r) return fail(`${d.name} is switched off in Daffodils ERP: switch it on in Attendance Tracker → Fingerprint Machines → Machines.`, 409);
   if (!r.supports) {
     return fail(`${d.name} runs connector version ${r.version || 'unknown'}: install version ${MIN_VERSION} or later on ${r.computer || 'that computer'} to read visitors' fingerprints.`, 409, { code: 'version' });
   }
-  if (!r.online) return fail(`${d.name} is offline: open the IlmForge Biometric Connector on ${r.computer || 'its computer'} and check its internet.`, 409, { code: 'offline' });
+  if (!r.online) return fail(`${d.name} is offline: open the Daffodils Biometric Connector on ${r.computer || 'its computer'} and check its internet.`, 409, { code: 'offline' });
   const now = new Date();
   // One request at a time per connector. The same desk asking again (the
   // visitor pressed too soon, or another visitor came) replaces its own; a
@@ -148,7 +148,7 @@ async function expire(row) {
   const now = Date.now();
   let message = null;
   if (row.status === 'waiting' && now - new Date(row.createdAt).getTime() > TAKE_MS) {
-    message = 'The connector did not answer. Check that the IlmForge Biometric Connector is open on that computer and online, then try again.';
+    message = 'The connector did not answer. Check that the Daffodils Biometric Connector is open on that computer and online, then try again.';
   } else if (row.status === 'taken' && now - new Date(row.takenAt || row.createdAt).getTime() > RUN_MS) {
     message = 'Reading the finger took too long: try again.';
   }
@@ -326,7 +326,7 @@ function checkTemplate(body) {
   const tmpl = String(body.template || '').replace(/\s+/g, '');
   if (tmpl.length < 64 || tmpl.length > 16384 || !B64_RE.test(tmpl)) return { error: 'The fingerprint could not be read: press the finger again.' };
   if (!allowSimulated() && Buffer.from(tmpl, 'base64').subarray(0, SIMULATED_MARK.length).toString('latin1') === SIMULATED_MARK) {
-    return { error: "This fingerprint comes from the connector's simulated reader (for testing only), so IlmForge does not keep it. Plug in the fingerprint reader and try again.", code: 'simulated' };
+    return { error: "This fingerprint comes from the connector's simulated reader (for testing only), so Daffodils ERP does not keep it. Plug in the fingerprint reader and try again.", code: 'simulated' };
   }
   return { tmpl };
 }

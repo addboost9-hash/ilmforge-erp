@@ -120,7 +120,7 @@ export default function MachinesView({ isAdmin, classes }) {
           <div style={{ marginTop: 14, display: 'flex', gap: 10, alignItems: 'flex-start', fontSize: 12.5, color: '#475569', flexWrap: 'wrap', background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: 10, padding: '10px 12px' }}>
             <Usb size={16} color="#0D9488" style={{ flexShrink: 0, marginTop: 1 }} />
             <span style={{ flex: '1 1 320px', minWidth: 0 }}>
-              <strong style={{ color: '#334155' }}>Small USB fingerprint reader</strong> (ZKTeco Live20R, SLK20R, ZK9500) on a school computer: install the free <strong>IlmForge Biometric Connector</strong> on that computer and pair it with a <strong>pairing code</strong> (Show the steps → Get a pairing code; connector 1.3.0 or later) or the admin account. It shows here by itself, marks attendance with each finger, and keeps working with no internet.
+              <strong style={{ color: '#334155' }}>Small USB fingerprint reader</strong> (ZKTeco Live20R, SLK20R, ZK9500) on a school computer: install the free <strong>Daffodils Biometric Connector</strong> on that computer and pair it with a <strong>pairing code</strong> (Show the steps → Get a pairing code; connector 1.3.0 or later) or the admin account. It shows here by itself, marks attendance with each finger, and keeps working with no internet.
             </span>
             <span style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
               {conn.connector?.url && <a className="btn btn-outline btn-sm" href={conn.connector.url} rel="noreferrer"><Download size={13} /> Download the connector</a>}

@@ -717,17 +717,17 @@ function addReadMe(wb, { schoolName, mode, counts }) {
     return r;
   };
   ws.addRow([]);
-  line('IlmForge — school records', { size: 16, bold: true, color: GREEN, height: 26 });
+  line('Daffodils ERP — school records', { size: 16, bold: true, color: GREEN, height: 26 });
   line(mode === 'export'
     ? `Exported from ${schoolName || 'this school'} on ${new Date().toLocaleDateString('en-GB')}. ${counts}`
-    : 'Fill in this workbook, then import it from Students › Import & Export in IlmForge.', { color: MUTED });
+    : 'Fill in this workbook, then import it from Students › Import & Export in Daffodils ERP.', { color: MUTED });
   ws.addRow([]);
   line('How to fill it in', { bold: true, size: 12 });
   [
     '1.  Classes sheet first. List every class and its sections, for example Class 5 with sections "A, B". Classes that already exist are left alone; missing sections are added.',
-    '2.  Students sheet. One student per row. Columns marked * are required. Class and Section must match the Classes sheet or classes already in IlmForge.',
+    '2.  Students sheet. One student per row. Columns marked * are required. Class and Section must match the Classes sheet or classes already in Daffodils ERP.',
     '3.  Staff sheet. One person per row. Give a phone number or an email — that is how they will sign in. Add staff who have left with Status = Left when you will enter their old salaries.',
-    '4.  Leave Roll No and Employee Code blank and IlmForge creates them. Fill them in only when moving existing records from another system.',
+    '4.  Leave Roll No and Employee Code blank and Daffodils ERP creates them. Fill them in only when moving existing records from another system.',
     '5.  Dates are DAY first: 14/03/2014 is 14 March 2014.',
     '6.  Type phone numbers as 03001234567. The column is set to text so Excel keeps the leading 0.',
     '7.  The grey "Example" row in each sheet is ignored. You can delete it.',
@@ -746,7 +746,7 @@ function addReadMe(wb, { schoolName, mode, counts }) {
   line('Export from the old server, then import the same file on the new one. Classes, sections, students, parents and staff move across. Fee history, attendance and exam marks are not part of this file. Passwords cannot be exported, so everyone receives a new one in the Login Details sheet.', { height: 46 });
   ws.addRow([]);
   line('Old fee, salary and expense records', { bold: true, size: 12 });
-  line('Fees, salaries and expenses from before the school used IlmForge (month by month, or one previous balance per student) have their own template: Settings › Past Records. Import students and staff here first, because past records are matched to them by roll number and employee code.', { height: 46 });
+  line('Fees, salaries and expenses from before the school used Daffodils ERP (month by month, or one previous balance per student) have their own template: Settings › Past Records. Import students and staff here first, because past records are matched to them by roll number and employee code.', { height: 46 });
   return ws;
 }
 
@@ -755,7 +755,7 @@ async function buildTemplate(schoolId) {
   const school = await prisma.school.findUnique({ where: { id: schoolId }, select: { name: true } });
   const classes = await prisma.class.findMany({ where: { schoolId, isActive: true }, include: { sections: true }, orderBy: { orderNo: 'asc' } });
   const wb = new ExcelJS.Workbook();
-  wb.creator = 'IlmForge';
+  wb.creator = 'Daffodils ERP';
   addReadMe(wb, { schoolName: school?.name, mode: 'template' });
   // Pre-fill the school's existing classes so staff only add students.
   addSheet(wb, SHEETS.classes, classes.map((c) => ({ className: c.name, sections: c.sections.map((s) => s.name).join(', '), orderNo: c.orderNo })), { withExample: classes.length === 0 });
@@ -786,7 +786,7 @@ async function buildExport(schoolId) {
   const realEmail = (e) => (e && !/\.(parent|student|staff)$/.test(e) ? e : null);
 
   const wb = new ExcelJS.Workbook();
-  wb.creator = 'IlmForge';
+  wb.creator = 'Daffodils ERP';
   addReadMe(wb, {
     schoolName: school?.name,
     mode: 'export',

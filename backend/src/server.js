@@ -28,7 +28,7 @@ if (isOffline) {
   if (!lic) {
     console.error('\n╔══════════════════════════════════════════════════╗');
     console.error('║  ❌  LICENSE NOT FOUND                           ║');
-    console.error('║  license.json missing. Re-install IlmForge.     ║');
+    console.error('║  license.json missing. Re-install Daffodils ERP.     ║');
     console.error('║  Support: WhatsApp 0346-5146609                  ║');
     console.error('╚══════════════════════════════════════════════════╝\n');
     process.exit(1);
@@ -132,7 +132,7 @@ app.listen(PORT, '0.0.0.0', () => {  // 0.0.0.0 = accept connections from all ne
 
 /* ── Graceful shutdown ── */
 const shutdown = (signal) => {
-  console.log(`\n[${signal}] IlmForge server is shutting down...`);
+  console.log(`\n[${signal}] Daffodils ERP server is shutting down...`);
   prisma.$disconnect()
     .then(() => {
       console.log('Database disconnected. Goodbye!');

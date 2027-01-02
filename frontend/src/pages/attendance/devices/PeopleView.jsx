@@ -75,9 +75,9 @@ function EnrolRow({ p, devices, onClose }) {
     return (
       <div style={{ fontSize: 12.5, color: '#B45309' }}>
         {connectorOnline
-          ? <>Enrol {p.name} on {connectorOnline.connector?.computer || 'the computer with the USB reader'}: open the IlmForge Biometric Connector there → Enrol fingerprints → find {p.name} → Enrol.</>
+          ? <>Enrol {p.name} on {connectorOnline.connector?.computer || 'the computer with the USB reader'}: open the Daffodils Biometric Connector there → Enrol fingerprints → find {p.name} → Enrol.</>
           : connectors.length
-            ? <>The IlmForge Biometric Connector on {connectors[0].connector?.computer || 'the reader’s computer'} is not connected now. Open it on that computer, then enrol {p.name} there (Enrol fingerprints).</>
+            ? <>The Daffodils Biometric Connector on {connectors[0].connector?.computer || 'the reader’s computer'} is not connected now. Open it on that computer, then enrol {p.name} there (Enrol fingerprints).</>
             : <>No machine is connected now. On a ZKTeco machine with a screen you can enrol on the machine itself: Menu → User Mgt. → user {p.devicePin}.</>}
       </div>
     );

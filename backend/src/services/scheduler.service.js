@@ -73,7 +73,7 @@ async function dispatch({ channel, phone, email, subject, message }) {
     results.push(await sendWhatsApp(phone, message));
   }
   if ((channel === 'email' || channel === 'all') && email) {
-    results.push(await sendEmail({ to: email, subject: subject || 'IlmForge Notification', text: message, html: `<p>${message.replace(/\n/g, '<br/>')}</p>` }));
+    results.push(await sendEmail({ to: email, subject: subject || 'Daffodils ERP Notification', text: message, html: `<p>${message.replace(/\n/g, '<br/>')}</p>` }));
   }
   return results;
 }
@@ -385,7 +385,7 @@ async function runDailyCollectionReport() {
             <p style="color:#475569;font-size:13px">Login to view full reports: <a href="${process.env.FRONTEND_URL}/accounting/balancesheet">Daily Balance Sheet</a></p>
           </div>
           <div style="padding:12px 20px;background:#1B2F6E;color:rgba(255,255,255,0.6);font-size:11px;text-align:center;border-radius:0 0 8px 8px">
-            IlmForge — Ilm Ko Asaan Banaye | Automated Report
+            Daffodils Foundation ERP — Learning for Life | Automated Report
           </div>
         </div>`;
 

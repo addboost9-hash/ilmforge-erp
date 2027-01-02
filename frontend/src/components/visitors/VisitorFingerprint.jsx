@@ -130,10 +130,10 @@ export default function VisitorFingerprint({ onFound, onNew, onClear, error }) {
         {title}
         <span style={{ fontSize: 12, color: '#64748B' }}>
           {old.length
-            ? <>The IlmForge Biometric Connector on {where} is an old version ({old[0].version || 'unknown'}): visitors&apos; fingerprints need {data?.minVersion || '1.1.0'} or later. On {where}, open the connector → About &amp; updates → download the new version.</>
+            ? <>The Daffodils Biometric Connector on {where} is an old version ({old[0].version || 'unknown'}): visitors&apos; fingerprints need {data?.minVersion || '1.1.0'} or later. On {where}, open the connector → About &amp; updates → download the new version.</>
             : isAdmin
-              ? <>To read visitors&apos; fingerprints, plug a USB fingerprint reader into this desk&apos;s computer and install the free IlmForge Biometric Connector on it: <Link to="/attendance/biometric-attendance" style={{ color: '#0F766E', fontWeight: 600 }}>Fingerprint Machines → Add a machine or reader → Small USB fingerprint reader</Link>.</>
-              : <>Fingerprint reading is not set up. Ask the school&apos;s admin to install the IlmForge Biometric Connector on this computer.</>}
+              ? <>To read visitors&apos; fingerprints, plug a USB fingerprint reader into this desk&apos;s computer and install the free Daffodils Biometric Connector on it: <Link to="/attendance/biometric-attendance" style={{ color: '#0F766E', fontWeight: 600 }}>Fingerprint Machines → Add a machine or reader → Small USB fingerprint reader</Link>.</>
+              : <>Fingerprint reading is not set up. Ask the school&apos;s admin to install the Daffodils Biometric Connector on this computer.</>}
           {' '}{again}
         </span>
       </div>
@@ -159,7 +159,7 @@ export default function VisitorFingerprint({ onFound, onNew, onClear, error }) {
           <button type="button" className="btn btn-outline btn-sm" disabled={!agreed || !deviceId || busy} onClick={start}>
             <Fingerprint size={14} /> {job ? 'Try again' : 'Read fingerprint'}
           </button>
-          {chosen && !chosen.online && <span style={{ fontSize: 12, color: '#B45309' }}>{chosen.name} looks offline: open the IlmForge Biometric Connector on {chosen.computer || 'that computer'}.</span>}
+          {chosen && !chosen.online && <span style={{ fontSize: 12, color: '#B45309' }}>{chosen.name} looks offline: open the Daffodils Biometric Connector on {chosen.computer || 'that computer'}.</span>}
           {chosen?.online && !chosen.readerConnected && <span style={{ fontSize: 12, color: '#B45309' }}>The reader on {chosen.computer || chosen.name} is not plugged in: plug it in (the connector finds it by itself).</span>}
           {chosen?.online && chosen.readerConnected && <span style={{ fontSize: 12, color: '#64748B' }}>Reader: {chosen.name}{chosen.computer ? ` on ${chosen.computer}` : ''}{chosen.simulated ? ' (practice reader, not a real one)' : ''}</span>}
         </div>

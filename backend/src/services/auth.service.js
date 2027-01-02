@@ -213,7 +213,7 @@ const register = async ({ schoolName, name, email, phone, password: userPassword
 
   // Also send via SMS as backup if phone provided
   if (phone) {
-    await sendSMS(phone, `IlmForge OTP: ${otp}. Valid 10 mins.`);
+    await sendSMS(phone, `Daffodils ERP OTP: ${otp}. Valid 10 mins.`);
   }
 
   // 2. Send branded welcome email with login credentials via Office365
@@ -380,12 +380,12 @@ const resendOTP = async ({ userId }) => {
 
   // Send new OTP via email
   if (user.email) {
-    await sendOTPEmail({ to: user.email, name: user.name, otp, schoolName: 'IlmForge' });
+    await sendOTPEmail({ to: user.email, name: user.name, otp, schoolName: 'Daffodils ERP' });
   }
 
   // Backup: also send via SMS
   if (user.phone) {
-    await sendSMS(user.phone, `IlmForge OTP: ${otp}. Valid 10 mins.`);
+    await sendSMS(user.phone, `Daffodils ERP OTP: ${otp}. Valid 10 mins.`);
   }
 
   // Always log OTP (visible in Render logs for admin support)
@@ -655,7 +655,7 @@ const forgotPassword = async ({ email }) => {
   const resetUrl = `${process.env.FRONTEND_URL}/reset-password?token=${resetToken}&userId=${user.id}`;
   await sendEmail({
     to: email,
-    subject: '🔑 Reset your EduManage Pro password',
+    subject: '🔑 Reset your Daffodils ERP password',
     html: `<p>Hello ${user.name},</p><p>Click the link below to reset your password. It expires in 1 hour.</p><p><a href="${resetUrl}" style="background:#2563EB;color:white;padding:12px 24px;border-radius:6px;text-decoration:none;">Reset Password</a></p><p>If you did not request this, ignore this email.</p>`
   });
 
@@ -738,12 +738,12 @@ const getWelcomeEmailHtml = ({ name, schoolName, verifyUrl }) => `
 <!DOCTYPE html><html><body style="font-family:Arial,sans-serif;background:#f8fafc;padding:40px 0">
 <div style="max-width:600px;margin:0 auto;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,0.08)">
   <div style="background:#1E3A5F;padding:32px;text-align:center">
-    <h1 style="color:#fff;margin:0;font-size:28px">IlmForge</h1>
+    <h1 style="color:#fff;margin:0;font-size:28px">Daffodils Foundation ERP</h1>
     <p style="color:#93C5FD;margin:8px 0 0">School Management Platform</p>
   </div>
   <div style="padding:40px">
     <h2 style="color:#1E3A5F">Welcome, ${name}! 🎉</h2>
-    <p style="color:#475569;font-size:16px">Your school <strong>${schoolName}</strong> has been successfully registered on IlmForge.</p>
+    <p style="color:#475569;font-size:16px">Your school <strong>${schoolName}</strong> has been successfully registered on Daffodils ERP.</p>
     <p style="color:#475569">Please verify your email address to secure your account:</p>
     <div style="text-align:center;margin:32px 0">
       <a href="${verifyUrl}" style="background:#2563EB;color:#fff;padding:14px 32px;border-radius:8px;text-decoration:none;font-weight:bold;font-size:16px">✅ Verify My Email Address</a>
@@ -751,7 +751,7 @@ const getWelcomeEmailHtml = ({ name, schoolName, verifyUrl }) => `
     <p style="color:#64748B;font-size:14px">This link expires in 24 hours. If you didn't register, please ignore this email.</p>
   </div>
   <div style="background:#F1F5F9;padding:20px;text-align:center">
-    <p style="color:#94A3B8;font-size:13px;margin:0">© 2026 EduManage Pro • Islamabad, Pakistan</p>
+    <p style="color:#94A3B8;font-size:13px;margin:0">© Daffodils Foundation ERP • Islamabad, Pakistan</p>
   </div>
 </div></body></html>`;
 

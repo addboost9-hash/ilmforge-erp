@@ -85,7 +85,7 @@ router.post('/check-license', wrap(async (req, res) => {
   }
 
   if (school.licenseExpiry && new Date(school.licenseExpiry) < new Date()) {
-    return res.json({ valid: false, suspended: true, reason: 'License expired in cloud — contact IlmForge' });
+    return res.json({ valid: false, suspended: true, reason: 'License expired in cloud — contact Daffodils ERP' });
   }
 
   res.json({ valid: true, suspended: false, schoolName: school.name });
@@ -655,9 +655,9 @@ router.post('/test-email', wrap(async (req, res) => {
 
   const result = await sendEmail({
     to,
-    subject: '✅ IlmForge Platform Email Test',
-    html: `<h2>✅ Email Working!</h2><p>IlmForge platform email test successful.</p><p>SMTP: ${process.env.SMTP_HOST}</p>`,
-    text: 'IlmForge email test OK',
+    subject: '✅ Daffodils ERP Platform Email Test',
+    html: `<h2>✅ Email Working!</h2><p>Daffodils ERP platform email test successful.</p><p>SMTP: ${process.env.SMTP_HOST}</p>`,
+    text: 'Daffodils ERP email test OK',
   });
 
   res.json({

@@ -77,7 +77,7 @@ router.post('/validate', wrap(async (req, res) => {
   if (total === 0) {
     return res.status(400).json({
       success: false,
-      message: 'No records found. Use the IlmForge template, or make sure the first row holds column headings such as "Student Name" and "Class".',
+      message: 'No records found. Use the Daffodils ERP template, or make sure the first row holds column headings such as "Student Name" and "Class".',
     });
   }
   if (total > MAX_ROWS) {

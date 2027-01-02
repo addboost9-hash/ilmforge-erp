@@ -183,7 +183,7 @@ router.post('/templates/:id/preview', wrap(async (req, res) => {
     date:         new Date().toLocaleDateString('en-PK'),
     time:         '09:30 AM',
     exam_name:    'Mid-Term Exam 2026',
-    school_name:  req.school?.name || 'IlmForge School',
+    school_name:  req.school?.name || 'Daffodils Foundation School',
     portal_url:   process.env.FRONTEND_URL || 'https://ilmforge-erp.vercel.app',
     reason:       'Eid-ul-Adha',
     resume_date:  '12 July 2026',

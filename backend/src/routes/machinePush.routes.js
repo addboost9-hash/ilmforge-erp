@@ -48,14 +48,14 @@ router.all('/:key', wrap(async (req, res) => {
     ? await prisma.biometricDevice.findFirst({ where: { id: found.deviceId, schoolId: found.schoolId }, select: { id: true, name: true, kind: true, isActive: true, createdAt: true } })
     : null;
   if (!dev || !LINK_KINDS.includes(dev.kind)) {
-    return res.status(404).json({ ok: false, message: 'This is not a machine link in IlmForge. Copy the link again from Attendance Tracker → Fingerprint Machines.' });
+    return res.status(404).json({ ok: false, message: 'This is not a machine link in Daffodils ERP. Copy the link again from Attendance Tracker → Fingerprint Machines.' });
   }
   const body = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
   const got = F.readPush({ contentType: req.get('content-type') || '', body, query: req.query, method: req.method });
 
   // Someone opening the link in a browser to check it: nothing to mark.
   if (got.format === 'empty') {
-    return res.json({ ok: true, machine: dev.name, message: `This is the link for ${dev.name}. Punches sent here are marked in IlmForge.` });
+    return res.json({ ok: true, machine: dev.name, message: `This is the link for ${dev.name}. Punches sent here are marked in Daffodils ERP.` });
   }
 
   registry.touch(key, req);
@@ -64,7 +64,7 @@ router.all('/:key', wrap(async (req, res) => {
   });
   if (!dev.isActive) {
     log('switched off', { lines: got.punches.length });
-    return res.status(403).json({ ok: false, message: `${dev.name} is switched off in IlmForge.` });
+    return res.status(403).json({ ok: false, message: `${dev.name} is switched off in Daffodils ERP.` });
   }
   if (got.heartbeat) {
     log('OK', { note: 'heartbeat: the machine is on' });

@@ -72,7 +72,7 @@ function reasonOf(e, d) {
   if (e.code === 'other') return e.message;
   if (e.code === 'key') return `${d.name} asks for a communication password (Comm Key). Enter it on the machine's card (Edit).`;
   if (e.code === 'address') return e.message;
-  return `${d.name} does not answer at ${d.ipAddress}. Check it is switched on and its network cable or Wi-Fi is connected. If its address changed, IlmForge finds it again by itself.`;
+  return `${d.name} does not answer at ${d.ipAddress}. Check it is switched on and its network cable or Wi-Fi is connected. If its address changed, Daffodils ERP finds it again by itself.`;
 }
 
 /* Read what is new on the machine since the last read. */
@@ -127,7 +127,7 @@ async function pullOnce(device, st, { since: askedSince = null, until = null, fu
       st.udp = c.udp;
       const sn = (await c.serialNumber()).toUpperCase();
       if (serial && sn && sn !== serial) {
-        throw Object.assign(new Error(`Another machine (serial ${sn}) now has the address ${device.ipAddress}, not ${device.name}. IlmForge is looking for ${device.name} on the network.`), { code: 'other' });
+        throw Object.assign(new Error(`Another machine (serial ${sn}) now has the address ${device.ipAddress}, not ${device.name}. Daffodils ERP is looking for ${device.name} on the network.`), { code: 'other' });
       }
       const sizes = await c.sizes();
       const info = { users: sizes.users, fingers: sizes.fingers, punches: sizes.records, ...(sizes.faces !== undefined && { faces: sizes.faces }), ip: device.ipAddress };

@@ -162,7 +162,7 @@ async function buildPhotoList(schoolId) {
     || String(a.rollNo || '').localeCompare(String(b.rollNo || ''), undefined, { numeric: true }));
 
   const wb = new ExcelJS.Workbook();
-  wb.creator = 'IlmForge';
+  wb.creator = 'Daffodils ERP';
   const ws = wb.addWorksheet('Photo list', { views: [{ state: 'frozen', ySplit: 1 }] });
   ws.columns = [
     { header: 'Class', key: 'cls', width: 16 },

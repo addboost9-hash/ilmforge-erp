@@ -249,7 +249,7 @@ export default function ChatPage() {
           </>) : (
             <div className="flex-1 flex flex-col items-center justify-center text-center p-8">
               <div className="w-16 h-16 rounded-full bg-teal-50 flex items-center justify-center mb-3"><MessageCircle className="w-8 h-8 text-teal-500" /></div>
-              <h3 className="font-extrabold text-slate-700">IlmForge Messenger</h3>
+              <h3 className="font-extrabold text-slate-700">Daffodils Messenger</h3>
               <p className="text-xs text-slate-400 mt-1 max-w-xs">Parents, teachers, students, and admins — all securely connected by role. You can share documents too.</p>
             </div>
           )}

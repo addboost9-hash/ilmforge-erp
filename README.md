@@ -1,4 +1,4 @@
-# IlmForge v3.3 — School Management System
+# Daffodils ERP v3.3 — School Management System
 
 A full-featured, enterprise-grade School ERP built with Node.js + Express on the backend and React 18 + Vite on the frontend. Supports multi-role portals, attendance automation, fee management, payroll, communication tools, and AI-assisted features.
 

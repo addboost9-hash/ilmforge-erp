@@ -49,7 +49,7 @@ const authMiddleware = async (req, res, next) => {
           success: false,
           code: 'SCHOOL_SUSPENDED',
           message: 'Your school account has been suspended.',
-          reason: school.suspendReason || 'Contact IlmForge support to reactivate.',
+          reason: school.suspendReason || 'Contact Daffodils ERP support to reactivate.',
           contact: 'WhatsApp: 0346-5146609',
         });
       }
@@ -59,7 +59,7 @@ const authMiddleware = async (req, res, next) => {
         return res.status(403).json({
           success: false,
           code: 'SCHOOL_INACTIVE',
-          message: 'School account is inactive. Please contact IlmForge support.',
+          message: 'School account is inactive. Please contact Daffodils ERP support.',
           contact: 'WhatsApp: 0346-5146609',
         });
       }
@@ -87,7 +87,7 @@ const authMiddleware = async (req, res, next) => {
         return res.status(403).json({
           success: false,
           code: 'LICENSE_EXPIRED',
-          message: `Your IlmForge subscription ended on ${pkLongDate(school.licenseExpiry)}.`,
+          message: `Your Daffodils ERP subscription ended on ${pkLongDate(school.licenseExpiry)}.`,
           expiredOn: school.licenseExpiry,
           endedOn: pkDay(school.licenseExpiry),
           school: school.name,

@@ -81,7 +81,7 @@ async function attach(db, tables, { fresh: markFresh = true } = {}) {
 }
 
 /* Take the triggers and the change list away (the copy is turned off, or
-   the database is about to be changed by an update of IlmForge). */
+   the database is about to be changed by an update of Daffodils ERP). */
 async function detach(db) {
   const triggers = await db.$queryRawUnsafe(`SELECT name FROM sqlite_master WHERE type = 'trigger' AND substr(name, 1, ${TRIGGER_PREFIX.length}) = '${TRIGGER_PREFIX}'`);
   const sql = triggers.map((t) => `DROP TRIGGER IF EXISTS "${t.name.replace(/"/g, '""')}"`);
@@ -252,7 +252,7 @@ function createCopy({ source, open, info, createSql, me, log = console, every = 
     if (!mine) {
       const clash = names.filter((n) => existing.includes(n));
       if (clash.length && !takeOver) {
-        throw friendly('clash', `This database already has tables IlmForge did not make (${clash.slice(0, 4).join(', ')}${clash.length > 4 ? '…' : ''}). Use an empty database made for IlmForge, or choose "Replace those tables".`, { clash });
+        throw friendly('clash', `This database already has tables Daffodils ERP did not make (${clash.slice(0, 4).join(', ')}${clash.length > 4 ? '…' : ''}). Use an empty database made for Daffodils ERP, or choose "Replace those tables".`, { clash });
       }
       await t.side.drop([...clash, ...info.own.filter((n) => existing.includes(n))]);
       await t.side.create(createSql);
@@ -262,7 +262,7 @@ function createCopy({ source, open, info, createSql, me, log = console, every = 
     }
     if (mine.sourceId !== me.sourceId && !takeOver) {
       state.otherComputer = { computer: mine.computer, syncedAt: mine.syncedAt };
-      throw friendly('other-source', `This database is the copy of another computer's IlmForge (${mine.computer || 'unknown computer'}). Use a separate database for each computer, or choose "Use it for this computer" to replace that copy with this computer's records.`);
+      throw friendly('other-source', `This database is the copy of another computer's Daffodils ERP (${mine.computer || 'unknown computer'}). Use a separate database for each computer, or choose "Use it for this computer" to replace that copy with this computer's records.`);
     }
     state.otherComputer = null;
     if (mine.schemaHash !== info.hash) {
@@ -556,9 +556,9 @@ async function createDatabase(open, masterUrl, name, parts) {
  */
 async function restoreFromCopy({ target, copy, info, me, progress = () => {} }) {
   const mine = await copy.client.ilmForgeCopy.findUnique({ where: { id: 1 } });
-  if (!mine) throw friendly('no-copy', 'This SQL Server database has no IlmForge copy in it.');
+  if (!mine) throw friendly('no-copy', 'This SQL Server database has no Daffodils ERP copy in it.');
   if (mine.schemaHash !== info.hash) {
-    throw friendly('version', `The copy was made by a different version of IlmForge (${mine.appVersion || 'unknown'}). Install that version, or let it copy everything once with this version first.`);
+    throw friendly('version', `The copy was made by a different version of Daffodils ERP (${mine.appVersion || 'unknown'}). Install that version, or let it copy everything once with this version first.`);
   }
   await target.$executeRawUnsafe('PRAGMA foreign_keys = OFF');
   const counts = {};

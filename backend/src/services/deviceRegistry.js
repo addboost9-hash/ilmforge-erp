@@ -156,7 +156,7 @@ function clockSample(sn, lagSec) {
 }
 
 /* "Fetch punches again" may bring older punches than the machine's own
-   start in IlmForge: allowed for a while after it was asked. */
+   start in Daffodils ERP: allowed for a while after it was asked. */
 function allowOld(sn, ms = 30 * 60e3) {
   const key = cleanSerial(sn);
   const s = status.get(key) || { punches: 0 };

@@ -161,13 +161,13 @@ router.post('/cdata', wrap(async (req, res) => {
   if (!device) {
     registry.touch(sn, req, { refused: (registry.statusOf(sn)?.refused || 0) + lines.length });
     // Not OK: the machine keeps these punches and sends them again later.
-    const reply = 'ERROR: this machine is not added in IlmForge (Attendance Tracker → Fingerprint Machines → Add machine)';
+    const reply = 'ERROR: this machine is not added in Daffodils ERP (Attendance Tracker → Fingerprint Machines → Add machine)';
     logIt(sn, req, reply, { lines: lines.length, sample: lines[0] });
     return text(res, reply, 403);
   }
   const tz = await schoolTz(device.schoolId);
   const dev = await prisma.biometricDevice.findFirst({ where: { id: device.deviceId, schoolId: device.schoolId }, select: { id: true, isActive: true, createdAt: true } });
-  if (!dev || !dev.isActive) { logIt(sn, req, 'switched off', { lines: lines.length }); return text(res, 'ERROR: this machine is switched off in IlmForge', 403); }
+  if (!dev || !dev.isActive) { logIt(sn, req, 'switched off', { lines: lines.length }); return text(res, 'ERROR: this machine is switched off in Daffodils ERP', 403); }
 
   // Older punches than the machine's start in IlmForge would fill in past
   // days nobody asked for, unless the office asked to fetch them again.

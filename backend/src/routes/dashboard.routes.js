@@ -260,7 +260,7 @@ async function machineAlerts(schoolId) {
       items.push({
         type: 'machine', id: `machine-off-${d.id}-${seen}`, title: `${d.name} is not connected`,
         body: connector
-          ? `${since} Check that ${computer || 'the computer it runs on'} is switched on and the IlmForge Biometric Connector is open on it.`
+          ? `${since} Check that ${computer || 'the computer it runs on'} is switched on and the Daffodils Biometric Connector is open on it.`
           : `${since} Check its power, network cable or Wi-Fi.`,
         at: new Date(seen + quietMs), link: MACHINE_LINK,
       });

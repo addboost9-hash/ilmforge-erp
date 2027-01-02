@@ -322,20 +322,20 @@ function RenewDialog({ school, platformApi, desktopLicensing, onClose }) {
                   const blob = new Blob([desktopLicence.license], { type: 'text/plain' });
                   const url = URL.createObjectURL(blob);
                   const a = document.createElement('a');
-                  a.href = url; a.download = `IlmForge-licence-${(school.slug || school.name || 'school').replace(/[^a-z0-9]+/gi, '-')}.txt`; a.click();
+                  a.href = url; a.download = `DaffodilsERP-licence-${(school.slug || school.name || 'school').replace(/[^a-z0-9]+/gi, '-')}.txt`; a.click();
                   setTimeout(() => URL.revokeObjectURL(url), 1000);
                 }} style={{ ...btn('white', '#1B2F6E', '#1B2F6E'), padding: '8px 14px', fontSize: 12 }}>
                   Download as a file
                 </button>
               </div>
               <div style={{ marginTop: 10, padding: '8px 12px', background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 7, fontSize: 12, color: '#92400e', lineHeight: 1.5 }}>
-                Send it to the school (WhatsApp or email). They paste it, or open the file, when IlmForge desktop asks for the licence, or later in Help → Licence.
+                Send it to the school (WhatsApp or email). They paste it, or open the file, when Daffodils ERP Desktop asks for the licence, or later in Help → Licence.
               </div>
             </div>
           ) : (
             <div>
               <p style={{ margin: '0 0 12px', fontSize: 12.5, color: '#64748b', lineHeight: 1.55 }}>
-                Only for a school that runs <strong>IlmForge desktop</strong> on its own computer. The app checks this licence offline and it cannot be changed or made up.
+                Only for a school that runs <strong>Daffodils ERP Desktop</strong> on its own computer. The app checks this licence offline and it cannot be changed or made up.
                 For the website, use <strong>Online subscription</strong>.
               </p>
               {!desktopLicensing && (
@@ -369,7 +369,7 @@ function RenewDialog({ school, platformApi, desktopLicensing, onClose }) {
                 <label htmlFor="lic-machine" style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 5 }}>Computer ID <span style={{ fontWeight: 400, color: '#94a3b8' }}>(optional)</span></label>
                 <input id="lic-machine" value={lic.machine} onChange={(e) => setLic((f) => ({ ...f, machine: e.target.value.toUpperCase() }))} placeholder="e.g. 7F3A-91C2-0B5E-44D8"
                   style={{ width: '100%', padding: '9px 12px', border: '1px solid #e2e8f0', borderRadius: 8, fontSize: 13, fontFamily: 'monospace', boxSizing: 'border-box' }} />
-                <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 4 }}>The ID IlmForge desktop shows on its licence screen. With it, the licence works on that computer only; leave it empty for any computer.</div>
+                <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 4 }}>The ID Daffodils ERP Desktop shows on its licence screen. With it, the licence works on that computer only; leave it empty for any computer.</div>
               </div>
               <button type="button" disabled={!desktopLicensing || desktop.isPending}
                 onClick={() => desktop.mutate({ days: parseInt(lic.days, 10), plan: lic.plan, machine: lic.machine.trim() || undefined })}

@@ -1,6 +1,6 @@
-# IlmForge — School Staff User Manual
+# Daffodils ERP — School Staff User Manual
 
-**Who this is for:** office staff, accountants, teachers and principals using IlmForge day to day.
+**Who this is for:** office staff, accountants, teachers and principals using Daffodils ERP day to day.
 No technical knowledge is assumed. Every instruction names the exact button you will see on screen.
 
 **How to use this manual for training:** Part 1 must be done once, in order, before the school
@@ -24,7 +24,7 @@ uses (see *Who can do what* at the end).
 11. [The dashboard](#part-11)
 12. [Who can do what](#part-12)
 13. [When something goes wrong](#part-13)
-14. [IlmForge desktop — no internet needed](#part-14)
+14. [Daffodils ERP Desktop — no internet needed](#part-14)
 15. [The Visitor Desk — everyone who comes to the school](#part-15)
 
 ---
@@ -44,7 +44,7 @@ cause of "the system won't let me" during training.
    click **Remove Logo**. The name can be changed here at any time.
 2. Fill in **Contact Details** — address, phone, email.
 3. Click **Save Profile**. A logo removed here disappears from every computer the next time
-   it opens IlmForge.
+   it opens Daffodils ERP.
 
 > The logo and name you set here appear on ID cards, fee vouchers, admission forms,
 > result cards and the login page your staff and parents see. Set it properly once.
@@ -91,7 +91,7 @@ Repeat for every class. Without this, monthly fee generation has nothing to work
 See [Part 2](#part-2). Add the principal, accountant and teachers before admissions begin,
 so students can be assigned a class teacher.
 
-### Step 6 (only if the school ran before IlmForge): bring in past records
+### Step 6 (only if the school ran before Daffodils ERP): bring in past records
 
 Old fee bills and payments, each student's previous balance, past salaries and past
 expenses come in from one Excel workbook, each filed on the date it really happened, so
@@ -186,7 +186,7 @@ missing required fields — required ones are marked with a red asterisk.
    to upload one. Two optional panels at the bottom, *Previous Institutional History* and
    *Health & Emergency Information*, can be filled now or left for later.
 2. **Class & Section** — pick the class and section, and the class teacher if asked.
-   Leave the roll number empty and IlmForge makes one. A roll number you type must be new
+   Leave the roll number empty and Daffodils ERP makes one. A roll number you type must be new
    in the school (capitals do not matter) and use only letters, digits and - / _ . with no
    spaces, because it is also the student's sign-in and ID card code.
 3. **Fee Details** — the fee pulls from the class fee structure. Apply a discount here if
@@ -267,7 +267,7 @@ Useful for walk-in enquiries and for keeping printed forms at the front desk.
 ### A filled paper form came back: read it in instead of typing
 
 When a parent returns the blank form filled in by hand (or sends a photo of it on
-WhatsApp), IlmForge can read it and fill the admission wizard for you.
+WhatsApp), Daffodils ERP can read it and fill the admission wizard for you.
 
 1. **Admission Form Print → 📄 Filled form came back? Read it in**, or on the first step of
    **New Admission** click **Got a filled paper form back?**
@@ -290,7 +290,7 @@ WhatsApp), IlmForge can read it and fill the admission wizard for you.
    closely. Go through every step against the paper and click **Complete Admission** as usual.
 
 Nothing is saved until you complete the admission. The pages are sent to an AI reading
-service to be read and are not stored by IlmForge.
+service to be read and are not stored by Daffodils ERP.
 
 > If the panel says reading paper forms needs an AI key, the administrator adds a free one in
 > **Settings → AI keys** (next section).
@@ -373,7 +373,7 @@ office computer or a phone (**Import & Export → Filled admission forms (scan)*
 1. Click **Download template**. You get an Excel workbook with three sheets: **Classes**,
    **Students** and **Staff**. Your existing classes are already filled in.
 2. Fill in the **Students** and **Staff** sheets, one person per row. Columns marked * are
-   required. Leave **Roll No** and **Employee Code** blank and IlmForge creates them.
+   required. Leave **Roll No** and **Employee Code** blank and Daffodils ERP creates them.
 3. Click **Choose Excel file** and pick the filled workbook.
 4. Read **Check before importing**. It lists every problem by sheet, row and column, for
    example *Class "Class 404" does not exist*. Nothing is saved yet.
@@ -399,7 +399,7 @@ office computer or a phone (**Import & Export → Filled admission forms (scan)*
 
 | From | How |
 |---|---|
-| Inside IlmForge (best: your classes are pre-filled) | **Import & Export → Download template** |
+| Inside Daffodils ERP (best: your classes are pre-filled) | **Import & Export → Download template** |
 | The in-app manual | **Sidebar → User Manual → Import, Export & Photos → Download template** |
 | Without signing in | https://ilmforge-erp.vercel.app/IlmForge-Import-Template.xlsx (blank; type your class names) |
 
@@ -412,7 +412,7 @@ office computer or a phone (**Import & Export → Filled admission forms (scan)*
 | Staff | Employee Code (leave blank), Name\*, Designation, Role, Phone or Email\*, CNIC, Gender, Date of Birth, Department, Joining Date, Monthly Salary (Rs), Salary Type, Status (Active / Left) |
 
 Each sheet's first row is a grey **Example** row; leave it or delete it, it is never imported.
-The class typed for a student must exist on the Classes sheet or already be in IlmForge.
+The class typed for a student must exist on the Classes sheet or already be in Daffodils ERP.
 
 ### Adding every student's photo at once
 
@@ -495,7 +495,7 @@ For staff, add the photo in **Staff Directory** › edit the person, or with the
 camera button on their row in **ID Cards**.
 
 > If a profile shows **"This photo is only on this computer"**, the photo was taken with
-> an older version of IlmForge and never reached the record. Click that button once to
+> an older version of Daffodils ERP and never reached the record. Click that button once to
 > save it properly.
 
 ### Moving a school to another server
@@ -505,7 +505,7 @@ import that same file. Classes, sections, students, parents and staff move acros
 roll numbers and employee codes. Fee history, attendance and exam marks are not included, and
 everyone gets a new password in the login details sheet.
 
-To move the whole school, with fees, attendance and results, to IlmForge desktop on the
+To move the whole school, with fees, attendance and results, to Daffodils ERP Desktop on the
 school's own computer, see Part 14.
 
 ### Roll numbers: rearrange and renumber a class
@@ -552,7 +552,7 @@ that one. Roll number slips also warn about children recorded twice and link her
 - The **Record** column says **Missing: photo, date of birth, …** for anything not filled in yet.
 - **Edit** fixes any wrong or missing detail from the admission form (see *Correcting an
   admission* above). Only what you change is saved. If the parent mobile changes, the
-  parent signs in with the new number from then on; IlmForge tells you when that happens.
+  parent signs in with the new number from then on; Daffodils ERP tells you when that happens.
 - **Delete** gives two choices:
   - **Mark as left school** — for a student who has left. Everything is kept; the student
     moves to Inactive and can still be given a leaving or character certificate.
@@ -564,7 +564,7 @@ that one. Roll number slips also warn about children recorded twice and link her
 
 ### Online admissions: your school's own admission form
 
-Every school on IlmForge has its own **web name** and its own pages. For Future Foundation
+Every school on Daffodils ERP has its own **web name** and its own pages. For Future Foundation
 School, for example:
 
 | Page | Link | Who uses it |
@@ -594,7 +594,7 @@ number such as **ADM-00042** on screen.
 2. The dashboard's **Needs attention** says *"1 new admission application waiting for a
    call back"*.
 3. An email goes to the school's registered email address (when email is set up).
-4. If the office has IlmForge open, a short message pops up within a minute.
+4. If the office has Daffodils ERP open, a short message pops up within a minute.
 
 **Following it up:** **Admissions → Admission Inquiries** (`/admissions/inquiries`). New
 applications are under **New**. For each one you can:
@@ -672,7 +672,7 @@ till reads products.
 2. Plug it in. To test, open Notepad and scan a card: the roll number should appear
    followed by a new line. If there is no new line, scan the "Enter suffix / CR" code in
    the scanner's own booklet.
-3. Sign in to IlmForge on that computer and open **Attendance → Barcode scan**
+3. Sign in to Daffodils ERP on that computer and open **Attendance → Barcode scan**
    (`/attendance/barcode`). **Full screen** makes it a gate screen.
 4. Scan card after card. There is no need to click anywhere first: the page catches the
    scanner even when nothing is selected, and every card is saved the moment it is
@@ -706,7 +706,7 @@ Use Google Chrome or Microsoft Edge.
 
 ### Face attendance: a phone that recognises faces
 
-A phone or tablet on a stand at the gate (or a classroom door) with IlmForge open recognises
+A phone or tablet on a stand at the gate (or a classroom door) with Daffodils ERP open recognises
 the faces of students and staff and marks them, in the same register as the fingerprint
 machine (present, late after the school's time, left on a later pass).
 
@@ -744,21 +744,21 @@ and **Delete their face data** removes them for anyone (for example when a paren
 ### Fingerprint machines
 
 **Attendance Tracker → Fingerprint Machines** (`/attendance/biometric-attendance`). Fingerprint,
-face and card machines of any make mark attendance in IlmForge. Students are marked present
+face and card machines of any make mark attendance in Daffodils ERP. Students are marked present
 (late after the school's time); staff are checked in and out. The page has five tabs.
 
 **Which machine:** **Add a machine or reader** asks which kind the school has:
 
-| Kind | How its punches reach IlmForge | What IlmForge can do with it |
+| Kind | How its punches reach Daffodils ERP | What Daffodils ERP can do with it |
 |---|---|---|
 | **ZKTeco (or eSSL)** with **Comm. → Cloud Server Setting** (ADMS) in its menu: K40, MB160, MB20, uFace, SpeedFace… | It sends every punch by itself over the internet | Everything below: put names on it, copy fingers, fetch punches again, set its clock |
-| **Small USB fingerprint reader** without a screen (ZKTeco **Live20R** / SLK20R, ZK9500), plugged into a Windows computer | Online: the free **IlmForge Biometric Connector** on that computer sends each press within seconds (and keeps them when the internet is down). On IlmForge Desktop: Desktop reads it itself | Enrol on the connector (or Desktop); every press marks attendance; the same reader serves the Visitor Desk |
+| **Small USB fingerprint reader** without a screen (ZKTeco **Live20R** / SLK20R, ZK9500), plugged into a Windows computer | Online: the free **Daffodils Biometric Connector** on that computer sends each press within seconds (and keeps them when the internet is down). On Daffodils ERP Desktop: Desktop reads it itself | Enrol on the connector (or Desktop); every press marks attendance; the same reader serves the Visitor Desk |
 | **Hikvision** face or fingerprint terminal (DS-K1T…) | **HTTP Listening** set to the machine's own private link | Marks each recognised face, finger or card; names are added on the machine |
 | **Another make, or attendance software**, whose settings take a server, push, HTTP or webhook address | It posts each punch to the machine's own private link | As Hikvision |
 | **Any machine at all**: older ZKTeco or eSSL without Cloud Server, or any make | The office uploads the attendance log from a USB stick | Marks the punches in the file (the last 30 days) |
 
 For the online website a machine that sends by itself must have **HTTPS** in that setting.
-Without it, upload its USB file instead, or use IlmForge Desktop on the school's computer.
+Without it, upload its USB file instead, or use Daffodils ERP Desktop on the school's computer.
 A machine with both finger and face (MB160, SpeedFace, Hikvision DS-K1T671) helps people whose
 fingerprints are worn.
 
@@ -773,7 +773,7 @@ fingerprints are worn.
    - Another make: its private link, and the form a punch takes (`{"id": "1843", "time":
      "2026-11-28 08:01:02"}`, as JSON, a form or a GET).
    - USB file: choose the file (below).
-3. The step waits and says **IlmForge hears** the machine at its first call (ZKTeco) or first punch.
+3. The step waits and says **Daffodils ERP hears** the machine at its first call (ZKTeco) or first punch.
    A ZKTeco's card then shows what is on it: users, fingers, faces, punches stored, its
    fingerprint version.
 
@@ -783,7 +783,7 @@ stops at once.
 
 **Uploading a log file** (a file machine's main button; **More → Upload a log file** on any
 other): on the machine, **USB Manager (or Data Mgt.) → Download → Attendance**, then choose the
-file. IlmForge recognises ZKTeco and eSSL files (`attlog.dat`, `GLG_001.TXT`), ZKTeco and
+file. Daffodils ERP recognises ZKTeco and eSSL files (`attlog.dat`, `GLG_001.TXT`), ZKTeco and
 Hikvision exports, CSV, text and Excel (`.xlsx`; an old `.xls` must be saved as `.xlsx` or CSV
 first). It shows what it found (punches, people, dates), which column is the user number and which
 the time (change them if needed; when every date could be day-first or month-first, choose), who each
@@ -798,11 +798,11 @@ what the office can ask of it:
 | Button | What it does |
 |---|---|
 | **Put names on it** | Everyone's name and Device ID onto the machine (everyone, students, staff or one class) |
-| **Copy fingers here** | The fingerprints IlmForge keeps, onto this machine: enrol once, every machine knows the finger. Tick *reset or replaced* to send everything back to a machine that lost its users |
+| **Copy fingers here** | The fingerprints Daffodils ERP keeps, onto this machine: enrol once, every machine knows the finger. Tick *reset or replaced* to send everything back to a machine that lost its users |
 | **Fetch punches again** | The punches of chosen days, sent again (after the internet was down). Nothing is counted twice |
-| **Get users and fingers** | Everyone on the machine, with their fingerprints, sent to IlmForge (an old machine) |
+| **Get users and fingers** | Everyone on the machine, with their fingerprints, sent to Daffodils ERP (an old machine) |
 | **Remove people who left** | Takes students and staff who left off the machine, with their fingerprints |
-| **Set clock** | Sets the machine's clock. IlmForge warns when a machine's clock is more than 5 minutes off |
+| **Set clock** | Sets the machine's clock. Daffodils ERP warns when a machine's clock is more than 5 minutes off |
 | **Machine log** | The work sent to it, the machine's answers, and the last exchanges: for when something does not work |
 | **Restart**, **Switch off**, **Remove** | A switched-off or removed machine's punches are refused |
 
@@ -813,7 +813,7 @@ again. The bell tells the office when a ZKTeco has been silent for 15 minutes in
 **2. People & fingers: who is enrolled**
 
 - Each person's **Device ID** (1 then the student's number; 2 then the staff member's number),
-  the machines they are on, and how many fingerprints IlmForge **keeps** (a backup: a machine
+  the machines they are on, and how many fingerprints Daffodils ERP **keeps** (a backup: a machine
   sends the fingerprint after it is enrolled).
 - Tick **No fingerprint kept yet** and **Print list** for the people still to enrol.
 - **Enrol** starts enrolment from the office: the connected machine asks for the finger
@@ -825,7 +825,7 @@ again. The bell tells the office when a ZKTeco has been silent for 15 minutes in
   **No fingerprint kept yet** → **Print list** shows who is left. Enrol a second finger for
   children whose first finger reads poorly.
 - **Users on the machines**: everyone enrolled, by user number. A machine that had users
-  before IlmForge: press **Get users and fingers** on it, then link each user here once (by the
+  before Daffodils ERP: press **Get users and fingers** on it, then link each user here once (by the
   suggested name, or **Find…**); **Link clear matches by name** links all the sure ones. Their
   fingers need not be enrolled again. Punches from a user not linked are kept, and marked at
   their own time when the user is linked.
@@ -857,15 +857,15 @@ are not counted absent.
 - **Late rule for payroll:** "every 3 lates count as 1 day" shows on the timesheet as
   *Lates as days*. Salaries are not changed by it.
 
-**Good to know:** IlmForge keeps fingerprints exactly as the machine sends them; they copy only
+**Good to know:** Daffodils ERP keeps fingerprints exactly as the machine sends them; they copy only
 to machines with the same fingerprint version (shown on each card). Machines must be on the
 internet (online edition) or on the same network as the school's computer (desktop edition).
 
-**USB fingerprint reader on the school's computer (IlmForge Desktop)**
+**USB fingerprint reader on the school's computer (Daffodils ERP Desktop)**
 
 A small ZKTeco reader without a screen (**Live20R**, also sold as **SLK20R**; ZK9500)
-plugged into the computer where IlmForge Desktop runs. (Online, the same reader works through
-the IlmForge Biometric Connector: next section.) The full guide, from installing the driver to
+plugged into the computer where Daffodils ERP Desktop runs. (Online, the same reader works through
+the Daffodils Biometric Connector: next section.) The full guide, from installing the driver to
 troubleshooting, opens with **Guide** on the reader's panel (PDF).
 
 1. Install ZKTeco's driver once: **ZKFinger SDK 5 for Windows** (on the reader's CD, from the
@@ -880,21 +880,21 @@ troubleshooting, opens with **Guide** on the reader's panel (PDF).
    Left after the check-out minutes), whichever page is open; **Last presses** shows them, and
    the Punch log lists them under the machine **Fingerprint reader (USB)**.
 
-IlmForge keeps the reader's fingerprints (in its backups too), so a replaced reader works at
+Daffodils ERP keeps the reader's fingerprints (in its backups too), so a replaced reader works at
 once; they are not copied to wall machines. **Delete their fingerprints…** (it asks first)
-removes a person's fingers to enrol again. Keep IlmForge open during school hours, Windows
+removes a person's fingers to enrol again. Keep Daffodils ERP open during school hours, Windows
 sleep on **Never**, and USB power saving off.
 
-On IlmForge Desktop the Machines tab also lists **Machines on this school network**: IlmForge
+On Daffodils ERP Desktop the Machines tab also lists **Machines on this school network**: Daffodils ERP
 looks for ZKTeco machines on the school's own network by itself (no internet needed) and adds
 the one you choose (**Search again**; **Connect by address** when you know its IP address).
-Nothing is typed into the machine: IlmForge reads its punches every few seconds, keeps its
+Nothing is typed into the machine: Daffodils ERP reads its punches every few seconds, keeps its
 clock right, and finds it again when the router gives it a new address.
 
-**USB fingerprint reader with IlmForge online (IlmForge Biometric Connector)**
+**USB fingerprint reader with Daffodils ERP online (Daffodils Biometric Connector)**
 
-The same small reader works with IlmForge online through a free Windows program, the
-**IlmForge Biometric Connector**, on the computer the reader is plugged into. The full guide
+The same small reader works with Daffodils ERP online through a free Windows program, the
+**Daffodils Biometric Connector**, on the computer the reader is plugged into. The full guide
 for the school, from buying to troubleshooting, is the **Setup guide (PDF)** under
 **Add a machine or reader → Small USB fingerprint reader**.
 
@@ -904,11 +904,11 @@ for the school, from buying to troubleshooting, is the **Setup guide (PDF)** und
    Download the connector**, and run it. If Windows says *Windows protected your PC*:
    **More info → Run anyway**.
 3. The connector's set-up already has the **server address** (`https://ilmforge-erp.onrender.com`).
-   At **Connect to your school**, the easiest way is a **pairing code**: on the same IlmForge
+   At **Connect to your school**, the easiest way is a **pairing code**: on the same Daffodils ERP
    page click **Get a pairing code**, type the 8 letters/digits into the connector →
    **Check code** (it works once, for 15 minutes; connector 1.3.0 or later). Or choose
    **Admin email and password** and sign in with the school admin's account (the same as on
-   the website). Then choose the branch → **Pair this computer**. IlmForge's page says
+   the website). Then choose the branch → **Pair this computer**. Daffodils ERP's page says
    *"… is paired on …"* by itself.
    If the sign-in is refused, the connector says why (wrong password, the school's account
    expired, too many tries…); a pairing code avoids typing the password there at all.
@@ -1161,7 +1161,7 @@ still due and the months it covers.
 | Bank challans (print, record deposits, bank statement) | `/hub/fees?tab=challans` |
 
 <a name="past-records"></a>
-### Past records: fees, salaries and expenses from before IlmForge
+### Past records: fees, salaries and expenses from before Daffodils ERP
 
 **Sidebar → Past Records** (`/settings/past-records`) — admin only.
 
@@ -1203,14 +1203,14 @@ records find them by roll number and employee code.
   list it again on the Expenses sheet.
 - No message is sent to parents or staff, and old fees are not counted as any accountant's
   cash on the daily balance sheet.
-- A month already in IlmForge is skipped, so importing the same file twice adds nothing. A
-  bill generated in IlmForge but paid by hand gets that payment added to it.
+- A month already in Daffodils ERP is skipped, so importing the same file twice adds nothing. A
+  bill generated in Daffodils ERP but paid by hand gets that payment added to it.
 - Months are written **07/2025** (Jul 2025 also works); dates day first, **08/07/2025**;
   amounts in rupees.
 
 **Undo:** **Earlier imports** at the bottom of the page lists each import and what is still
-in IlmForge from it. **Undo** removes all of it, after you confirm. Undo is refused once a
-fee has been collected or a salary paid in IlmForge against something from that import, so
+in Daffodils ERP from it. **Undo** removes all of it, after you confirm. Undo is refused once a
+fee has been collected or a salary paid in Daffodils ERP against something from that import, so
 those receipts stay correct.
 
 > **Only a few entries?** Enter them directly with their real date: **Payment date** in Fee
@@ -1274,7 +1274,7 @@ the approvals list.
    payment is answered but not recorded as a fee; the card shows **Test passed**.
 5. Press **Go Live**: every challan now prints its consumer number.
 
-> **Desktop app:** online connections need IlmForge online, because the providers must reach
+> **Desktop app:** online connections need Daffodils ERP online, because the providers must reach
 > the server from the internet. Wallets, Raast and bank challans work in the desktop app as usual.
 
 ---
@@ -1887,12 +1887,12 @@ turned away rather than shown the page.
 
 ### Working without internet
 
-IlmForge keeps working when the school's internet drops. (To run the school with no internet
-at all, use **IlmForge desktop**: see Part 14.)
+Daffodils ERP keeps working when the school's internet drops. (To run the school with no internet
+at all, use **Daffodils ERP Desktop**: see Part 14.)
 
 | | Without internet |
 |---|---|
-| Opening IlmForge | Opens as normal on a computer or phone that has used it before. |
+| Opening Daffodils ERP | Opens as normal on a computer or phone that has used it before. |
 | Pages you opened earlier | Show the data they had when you last saw them. |
 | **Marking attendance** (class register, Mark Now, teacher portal, staff attendance) | **Saved on this device** and sent automatically when the internet is back. |
 | Anything else (fees, admissions, marks, settings) | Needs the internet. You are told "You are offline" and nothing is lost from the form; save again when the connection is back. |
@@ -1909,27 +1909,27 @@ itself and shows *"2 attendance saves sent"*. If any are still waiting, an amber
 A weak signal no longer signs anyone out. Signing out removes this device's saved copies of
 your data, so the next person on a shared office computer cannot see them.
 
-### "A new version of IlmForge is ready"
+### "A new version of Daffodils ERP is ready"
 
-When IlmForge is updated, a page left open (the Visitor Desk at reception, for example)
+When Daffodils ERP is updated, a page left open (the Visitor Desk at reception, for example)
 learns of it within about 15 minutes, or as soon as you come back to it. If nothing has been
 typed on the page yet, it reloads into the new version by itself. If something has been typed,
-a dark bar at the top says **A new version of IlmForge is ready**: save what you are typing,
+a dark bar at the top says **A new version of Daffodils ERP is ready**: save what you are typing,
 then press **Refresh**. **Later** hides the bar for 30 minutes.
 
-Still seeing the old screen? Press **Ctrl + Shift + R** on the page, or close every IlmForge tab
+Still seeing the old screen? Press **Ctrl + Shift + R** on the page, or close every Daffodils ERP tab
 and open it again.
 
 ### Fingerprint attendance: when something does not work
 
 | You see | What to do |
 |---|---|
-| A machine's card: **Not connected** or **Last heard …** (red) | A wall machine: check its power and network cable or Wi-Fi, and its Cloud Server setting. A connector: check that its computer is on and the IlmForge Biometric Connector is open. Punches made meanwhile are kept and sent by themselves |
+| A machine's card: **Not connected** or **Last heard …** (red) | A wall machine: check its power and network cable or Wi-Fi, and its Cloud Server setting. A connector: check that its computer is on and the Daffodils Biometric Connector is open. Punches made meanwhile are kept and sent by themselves |
 | **Reader unplugged** (yellow) | Plug the USB reader into the computer itself; in the connector, **Reconnect reader** (on its Attendance or Fingerprint reader page) |
 | **Waiting for its first call** / **Waiting for the connector** | It was added but has not called yet: type the settings shown on its card into the machine, or finish the connector's set-up |
 | Someone pressed but is not in the register | **Punch log** → *Not linked yet*: link that user number on **People & fingers**. With a connector, its **History** page says why a scan was not accepted |
 | Times are minutes or hours off | **Set clock** on a ZKTeco's card; on a connector's computer set the date, time and time zone to automatic |
-| **Driver needed** (IlmForge Desktop's reader) | Install the ZKFinger SDK, choosing 64-bit (x64) |
+| **Driver needed** (Daffodils ERP Desktop's reader) | Install the ZKFinger SDK, choosing 64-bit (x64) |
 | Two cards for the same computer | **Remove** the older one |
 
 The setup guides (PDF) are on the Fingerprint Machines page: **Setup guide (PDF)** at the top
@@ -1978,9 +1978,9 @@ An admin must reset it from the Staff Directory. Passwords cannot be recovered, 
 ---
 
 <a name="part-14"></a>
-## Part 14 — IlmForge desktop: no internet needed
+## Part 14 — Daffodils ERP Desktop: no internet needed
 
-IlmForge desktop is the whole of IlmForge installed on one of the school's own Windows
+Daffodils ERP Desktop is the whole of Daffodils ERP installed on one of the school's own Windows
 computers. It needs no internet. The school's records are kept on that computer, and other
 computers, tablets and phones in the school can use it over the school's Wi-Fi or network.
 Everything in Parts 1 to 13 works the same way in it.
@@ -1988,31 +1988,31 @@ Everything in Parts 1 to 13 works the same way in it.
 ### Installing
 
 You need a Windows 10 or 11 computer (64-bit) with about 1 GB of free space, the installer
-(**IlmForge-Setup-<version>.exe**) and a licence from IlmForge (WhatsApp 0346-5146609).
+(**DaffodilsERP-Setup-<version>.exe**) and a licence from Daffodils ERP (WhatsApp 0346-5146609).
 
 1. Double-click the installer. If Windows says **Windows protected your PC**, click
    **More info → Run anyway**. (Windows says this about programs not yet signed with a
    code-signing certificate.)
 2. Accept the licence agreement, keep the suggested folder (or choose another) and click
    **Install**. No administrator password is needed.
-3. IlmForge opens. It also has a shortcut on the desktop and in the Start menu.
+3. Daffodils ERP opens. It also has a shortcut on the desktop and in the Start menu.
 
 ### Activating
 
-The first time, IlmForge asks for the licence. The screen shows **This computer's ID**
+The first time, Daffodils ERP asks for the licence. The screen shows **This computer's ID**
 (four groups such as `A684-640A-00FA-8899`). A licence can be made for one computer only;
-for that, send this ID to IlmForge.
+for that, send this ID to Daffodils ERP.
 
 Paste the licence (it starts with `ILMF1.`) or click **Open a licence file…**, then
 **Activate**. It is checked on the computer itself, with no internet.
 
 | Message | What to do |
 |---|---|
-| That is not an IlmForge desktop licence | Copy the whole licence, from `ILMF1.` to the end. |
-| This licence was not issued by IlmForge, or it was changed | Copy it again exactly as you received it. |
-| This licence is for a different computer | Ask IlmForge for a licence for this computer's ID. |
-| This licence has expired | Ask IlmForge for a renewal. |
-| This computer's date is earlier than when IlmForge last ran | Set the correct date and time in Windows, then open IlmForge again. |
+| That is not an Daffodils ERP Desktop licence | Copy the whole licence, from `ILMF1.` to the end. |
+| This licence was not issued by Daffodils ERP, or it was changed | Copy it again exactly as you received it. |
+| This licence is for a different computer | Ask Daffodils ERP for a licence for this computer's ID. |
+| This licence has expired | Ask Daffodils ERP for a renewal. |
+| This computer's date is earlier than when Daffodils ERP last ran | Set the correct date and time in Windows, then open Daffodils ERP again. |
 
 ### Setting up the school (once)
 
@@ -2020,7 +2020,7 @@ After the licence, choose how to begin:
 
 - **Start a new school**: the school's name, your name, your email (your sign-in) and a
   password. No email is sent. Then do Part 1 of this manual.
-- **Bring the school from IlmForge online**: for a school already using IlmForge on the
+- **Bring the school from Daffodils ERP online**: for a school already using Daffodils ERP on the
   internet. First, online, an admin opens **Backup & Restore** and clicks **Download
   everything for the desktop app**. That saves a file ending in **.ilmforge**; bring it to
   this computer (USB drive, email, WhatsApp) and choose it. Every record comes across:
@@ -2037,26 +2037,26 @@ After the licence, choose how to begin:
 
 ### Every day
 
-Open IlmForge from the desktop shortcut and sign in as usual. Admins have **This Computer**
+Open Daffodils ERP from the desktop shortcut and sign in as usual. Admins have **This Computer**
 in the sidebar (also **Help → This computer**): the school's data folder, backups, the
 licence and the school network.
 
-Close IlmForge at the end of the day like any program. If no backup was made in the last
+Close Daffodils ERP at the end of the day like any program. If no backup was made in the last
 four hours, one is made as it closes.
 
 ### Other computers and phones in the school
 
-1. On the IlmForge computer: **This Computer → Other computers and phones in the school →
+1. On the Daffodils ERP computer: **This Computer → Other computers and phones in the school →
    On** (or the **School network** menu).
 2. It shows an address such as `http://192.168.1.10:8090`. On another computer, tablet or
    phone connected to the same Wi-Fi or network, open that address in Chrome or Edge and
    sign in.
-3. The first time, Windows may ask whether IlmForge may use the network: tick **Private
+3. The first time, Windows may ask whether Daffodils ERP may use the network: tick **Private
    networks** and click **Allow**.
 
-Keep IlmForge open on the main computer while others use it. With the network on, closing
-its window keeps it running next to the clock (the IlmForge icon); right-click that icon
-and choose **Quit IlmForge** to stop it.
+Keep Daffodils ERP open on the main computer while others use it. With the network on, closing
+its window keeps it running next to the clock (the Daffodils ERP icon); right-click that icon
+and choose **Quit Daffodils ERP** to stop it.
 
 > If the address stops working after the Wi-Fi router restarts, the main computer may have
 > been given a new address: **This Computer** shows the current one. Whoever looks after the
@@ -2067,7 +2067,7 @@ sent when it is connected again, as in Part 13.
 
 ### Backups
 
-IlmForge makes a complete backup of the school by itself:
+Daffodils ERP makes a complete backup of the school by itself:
 
 - every day while it is open (the last 14 are kept);
 - when it closes, if none was made in the last four hours;
@@ -2078,7 +2078,7 @@ one wherever you choose. **Do this every week to a USB drive and keep it away fr
 computer**: a backup on the same computer does not survive a broken disk, theft or a virus.
 
 To put a backup back: **This Computer → Put back** next to it, or **Restore from a file…**
-for a copy on a USB drive. IlmForge asks first and keeps the current data as a backup
+for a copy on a USB drive. Daffodils ERP asks first and keeps the current data as a backup
 (*Before a restore*); then everyone signs in again.
 
 The school's files are in `C:\Users\<Windows user>\AppData\Roaming\IlmForge`
@@ -2096,59 +2096,59 @@ password in **Portal Management**.
 ### Moving to a new computer
 
 1. On the old computer: **This Computer → Save a copy to…** onto a USB drive.
-2. On the new computer: install IlmForge and enter the licence. A licence for one computer
-   does not work on another: ask IlmForge for a licence for the new computer's ID.
+2. On the new computer: install Daffodils ERP and enter the licence. A licence for one computer
+   does not work on another: ask Daffodils ERP for a licence for the new computer's ID.
 3. Choose **Restore a desktop backup** and pick the file from the USB drive.
 
-### Updating IlmForge
+### Updating Daffodils ERP
 
 **With internet:** **This Computer → Updates → Check for updates** (or **Help → Check for
 updates…**). It shows the new version and what changed; **Download and install** downloads
-it, checks it, makes a backup, starts the installer and closes IlmForge. IlmForge also says
+it, checks it, makes a backup, starts the installer and closes Daffodils ERP. Daffodils ERP also says
 once, by itself, when a new version is out.
 
-**Without internet:** on any computer with internet, download **IlmForge-Setup.exe** (online:
-**Backup & Restore → Download IlmForge desktop for Windows**), bring it on a USB drive, then
+**Without internet:** on any computer with internet, download **DaffodilsERP-Setup.exe** (online:
+**Backup & Restore → Download Daffodils ERP Desktop for Windows**), bring it on a USB drive, then
 **This Computer → Updates → Install an update from a file…**.
 
 Running a new installer by double-clicking it works too; there is no need to uninstall
-first. The school's records stay. When it first opens, IlmForge brings the database up to
+first. The school's records stay. When it first opens, Daffodils ERP brings the database up to
 the new version by itself, after keeping a copy (*Before an update* in the backups list).
 
 ### The SQL Server copy
 
-IlmForge can also copy every record to a **SQL Server** database the school runs (on the same
+Daffodils ERP can also copy every record to a **SQL Server** database the school runs (on the same
 computer or the school's server), and keep it up to date within about half a minute: for the
 school's own SQL queries (SQL Server Management Studio, Excel, Power BI), and as a second
-place the records live. IlmForge keeps working on its own database as before; when SQL
+place the records live. Daffodils ERP keeps working on its own database as before; when SQL
 Server is off, the changes wait and are copied when it is back.
 
 1. Install **SQL Server Express** (free, from Microsoft) and **SQL Server Management
    Studio**.
-2. **This Computer → SQL Server copy → Get SQL Server ready for IlmForge** (Windows asks for
-   administrator permission): TCP/IP on, the database **IlmForge**, and a login for this
+2. **This Computer → SQL Server copy → Get SQL Server ready for Daffodils ERP** (Windows asks for
+   administrator permission): TCP/IP on, the database **Daffodils ERP**, and a login for this
    Windows account. Or fill in the server, database and sign-in yourself, or paste a
    connection string.
 3. **Test the connection → Start copying.** The card shows **Up to date**, the time of the
    last update and the changes waiting; **Compare record counts** checks every table.
-4. In SSMS: connect to the same server, open **Databases → IlmForge → Tables**, and run
+4. In SSMS: connect to the same server, open **Databases → Daffodils ERP → Tables**, and run
    queries such as `SELECT COUNT(*) FROM Student WHERE deletedAt IS NULL`.
 
 If this computer's database is ever damaged, **Bring the records back from SQL Server**
-(on This Computer, on the screen shown when IlmForge cannot start, or on a new computer:
-**Bring the school back from SQL Server** at first start). Change records in IlmForge, not
-in SQL Server, and keep saving weekly backups: the copy follows IlmForge, deletions
+(on This Computer, on the screen shown when Daffodils ERP cannot start, or on a new computer:
+**Bring the school back from SQL Server** at first start). Change records in Daffodils ERP, not
+in SQL Server, and keep saving weekly backups: the copy follows Daffodils ERP, deletions
 included. The setup guide (PDF) has each step, ready-made queries and what to do when
 something goes wrong.
 
 ### The licence
 
 **This Computer** shows who it is licensed to, until when, and the days left. From 14 days
-before the end, IlmForge reminds you each time it opens. To renew, get a new licence from
-IlmForge and click **Enter a new licence** (or **Help → Licence…**).
+before the end, Daffodils ERP reminds you each time it opens. To renew, get a new licence from
+Daffodils ERP and click **Enter a new licence** (or **Help → Licence…**).
 
-If the licence ends, IlmForge opens at the licence screen until a new one is entered. The
-records stay on the computer, untouched. When the computer has internet, IlmForge checks that
+If the licence ends, Daffodils ERP opens at the licence screen until a new one is entered. The
+records stay on the computer, untouched. When the computer has internet, Daffodils ERP checks that
 the licence is still in good standing; only the licence number is sent.
 
 ### What still needs the internet
@@ -2157,9 +2157,9 @@ SMS, WhatsApp and email messages to parents go out only while the computer has i
 AI help (AI Copilot, reading a paper admission form, question suggestions) is not switched on
 in the desktop app.
 
-### Removing IlmForge
+### Removing Daffodils ERP
 
-Windows **Settings → Apps → IlmForge School Management → Uninstall** removes the program
+Windows **Settings → Apps → Daffodils ERP School Management → Uninstall** removes the program
 only: the school's records and backups stay in the folder above. To remove those too, first
 save a backup copy somewhere safe, then delete that folder.
 
@@ -2192,7 +2192,7 @@ gives it.
      visit when you **Check in**, so a press finds them next time.
    - A student's or staff member's finger is refused (it is enrolled for attendance), and a
      visitor's finger never marks attendance.
-   - This needs the **IlmForge Biometric Connector 1.1.0** (or later) with a USB fingerprint
+   - This needs the **Daffodils Biometric Connector 1.1.0** (or later) with a USB fingerprint
      reader, open and paired, on the desk's computer (to install it: **Attendance Tracker →
      Fingerprint Machines → Add a machine or reader → Small USB fingerprint reader**). Without
      it, the panel says what to install; everything else works as before. With two

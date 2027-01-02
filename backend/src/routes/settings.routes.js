@@ -483,7 +483,7 @@ router.post('/smtp-test', wrap(async (req, res) => {
   const to = testEmail || req.user?.email || 'test@example.com';
   const result = await sendEmail({
     to,
-    subject: '✅ IlmForge SMTP Test — Email Working!',
+    subject: '✅ Daffodils ERP SMTP Test — Email Working!',
     html: `
       <div style="max-width:480px;margin:0 auto;font-family:Arial,sans-serif;background:white;border-radius:12px;overflow:hidden;border:1px solid #e2e8f0;">
         <div style="background:linear-gradient(135deg,#1B2F6E,#0073b7);color:white;padding:24px;text-align:center;">
@@ -491,14 +491,14 @@ router.post('/smtp-test', wrap(async (req, res) => {
           <h2 style="margin:6px 0 0;">Email Test Successful!</h2>
         </div>
         <div style="padding:24px;">
-          <p>Congratulations! Your IlmForge email system is working perfectly.</p>
+          <p>Congratulations! Your Daffodils ERP email system is working perfectly.</p>
           <p><strong>Provider:</strong> ${process.env.SMTP_HOST}</p>
           <p><strong>From:</strong> ${process.env.FROM_EMAIL || process.env.SMTP_USER}</p>
-          <p style="color:#94a3b8;font-size:12px;">— IlmForge Team</p>
+          <p style="color:#94a3b8;font-size:12px;">— Daffodils ERP Team</p>
         </div>
       </div>
     `,
-    text: 'IlmForge SMTP test successful!',
+    text: 'Daffodils ERP SMTP test successful!',
   });
 
   res.json({

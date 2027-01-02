@@ -92,7 +92,7 @@ const testWhatsAppCredentials = async (apiUrl, apiKey, provider, testTo, instanc
   const config = { apiUrl, apiKey, provider: provider || 'wasender', instance: instance || '' };
   const phone  = normalizePKPhone(testTo);
   if (!phone) return { success: false, error: 'Invalid test phone number.' };
-  const result = await sendWhatsApp(phone, '✅ IlmForge WhatsApp test — credentials working!', config);
+  const result = await sendWhatsApp(phone, '✅ Daffodils ERP WhatsApp test — credentials working!', config);
   return result;
 };
 

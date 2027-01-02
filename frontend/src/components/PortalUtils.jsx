@@ -191,7 +191,7 @@ export function ProgressBar({ value, max = 100, color = '#0073b7', height = 6, s
 
 /* ─── Fee voucher print — professional 3-copy with all heads ─ */
 export function printFeeVoucher({ student, invoice, school }) {
-  const schoolName = school?.name || localStorage.getItem('registeredSchoolName') || 'IlmForge School';
+  const schoolName = school?.name || localStorage.getItem('registeredSchoolName') || 'Daffodils Foundation ERP';
   // FeeInvoice.month is "7" from Generate Fees and "July" (or "Jul") from
   // admissions and older data. Printed raw, a voucher read "7 2026".
   const monthLabel = feePeriod(invoice) || '—';
@@ -234,7 +234,7 @@ export function printFeeVoucher({ student, invoice, school }) {
         <div class="sig-box">Parent Signature: __________</div>
         <div class="sig-box">Cashier: __________</div>
       </div>
-      <div class="footer">IlmForge School Management System • Generated ${new Date().toLocaleDateString('en-PK',{day:'2-digit',month:'short',year:'numeric'})}</div>
+      <div class="footer">Daffodils Foundation ERP • Generated ${new Date().toLocaleDateString('en-PK',{day:'2-digit',month:'short',year:'numeric'})}</div>
     </div>`;
 
   const html = `<!DOCTYPE html><html><head><meta charset="UTF-8">
