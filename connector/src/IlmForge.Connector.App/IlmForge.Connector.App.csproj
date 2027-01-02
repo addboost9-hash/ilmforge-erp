@@ -1,5 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- The Windows program: IlmForge Biometric Connector (WPF, MVVM). -->
+  <!-- The Windows program: Daffodils Biometric Connector (WPF, MVVM). The file keeps
+       its old name, IlmForgeBiometricConnector.exe, so installing over 1.3.0 and the
+       start-with-Windows entry keep working. -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net8.0-windows</TargetFramework>
@@ -9,8 +11,10 @@
     <ApplicationIcon>Assets\icon.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
-    <Product>IlmForge Biometric Connector</Product>
-    <Description>Connects a USB fingerprint reader on this computer to IlmForge School ERP for attendance.</Description>
+    <Product>Daffodils Biometric Connector</Product>
+    <!-- The name Task Manager and the file properties show. -->
+    <AssemblyTitle>Daffodils Biometric Connector</AssemblyTitle>
+    <Description>Connects a USB fingerprint reader on this computer to Daffodils ERP for attendance.</Description>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>
   <ItemGroup>
