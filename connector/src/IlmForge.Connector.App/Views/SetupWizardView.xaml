@@ -16,8 +16,8 @@
                     <StackPanel Orientation="Horizontal">
                         <Image Source="/Assets/icon.ico" Width="30" Height="30" Margin="0,0,10,0"/>
                         <StackPanel>
-                            <TextBlock Text="IlmForge" Foreground="White" FontSize="17" FontWeight="SemiBold"/>
-                            <TextBlock Text="Biometric Connector set-up" Foreground="#99F6E4" FontSize="11.5"/>
+                            <TextBlock Text="Daffodils ERP" Foreground="White" FontSize="17" FontWeight="SemiBold"/>
+                            <TextBlock Text="Biometric Connector set-up" Foreground="#F7C744" FontSize="11.5"/>
                         </StackPanel>
                     </StackPanel>
                 </StackPanel>
@@ -49,7 +49,7 @@
                                         </Border>
                                         <StackPanel VerticalAlignment="Center">
                                             <TextBlock Text="{Binding Title}"/>
-                                            <TextBlock Text="optional" FontSize="10" Foreground="#99F6E4" Visibility="{Binding Mandatory, Converter={StaticResource VisibleIf}, ConverterParameter=not}"/>
+                                            <TextBlock Text="optional" FontSize="10" Foreground="#F7C744" Visibility="{Binding Mandatory, Converter={StaticResource VisibleIf}, ConverterParameter=not}"/>
                                         </StackPanel>
                                     </StackPanel>
                                 </Button>
@@ -110,7 +110,7 @@
                         <Border Style="{StaticResource NoticeInfo}" Visibility="{Binding ServerNote, Converter={StaticResource VisibleIf}}">
                             <TextBlock Text="{Binding ServerNote}" Foreground="{StaticResource InfoDarkBrush}" TextWrapping="Wrap"/>
                         </Border>
-                        <TextBlock Style="{StaticResource Muted}" Text="For IlmForge online this is https://ilmforge-erp.onrender.com. Only the server's address is needed: it starts with https:// so that passwords and fingerprints travel encrypted. (The website's address, ilmforge-erp.vercel.app, is changed to the server's by itself.)"/>
+                        <TextBlock Style="{StaticResource Muted}" Text="For Daffodils ERP online this is https://ilmforge-erp.onrender.com. Only the server's address is needed: it starts with https:// so that passwords and fingerprints travel encrypted. (The website's address, ilmforge-erp.vercel.app, is changed to the server's by itself.)"/>
                     </StackPanel>
 
                     <!-- 2 -->
@@ -124,11 +124,11 @@
                         <TextBlock Text="HOW DO YOU WANT TO CONNECT?" Style="{StaticResource Label}"/>
                         <WrapPanel Margin="0,0,0,6">
                             <RadioButton Style="{StaticResource ChoiceCard}" GroupName="ConnectWay" IsChecked="{Binding UseCode}" Width="290"
-                                         AutomationProperties.Name="Pairing code from the IlmForge website (easiest)">
+                                         AutomationProperties.Name="Pairing code from the Daffodils ERP website (easiest)">
                                 <StackPanel>
                                     <TextBlock Text="Pairing code (easiest)" FontWeight="SemiBold" FontSize="14"/>
                                     <TextBlock Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"
-                                               Text="Get a code on the IlmForge website and type it here. No password on this computer."/>
+                                               Text="Get a code on the Daffodils ERP website and type it here. No password on this computer."/>
                                 </StackPanel>
                             </RadioButton>
                             <RadioButton Style="{StaticResource ChoiceCard}" GroupName="ConnectWay" IsChecked="{Binding UseSignIn}" Width="290"
@@ -144,7 +144,7 @@
                         <!-- 3a: a pairing code -->
                         <StackPanel Visibility="{Binding UseCode, Converter={StaticResource VisibleIf}}">
                             <TextBlock Style="{StaticResource Body}" TextWrapping="Wrap" Margin="0,0,0,10">
-                                <Run Text="On the IlmForge website, signed in as the school's admin:"/>
+                                <Run Text="On the Daffodils ERP website, signed in as the school's admin:"/>
                                 <Run Text="Attendance Tracker → Fingerprint Machines → Add a machine or reader → Small USB fingerprint reader → Get a pairing code." FontWeight="SemiBold"/>
                             </TextBlock>
                             <TextBlock Text="PAIRING CODE" Style="{StaticResource Label}"/>
@@ -171,14 +171,14 @@
                             <TextBlock Text="SCHOOL CODE (only if your account is in more than one school)" Style="{StaticResource Label}"/>
                             <TextBox Text="{Binding SchoolCode, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,4" AutomationProperties.Name="School code"/>
                             <TextBlock Style="{StaticResource Muted}" FontSize="12" Margin="0,0,0,12" TextWrapping="Wrap"
-                                       Text="The school code is in the school's IlmForge link (…/s/school-code); the link itself can be pasted too. Leave it empty if you are unsure."/>
+                                       Text="The school code is in the school's Daffodils ERP link (…/s/school-code); the link itself can be pasted too. Leave it empty if you are unsure."/>
                             <Button Content="Sign in" Style="{StaticResource PrimaryButton}" Command="{Binding SignInCommand}" HorizontalAlignment="Left" IsEnabled="{Binding Busy, Converter={StaticResource Not}}"/>
                             <TextBlock Text="{Binding SignedInText}" Style="{StaticResource Body}" Margin="0,12,0,0" Foreground="{StaticResource OkDarkBrush}" TextWrapping="Wrap"/>
                             <Border Style="{StaticResource NoticeInfo}" Margin="0,10,0,0" Visibility="{Binding AlsoInText, Converter={StaticResource VisibleIf}}">
                                 <TextBlock Text="{Binding AlsoInText}" Foreground="{StaticResource InfoDarkBrush}" TextWrapping="Wrap"/>
                             </Border>
                             <TextBlock Style="{StaticResource Muted}" Margin="0,12,0,0" FontSize="12" TextWrapping="Wrap"
-                                       Text="Only the school's administrator (admin account) can set up the connector. The password is sent once, over HTTPS, and never stored; the sign-in ends after 15 minutes without use."/>
+                                       Text="Only the school's administrator (admin account) can set up the connector. The password is sent once, encrypted, and never stored; the sign-in ends after 15 minutes without use."/>
                         </StackPanel>
                     </StackPanel>
 
@@ -187,7 +187,7 @@
                         <TextBlock Text="BRANCH" Style="{StaticResource Label}"/>
                         <ComboBox ItemsSource="{Binding Campuses}" SelectedItem="{Binding Campus}" DisplayMemberPath="Name" Margin="0,0,0,4"/>
                         <TextBlock Style="{StaticResource Muted}" FontSize="12" Margin="0,0,0,12" Text="With one branch chosen, only that branch's students are downloaded to this computer. Staff of every branch are downloaded."/>
-                        <TextBlock Text="NAME OF THIS CONNECTOR IN ILMFORGE" Style="{StaticResource Label}"/>
+                        <TextBlock Text="NAME OF THIS CONNECTOR IN DAFFODILS ERP" Style="{StaticResource Label}"/>
                         <TextBox Text="{Binding ConnectorName, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,12" AutomationProperties.Name="Connector name"/>
                         <TextBlock Text="{Binding EncryptionText}" Style="{StaticResource Muted}" FontSize="12" Margin="0,0,0,12"/>
                         <Button Content="Pair this computer" Style="{StaticResource PrimaryButton}" Command="{Binding PairCommand}" HorizontalAlignment="Left" IsEnabled="{Binding Busy, Converter={StaticResource Not}}"/>
@@ -232,10 +232,10 @@
                             <TextBlock Text="{x:Static vm:SetupWizardViewModel.SimulatedBlocksFinish}" Foreground="{StaticResource BadDarkBrush}" TextWrapping="Wrap"/>
                         </Border>
                         <!-- For IlmForge support only: needs the administrator and a confirmation -->
-                        <Expander Header="Advanced (for IlmForge support)" Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0">
+                        <Expander Header="Advanced (for Daffodils ERP support)" Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0">
                             <StackPanel Margin="0,8,0,0">
                                 <TextBlock Style="{StaticResource Muted}" FontSize="12" Margin="0,0,0,8"
-                                           Text="The SIMULATED reader reads no real fingerprints. IlmForge support uses it to test this computer without a reader; the set-up cannot be finished while it is on."/>
+                                           Text="The SIMULATED reader reads no real fingerprints. Daffodils ERP support uses it to test this computer without a reader; the set-up cannot be finished while it is on."/>
                                 <Button Content="Switch on the SIMULATED reader" Style="{StaticResource SecondaryButton}" Command="{Binding ToggleSimulatedCommand}" HorizontalAlignment="Left"
                                         Foreground="{StaticResource BadDarkBrush}" Visibility="{Binding UseSimulated, Converter={StaticResource VisibleIf}, ConverterParameter=not}"/>
                                 <Button Content="Switch off the SIMULATED reader" Style="{StaticResource SecondaryButton}" Command="{Binding ToggleSimulatedCommand}" HorizontalAlignment="Left"
@@ -281,9 +281,9 @@
                     <StackPanel Visibility="{Binding Step.Number, Converter={StaticResource VisibleWhen}, ConverterParameter=8}">
                         <Border Style="{StaticResource Card}">
                             <StackPanel>
-                                <TextBlock Text="THE SCHOOL'S RULES (FROM ILMFORGE)" Style="{StaticResource Label}"/>
+                                <TextBlock Text="THE SCHOOL'S RULES (FROM DAFFODILS ERP)" Style="{StaticResource Label}"/>
                                 <TextBlock Text="{Binding RulesText}" Style="{StaticResource Body}"/>
-                                <TextBlock Style="{StaticResource Muted}" FontSize="12" Margin="0,6,0,0" Text="IlmForge applies them when it marks each scan (present or late, check-in or check-out, shifts). Change them on the IlmForge website: Attendance Tracker → Fingerprint Machines → Rules."/>
+                                <TextBlock Style="{StaticResource Muted}" FontSize="12" Margin="0,6,0,0" Text="Daffodils ERP applies them when it marks each scan (present or late, check-in or check-out, shifts). Change them on the Daffodils ERP website: Attendance Tracker → Fingerprint Machines → Rules."/>
                             </StackPanel>
                         </Border>
                         <TextBlock Text="EACH SCAN ON THIS COMPUTER COUNTS AS" Style="{StaticResource Label}"/>
@@ -301,7 +301,7 @@
 
                     <!-- 10 -->
                     <StackPanel Visibility="{Binding Step.Number, Converter={StaticResource VisibleWhen}, ConverterParameter=10}">
-                        <TextBlock Style="{StaticResource Body}" Margin="0,0,0,12" Text="Checks in with IlmForge with this computer's key, downloads the school's rules and fingerprints, and sends any scans waiting."/>
+                        <TextBlock Style="{StaticResource Body}" Margin="0,0,0,12" Text="Checks in with Daffodils ERP with this computer's key, downloads the school's rules and fingerprints, and sends any scans waiting."/>
                         <Button Content="Test sync" Style="{StaticResource PrimaryButton}" Command="{Binding TestSyncCommand}" HorizontalAlignment="Left" IsEnabled="{Binding Busy, Converter={StaticResource Not}}"/>
                     </StackPanel>
 

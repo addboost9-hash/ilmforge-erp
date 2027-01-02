@@ -122,10 +122,16 @@ public sealed partial class DashboardViewModel : PageViewModel
             var st = _sync.Status;
             (ErpLevel, ErpTitle) = st.State switch
             {
-                ConnectionState.Online => ("ok", "Connected to IlmForge"),
+                ConnectionState.Online => ("ok", "Connected to Daffodils ERP"),
                 ConnectionState.Offline => ("warn", "Offline"),
                 ConnectionState.Connecting => ("warn", "Connecting…"),
-                _ => ("bad", st.State switch { ConnectionState.Revoked => "Removed in IlmForge", ConnectionState.SwitchedOff => "Switched off in IlmForge", _ => "Not paired" }),
+                _ => ("bad", st.State switch
+                {
+                    ConnectionState.Revoked => "Removed in Daffodils ERP",
+                    ConnectionState.SwitchedOff => "Switched off in Daffodils ERP",
+                    ConnectionState.KeyUnreadable => "Pairing key unreadable: pair again",
+                    _ => "Not paired",
+                }),
             };
             ErpDetail = st.Message;
 
@@ -134,6 +140,7 @@ public sealed partial class DashboardViewModel : PageViewModel
             (SyncLevel, SyncTitle) = c.Pending == 0 ? ("ok", "Everything sent")
                 : SyncAlerts.NotSending(st) ? ("bad", $"{c.Pending} kept here, not sent")
                 : st.State != ConnectionState.Online && st.ErrorKind == ErpErrorKind.Clock ? ("bad", $"{c.Pending} waiting: clock wrong")
+                : SyncAlerts.NetworkBlocked(st) ? ("warn", $"{c.Pending} waiting: the network is blocking the connection")
                 : st.State == ConnectionState.Online ? ("warn", $"{c.Pending} sending…")
                 : ("warn", $"{c.Pending} waiting for the internet");
             SyncDetail = $"Last sync {Times.Ago(st.LastSuccessUtc)}" + (SyncAlerts.ClockOff(st.ClockOffsetSec) is { } off ? $" · This computer's clock is {off}: correct it ({Help.ClockFix})." : "");
@@ -153,7 +160,7 @@ public sealed partial class DashboardViewModel : PageViewModel
             Replace(RecentScans, recent.Select(e => ScanRow.From(e, offset)));
             var problems = new List<string>();
             if (!d.IsConnected) problems.Add($"Reader: {d.Message}");
-            if (st.LastError is { Length: > 0 } err && st.State != ConnectionState.Online) problems.Add($"IlmForge: {err}");
+            if (st.LastError is { Length: > 0 } err && st.State != ConnectionState.Online) problems.Add($"Daffodils ERP: {err}");
             if (_library.Failed > 0) problems.Add($"{_library.Failed} fingerprint(s) could not be loaded into the reader (made by another kind of reader).");
             problems.AddRange(_store.RecentSyncLog(20).Where(l => !l.Ok).Take(3).Select(l => $"{Times.DateTime(l.At, offset)} — {l.Message}"));
             Replace(Problems, problems.Distinct());
@@ -182,7 +189,7 @@ public sealed partial class DashboardViewModel : PageViewModel
     {
         var ok = await _sync.SyncNowAsync();
         Refresh();
-        if (ok) Notice = "Synced with IlmForge.";
+        if (ok) Notice = "Synced with Daffodils ERP.";
         else Error = _sync.Status.Message;
     }, "Sync now");
 }

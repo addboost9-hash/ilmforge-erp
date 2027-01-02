@@ -20,6 +20,9 @@
             <Border Style="{StaticResource NoticeBad}" Visibility="{Binding ReaderReady, Converter={StaticResource VisibleIf}, ConverterParameter=not}">
                 <TextBlock Foreground="{StaticResource BadDarkBrush}" Text="The fingerprint reader is not connected: plug it in (see the Fingerprint reader page)."/>
             </Border>
+            <Border Style="{StaticResource NoticeWarn}" Visibility="{Binding OfflineText, Converter={StaticResource VisibleIf}}">
+                <TextBlock Text="{Binding OfflineText}" Foreground="{StaticResource WarnDarkBrush}" TextWrapping="Wrap"/>
+            </Border>
             <Border Style="{StaticResource NoticeBad}" Visibility="{Binding Error, Converter={StaticResource VisibleIf}}">
                 <TextBlock Text="{Binding Error}" Foreground="{StaticResource BadDarkBrush}" TextWrapping="Wrap"/>
             </Border>

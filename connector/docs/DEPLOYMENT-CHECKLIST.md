@@ -40,7 +40,7 @@ Visitors' fingerprints are sealed with the same `BIOMETRIC_TEMPLATE_KEY` as atte
 |---|---|---|
 | `BIOMETRIC_TEMPLATE_KEY` | 32 random bytes as 64 hex digits | Seals reader fingerprints at rest (AES-256-GCM). Generate once: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` |
 | `CONNECTOR_LATEST_VERSION` | e.g. `1.0.0` | Optional. Connectors older than this show *a newer version is available* |
-| `CONNECTOR_DOWNLOAD_URL` | `https://…/IlmForgeBiometricConnectorSetup.exe` | Optional; must be HTTPS. Shown with the update |
+| `CONNECTOR_DOWNLOAD_URL` | `https://…/DaffodilsBiometricConnectorSetup.exe` | Optional; must be HTTPS. Shown with the update |
 | `BIOMETRIC_ALLOW_SIMULATED` | `1` | **Never on the live server.** Only on a local or staging server for the live check: lets the simulated reader's test fingerprints be enrolled. Without it they are refused, so test fingerprints never land on real students |
 
 About `BIOMETRIC_TEMPLATE_KEY`:
@@ -49,15 +49,15 @@ About `BIOMETRIC_TEMPLATE_KEY`:
   with it becomes unreadable** (connectors report them as unreadable) and those people must enrol again.
 - Without it, fingerprints are kept as before (not sealed); the connector's set-up says so. Fingerprints
   saved before the key was set stay readable after it is set.
-- It applies to USB-reader fingerprints (connector and IlmForge Desktop's reader), not to wall machines.
+- It applies to USB-reader fingerprints (connector and Daffodils ERP Desktop's reader), not to wall machines.
 
 ## D. After the deploy
 
 - [ ] `GET https://ilmforge-erp.onrender.com/health` → `{"status":"ok"…}`.
 - [ ] Render logs show no Prisma error during the build.
-- [ ] IlmForge (browser) → **Attendance Tracker → Fingerprint Machines → Machines** opens normally.
+- [ ] Daffodils ERP (browser) → **Attendance Tracker → Fingerprint Machines → Machines** opens normally.
 - [ ] With a test school and the connector's **simulated reader**: set-up steps 1–12 pass, enrol one
-      person, press, and the attendance appears in IlmForge. Then remove that finger and the
+      person, press, and the attendance appears in Daffodils ERP. Then remove that finger and the
       connector from **Machines**. (Or run the live check against a staging copy — BUILD-RELEASE.md.)
 
 - [ ] Visitor Desk (after connector 1.1.0 is installed somewhere): **Visitor Desk → Desk** shows the
@@ -69,10 +69,10 @@ About `BIOMETRIC_TEMPLATE_KEY`:
 - [ ] ZKFinger SDK (x64) installed; reader visible in Device Manager without a warning ([DEVICE-SETUP.md](DEVICE-SETUP.md)).
 - [ ] Windows: sleep *Never*, USB power saving off.
 - [ ] Connector installed; set-up passed with the **real** reader (step 6 green, not *skipped*).
-- [ ] The school's attendance rules checked in IlmForge (late-after time, staff shifts).
+- [ ] The school's attendance rules checked in Daffodils ERP (late-after time, staff shifts).
 - [ ] Parents' or guardians' agreement collected for students before enrolling them.
 - [ ] Two or three people enrolled and tested: present / late, check-in / check-out, *already scanned*.
-- [ ] Unplug the network for a few minutes, press, plug it back: the scans arrive in IlmForge.
+- [ ] Unplug the network for a few minutes, press, plug it back: the scans arrive in Daffodils ERP.
 - [ ] *Start with Windows* on; staff know to minimise, not close, the program.
 - [ ] Office staff shown **Enrol fingerprints**, **Attendance → Full screen**, the Dashboard.
 - [ ] Reception (if visitors' fingerprints are wanted): connector **1.1.0** on the desk's computer; one

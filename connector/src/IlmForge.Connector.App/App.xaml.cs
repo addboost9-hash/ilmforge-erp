@@ -83,7 +83,7 @@ public partial class App : Application
         HookErrors();
         BindingProblems.LogTo(_log);
         var version = Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "1.0.0";
-        _log.LogInformation("IlmForge Biometric Connector {Version} starting on {Os} ({Bits}-bit)", version, Environment.OSVersion, Environment.Is64BitProcess ? 64 : 32);
+        _log.LogInformation("Daffodils Biometric Connector {Version} starting on {Os} ({Bits}-bit)", version, Environment.OSVersion, Environment.Is64BitProcess ? 64 : 32);
 
         string? note = null;
         SqliteConnectorStore store;
@@ -97,7 +97,7 @@ public partial class App : Application
                 _log.LogWarning("The fingerprint key belongs to another Windows user or computer: local fingerprints cleared, to be downloaded again");
                 note = (note is null ? "" : note + "\n\n")
                     + "This data was made on another computer or by another Windows user, so the fingerprints kept here could not be opened. "
-                    + "They are downloaded again from IlmForge at the next sync; scans waiting to be sent are kept. "
+                    + "They are downloaded again from Daffodils ERP at the next sync; scans waiting to be sent are kept. "
                     + "If the connector says it is not paired, pair it again (Settings → Pair again).";
             }
         }
@@ -105,15 +105,15 @@ public partial class App : Application
         {
             // Not damaged: a newer connector made it. Nothing is moved or replaced.
             _log.LogCritical("The local database has schema {Schema}, newer than this version reads", ex.SchemaVersion);
-            MessageBox.Show(ex.Message + "\n\nIlmForge support (WhatsApp): " + Help.SupportWhatsApp, "IlmForge Biometric Connector", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(ex.Message + "\n\nDaffodils ERP support (WhatsApp): " + Help.SupportWhatsApp, "Daffodils Biometric Connector", MessageBoxButton.OK, MessageBoxImage.Warning);
             Shutdown(2);
             return;
         }
         catch (Exception ex)
         {
             _log.LogCritical(ex, "The local database could not be opened");
-            MessageBox.Show("The connector's database on this computer could not be opened. Close other copies of the program and try again; if it keeps happening, contact IlmForge support with the files in:\n\n" + paths.Logs,
-                "IlmForge Biometric Connector", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show("The connector's database on this computer could not be opened. Close other copies of the program and try again; if it keeps happening, contact Daffodils ERP support with the files in:\n\n" + paths.Logs,
+                "Daffodils Biometric Connector", MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown(2);
             return;
         }
@@ -131,11 +131,23 @@ public partial class App : Application
         WatchSignals(window);
 
         if (note is not null)
-            MessageBox.Show(window, note, "IlmForge Biometric Connector", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(window, note, "Daffodils Biometric Connector", MessageBoxButton.OK, MessageBoxImage.Information);
 
         var settings = _host.Services.GetRequiredService<SettingsProvider>().Current;
+        if (settings.Setup.Completed && settings.StartWithWindows) RestoreStartWithWindows();
         if (settings.Setup.Completed && settings.KioskFullScreen)
             _host.Services.GetRequiredService<AttendanceViewModel>().FullScreenCommand.Execute(null);
+    }
+
+    /// <summary>
+    /// "Start with Windows" is on in the settings: write the Windows entry again. Uninstalling
+    /// removes it, so a reinstall (or a repair) lost it, and the connector no longer opened in
+    /// the morning; written again, it also points at where the program is now.
+    /// </summary>
+    private void RestoreStartWithWindows()
+    {
+        try { StartWithWindows.Set(true); }
+        catch (Exception ex) { _log?.LogWarning(ex, "Start with Windows could not be written again"); }
     }
 
     /// <summary>
@@ -188,15 +200,19 @@ public partial class App : Application
         s.AddSingleton<SettingsProvider>();
         s.AddSingleton<IErpClient>(_ =>
         {
+            // Notes why a certificate was refused (never accepts one Windows refuses), so a wrong
+            // clock is told apart from a Wi-Fi sign-in page or a firewall in the way.
+            var certificates = new CertificateWatch();
             var handler = new SocketsHttpHandler
             {
                 PooledConnectionLifetime = TimeSpan.FromMinutes(5),
                 AutomaticDecompression = DecompressionMethods.All,
                 ConnectTimeout = TimeSpan.FromSeconds(20),
             };
+            handler.SslOptions.RemoteCertificateValidationCallback = certificates.Check;
             var http = new HttpClient(handler);
             http.DefaultRequestHeaders.UserAgent.ParseAdd($"IlmForgeBiometricConnector/{version}");
-            return new ErpClient(http);
+            return new ErpClient(http, certificates);
         });
 
         // Readers: ZKTeco (real), DigitalPersona and SecuGen (recognised only), simulated (testing only).
@@ -211,7 +227,8 @@ public partial class App : Application
             sp.GetRequiredService<SyncEngine>(), sp.GetRequiredService<DeviceManager>(), log: sp.GetRequiredService<ILogger<AttendanceService>>()));
         s.AddSingleton(sp => new AdminSession(sp.GetRequiredService<IErpClient>(), sp.GetRequiredService<SettingsProvider>()));
         s.AddSingleton(sp => new EnrollmentService(sp.GetRequiredService<PressRouter>(), sp.GetRequiredService<DeviceManager>(), sp.GetRequiredService<TemplateLibrary>(),
-            sp.GetRequiredService<IErpClient>(), sp.GetRequiredService<AdminSession>(), store, sp.GetRequiredService<SettingsProvider>(), sp.GetRequiredService<ILogger<EnrollmentService>>()));
+            sp.GetRequiredService<IErpClient>(), sp.GetRequiredService<AdminSession>(), store, sp.GetRequiredService<SettingsProvider>(), sp.GetRequiredService<ILogger<EnrollmentService>>(),
+            sp.GetRequiredService<SyncEngine>()));
         // Visitors' fingerprints for IlmForge's Visitor Desk (asked for through the server).
         s.AddSingleton(sp => new VisitorFingerService(sp.GetRequiredService<PressRouter>(), sp.GetRequiredService<DeviceManager>(), sp.GetRequiredService<TemplateLibrary>(),
             sp.GetRequiredService<IErpClient>(), store, sp.GetRequiredService<SettingsProvider>(), sp.GetRequiredService<ILogger<VisitorFingerService>>()));
@@ -281,7 +298,7 @@ public partial class App : Application
             _log?.LogError(e.Exception, "Unhandled error on the screen thread");
             e.Handled = true;
             MessageBox.Show("Something went wrong, but the connector keeps running and scans are kept. The details are in Logs.",
-                "IlmForge Biometric Connector", MessageBoxButton.OK, MessageBoxImage.Warning);
+                "Daffodils Biometric Connector", MessageBoxButton.OK, MessageBoxImage.Warning);
         };
         AppDomain.CurrentDomain.UnhandledException += (_, e) => _log?.LogCritical(e.ExceptionObject as Exception, "Unhandled error (terminating={Terminating})", e.IsTerminating);
         TaskScheduler.UnobservedTaskException += (_, e) =>

@@ -1,5 +1,9 @@
 using System.Net;
 using System.Net.Http;
+using System.Net.Security;
+using System.Security.Authentication;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using IlmForge.Connector.Core.Config;
 using IlmForge.Connector.Core.Erp;
 using IlmForge.Connector.Data;
@@ -9,12 +13,17 @@ namespace IlmForge.Connector.Tests;
 
 public class ErpClientTests
 {
-    private static (ErpClient Client, FakeHandler Handler) Client(Func<HttpRequestMessage, HttpResponseMessage> answer)
+    private static (ErpClient Client, FakeHandler Handler) Client(Func<HttpRequestMessage, HttpResponseMessage> answer, CertificateWatch? certificates = null)
     {
         var h = new FakeHandler(answer);
-        var c = new ErpClient(new HttpClient(h)) { BaseUri = ErpClient.NormalizeBaseUrl("https://erp.test") };
+        var c = new ErpClient(new HttpClient(h), certificates) { BaseUri = ErpClient.NormalizeBaseUrl("https://erp.test") };
         return (c, h);
     }
+
+    private static HelloRequest Hello() => new("PC", "1", "Win", new ReaderReport(null, null, null, null, false, false), 0, 0, 0, null, DateTimeOffset.UtcNow);
+
+    /// <summary>What the handler throws when the secure connection is refused.</summary>
+    private static HttpResponseMessage RefusedTls(HttpRequestMessage _) => throw new HttpRequestException("The SSL connection could not be established.", new AuthenticationException("The remote certificate is invalid."));
 
     [Theory]
     [InlineData("ilmforge-erp.onrender.com", "https://ilmforge-erp.onrender.com/")]
@@ -26,9 +35,29 @@ public class ErpClientTests
     [InlineData("https://ilmforge-erp.onrender.com/login", "https://ilmforge-erp.onrender.com/")]
     [InlineData("https://ilmforge-erp.vercel.app/attendance", "https://ilmforge-erp.onrender.com/")]
     [InlineData("ilmforge-erp.vercel.app", "https://ilmforge-erp.onrender.com/")]
-    [InlineData("http://192.168.1.10:5000/api/v1", "https://192.168.1.10:5000/")]
+    [InlineData("https://10.0.0.5/api/v1", "https://10.0.0.5/")]
+    [InlineData("http://203.0.113.9:5000/api/v1", "https://203.0.113.9:5000/")]
     public void Server_addresses_are_tidied(string typed, string expected)
         => Assert.Equal(expected, ErpClient.NormalizeBaseUrl(typed).ToString());
+
+    [Theory]
+    [InlineData("http://192.168.1.10:8090")]
+    [InlineData("192.168.1.10:8090")]
+    [InlineData("http://192.168.1.10")]
+    [InlineData("http://10.0.0.7:5000/api/v1")]
+    [InlineData("172.16.4.2")]
+    [InlineData("http://169.254.10.1")]
+    [InlineData("http://[fd00::5]:3000")]
+    [InlineData("http://localhost:8090")]
+    [InlineData("http://DESKTOP-PC:8090")]
+    public void A_Desktop_address_on_the_school_network_is_explained_not_made_https(string typed)
+    {
+        var e = Assert.Throws<ErpException>(() => ErpClient.TidyBaseUrl(typed));
+        Assert.Equal(ErpErrorKind.Validation, e.Kind);
+        Assert.Equal(ErpClient.DesktopAddressMessage, e.Message);
+        Assert.Contains("Daffodils ERP Desktop", e.Message);
+        Assert.Contains(ConnectorSettings.DefaultErpUrl, e.Message);
+    }
 
     [Fact]
     public void Each_change_to_a_typed_address_is_explained()
@@ -178,6 +207,91 @@ public class ErpClientTests
         var e = await Assert.ThrowsAsync<ErpException>(() => c.CheckHealthAsync());
         Assert.Equal(ErpErrorKind.Offline, e.Kind);
         Assert.True(e.IsTransient);
+    }
+
+    [Fact]
+    public async Task A_refused_secure_connection_is_not_blamed_on_the_clock_without_a_reason()
+    {
+        var (c, _) = Client(RefusedTls);
+        var e = await Assert.ThrowsAsync<ErpException>(() => c.HelloAsync("ifc_x", Hello()));
+        Assert.Equal(ErpErrorKind.Blocked, e.Kind);
+        Assert.Contains("blocking the secure connection", e.Message);
+        Assert.DoesNotContain("date or time", e.Message);
+        Assert.True(e.IsTransient);
+    }
+
+    [Fact]
+    public async Task The_clock_is_blamed_when_this_computers_time_is_outside_the_certificates_dates()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var watch = new CertificateWatch();
+        // A computer years behind: the server's own certificate is not valid yet, nothing else wrong.
+        watch.Note(new CertificateWatch.Refusal(now, now.AddDays(30), now.AddDays(120), false, "CN=erp.test (issued by CN=Trusted CA)"));
+        var (c, _) = Client(RefusedTls, watch);
+        var e = await Assert.ThrowsAsync<ErpException>(() => c.HelloAsync("ifc_x", Hello()));
+        Assert.Equal(ErpErrorKind.Clock, e.Kind);
+        Assert.Contains("date or time is wrong", e.Message);
+        // What was refused is kept for the log, not shown.
+        Assert.Contains("CN=erp.test", e.InnerException!.Message);
+        Assert.DoesNotContain("CN=", e.Message);
+        Assert.True(e.IsTransient);
+    }
+
+    [Fact]
+    public async Task A_certificate_in_its_dates_or_not_trusted_is_the_network_not_the_clock()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var inDates = new CertificateWatch();
+        inDates.Note(new CertificateWatch.Refusal(now, now.AddDays(-1), now.AddDays(300), true, "CN=Wi-Fi portal"));
+        var (a, _) = Client(RefusedTls, inDates);
+        Assert.Equal(ErpErrorKind.Blocked, (await Assert.ThrowsAsync<ErpException>(() => a.HelloAsync("ifc_x", Hello()))).Kind);
+
+        // A firewall's own expired certificate: outside its dates, but not trusted either.
+        var untrusted = new CertificateWatch();
+        untrusted.Note(new CertificateWatch.Refusal(now, now.AddDays(-400), now.AddDays(-35), true, "CN=Firewall"));
+        var (b, _) = Client(RefusedTls, untrusted);
+        Assert.Equal(ErpErrorKind.Blocked, (await Assert.ThrowsAsync<ErpException>(() => b.HelloAsync("ifc_x", Hello()))).Kind);
+    }
+
+    [Fact]
+    public void The_certificate_check_only_notes_it_accepts_exactly_what_windows_accepts()
+    {
+        var watch = new CertificateWatch();
+        using var key = RSA.Create(2048);
+        var req = new CertificateRequest("CN=Firewall block page", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        using var cert = req.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-400), DateTimeOffset.UtcNow.AddDays(-35));
+        using var chain = new X509Chain();
+        chain.ChainPolicy.RevocationMode = X509RevocationMode.NoCheck;
+        chain.ChainPolicy.DisableCertificateDownloads = true;
+        chain.Build(cert);
+
+        Assert.False(watch.Check(this, cert, chain, SslPolicyErrors.RemoteCertificateChainErrors));
+        var seen = watch.Recent()!;
+        Assert.True(seen.OtherProblems); // self-signed: not trusted, whatever the clock says
+        Assert.False(seen.ClockLikely);
+        Assert.Contains("CN=Firewall block page", seen.Details);
+
+        // No problem found by Windows: accepted, as without the check.
+        Assert.True(watch.Check(this, cert, chain, SslPolicyErrors.None));
+        Assert.False(watch.Check(this, null, null, SslPolicyErrors.RemoteCertificateNotAvailable));
+    }
+
+    [Fact]
+    public async Task A_web_page_instead_of_the_servers_answer_is_the_network_in_the_way()
+    {
+        var (c, _) = Client(_ => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("<!doctype html><html><body>Sign in to the Wi-Fi</body></html>", System.Text.Encoding.UTF8, "text/html") });
+        var e = await Assert.ThrowsAsync<ErpException>(() => c.HelloAsync("ifc_x", Hello()));
+        Assert.Equal(ErpErrorKind.Blocked, e.Kind);
+        Assert.DoesNotContain("Is the address", e.Message);
+        Assert.True(e.IsTransient);
+
+        var (portal, _) = Client(_ => new HttpResponseMessage((HttpStatusCode)511) { Content = new StringContent("<html>Log in</html>") });
+        Assert.Equal(ErpErrorKind.Blocked, (await Assert.ThrowsAsync<ErpException>(() => portal.HelloAsync("ifc_x", Hello()))).Kind);
+
+        // A web page from Daffodils ERP online's own server address: never the website, so the network.
+        var (online, _) = Client(_ => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("<html>Package finished</html>") });
+        var h = await Assert.ThrowsAsync<ErpException>(() => online.CheckHealthAsync(ErpClient.NormalizeBaseUrl(ConnectorSettings.DefaultErpUrl)));
+        Assert.Equal(ErpErrorKind.Blocked, h.Kind);
     }
 
     [Fact]

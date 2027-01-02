@@ -5,7 +5,7 @@
         <StackPanel DockPanel.Dock="Top">
             <TextBlock Text="Logs" Style="{StaticResource H1}"/>
             <TextBlock Style="{StaticResource Muted}" Margin="0,2,0,12">
-                <Run Text="What the connector did, for IlmForge support. Keys, sign-in tokens, passwords and fingerprints are never written here. Kept for 14 days in"/>
+                <Run Text="What the connector did, for Daffodils ERP support. Keys, sign-in tokens, passwords and fingerprints are never written here. Kept for 14 days in"/>
                 <Run Text="{Binding Folder, Mode=OneWay}"/>
             </TextBlock>
             <Border Style="{StaticResource NoticeOk}" Visibility="{Binding Notice, Converter={StaticResource VisibleIf}}">

@@ -14,9 +14,9 @@ namespace IlmForge.Connector.Tests;
 /// </summary>
 public class AttendanceAndSyncTests
 {
-    private static async Task<TestEnv> ReadyAsync()
+    private static async Task<TestEnv> ReadyAsync(TimeProvider? clock = null)
     {
-        var env = new TestEnv();
+        var env = new TestEnv(clock: clock);
         env.Erp.AddPerson("student", 42, "Ali Raza");
         env.Erp.AddTemplate("142", 6, "ali-index");
         env.Erp.AddPerson("staff", 5, "Mrs Khan");
@@ -235,6 +235,87 @@ public class AttendanceAndSyncTests
     }
 
     [Fact]
+    public async Task A_scan_keeps_the_clock_offset_of_the_last_check_in_and_sends_it_even_after_the_clock_is_fixed()
+    {
+        using var env = await ReadyAsync();
+        // The check-in found this computer 5 hours fast.
+        env.Erp.HelloClockOffset = -5 * 3600;
+        Assert.True(await env.Sync.SyncNowAsync());
+
+        // The internet goes; scans are kept, each with the offset known when it was taken.
+        env.Erp.FailWith = ErpErrorKind.Offline;
+        Assert.False(await env.Sync.SyncNowAsync());
+        var f = await env.PressAsync("ali-index", x => x.Kind == ScanKind.Recorded);
+        Assert.Equal(-5 * 3600, env.Store.GetEvent(f.EventId!)!.ClockOffsetSec);
+
+        // The clock is set right and the internet comes back: the check-in now says 0, but the
+        // scan still carries the offset of its own time, so the server corrects it rightly.
+        env.Erp.HelloClockOffset = 0;
+        env.Erp.FailWith = null;
+        Assert.True(await env.Sync.SyncNowAsync());
+        Assert.Equal(-5 * 3600, env.Erp.Received[f.EventId!].ClockOffsetSec);
+        Assert.Equal(EventState.Synced, env.Store.GetEvent(f.EventId!)!.State);
+    }
+
+    [Fact]
+    public async Task Once_the_clock_is_changed_a_scan_keeps_no_offset_and_the_server_uses_the_next_check_in()
+    {
+        var clock = new SettableClock { Shift = TimeSpan.FromHours(5) };
+        using var env = await ReadyAsync(clock);
+        env.Erp.HelloClockOffset = -5 * 3600;
+        Assert.True(await env.Sync.SyncNowAsync());
+        Assert.Equal(-5 * 3600, env.Sync.OffsetForScan());
+
+        // A few seconds of drift change nothing.
+        clock.Shift += TimeSpan.FromSeconds(20);
+        Assert.Equal(-5 * 3600, env.Sync.OffsetForScan());
+
+        // Someone sets the clock right while the internet is down: the old offset is not true any more.
+        env.Erp.FailWith = ErpErrorKind.Offline;
+        clock.Shift = TimeSpan.Zero;
+        Assert.Null(env.Sync.OffsetForScan());
+        var f = await env.PressAsync("khan-thumb", x => x.Kind == ScanKind.Recorded);
+        Assert.Null(env.Store.GetEvent(f.EventId!)!.ClockOffsetSec);
+
+        env.Erp.FailWith = null;
+        Assert.True(await env.Sync.SyncNowAsync());
+        Assert.Null(env.Erp.Received[f.EventId!].ClockOffsetSec);
+    }
+
+    [Fact]
+    public async Task A_pairing_key_that_cannot_be_read_says_so_and_scans_are_kept_not_sent()
+    {
+        using var env = await ReadyAsync();
+        // As after a Windows password reset: the key is there but cannot be opened.
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        using (var c = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={env.Store.DatabasePath};Pooling=False"))
+        {
+            c.Open();
+            using var cmd = c.CreateCommand();
+            cmd.CommandText = "UPDATE meta SET value = 'AAAAAAAA' WHERE key = 'secret:deviceKey'";
+            cmd.ExecuteNonQuery();
+        }
+
+        Assert.False(await env.Sync.SyncNowAsync());
+        Assert.Equal(ConnectionState.KeyUnreadable, env.Sync.Status.State);
+        Assert.Equal(SyncEngine.KeyUnreadableText, env.Sync.Status.Message);
+        Assert.DoesNotContain("Not paired", env.Sync.Status.Message);
+        Assert.Contains("Pair again in Settings", SyncAlerts.Banner(env.Sync.Status));
+
+        var f = await env.PressAsync("ali-index", x => x.Kind == ScanKind.Recorded);
+        Assert.Contains("NOT being sent", f.Message);
+        Assert.Equal(EventState.Pending, env.Store.GetEvent(f.EventId!)!.State);
+    }
+
+    [Fact]
+    public async Task Not_paired_at_all_is_still_not_paired()
+    {
+        using var env = new TestEnv(paired: false);
+        Assert.False(await env.Sync.SyncNowAsync());
+        Assert.Equal(ConnectionState.NotPaired, env.Sync.Status.State);
+    }
+
+    [Fact]
     public async Task Fingerprints_are_matched_with_no_internet_from_the_start()
     {
         TestEnv first = await ReadyAsync();
@@ -252,5 +333,7 @@ public class AttendanceAndSyncTests
         var f = await env.PressAsync("ali-index");
         Assert.Equal(ScanKind.Recorded, f.Kind);
         Assert.True(f.Offline);
+        // No check-in in this run: no offset is known, and none is kept (the server uses its next one).
+        Assert.Null(env.Store.GetEvent(f.EventId!)!.ClockOffsetSec);
     }
 }

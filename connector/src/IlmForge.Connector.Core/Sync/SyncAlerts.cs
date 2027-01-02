@@ -12,8 +12,15 @@ namespace IlmForge.Connector.Core.Sync;
 /// </summary>
 public static class SyncAlerts
 {
-    /// <summary>A clock this far from the server's is told (IlmForge corrects smaller differences quietly).</summary>
+    /// <summary>
+    /// A clock more than this from the server's is told, and Daffodils ERP corrects scan times
+    /// by the difference (the same two minutes on the server and the website's machine card).
+    /// A smaller difference is left alone.
+    /// </summary>
     public const int ClockToleranceSeconds = 120;
+
+    /// <summary>A clock more than this off is NOT corrected (a date set wrong): scans taken by it are refused or land on the wrong day.</summary>
+    public const int ClockFixMaxSeconds = 2 * 86400;
 
     /// <summary>A length of time as people say it: "12 min", "3 h 5 min", "2 d 4 h".</summary>
     public static string Duration(TimeSpan t)
@@ -39,23 +46,46 @@ public static class SyncAlerts
     public static bool ClockWrong(SyncStatus s)
         => ClockOff(s.ClockOffsetSec) is not null || (s.ErrorKind == ErpErrorKind.Clock && s.State != ConnectionState.Online);
 
-    /// <summary>Scans are kept here and nothing is sent until someone acts on the website.</summary>
-    public static bool NotSending(SyncStatus s) => s.State is ConnectionState.Revoked or ConnectionState.SwitchedOff;
+    /// <summary>
+    /// Something on this network is in the way of the secure connection (a Wi-Fi sign-in
+    /// page, a finished internet package, a firewall), and the clock is not the problem.
+    /// </summary>
+    public static bool NetworkBlocked(SyncStatus s) => s.ErrorKind == ErpErrorKind.Blocked && s.State == ConnectionState.Offline && !ClockWrong(s);
+
+    /// <summary>Scans are kept here and nothing is sent until someone acts (on the website, or pairs again).</summary>
+    public static bool NotSending(SyncStatus s) => s.State is ConnectionState.Revoked or ConnectionState.SwitchedOff or ConnectionState.KeyUnreadable;
 
     /// <summary>The red line at the top of the attendance screen, or null when all is well.</summary>
     public static string? Banner(SyncStatus s)
     {
         if (s.State == ConnectionState.Revoked)
-            return "Scans are saved on this computer but NOT sent: this connector was removed on the IlmForge website. Ask the administrator to pair it again (Settings → Pair again).";
+            return "Scans are saved on this computer but NOT sent: this connector was removed on the Daffodils ERP website. Ask the administrator to pair it again (Settings → Pair again).";
         if (s.State == ConnectionState.SwitchedOff)
-            return $"Scans are saved on this computer but NOT sent: this connector is switched off on the IlmForge website ({Help.MachinesPath}).";
+            return $"Scans are saved on this computer but NOT sent: this connector is switched off on the Daffodils ERP website ({Help.MachinesPath}).";
+        if (s.State == ConnectionState.KeyUnreadable)
+            return $"Scans are saved on this computer but NOT sent: {SyncEngine.KeyUnreadableText}";
         if (ClockWrong(s))
         {
             var off = ClockOff(s.ClockOffsetSec);
-            return $"This computer's date or time is wrong{(off is null ? "" : $" ({off})")}. Fix it: {Help.ClockFix}. Scans are timed by this clock.";
+            return $"This computer's date or time is wrong{(off is null ? "" : $" ({off})")}. Fix it: {Help.ClockFix}. {ClockEffect(s.ClockOffsetSec)}";
         }
+        if (NetworkBlocked(s))
+            return $"{ErpClient.BlockedMessage} Scans are kept and sent later.";
         return null;
     }
+
+    /// <summary>
+    /// What a wrong clock does to scans: up to two days off, Daffodils ERP corrects their times
+    /// (also of scans kept offline, from 1.4.0); more than that it does NOT, and a clock ahead
+    /// has its scans refused.
+    /// </summary>
+    public static string ClockEffect(int? offsetSeconds) => offsetSeconds switch
+    {
+        int s when Math.Abs(s) > ClockFixMaxSeconds && s < 0 => "Scans taken now are NOT corrected (more than 2 days off) and will be refused.",
+        int s when Math.Abs(s) > ClockFixMaxSeconds => "Scans taken now are NOT corrected (more than 2 days off): they would count on the wrong day.",
+        int s when Math.Abs(s) > ClockToleranceSeconds => "Daffodils ERP corrects the scan times meanwhile.",
+        _ => "Scans are timed by this clock.",
+    };
 
     /// <summary>What "Attendance recorded" adds, and whether the scan is only waiting for the internet.</summary>
     public static (string Message, bool Offline) Recorded(SyncStatus s)
@@ -63,7 +93,9 @@ public static class SyncAlerts
         if (NotSending(s)) return ("Saved on this computer. It is NOT being sent: see the message at the top.", false);
         if (s.State != ConnectionState.Online && s.ErrorKind == ErpErrorKind.Clock)
             return ("Saved on this computer. It is sent once this computer's date and time are right: see the message at the top.", false);
-        if (s.State == ConnectionState.Online) return ("Sending to IlmForge…", false);
-        return ("Saved on this computer: it is sent to IlmForge when the internet is back.", true);
+        if (NetworkBlocked(s))
+            return ("Saved on this computer: it is sent to Daffodils ERP once the network lets it through (see the message at the top).", true);
+        if (s.State == ConnectionState.Online) return ("Sending to Daffodils ERP…", false);
+        return ("Saved on this computer: it is sent to Daffodils ERP when the internet is back.", true);
     }
 }

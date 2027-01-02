@@ -1,7 +1,7 @@
-; IlmForge Biometric Connector — Windows installer (Inno Setup 6).
+; Daffodils Biometric Connector — Windows installer (Inno Setup 6).
 ;
 ; Build with build.ps1 (it publishes the program first), or by hand:
-;   ISCC.exe /DAppVersion=1.3.0 /DPublishDir=..\artifacts\publish IlmForgeBiometricConnector.iss
+;   ISCC.exe /DAppVersion=1.4.0 /DPublishDir=..\artifacts\publish IlmForgeBiometricConnector.iss
 ;   Signed (build.ps1 -CertThumbprint does this): add /DSignTool=ilmforge and
 ;   /S"ilmforge=signtool.exe sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 /sha1 <thumbprint> $f"
 ;
@@ -20,14 +20,20 @@
 ;     replaced, and a silent upgrade opens it again afterwards.
 
 #ifndef AppVersion
-  #define AppVersion "1.3.0"
+  #define AppVersion "1.4.0"
 #endif
 #ifndef PublishDir
   #define PublishDir "..\artifacts\publish"
 #endif
-#define AppName "IlmForge Biometric Connector"
+#define AppName "Daffodils Biometric Connector"
+; Before 1.4.0 it was the IlmForge Biometric Connector: its shortcuts are
+; replaced (see [InstallDelete]); the exe, its data folder, the mutex and the
+; auto-start entry keep their names so an upgrade carries on as before.
+#define OldAppName "IlmForge Biometric Connector"
 #define AppExe "IlmForgeBiometricConnector.exe"
 #define GuideUrl "https://ilmforge-erp.vercel.app/guides/IlmForge-Biometric-Connector-Guide.pdf"
+; ZKTeco's own page for the driver (it asks for a ZKTeco account to download).
+#define ZkDriverUrl "https://www.zkteco.com/en/Biometrics_Module_SDK/ZKFinger-SDK-for-Windows"
 
 [Setup]
 ; The AppId identifies the program for upgrades and uninstall: never change it.
@@ -35,13 +41,13 @@ AppId={{6F0B7A52-3C1E-4D8B-9A57-1B2E4C9D7F31}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppVerName={#AppName} {#AppVersion}
-AppPublisher=IlmForge
+AppPublisher=Daffodils Foundation ERP
 AppPublisherURL=https://ilmforge-erp.vercel.app
 AppSupportURL=https://ilmforge-erp.vercel.app
 VersionInfoVersion={#AppVersion}
 VersionInfoProductName={#AppName}
-DefaultDirName={autopf}\IlmForge Biometric Connector
-DefaultGroupName=IlmForge
+DefaultDirName={autopf}\Daffodils Biometric Connector
+DefaultGroupName=Daffodils ERP
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
@@ -51,7 +57,7 @@ MinVersion=10.0.14393
 ; closed in PrepareToInstall / InitializeUninstall instead (see [Code]).
 CloseApplications=no
 OutputDir=..\artifacts
-OutputBaseFilename=IlmForgeBiometricConnectorSetup
+OutputBaseFilename=DaffodilsBiometricConnectorSetup
 SetupIconFile=..\src\IlmForge.Connector.App\Assets\icon.ico
 UninstallDisplayIcon={app}\{#AppExe}
 UninstallDisplayName={#AppName}
@@ -75,8 +81,13 @@ Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription:
 [Files]
 Source: "{#PublishDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
+[InstallDelete]
+; The shortcuts of the versions before 1.4.0 (named IlmForge Biometric Connector).
+Type: files; Name: "{autoprograms}\{#OldAppName}.lnk"
+Type: files; Name: "{autodesktop}\{#OldAppName}.lnk"
+
 [Icons]
-Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"; Comment: "Fingerprint attendance for IlmForge"
+Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"; Comment: "Fingerprint attendance for Daffodils Foundation ERP"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon
 
 [Run]
@@ -91,7 +102,7 @@ const
   AppMutexName = 'Local\IlmForge.BiometricConnector';
   QuitEventName = 'Local\IlmForge.BiometricConnector.Quit';
   EVENT_MODIFY_STATE = $0002;
-  StillOpenText = 'The IlmForge Biometric Connector is still open. Close its window (the X at the top right, then Yes), then click Retry.';
+  StillOpenText = 'The Daffodils Biometric Connector is still open. Close its window (the X at the top right, then Yes), then click Retry.';
 
 var
   DriverPage: TOutputMsgWizardPage;
@@ -160,16 +171,24 @@ begin
     MsgBox('The guide could not be opened. It is at {#GuideUrl}', mbInformation, MB_OK);
 end;
 
+procedure OpenDriverClick(Sender: TObject);
+var
+  ErrorCode: Integer;
+begin
+  if not ShellExec('open', '{#ZkDriverUrl}', '', '', SW_SHOWNORMAL, ewNoWait, ErrorCode) then
+    MsgBox('The page could not be opened. It is at {#ZkDriverUrl}', mbInformation, MB_OK);
+end;
+
 procedure InitializeWizard;
 var
-  GuideButton: TNewButton;
+  GuideButton, DriverButton: TNewButton;
 begin
   DriverPage := CreateOutputMsgPage(wpSelectTasks,
     'Fingerprint reader driver',
     'ZKTeco''s fingerprint driver is not installed yet',
     'The connector works with ZKTeco USB fingerprint readers (Live20R, SLK20R, ZK9500). ' +
     'They need ZKTeco''s driver, installed once: ZKFinger SDK for Windows, 64-bit (x64). ' +
-    'It is not included here because ZKTeco licenses it: get it from the CD that came with the reader, or from the seller.' + #13#10#13#10 +
+    'It is not included here because ZKTeco licenses it: get it from the reader''s seller or CD, or from ZKTeco''s download page (it asks you to sign in with a ZKTeco account).' + #13#10#13#10 +
     'You can finish this installation first. Then install the driver and plug the reader in: the connector finds it by itself.');
   GuideButton := TNewButton.Create(DriverPage);
   GuideButton.Parent := DriverPage.Surface;
@@ -179,6 +198,14 @@ begin
   GuideButton.Width := ScaleX(170);
   GuideButton.Height := WizardForm.NextButton.Height;
   GuideButton.OnClick := @OpenGuideClick;
+  DriverButton := TNewButton.Create(DriverPage);
+  DriverButton.Parent := DriverPage.Surface;
+  DriverButton.Caption := 'ZKTeco''s download page';
+  DriverButton.Left := GuideButton.Left + GuideButton.Width + ScaleX(10);
+  DriverButton.Top := GuideButton.Top;
+  DriverButton.Width := ScaleX(170);
+  DriverButton.Height := GuideButton.Height;
+  DriverButton.OnClick := @OpenDriverClick;
   // The Ready page's first line can be long: wrap it instead of hiding it to the right.
   WizardForm.ReadyMemo.WordWrap := True;
 end;

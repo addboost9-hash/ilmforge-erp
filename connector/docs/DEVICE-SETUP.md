@@ -39,7 +39,7 @@ maker's library and whether it is 64-bit, before opening the reader.
 - In the connector: **Fingerprint reader → Check drivers and libraries** shows each check.
 
 > Only one program can use the reader at a time. Close ZKTeco's demo program, ZKTime / ZKBio Time,
-> and do not use **IlmForge Desktop's own USB reader** with the same reader on the same computer.
+> and do not use **Daffodils ERP Desktop's own USB reader** with the same reader on the same computer.
 
 ## Windows settings (keep the reader working all day)
 
@@ -65,14 +65,14 @@ maker's library and whether it is 64-bit, before opening the reader.
 - The reader is taken as unplugged only after two status checks in a row miss it (about 5 seconds).
 - Library answers the connector does not expect are written to **Logs** with their code (the first time
   each, then every 500th), and recognised fingers with their fingerprint number and score, never the
-  fingerprint itself. Send these lines to IlmForge support when tuning a reader.
+  fingerprint itself. Send these lines to Daffodils ERP support when tuning a reader.
 
 ## Simulated reader (testing only)
 
-**Fingerprint reader → Switch on the simulated reader**, or set-up step 5 → **Advanced (for IlmForge
+**Fingerprint reader → Switch on the simulated reader**, or set-up step 5 → **Advanced (for Daffodils ERP
 support)** (administrator sign-in and a confirmation; set-up cannot finish while it is on).
 It reads no real fingers: *Simulate a press* uses a name as the "finger", and a red banner is on every
-screen. It exists to try the program and train staff without hardware. IlmForge's **Machines** page
+screen. It exists to try the program and train staff without hardware. Daffodils ERP's **Machines** page
 also shows a red warning for a connector running it. Never use it for real attendance.
 
 ## Templates

@@ -64,7 +64,7 @@ public sealed partial class HistoryViewModel : PageViewModel
             var list = _store.Events(q);
             Rows.Clear();
             foreach (var e in list) Rows.Add(ScanRow.From(e, off));
-            Summary = $"{list.Count} scan(s){(list.Count >= q.Limit ? " (the newest 5000)" : "")}. Times are in the school's time zone (UTC{(off >= TimeSpan.Zero ? "+" : "-")}{off:hh\\:mm}). Scans IlmForge has are kept here for {_settings.Current.KeepFinishedDays} days; scans not yet sent are never deleted.";
+            Summary = $"{list.Count} scan(s){(list.Count >= q.Limit ? " (the newest 5000)" : "")}. Times are in the school's time zone (UTC{(off >= TimeSpan.Zero ? "+" : "-")}{off:hh\\:mm}). Scans Daffodils ERP has are kept here for {_settings.Current.KeepFinishedDays} days; scans not yet sent are never deleted.";
         }
         catch (Exception e)
         {
@@ -147,8 +147,9 @@ public sealed partial class SyncViewModel : PageViewModel
             ConnectionState.Offline => "Offline",
             ConnectionState.Connecting => "Connecting",
             ConnectionState.NotPaired => "Not paired",
-            ConnectionState.Revoked => "Removed on the IlmForge website",
-            ConnectionState.SwitchedOff => "Switched off on the IlmForge website",
+            ConnectionState.KeyUnreadable => "Pairing key unreadable: pair again (Settings)",
+            ConnectionState.Revoked => "Removed on the Daffodils ERP website",
+            ConnectionState.SwitchedOff => "Switched off on the Daffodils ERP website",
             _ => s.State.ToString(),
         };
         Message = s.Message;
@@ -158,7 +159,7 @@ public sealed partial class SyncViewModel : PageViewModel
         Rejected = s.Rejected;
         Syncing = s.Syncing;
         Clock = SyncAlerts.ClockOff(s.ClockOffsetSec) is { } clockOff
-            ? $"This computer's clock is {clockOff}. IlmForge uses the time of each scan: set the clock right (Windows Settings → Time & language → Date & time → Sync now)."
+            ? $"This computer's clock is {clockOff}. {SyncAlerts.ClockEffect(s.ClockOffsetSec)} Set the clock right (Windows Settings → Time & language → Date & time → Sync now)."
             : null;
         Server = _settings.Current.ErpUrl;
         try

@@ -5,7 +5,7 @@
         <StackPanel Margin="28,24" MaxWidth="900" HorizontalAlignment="Left">
             <TextBlock Text="Backup &amp; restore" Style="{StaticResource H1}"/>
             <TextBlock Style="{StaticResource Muted}" Margin="0,2,0,12"
-                       Text="A backup holds the scans waiting to be sent, the fingerprints (encrypted) and the settings. It can be restored only on this computer by this Windows user, because its keys are protected by Windows. Everything sent is safe in IlmForge anyway; fingerprints are downloaded again after pairing."/>
+                       Text="A backup holds the scans waiting to be sent, the fingerprints (encrypted) and the settings. It can be restored only on this computer by this Windows user, because its keys are protected by Windows. Everything sent is safe in Daffodils ERP anyway; fingerprints are downloaded again after pairing."/>
             <Border Style="{StaticResource NoticeBad}" Visibility="{Binding Error, Converter={StaticResource VisibleIf}}">
                 <TextBlock Text="{Binding Error}" Foreground="{StaticResource BadDarkBrush}" TextWrapping="Wrap"/>
             </Border>

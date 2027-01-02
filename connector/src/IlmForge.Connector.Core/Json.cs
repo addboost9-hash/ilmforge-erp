@@ -21,4 +21,4 @@ public static class Json
 }
 
 /// <summary>The program's name and version, for the server and the screens.</summary>
-public sealed record AppInfo(string Version, string Product = "IlmForge Biometric Connector");
+public sealed record AppInfo(string Version, string Product = "Daffodils Biometric Connector");

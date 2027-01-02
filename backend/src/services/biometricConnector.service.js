@@ -51,9 +51,13 @@ const RELATIONS = ['father', 'mother', 'guardian'];
 // The connector's simulated reader (testing only) starts every template with this.
 const SIMULATED_MARK = 'ILMFORGE-SIMULATED-FINGERPRINT-TESTING-ONLY';
 const allowSimulated = () => process.env.BIOMETRIC_ALLOW_SIMULATED === '1';
-// A connector computer's clock this far off (by its last hello) is corrected for.
+// A connector computer's clock this far off (by its last hello, or by the
+// offset the connector knew when it took the scan) is corrected for.
 const CLOCK_FIX_MIN_SEC = 120;
 const CLOCK_FIX_MAX_SEC = 2 * 86400;
+/* The correction for a clock offset (server minus computer, seconds), in ms:
+   0 when it is small, unknown, or days off (a date set wrong later). */
+const clockFix = (off) => (Number.isFinite(off) && Math.abs(off) >= CLOCK_FIX_MIN_SEC && Math.abs(off) <= CLOCK_FIX_MAX_SEC ? off * 1000 : 0);
 
 const text = (v, n) => String(v ?? '').trim().replace(/\s+/g, ' ').slice(0, n);
 const fail = (error, status = 400, extra = {}) => ({ error, status, ...extra });
@@ -161,7 +165,7 @@ async function makePairCode({ schoolId, user, ip, ua }) {
 /** The code a connector typed, if it can still pair: { token, user, schoolId } or a failure. */
 async function liveCode(raw) {
   const code = tidyPairCode(raw);
-  const bad = fail(`That pairing code is not right, or it has expired (a code works for ${PAIR_CODE_MINUTES} minutes, once). Get a new one on the IlmForge website: ${PAIR_PAGE}.`, 404, { code: 'bad_code' });
+  const bad = fail(`That pairing code is not right, or it has expired (a code works for ${PAIR_CODE_MINUTES} minutes, once). Get a new one on the Daffodils ERP website: ${PAIR_PAGE}.`, 404, { code: 'bad_code' });
   if (code.length !== 8) return bad;
   const token = await prisma.otpToken.findFirst({ where: { otpHash: pairCodeHash(code), type: PAIR_CODE_TYPE, isUsed: false, expiresAt: { gt: new Date() } } });
   if (!token) return bad;
@@ -170,7 +174,7 @@ async function liveCode(raw) {
     return fail("The account that made this code cannot pair connectors any more. Ask the school's administrator for a new code.", 403, { code: 'bad_code' });
   }
   if (!user.school || user.school.status !== 'active') {
-    return fail("The school's IlmForge account is not active (expired or switched off), so it cannot pair a connector. Renew it first.", 403, { code: 'school_inactive' });
+    return fail("The school's Daffodils ERP account is not active (expired or switched off), so it cannot pair a connector. Renew it first.", 403, { code: 'school_inactive' });
   }
   return { token, user, schoolId: user.schoolId };
 }
@@ -211,8 +215,8 @@ async function deviceForKey(header) {
   const key = m?.[1] || '';
   if (!key.startsWith(KEY_PREFIX) || key.length < 20 || key.length > 100) return fail('This connector is not paired: sign in on it to pair it.', 401, { code: 'unpaired' });
   const device = await prisma.biometricDevice.findUnique({ where: { keyHash: hashKey(key) } });
-  if (!device || device.kind !== KIND) return fail('This connector was removed in IlmForge: sign in on it to pair it again.', 401, { code: 'revoked' });
-  if (!device.isActive) return fail('This connector is switched off in IlmForge: switch it on in Attendance Tracker → Fingerprint Machines → Machines.', 403, { code: 'off' });
+  if (!device || device.kind !== KIND) return fail('This connector was removed in Daffodils ERP: sign in on it to pair it again.', 401, { code: 'revoked' });
+  if (!device.isActive) return fail('This connector is switched off in Daffodils ERP: switch it on in Attendance Tracker → Fingerprint Machines → Machines.', 403, { code: 'off' });
   return { device };
 }
 
@@ -338,7 +342,7 @@ function download() {
  * of kind "visitor": an older connector would take them for attendance.
  */
 async function templates(device, { format = 'reader', since = null, visitors = false } = {}) {
-  if (!FORMATS.includes(format)) return fail(`Fingerprints of the format "${text(format, 20)}" are not kept by IlmForge.`, 400);
+  if (!FORMATS.includes(format)) return fail(`Fingerprints of the format "${text(format, 20)}" are not kept by Daffodils ERP.`, 400);
   const { schoolId } = device;
   const serverTime = new Date();
   // The list without the fingerprint data: after a download, only what
@@ -401,8 +405,10 @@ async function templates(device, { format = 'reader', since = null, visitors = f
 }
 
 /**
- * Scans from the connector: [{ eventId, pin, at, direction? }]. Each is
- * answered by its eventId:
+ * Scans from the connector: [{ eventId, pin, at, direction?, clockOffsetSec? }].
+ * clockOffsetSec (connector 1.4.0 and later) is the clock offset the connector
+ * knew when it took the scan; without it, the one of its last hello is used.
+ * Each is answered by its eventId:
  *   marked     marked by markPass (action in / out / again, status, message)
  *   duplicate  received before (this scan, sent again)
  *   unlinked   its user number is linked to nobody now: kept, and marked
@@ -423,8 +429,7 @@ async function takeEvents(device, events) {
   // a clock minutes off would make arrivals late or early, or (ahead) every
   // scan refused. Corrected when clearly off, but not by days (a date set
   // wrong after the scans were taken).
-  const off = Number(infoOf(device).clockOffsetSec);
-  const fix = Number.isFinite(off) && Math.abs(off) >= CLOCK_FIX_MIN_SEC && Math.abs(off) <= CLOCK_FIX_MAX_SEC ? off * 1000 : 0;
+  const helloFix = clockFix(Number(infoOf(device).clockOffsetSec));
   const results = new Map();
   const list = [];
   for (const e of events) {
@@ -435,6 +440,12 @@ async function takeEvents(device, events) {
     if (VF.isVisitorPin(e.pin)) { results.set(raw, { eventId: raw, result: 'refused', message: "This is a visitor's fingerprint (Visitor Desk): it does not mark attendance." }); continue; }
     const pin = cleanPin(e.pin);
     const sent = e.at ? new Date(e.at) : null;
+    // A scan kept while offline is corrected by the clock as it was then, not
+    // by the latest hello: the clock may have been set right meanwhile (a
+    // clock 5 h fast, fixed before the internet came back, made every waiting
+    // scan look 5 h ahead, refused for good).
+    const own = typeof e.clockOffsetSec === 'number' && Number.isFinite(e.clockOffsetSec) ? Math.round(e.clockOffsetSec) : null;
+    const fix = own === null ? helloFix : clockFix(own);
     const at = sent && fix ? new Date(sent.getTime() + fix) : sent;
     if (!pin || !at || Number.isNaN(at.getTime())) { results.set(raw, { eventId: raw, result: 'invalid', message: 'The scan has no user number or no time.' }); continue; }
     if (at.getTime() < floor) { results.set(raw, { eventId: raw, result: 'refused', message: 'This scan is older than 30 days, so it was not marked. Ask the office to mark that day by hand.' }); continue; }
@@ -514,11 +525,11 @@ async function enrol({ schoolId, user, body, deviceId = null, campusId = null, i
   const finger = parseInt(body.finger, 10);
   if (!(finger >= 0 && finger <= 9)) return fail('Choose the finger.');
   const format = body.format || 'reader';
-  if (!FORMATS.includes(format)) return fail(`Fingerprints of the format "${text(format, 20)}" are not kept by IlmForge.`);
+  if (!FORMATS.includes(format)) return fail(`Fingerprints of the format "${text(format, 20)}" are not kept by Daffodils ERP.`);
   const tmpl = String(body.template || '').replace(/\s+/g, '');
   if (tmpl.length < 64 || tmpl.length > 16384 || !B64_RE.test(tmpl)) return fail('The fingerprint could not be read: scan the finger again.');
   if (!allowSimulated() && Buffer.from(tmpl, 'base64').subarray(0, SIMULATED_MARK.length).toString('latin1') === SIMULATED_MARK) {
-    return fail("This fingerprint comes from the connector's simulated reader (for testing only), so IlmForge does not keep it for a real student or staff member. Plug in the fingerprint reader and enrol again.", 400, { code: 'simulated' });
+    return fail("This fingerprint comes from the connector's simulated reader (for testing only), so Daffodils ERP does not keep it for a real student or staff member. Plug in the fingerprint reader and enrol again.", 400, { code: 'simulated' });
   }
   const person = await M.personQuery(kind, schoolId, parseInt(body.personId, 10) || 0);
   if (!person) return fail('That person is not in this school.', 404);

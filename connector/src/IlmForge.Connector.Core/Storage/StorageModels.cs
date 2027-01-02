@@ -27,6 +27,14 @@ public sealed class AttendanceEvent
     public string? SectionName { get; set; }
     public DateTimeOffset OccurredAtUtc { get; set; }
 
+    /// <summary>
+    /// This computer's clock as Daffodils ERP last found it when the scan was taken (the
+    /// server's time minus this computer's, in seconds; from the check-in of this run), or
+    /// null when not known. Sent with the scan: a scan kept offline is corrected by the clock
+    /// as it was then, even if the clock was set right before the internet came back.
+    /// </summary>
+    public int? ClockOffsetSec { get; set; }
+
     /// <summary>"in" or "out" when the screen is set to check-in or check-out only; null lets IlmForge decide.</summary>
     public string? Direction { get; set; }
 

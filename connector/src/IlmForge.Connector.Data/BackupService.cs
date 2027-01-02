@@ -114,7 +114,7 @@ public sealed class BackupService
         {
             File.Copy(newest.FullName, databasePath, overwrite: true);
             _log.LogWarning("Damaged database replaced by the backup {File}; kept as {Aside}", newest.Name, aside);
-            return $"The connector's database was damaged. It was restored from the backup of {newest.LastWriteTime:d MMM yyyy h:mm tt}; scans made after that backup may need to be checked in IlmForge. The damaged file is kept as {Path.GetFileName(aside)}.";
+            return $"The connector's database was damaged. It was restored from the backup of {newest.LastWriteTime:d MMM yyyy h:mm tt}; scans made after that backup may need to be checked in Daffodils ERP. The damaged file is kept as {Path.GetFileName(aside)}.";
         }
         _log.LogWarning("Damaged database kept as {Aside}; no backup, starting empty", aside);
         return $"The connector's database was damaged and there was no backup. It starts empty: pair it again. The damaged file is kept as {Path.GetFileName(aside)}.";

@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
-  Builds the IlmForge Biometric Connector: tests, a self-contained win-x64
-  publish, and the installer IlmForgeBiometricConnectorSetup.exe.
+  Builds the Daffodils Biometric Connector: tests, a self-contained win-x64
+  publish, and the installer DaffodilsBiometricConnectorSetup.exe.
 
 .EXAMPLE
   .\build.ps1                      # version from Directory.Build.props
@@ -13,12 +13,12 @@
   Needs the .NET 8 SDK (or later) and Inno Setup 6 (ISCC.exe). ISCC is looked
   for in -Iscc, $env:ISCC, then the usual Inno Setup folders. This script never
   installs anything; without ISCC it stops after the publish and says so.
-  Output: artifacts\publish (the program) and artifacts\IlmForgeBiometricConnectorSetup.exe.
+  Output: artifacts\publish (the program) and artifacts\DaffodilsBiometricConnectorSetup.exe.
 
   With -CertThumbprint (a code-signing certificate in the Windows certificate
   store), the program (IlmForgeBiometricConnector.exe and IlmForge*.dll), the
   installer and its uninstaller are signed with signtool (SHA-256, timestamped),
-  so Windows shows IlmForge as the publisher. signtool.exe comes with the Windows
+  so Windows shows the publisher's name. signtool.exe comes with the Windows
   SDK; it is looked for in -SignTool, $env:SIGNTOOL, then the Windows Kits folders.
   Without -CertThumbprint nothing is signed, as before.
 #>
@@ -38,7 +38,7 @@ if (-not $Version) {
     $Version = ($props.Project.PropertyGroup | ForEach-Object { $_.Version } | Where-Object { $_ } | Select-Object -First 1)
 }
 if ($Version -notmatch '^\d+\.\d+\.\d+$') { throw "Version must look like 1.2.3 (got '$Version')." }
-Write-Host "IlmForge Biometric Connector $Version" -ForegroundColor Cyan
+Write-Host "Daffodils Biometric Connector $Version" -ForegroundColor Cyan
 
 $artifacts = Join-Path $root 'artifacts'
 $publish = Join-Path $artifacts 'publish'
@@ -99,7 +99,7 @@ if ($signArgs) {
 & $compiler @isccArgs (Join-Path $root 'installer\IlmForgeBiometricConnector.iss')
 if ($LASTEXITCODE -ne 0) { throw 'The installer did not build.' }
 
-$setup = Join-Path $artifacts 'IlmForgeBiometricConnectorSetup.exe'
+$setup = Join-Path $artifacts 'DaffodilsBiometricConnectorSetup.exe'
 $hash = (Get-FileHash $setup -Algorithm SHA256).Hash
 $size = [math]::Round((Get-Item $setup).Length / 1MB, 1)
 Write-Host "`nBuilt $setup ($size MB)" -ForegroundColor Green

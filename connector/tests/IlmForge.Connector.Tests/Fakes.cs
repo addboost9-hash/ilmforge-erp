@@ -43,6 +43,9 @@ public sealed class FakeErp : IErpClient
     public bool MustChangePassword { get; set; }
     public int LoginSchool { get; set; } = 7;
     public ErpException? EnrolError { get; set; }
+
+    /// <summary>The clock offset the check-in answers with (the server's time minus the connector's, in seconds).</summary>
+    public int? HelloClockOffset { get; set; }
     public ErpException? RefreshError { get; set; }
 
     /// <summary>The sign-in is refused with this (as IlmForge would: its code and words).</summary>
@@ -140,14 +143,14 @@ public sealed class FakeErp : IErpClient
     public Task<HealthResult> CheckHealthAsync(CancellationToken ct = default)
     {
         Fail();
-        return Task.FromResult(new HealthResult(true, "Connected to the IlmForge server.", "test"));
+        return Task.FromResult(new HealthResult(true, "Connected to the Daffodils ERP server.", "test"));
     }
 
     public Task<HealthResult> CheckHealthAsync(Uri address, CancellationToken ct = default)
     {
         Fail();
         HealthChecked.Add(address);
-        return Task.FromResult(new HealthResult(true, "Connected to the IlmForge server.", "test"));
+        return Task.FromResult(new HealthResult(true, "Connected to the Daffodils ERP server.", "test"));
     }
 
     public Task<LoginResult> LoginAsync(string identifier, string password, string? schoolCode, CancellationToken ct = default)
@@ -280,6 +283,7 @@ public sealed class FakeErp : IErpClient
             Device = new DeviceRef { Id = 3, Name = "Front gate" },
             Rules = new RulesInfo { LateAfter = "08:00", TimeZone = "+05:00" },
             Templates = new TemplatesInfo { Signature = Signature, Formats = new() { "reader" } },
+            ClockOffsetSec = HelloClockOffset,
         });
     }
 

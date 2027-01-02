@@ -61,7 +61,7 @@ internal sealed class ZkTecoDevice : IFingerprintDevice
             throw new FingerprintDeviceException(DeviceErrorKind.NoDevice, "The ZKTeco library sees no reader. Unplug the reader and plug it in again, into a USB port on the computer itself (not a hub). If Device Manager lists it under Biometric devices with a Windows driver, install ZKTeco's driver from the ZKFinger SDK instead.", count);
         _dev = N.ZKFPM_OpenDevice(0);
         if (_dev == IntPtr.Zero)
-            throw new FingerprintDeviceException(DeviceErrorKind.Busy, "The fingerprint reader could not be opened. If another program is using it (ZKTeco's demo, ZKBio, IlmForge Desktop's USB reader), close it; otherwise unplug the reader and plug it in again. It is tried again by itself.");
+            throw new FingerprintDeviceException(DeviceErrorKind.Busy, "The fingerprint reader could not be opened. If another program is using it (ZKTeco's demo, ZKBio, Daffodils ERP Desktop's USB reader), close it; otherwise unplug the reader and plug it in again. It is tried again by itself.");
         int w = 0, h = 0, dpi = 0;
         try { N.ZKFPM_GetCaptureParamsEx(_dev, ref w, ref h, ref dpi); }
         catch (EntryPointNotFoundException) { }

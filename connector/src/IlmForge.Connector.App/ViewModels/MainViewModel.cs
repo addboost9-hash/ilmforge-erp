@@ -158,11 +158,13 @@ public sealed partial class MainViewModel : ObservableObject
         var s = _sync.Status;
         (ErpLevel, ErpText) = s.State switch
         {
-            ConnectionState.Online => ("ok", "IlmForge connected"),
-            ConnectionState.Connecting => ("warn", "Connecting to IlmForge…"),
+            ConnectionState.Online => ("ok", "Daffodils ERP connected"),
+            ConnectionState.Connecting => ("warn", "Connecting to Daffodils ERP…"),
             ConnectionState.Offline when s.ErrorKind == ErpErrorKind.Clock => ("bad", "Clock wrong — scans kept, not sent"),
+            ConnectionState.Offline when s.ErrorKind == ErpErrorKind.Blocked => ("warn", "Network blocking the connection — scans are kept"),
             ConnectionState.Offline => ("warn", "Offline — scans are kept"),
             ConnectionState.NotPaired => ("bad", "Not paired"),
+            ConnectionState.KeyUnreadable => ("bad", "Pair again — scans kept, not sent"),
             ConnectionState.Revoked => ("bad", "Removed on the website — scans not sent"),
             ConnectionState.SwitchedOff => ("bad", "Switched off on the website — scans not sent"),
             _ => ("warn", s.Message),

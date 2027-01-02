@@ -29,10 +29,17 @@ public enum ErpErrorKind
     BadResponse,
 
     /// <summary>
-    /// The server's certificate could not be checked: almost always this
-    /// computer's date or time is wrong (a certificate is valid between two dates).
+    /// The server's certificate could not be checked because this computer's date
+    /// or time is outside the certificate's dates (a certificate is valid between two dates).
     /// </summary>
     Clock,
+
+    /// <summary>
+    /// Something on this network is in the way of the secure connection: a Wi-Fi
+    /// sign-in page, a finished internet package, or a firewall (its own page or
+    /// certificate instead of the server's). The clock is not the problem.
+    /// </summary>
+    Blocked,
 }
 
 /// <summary>An API problem with a message school staff can act on.</summary>
@@ -52,8 +59,11 @@ public sealed class ErpException : Exception
     /// <summary>The server's own code: consent, enrolled, revoked, unpaired, off…</summary>
     public string? Code { get; }
 
-    /// <summary>Worth trying again later without changing anything here (a wrong clock too: it works again once the clock is set right).</summary>
-    public bool IsTransient => Kind is ErpErrorKind.Offline or ErpErrorKind.Timeout or ErpErrorKind.Server or ErpErrorKind.Clock;
+    /// <summary>
+    /// Worth trying again later without changing anything here (a wrong clock too: it works
+    /// again once the clock is set right; and a network in the way, once it lets it through).
+    /// </summary>
+    public bool IsTransient => Kind is ErpErrorKind.Offline or ErpErrorKind.Timeout or ErpErrorKind.Server or ErpErrorKind.Clock or ErpErrorKind.Blocked;
 }
 
 /// <summary>IlmForge's API, as the connector uses it.</summary>

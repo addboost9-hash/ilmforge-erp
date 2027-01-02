@@ -59,7 +59,7 @@ public sealed class TestEnv : IDisposable
     public readonly VisitorFingerService Visitors;
     public readonly ConcurrentQueue<ScanFeedback> Feedback = new();
 
-    public TestEnv(bool paired = true, bool simulated = true)
+    public TestEnv(bool paired = true, bool simulated = true, TimeProvider? clock = null)
     {
         Store = new SqliteConnectorStore(Dir.File("connector.db"), new DpapiProtector());
         Settings = new SettingsProvider(Store);
@@ -79,11 +79,11 @@ public sealed class TestEnv : IDisposable
         Devices.UseSimulated = simulated;
         Library = new TemplateLibrary(Devices, Store);
         Router = new PressRouter(Devices);
-        Sync = new SyncEngine(Erp, Store, Library, Settings, Devices, new AppInfo("1.0.0-test"));
+        Sync = new SyncEngine(Erp, Store, Library, Settings, Devices, new AppInfo("1.0.0-test"), clock);
         Attendance = new AttendanceService(Router, Library, Store, Settings, Sync, Devices);
         Attendance.Feedback += (_, f) => Feedback.Enqueue(f);
         Session = new AdminSession(Erp, Settings);
-        Enrollment = new EnrollmentService(Router, Devices, Library, Erp, Session, Store, Settings) { PressTimeout = TimeSpan.FromSeconds(10) };
+        Enrollment = new EnrollmentService(Router, Devices, Library, Erp, Session, Store, Settings, sync: Sync) { PressTimeout = TimeSpan.FromSeconds(10) };
         Visitors = new VisitorFingerService(Router, Devices, Library, Erp, Store, Settings)
         {
             PressTimeout = TimeSpan.FromSeconds(10),
@@ -121,6 +121,17 @@ public sealed class TestEnv : IDisposable
         Router.Dispose();
         Dir.Dispose();
     }
+}
+
+/// <summary>
+/// This computer's clock, which the test can set wrong or right (Shift), over the real
+/// steady clock, which nobody sets: as when someone changes the date and time in Windows.
+/// </summary>
+public sealed class SettableClock : TimeProvider
+{
+    public TimeSpan Shift { get; set; }
+
+    public override DateTimeOffset GetUtcNow() => DateTimeOffset.UtcNow + Shift;
 }
 
 public static class Wait

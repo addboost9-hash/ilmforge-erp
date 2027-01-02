@@ -208,6 +208,41 @@ public class EnrollmentTests
     }
 
     [Fact]
+    public async Task With_no_internet_the_enrolment_says_so_before_any_press()
+    {
+        using var env = await ReadyAsync();
+        env.Erp.FailWith = ErpErrorKind.Offline;
+        Assert.False(await env.Sync.SyncNowAsync());
+        Assert.Equal(EnrollmentService.NeedsInternetMessage, env.Enrollment.OfflineNow);
+
+        var steps = new Steps();
+        var r = await env.Enrollment.EnrollAsync(Student(), steps, CancellationToken.None);
+
+        Assert.Equal(EnrollmentResult.Offline, r.Result);
+        Assert.Equal(EnrollmentService.NeedsInternetMessage, r.Message);
+        Assert.Contains("Attendance scans still work offline", r.Message);
+        // Nobody was asked to press: the reader was never taken from attendance.
+        Assert.Empty(steps.All);
+        Assert.False(env.Router.IsExclusive);
+        Assert.Empty(env.Erp.Enrolled);
+    }
+
+    [Fact]
+    public async Task An_offline_status_a_minute_old_does_not_stop_the_enrolment_once_the_internet_is_back()
+    {
+        using var env = await ReadyAsync();
+        env.Erp.FailWith = ErpErrorKind.Offline;
+        Assert.False(await env.Sync.SyncNowAsync());
+        // The internet came back; the sync has not tried again yet.
+        env.Erp.FailWith = null;
+
+        var r = await env.Enrollment.EnrollAsync(Student(), Pressing(env, "ali-index", "ali-index", "ali-index"), CancellationToken.None);
+
+        Assert.Equal(EnrollmentResult.Saved, r.Result);
+        Assert.Single(env.Erp.Enrolled);
+    }
+
+    [Fact]
     public async Task A_sign_in_that_ended_is_told()
     {
         using var env = await ReadyAsync();

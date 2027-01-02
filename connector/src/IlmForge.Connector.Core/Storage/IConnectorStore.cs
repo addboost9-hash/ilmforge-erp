@@ -25,6 +25,13 @@ public interface IConnectorStore
 
     string? GetSecret(string name);
 
+    /// <summary>
+    /// A secret is kept under this name but cannot be opened by this Windows user (an
+    /// administrator reset the Windows password, or the data was copied from another
+    /// computer or user). <see cref="GetSecret"/> then gives null, as if nothing were kept.
+    /// </summary>
+    bool SecretUnreadable(string name);
+
     void SetSecret(string name, string? value);
 
     // Scans

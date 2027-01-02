@@ -68,7 +68,7 @@ public sealed class AdminSession
     {
         var id = SignInText.Identifier(identifier);
         if (id.Length == 0 || string.IsNullOrEmpty(password))
-            throw new ErpException(ErpErrorKind.Validation, "Enter your IlmForge email (or mobile number) and password: the same ones you use on the IlmForge website.");
+            throw new ErpException(ErpErrorKind.Validation, "Enter your Daffodils ERP email (or mobile number) and password: the same ones you use on the Daffodils ERP website.");
         _erp.BaseUri = ErpClient.NormalizeBaseUrl(_settings.Current.ErpUrl);
         LoginResult r;
         try { r = await _erp.LoginAsync(id, password, SignInText.SchoolCode(schoolCode), ct).ConfigureAwait(false); }
@@ -78,7 +78,7 @@ public sealed class AdminSession
         if (!AdminRoles.Contains(r.User.Role))
             throw new ErpException(ErpErrorKind.Forbidden, SignInText.NotAdmin(r.User, r.School), 403, "NOT_ADMIN");
         if (r.MustChangePassword)
-            throw new ErpException(ErpErrorKind.Forbidden, "IlmForge asks you to change your password first. Change it on the IlmForge website, then sign in here.", 403, "MUST_CHANGE_PASSWORD");
+            throw new ErpException(ErpErrorKind.Forbidden, "Daffodils ERP asks you to change your password first. Change it on the Daffodils ERP website, then sign in here.", 403, "MUST_CHANGE_PASSWORD");
         var s = _settings.Current;
         if (!allowOtherSchool && s.IsPaired && s.SchoolId != r.User.SchoolId)
             throw new ErpException(ErpErrorKind.Forbidden, $"This computer is paired with {s.SchoolName ?? "another school"}. Sign in with an account of that school (or open Set-up to move it to {r.School?.Name ?? "your school"}).", 403, "OTHER_SCHOOL");

@@ -21,6 +21,13 @@ public enum ConnectionState
 
     /// <summary>Switched off on the IlmForge website (Attendance Tracker → Fingerprint Machines → Machines).</summary>
     SwitchedOff,
+
+    /// <summary>
+    /// Paired, but the pairing key kept on this computer cannot be opened (an administrator
+    /// reset the Windows password, or the data was copied from another computer): nothing is
+    /// sent until it is paired again. Scans are kept.
+    /// </summary>
+    KeyUnreadable,
 }
 
 public sealed record SyncStatus(
@@ -154,14 +161,19 @@ public sealed class SyncEngine : IDisposable
         {
             var s = _settings.Current;
             var key = _store.GetSecret(Secrets.DeviceKey);
+            if (key is null && s.IsPaired && _store.SecretUnreadable(Secrets.DeviceKey))
+            {
+                SetStatus(ConnectionState.KeyUnreadable, KeyUnreadableText, syncing: false);
+                return false;
+            }
             if (key is null || !s.IsPaired)
             {
-                SetStatus(ConnectionState.NotPaired, "Not paired with IlmForge yet: finish the set-up.", syncing: false);
+                SetStatus(ConnectionState.NotPaired, "Not paired with Daffodils ERP yet: finish the set-up.", syncing: false);
                 return false;
             }
             if (_revokedKey == key && !force)
             {
-                SetStatus(ConnectionState.Revoked, "This connector was removed on the IlmForge website. Pair it again (Settings → Pair again); scans waiting here are kept.", syncing: false);
+                SetStatus(ConnectionState.Revoked, "This connector was removed on the Daffodils ERP website. Pair it again (Settings → Pair again); scans waiting here are kept.", syncing: false);
                 return false;
             }
             _erp.BaseUri = ErpClient.NormalizeBaseUrl(s.ErpUrl);
@@ -173,7 +185,7 @@ public sealed class SyncEngine : IDisposable
             _failures = 0;
             _revokedKey = null;
             Housekeeping();
-            var connected = $"Connected to {_settings.Current.SchoolName ?? "IlmForge"}.";
+            var connected = $"Connected to {_settings.Current.SchoolName ?? "Daffodils ERP"}.";
             SetStatus(ConnectionState.Online, _unreadableMissing > 0 ? $"{connected} {UnreadableText(_unreadableMissing)}" : connected, syncing: false, success: true);
             return true;
         }
@@ -192,10 +204,24 @@ public sealed class SyncEngine : IDisposable
         catch (ErpException e)
         {
             _failures++;
-            _log.LogInformation("Sync not done ({Kind}): {Message}", e.Kind, e.Message);
-            var message = e.Kind == ErpErrorKind.Clock ? $"{e.Message} Scans are kept and sent once it is right."
-                : e.IsTransient ? $"Offline: {e.Message} Scans are kept and sent later." : e.Message;
-            SetStatus(ConnectionState.Offline, message, syncing: false, error: e.Message, kind: e.Kind);
+            var kind = e.Kind;
+            var text = e.Message;
+            // A network in the way, on a computer whose clock the server found clearly off:
+            // the clock is what to fix first (it is told with how far off it is).
+            if (kind == ErpErrorKind.Blocked && SyncAlerts.ClockOff(_clockOffset) is not null)
+            {
+                kind = ErpErrorKind.Clock;
+                text = ErpClient.ClockMessage;
+            }
+            // What was refused (the certificate's dates and issuer) goes to the log only.
+            if (e.Kind is ErpErrorKind.Clock or ErpErrorKind.Blocked)
+                _log.LogInformation("Sync not done ({Kind}): {Message} ({Detail})", kind, text, e.InnerException?.Message);
+            else
+                _log.LogInformation("Sync not done ({Kind}): {Message}", kind, text);
+            var message = kind == ErpErrorKind.Clock ? $"{text} Scans are kept and sent once it is right."
+                : kind == ErpErrorKind.Blocked ? $"{text} Scans are kept and sent later."
+                : e.IsTransient ? $"Offline: {text} Scans are kept and sent later." : text;
+            SetStatus(ConnectionState.Offline, message, syncing: false, error: text, kind: kind);
             return false;
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -227,9 +253,13 @@ public sealed class SyncEngine : IDisposable
             info?.Sdk,
             st.IsConnected,
             info?.Simulated ?? false);
+        // The clock sent, and the steady clock at that moment: the server's offset is measured against it.
+        var sentAt = _clock.GetUtcNow();
+        var sentTick = _clock.GetTimestamp();
         var req = new HelloRequest(Environment.MachineName, _app.Version, RuntimeInformation.OSDescription, reader, counts.Pending, counts.Rejected, _library.Loaded,
-            st.IsConnected ? null : st.Message, _clock.GetUtcNow());
+            st.IsConnected ? null : st.Message, sentAt);
         var h = await _erp.HelloAsync(key, req, ct).ConfigureAwait(false);
+        _offsetKnown = h.ClockOffsetSec is int known ? new KnownOffset(known, sentAt, sentTick) : null;
         _lastHello = _clock.GetUtcNow();
         var s = _settings.Current;
         var sig = h.Templates?.Signature;
@@ -248,6 +278,32 @@ public sealed class SyncEngine : IDisposable
     private int? _clockOffset;
     private UpdateInfo? _update;
 
+    /// <summary>The offset of the last check-in of this run, with this computer's clock and the steady clock when it was measured.</summary>
+    private sealed record KnownOffset(int Seconds, DateTimeOffset At, long Tick);
+
+    private volatile KnownOffset? _offsetKnown;
+
+    /// <summary>A clock moved by more than this since the check-in makes its offset unknown.</summary>
+    internal static readonly TimeSpan ClockMovedBy = TimeSpan.FromSeconds(60);
+
+    /// <summary>
+    /// The clock offset to keep with a scan taken now: the one Daffodils ERP gave at the last
+    /// check-in of this run (the server's time minus this computer's, in seconds), or null when
+    /// none was given yet. Null too once this computer's clock was changed since (set right, or
+    /// wrong): that offset is not true any more, and the server then uses the one it learns
+    /// next. A change is seen by comparing the clock with the steady clock, which nobody sets.
+    /// </summary>
+    public int? OffsetForScan()
+    {
+        var k = _offsetKnown;
+        if (k is null) return null;
+        var moved = (_clock.GetUtcNow() - k.At) - _clock.GetElapsedTime(k.Tick);
+        return moved.Duration() > ClockMovedBy ? null : k.Seconds;
+    }
+
+    /// <summary>What the sync says while the pairing key on this computer cannot be opened.</summary>
+    public const string KeyUnreadableText = "The pairing key on this computer can't be read (the Windows password was reset, or the data was copied from another computer). Pair again in Settings; waiting scans are kept.";
+
     /// <summary>Fingerprints IlmForge lists but cannot read (its key changed) that this computer does not have.</summary>
     private int _unreadableMissing;
 
@@ -255,7 +311,7 @@ public sealed class SyncEngine : IDisposable
 
     /// <summary>What the sync status says while some fingerprints cannot be downloaded at all.</summary>
     public static string UnreadableText(int count)
-        => $"{count} fingerprint(s) cannot be downloaded: IlmForge cannot read them since its fingerprint key changed. Enrol those fingers again.";
+        => $"{count} fingerprint(s) cannot be downloaded: Daffodils ERP cannot read them since its fingerprint key changed. Enrol those fingers again.";
 
     private async Task RefreshTemplatesAsync(string key, CancellationToken ct)
     {
@@ -274,7 +330,7 @@ public sealed class SyncEngine : IDisposable
         if (unreadableMissing != _unreadableMissing)
         {
             if (unreadableMissing > 0)
-                _log.LogWarning("IlmForge cannot read {Count} fingerprint(s) this computer does not have (its fingerprint key changed); they are skipped", unreadableMissing);
+                _log.LogWarning("Daffodils ERP cannot read {Count} fingerprint(s) this computer does not have (its fingerprint key changed); they are skipped", unreadableMissing);
             _unreadableMissing = unreadableMissing;
         }
 
@@ -321,7 +377,7 @@ public sealed class SyncEngine : IDisposable
             var now = _clock.GetUtcNow();
             var due = _store.PendingDue(everything ? now.AddYears(10) : now, _opt.BatchSize);
             if (due.Count == 0) return;
-            var dtos = due.Select(e => new EventDto(e.EventId, e.Pin, e.OccurredAtUtc, e.Direction)).ToList();
+            var dtos = due.Select(e => new EventDto(e.EventId, e.Pin, e.OccurredAtUtc, e.Direction, e.ClockOffsetSec)).ToList();
             IReadOnlyList<EventResult> results;
             try
             {
@@ -341,7 +397,7 @@ public sealed class SyncEngine : IDisposable
             {
                 if (!byId.TryGetValue(ev.EventId, out var r))
                 {
-                    _store.MarkRetry(ev.EventId, "IlmForge did not answer for this scan.", now + Backoff(ev.Attempts + 1));
+                    _store.MarkRetry(ev.EventId, "Daffodils ERP did not answer for this scan.", now + Backoff(ev.Attempts + 1));
                     retry++;
                     continue;
                 }
@@ -359,7 +415,7 @@ public sealed class SyncEngine : IDisposable
                         rejected++;
                         break;
                     default:
-                        _store.MarkRetry(ev.EventId, r.Message ?? "IlmForge could not mark it now.", now + Backoff(ev.Attempts + 1));
+                        _store.MarkRetry(ev.EventId, r.Message ?? "Daffodils ERP could not mark it now.", now + Backoff(ev.Attempts + 1));
                         retry++;
                         continue;
                 }
@@ -387,7 +443,7 @@ public sealed class SyncEngine : IDisposable
         try
         {
             var n = _store.PurgeFinished(now - TimeSpan.FromDays(days));
-            if (n > 0) _log.LogInformation("Removed {Count} scans older than {Days} days that IlmForge has", n, days);
+            if (n > 0) _log.LogInformation("Removed {Count} scans older than {Days} days that Daffodils ERP has", n, days);
         }
         catch (Exception e) { _log.LogWarning(e, "Clearing old scans failed"); }
     }

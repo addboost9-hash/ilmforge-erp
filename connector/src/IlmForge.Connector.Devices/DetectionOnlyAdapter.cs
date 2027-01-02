@@ -41,8 +41,8 @@ public sealed class DetectionOnlyAdapter : IFingerprintAdapter
         var system = Environment.GetFolderPath(Environment.SpecialFolder.System);
         var found = _libraries.Select(l => Path.Combine(system, l)).FirstOrDefault(File.Exists);
         var detail = found is not null
-            ? $"{Vendor} readers are recognised, but this version of the IlmForge connector has no {Vendor} adapter yet (the {_sdkName} is installed: {found}). Use a ZKTeco USB reader (Live20R, SLK20R, ZK9500), or ask IlmForge support."
-            : $"{Vendor} readers are recognised, but this version of the IlmForge connector has no {Vendor} adapter yet (the {_sdkName} is not installed). Use a ZKTeco USB reader (Live20R, SLK20R, ZK9500), or ask IlmForge support.";
+            ? $"{Vendor} readers are recognised, but this version of the Daffodils Biometric Connector has no {Vendor} adapter yet (the {_sdkName} is installed: {found}). Use a ZKTeco USB reader (Live20R, SLK20R, ZK9500), or ask Daffodils ERP support."
+            : $"{Vendor} readers are recognised, but this version of the Daffodils Biometric Connector has no {Vendor} adapter yet (the {_sdkName} is not installed). Use a ZKTeco USB reader (Live20R, SLK20R, ZK9500), or ask Daffodils ERP support.";
         return new SdkCheck(false, detail, found, Error: DeviceErrorKind.Unsupported);
     }
 

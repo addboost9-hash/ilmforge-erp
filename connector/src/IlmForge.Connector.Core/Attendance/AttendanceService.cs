@@ -89,7 +89,7 @@ public sealed class AttendanceService
         }
         if (!s.IsPaired)
         {
-            Emit(new ScanFeedback(ScanKind.NotReady, "Not set up yet", "This connector is not paired with IlmForge: finish the set-up first.", null, press.At));
+            Emit(new ScanFeedback(ScanKind.NotReady, "Not set up yet", "This connector is not paired with Daffodils ERP: finish the set-up first.", null, press.At));
             return;
         }
         Identified? who;
@@ -103,7 +103,7 @@ public sealed class AttendanceService
         {
             Signal(false);
             var why = _library.Loaded == 0
-                ? "No fingerprints are loaded yet: enrol people, or wait for the first sync with IlmForge."
+                ? "No fingerprints are loaded yet: enrol people, or wait for the first sync with Daffodils ERP."
                 : "Press again, flat and still. If it is still not recognised, ask the office to enrol this finger.";
             Emit(new ScanFeedback(ScanKind.Unknown, "Fingerprint not recognised", why, null, press.At));
             return;
@@ -139,6 +139,9 @@ public sealed class AttendanceService
             ClassName = p.ClassName,
             SectionName = p.SectionName,
             OccurredAtUtc = press.At.ToUniversalTime(),
+            // The time above is this computer's clock: how far off Daffodils ERP last found it goes
+            // with the scan, so a scan kept offline is corrected by the clock as it was then.
+            ClockOffsetSec = _sync.OffsetForScan(),
             Direction = s.Mode switch { AttendanceMode.CheckInOnly => "in", AttendanceMode.CheckOutOnly => "out", _ => null },
             Score = who.Score,
             State = EventState.Pending,

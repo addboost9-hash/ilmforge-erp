@@ -68,11 +68,56 @@ public class SyncAlertsTests
     }
 
     [Fact]
+    public void A_network_in_the_way_is_not_called_a_wrong_clock()
+    {
+        var blocked = Status(ConnectionState.Offline, kind: ErpErrorKind.Blocked);
+        var banner = SyncAlerts.Banner(blocked)!;
+        Assert.Contains("blocking the secure connection", banner);
+        Assert.Contains("Wi-Fi sign-in page", banner);
+        Assert.Contains("Scans are kept and sent later", banner);
+        Assert.DoesNotContain("date or time", banner);
+        var (message, offline) = SyncAlerts.Recorded(blocked);
+        Assert.Contains("network", message);
+        Assert.True(offline);
+
+        // The server found the clock clearly off before: the clock is what to fix first.
+        var both = Status(ConnectionState.Offline, clock: -3 * 3600, kind: ErpErrorKind.Blocked);
+        Assert.False(SyncAlerts.NetworkBlocked(both));
+        Assert.Contains("date or time is wrong", SyncAlerts.Banner(both));
+    }
+
+    [Fact]
+    public void A_clock_more_than_two_days_off_is_not_said_to_be_corrected()
+    {
+        Assert.Contains("corrects the scan times", SyncAlerts.Banner(Status(ConnectionState.Online, clock: -3 * 3600)));
+        var ahead = SyncAlerts.Banner(Status(ConnectionState.Online, clock: -3 * 86400))!;
+        Assert.Contains("NOT corrected", ahead);
+        Assert.Contains("refused", ahead);
+        Assert.DoesNotContain("corrects the scan times", ahead);
+        var behind = SyncAlerts.Banner(Status(ConnectionState.Online, clock: 3 * 86400))!;
+        Assert.Contains("NOT corrected", behind);
+        Assert.Contains("wrong day", behind);
+        // Two days exactly is still corrected, as on the server.
+        Assert.Contains("corrects the scan times", SyncAlerts.Banner(Status(ConnectionState.Online, clock: 2 * 86400)));
+    }
+
+    [Fact]
+    public void A_pairing_key_that_cannot_be_read_is_never_called_waiting_for_the_internet()
+    {
+        var s = Status(ConnectionState.KeyUnreadable);
+        Assert.Contains("NOT sent", SyncAlerts.Banner(s));
+        Assert.Contains("Pair again in Settings", SyncAlerts.Banner(s));
+        var (message, offline) = SyncAlerts.Recorded(s);
+        Assert.Contains("NOT being sent", message);
+        Assert.False(offline);
+    }
+
+    [Fact]
     public void Offline_and_online_say_what_really_happens()
     {
         Assert.Null(SyncAlerts.Banner(Status(ConnectionState.Online)));
         Assert.Null(SyncAlerts.Banner(Status(ConnectionState.Offline, kind: ErpErrorKind.Offline)));
-        Assert.Equal(("Sending to IlmForge…", false), SyncAlerts.Recorded(Status(ConnectionState.Online)));
+        Assert.Equal(("Sending to Daffodils ERP…", false), SyncAlerts.Recorded(Status(ConnectionState.Online)));
         var (message, offline) = SyncAlerts.Recorded(Status(ConnectionState.Offline, kind: ErpErrorKind.Offline));
         Assert.Contains("internet is back", message);
         Assert.True(offline);

@@ -18,6 +18,24 @@ import ImportFile from './ImportFile';
 
 const whoBody = (w) => ({ type: w.type, ...(w.classId ? { classId: Number(w.classId) } : {}) });
 
+// A connector's clock more than this off is told, and Daffodils ERP corrects its scan
+// times by it (the same two minutes as the connector and the server)...
+const CONNECTOR_CLOCK_TOLD_SEC = 120;
+// ...but never by more than two days (a date set wrong): those scans are NOT corrected.
+const CONNECTOR_CLOCK_FIX_MAX_SEC = 2 * 86400;
+// A wall machine's clock is told from five minutes off.
+const MACHINE_CLOCK_TOLD_SEC = 300;
+
+/* A length of time as people say it: "12 min", "3 h 5 min", "2 d 4 h" (as the connector says it). */
+function span(sec) {
+  const s = Math.abs(Math.round(sec));
+  if (s < 60) return `${s} s`;
+  if (s < 3600) return `${Math.floor(s / 60)} min`;
+  if (s < 86400) { const h = Math.floor(s / 3600); const m = Math.floor((s % 3600) / 60); return m ? `${h} h ${m} min` : `${h} h`; }
+  const d = Math.floor(s / 86400); const h = Math.floor((s % 86400) / 3600);
+  return h ? `${d} d ${h} h` : `${d} d`;
+}
+
 function Stat({ label, value, sub }) {
   return (
     <div style={{ minWidth: 0, flex: '1 1 110px' }}>
@@ -224,7 +242,6 @@ export default function MachineCard({ d, isAdmin, classes, conn }) {
     onError: (e) => toast.error(errText(e, 'It could not be removed.')),
   });
   const open = (p) => { setResult(null); setPanel(panel === p ? null : p); };
-  const clockOff = d.clockOffsetSec !== null && Math.abs(d.clockOffsetSec) > 300;
   const waiting = Object.values(d.work || {}).reduce((n, j) => n + j.pending + j.sent, 0);
   const info = d.info || {};
   const zk = (d.kind || 'zkteco') === 'zkteco';
@@ -233,6 +250,10 @@ export default function MachineCard({ d, isAdmin, classes, conn }) {
   const lanOnly = !!d.lan && !d.pushver;
   const linked = d.kind === 'hikvision' || d.kind === 'web';
   const connector = d.kind === 'connector';
+  const offset = typeof d.clockOffsetSec === 'number' ? d.clockOffsetSec : null;
+  const clockOff = offset !== null && Math.abs(offset) > (connector ? CONNECTOR_CLOCK_TOLD_SEC : MACHINE_CLOCK_TOLD_SEC);
+  const clockTooFar = clockOff && Math.abs(offset) > CONNECTOR_CLOCK_FIX_MAX_SEC;
+  const clockWay = offset > 0 ? 'slow' : 'fast';
   const cx = d.connector || {};
   const imp = d.lastImport;
   const short = (x) => new Date(x).toLocaleDateString('en-PK', { day: 'numeric', month: 'short' });
@@ -260,7 +281,7 @@ export default function MachineCard({ d, isAdmin, classes, conn }) {
       </div>
       <LanLine d={d} isAdmin={isAdmin} reading={act.isPending} onRead={() => act.mutate({ path: 'read-now' })} />
       {connector && cx.reader && !cx.reader.connected && <div style={{ fontSize: 12, color: '#B45309' }}>The fingerprint reader is not connected to {cx.computer || 'the computer'}: plug it straight into the computer (not through a hub), then press <strong>Reconnect reader</strong> on the connector&apos;s Attendance screen.</div>}
-      {connector && !d.online && d.lastSeen && <div style={{ fontSize: 12, color: '#B45309' }}>Not heard for {ago(d.lastSeen).replace(' ago', '')}: check that {cx.computer || 'the computer'} is switched on and the IlmForge Biometric Connector is open on it. Scans made meanwhile are kept there and sent by themselves.</div>}
+      {connector && !d.online && d.lastSeen && <div style={{ fontSize: 12, color: '#B45309' }}>Not heard for {ago(d.lastSeen).replace(' ago', '')}: check that {cx.computer || 'the computer'} is switched on and the Daffodils Biometric Connector is open on it. Scans made meanwhile are kept there and sent by themselves.</div>}
       {connector && cx.reader?.simulated && <div style={{ fontSize: 12, color: '#B91C1C', fontWeight: 600 }}>Simulated reader (for testing only): no real fingerprints are read.</div>}
       {connector && cx.lastError && <div style={{ fontSize: 12, color: '#B45309' }}>Last problem on the connector: {cx.lastError}</div>}
 
@@ -269,8 +290,10 @@ export default function MachineCard({ d, isAdmin, classes, conn }) {
           <AlertTriangle size={15} />
           <span style={{ flex: 1, minWidth: 200 }}>
             {connector
-              ? <>The clock of {cx.computer || 'the connector\'s computer'} is about {Math.round(Math.abs(d.clockOffsetSec) / 60)} min {d.clockOffsetSec > 0 ? 'slow' : 'fast'}. Daffodils ERP corrects the scan times by it; set the computer's date and time to automatic (Windows Settings → Time &amp; language).</>
-              : <>Its clock is about {Math.round(Math.abs(d.clockOffsetSec) / 60)} min {d.clockOffsetSec > 0 ? 'slow' : 'fast'}: punch times come from it.</>}
+              ? (clockTooFar
+                ? <>The clock of {cx.computer || 'the connector\'s computer'} is about {span(offset)} {clockWay}. Daffodils ERP does <strong>not</strong> correct scan times this far off (more than 2 days): {offset < 0 ? 'its scans are refused' : 'its scans count on the wrong day'} until the date and time are set right (Windows Settings → Time &amp; language → Set time automatically).</>
+                : <>The clock of {cx.computer || 'the connector\'s computer'} is about {span(offset)} {clockWay}. Daffodils ERP corrects the scan times by it; set the computer's date and time to automatic (Windows Settings → Time &amp; language).</>)
+              : <>Its clock is about {span(offset)} {clockWay}: punch times come from it.</>}
           </span>
           {isAdmin && !connector && <button type="button" className="btn btn-sm btn-outline" onClick={() => act.mutate({ path: 'command', body: { action: 'clock' } })}><Clock size={13} /> Set clock</button>}
         </div>
@@ -396,7 +419,7 @@ export default function MachineCard({ d, isAdmin, classes, conn }) {
           {panel === 'remove' && (
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
               <span style={{ fontSize: 13, flex: '1 1 240px' }}>{connector
-                ? <>Remove {d.name}? The IlmForge Biometric Connector on {cx.computer || 'its computer'} stops at once, and scans it has not sent yet are refused. To use it again, sign in on it and press <strong>Pair this computer</strong>. Attendance already marked and fingerprints are kept.</>
+                ? <>Remove {d.name}? The Daffodils Biometric Connector on {cx.computer || 'its computer'} stops at once, and scans it has not sent yet are refused. To use it again, sign in on it and press <strong>Pair this computer</strong>. Attendance already marked and fingerprints are kept.</>
                 : <>Remove {d.name} from Daffodils ERP? Its punches are refused from then on. Attendance it marked and fingerprints it sent are kept.</>}</span>
               <button type="button" className="btn btn-sm" style={{ background: '#DC2626', color: '#fff' }} disabled={remove.isPending} onClick={() => remove.mutate()}>Yes, remove</button>
               <button type="button" className="btn btn-sm btn-outline" onClick={() => setPanel(null)}>Cancel</button>

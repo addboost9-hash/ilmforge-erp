@@ -24,7 +24,7 @@
                                                                                          │
                                          AttendanceService: debounce, event written to SQLite first
                                                                                          │
-                                         SyncEngine ──HTTPS──> IlmForge /machine/connector/v1/events
+                                         SyncEngine ──HTTPS──> Daffodils ERP /machine/connector/v1/events
                                                                                          │
                                                        markPass (school rules) → Attendance / StaffAttendance
 ```
@@ -45,7 +45,7 @@
   `refused` / `invalid` → kept as rejected; anything else → retried with backoff
   (5 s doubling to 10 min). *Sync now* sends everything at once. A refused key (401) stops sync and
   asks for pairing; network changes trigger a sync.
-- **VisitorFingerService** (1.1.0) reads a visitor's finger for IlmForge's Visitor Desk. A browser
+- **VisitorFingerService** (1.1.0) reads a visitor's finger for Daffodils ERP's Visitor Desk. A browser
   cannot reach a USB reader, so the desk makes a request on the server and the connector, paired and
   set up, waits for one with a long poll (`GET /jobs?wait=25`, held open by the server). It takes the
   reader exclusively (the press is never attendance), identifies the first press among the loaded
@@ -70,15 +70,15 @@
 | `logs\` | JSON lines, 14 days, secrets removed by `Redactor` |
 
 At start: a scheduled restore is applied; `quick_check` runs; a damaged database is moved aside and
-replaced by the newest good backup (or a new one), and the user is told. Scans that IlmForge already
+replaced by the newest good backup (or a new one), and the user is told. Scans that Daffodils ERP already
 has (synced or rejected) are removed from the computer after 90 days (`KeepFinishedDays`, 7–3650);
 a scan not yet sent is **never** removed.
 
 ## Security
 
 - HTTPS required for every server address except `localhost`.
-- Administrator actions use the administrator's own IlmForge sign-in (roles super_admin, admin,
-  as IlmForge's fingerprint pages allow; checked by the server); tokens live in memory, refreshed, dropped after 15 minutes idle.
+- Administrator actions use the administrator's own Daffodils ERP sign-in (roles super_admin, admin,
+  as Daffodils ERP's fingerprint pages allow; checked by the server); tokens live in memory, refreshed, dropped after 15 minutes idle.
 - The device key is per connector, shown once, stored hashed on the server; re-pairing replaces it
   and the old key is refused at once.
 - Templates are never images and never leave the connector except to the school's own server; the
@@ -110,7 +110,7 @@ People search reuses `GET /api/v1/biometric/people?type=students|staff&search=`.
 |---|---|---|
 | `POST /hello` | `{ computer, appVersion, os, reader {…}, pending, rejected, fingers, lastError, clockUtc }` | server time, school, device, rules, template signature, `update { version, url }` |
 | `GET /templates` | `?format=reader&since=&visitors=1` | people (PIN, name, roll, class, section) and templates (decrypted for the connector), `unreadable` count; `visitors=1` (1.1.0+) adds the Visitor Desk's visitors (kind `visitor`) |
-| `POST /events` | `{ events: [{ eventId, pin, at, direction? }] }` | per event: `result` (marked / duplicate / unlinked / refused / invalid), action, status, person; a visitor's PIN (`V<id>`) is refused |
+| `POST /events` | `{ events: [{ eventId, pin, at, direction?, clockOffsetSec? }] }` | per event: `result` (marked / duplicate / unlinked / refused / invalid), action, status, person; a visitor's PIN (`V<id>`) is refused. `clockOffsetSec` (1.4.0+, server minus computer, seconds) is the clock offset the connector knew when it took the scan (from the last check-in of that run, and only while the clock was not changed since); the server corrects `at` by it (2 min to 2 days) instead of by the last hello's. Without it (older connectors, or not known) the last hello's is used, as before |
 | `GET /jobs` | `?wait=0-30` (seconds held open) | `{ job: { id, kind: "visitor-finger", of, at } \| null }` — a Visitor Desk request, now `taken` |
 | `POST /jobs/:id` | `{ state: "progress", step, of, message? }` \| `{ state: "found", visitorId }` \| `{ state: "new", template, format }` \| `{ state: "failed", message }` | `{ status, message }` — anything but `taken` (after progress) or `done` (after found/new) means stop |
 

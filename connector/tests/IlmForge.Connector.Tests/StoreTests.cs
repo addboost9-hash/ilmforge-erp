@@ -211,6 +211,86 @@ public class StoreTests
     }
 
     [Fact]
+    public void A_scan_keeps_the_clock_offset_known_when_it_was_taken()
+    {
+        using var dir = new TempDir();
+        var store = new SqliteConnectorStore(dir.File("c.db"), new DpapiProtector());
+        var fast = Scan();
+        fast.ClockOffsetSec = -5 * 3600;
+        var unknown = Scan(person: 43);
+        store.AddEvent(fast);
+        store.AddEvent(unknown);
+
+        Assert.Equal(-5 * 3600, store.GetEvent(fast.EventId)!.ClockOffsetSec);
+        Assert.Null(store.GetEvent(unknown.EventId)!.ClockOffsetSec);
+        Assert.Equal(-5 * 3600, store.PendingDue(DateTimeOffset.UtcNow.AddMinutes(1), 10).Single(x => x.EventId == fast.EventId).ClockOffsetSec);
+    }
+
+    [Fact]
+    public void A_database_from_before_1_4_0_gets_the_clock_offset_in_place_and_an_older_connector_can_still_use_it()
+    {
+        using var dir = new TempDir();
+        var path = dir.File("c.db");
+        var kept = Scan();
+        new SqliteConnectorStore(path, new DpapiProtector()).AddEvent(kept);
+        // The file as connector 1.3.0 left it: no clock offset column.
+        using (var c = new SqliteConnection($"Data Source={path};Pooling=False"))
+        {
+            c.Open();
+            using var cmd = c.CreateCommand();
+            cmd.CommandText = "ALTER TABLE events DROP COLUMN clock_offset_sec";
+            cmd.ExecuteNonQuery();
+        }
+        SqliteConnection.ClearAllPools();
+
+        var store = new SqliteConnectorStore(path, new DpapiProtector());
+        Assert.Null(store.GetEvent(kept.EventId)!.ClockOffsetSec);
+        Assert.Equal(EventState.Pending, store.GetEvent(kept.EventId)!.State);
+        var later = Scan(person: 43);
+        later.ClockOffsetSec = 600;
+        store.AddEvent(later);
+        Assert.Equal(600, store.GetEvent(later.EventId)!.ClockOffsetSec);
+
+        // A connector before 1.4.0 (installed again) still opens and writes it: the same schema
+        // version, and it names its own columns.
+        SqliteConnection.ClearAllPools();
+        using (var c = new SqliteConnection($"Data Source={path};Pooling=False"))
+        {
+            c.Open();
+            using var cmd = c.CreateCommand();
+            cmd.CommandText = "SELECT value FROM meta WHERE key = 'schemaVersion'";
+            Assert.Equal("1", cmd.ExecuteScalar());
+            cmd.CommandText = "INSERT INTO events (event_id, school_id, device_id, person_kind, person_id, pin, person_name, occurred_at, created_at) VALUES ('old-1', 7, 3, 'student', 44, '144', 'Old', '2027-01-01T08:00:00.000Z', '2027-01-01T08:00:00.000Z')";
+            cmd.ExecuteNonQuery();
+        }
+        Assert.Null(store.GetEvent("old-1")!.ClockOffsetSec);
+        Assert.True(SqliteConnectorStore.CheckBackup(path).Ok);
+    }
+
+    [Fact]
+    public void A_key_that_cannot_be_opened_is_told_apart_from_no_key()
+    {
+        using var dir = new TempDir();
+        var path = dir.File("c.db");
+        var store = new SqliteConnectorStore(path, new DpapiProtector());
+        Assert.False(store.SecretUnreadable(Secrets.DeviceKey));
+        store.SetSecret(Secrets.DeviceKey, "ifc_SECRET_KEY_VALUE_123456");
+        Assert.False(store.SecretUnreadable(Secrets.DeviceKey));
+
+        // As after a Windows password reset, or a copy from another computer.
+        SqliteConnection.ClearAllPools();
+        using (var c = new SqliteConnection($"Data Source={path};Pooling=False"))
+        {
+            c.Open();
+            using var cmd = c.CreateCommand();
+            cmd.CommandText = "UPDATE meta SET value = 'AAAAAAAA' WHERE key = 'secret:deviceKey'";
+            cmd.ExecuteNonQuery();
+        }
+        Assert.Null(store.GetSecret(Secrets.DeviceKey));
+        Assert.True(store.SecretUnreadable(Secrets.DeviceKey));
+    }
+
+    [Fact]
     public void Settings_are_saved()
     {
         using var dir = new TempDir();

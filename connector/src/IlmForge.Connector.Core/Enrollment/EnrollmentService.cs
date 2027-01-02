@@ -4,6 +4,7 @@ using IlmForge.Connector.Core.Devices;
 using IlmForge.Connector.Core.Erp;
 using IlmForge.Connector.Core.Matching;
 using IlmForge.Connector.Core.Storage;
+using IlmForge.Connector.Core.Sync;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -81,9 +82,10 @@ public sealed class EnrollmentService
     private readonly AdminSession _session;
     private readonly IConnectorStore _store;
     private readonly SettingsProvider _settings;
+    private readonly SyncEngine? _sync;
     private readonly ILogger _log;
 
-    public EnrollmentService(PressRouter router, DeviceManager devices, TemplateLibrary library, IErpClient erp, AdminSession session, IConnectorStore store, SettingsProvider settings, ILogger<EnrollmentService>? log = null)
+    public EnrollmentService(PressRouter router, DeviceManager devices, TemplateLibrary library, IErpClient erp, AdminSession session, IConnectorStore store, SettingsProvider settings, ILogger<EnrollmentService>? log = null, SyncEngine? sync = null)
     {
         _router = router;
         _devices = devices;
@@ -92,11 +94,54 @@ public sealed class EnrollmentService
         _session = session;
         _store = store;
         _settings = settings;
+        _sync = sync;
         _log = (ILogger?)log ?? NullLogger.Instance;
     }
 
     /// <summary>How long to wait for each press.</summary>
     public TimeSpan PressTimeout { get; set; } = TimeSpan.FromSeconds(60);
+
+    /// <summary>How long the quick check waits for the server when the sync says there is no connection.</summary>
+    public TimeSpan ConnectionCheckTimeout { get; set; } = TimeSpan.FromSeconds(10);
+
+    /// <summary>Said before any press when there is no internet: the presses would only be thrown away at the end.</summary>
+    public const string NeedsInternetMessage = "Enrolling needs the internet: connect first. Attendance scans still work offline.";
+
+    /// <summary>
+    /// The sync's last try found no way to Daffodils ERP (no internet, a network in the way, a
+    /// certificate refused): the Enrol page says so before anyone presses a finger. Null when
+    /// enrolling can go ahead.
+    /// </summary>
+    public string? OfflineNow => _sync?.Status is { State: ConnectionState.Offline, ErrorKind: ErpErrorKind.Offline or ErpErrorKind.Blocked or ErpErrorKind.Clock } ? NeedsInternetMessage : null;
+
+    /// <summary>
+    /// Whether enrolling would fail for want of a connection. The sync's status may be a minute
+    /// old (the internet just came back), so the server is asked once before saying no.
+    /// </summary>
+    private async Task<string?> NoConnectionAsync(CancellationToken ct)
+    {
+        if (OfflineNow is null) return null;
+        try
+        {
+            using var quick = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            quick.CancelAfter(ConnectionCheckTimeout);
+            await _erp.CheckHealthAsync(quick.Token).ConfigureAwait(false);
+            _sync?.Trigger();
+            return null;
+        }
+        catch (ErpException e) when (e.Kind is ErpErrorKind.Blocked or ErpErrorKind.Clock)
+        {
+            return $"{e.Message} Enrolling needs a working connection to Daffodils ERP. Attendance scans still work offline.";
+        }
+        catch (ErpException)
+        {
+            return NeedsInternetMessage;
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            return NeedsInternetMessage;
+        }
+    }
 
     public async Task<EnrollmentOutcome> EnrollAsync(EnrollmentRequest req, IProgress<EnrollmentProgress>? progress, CancellationToken ct)
     {
@@ -110,6 +155,11 @@ public sealed class EnrollmentService
         }
         if (!_session.IsSignedIn) return new EnrollmentOutcome(EnrollmentResult.SignInEnded, "Sign in as the school's administrator first.");
         if (!_devices.Status.IsConnected) return new EnrollmentOutcome(EnrollmentResult.NoReader, "The fingerprint reader is not connected: plug it in and wait until it shows Connected.");
+        // Told before the three presses, not after them (they would be thrown away).
+        string? offline;
+        try { offline = await NoConnectionAsync(ct).ConfigureAwait(false); }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { return new EnrollmentOutcome(EnrollmentResult.Cancelled, "Cancelled. Nothing was saved."); }
+        if (offline is not null) return new EnrollmentOutcome(EnrollmentResult.Offline, offline);
 
         int samples, threshold;
         string format;
@@ -205,7 +255,7 @@ public sealed class EnrollmentService
                     progress?.Report(new EnrollmentProgress(EnrollmentStep.PressAgain, taken.Count, samples, $"Good. Lift the finger and press it again ({taken.Count} of {samples} done)."));
             }
 
-            progress?.Report(new EnrollmentProgress(EnrollmentStep.Saving, samples, samples, "Saving the fingerprint in IlmForge…"));
+            progress?.Report(new EnrollmentProgress(EnrollmentStep.Saving, samples, samples, "Saving the fingerprint in Daffodils ERP…"));
             byte[] template;
             try { template = await _devices.RunAsync(d => d.CreateEnrollmentTemplate(taken), ct).ConfigureAwait(false); }
             catch (FingerprintDeviceException e)

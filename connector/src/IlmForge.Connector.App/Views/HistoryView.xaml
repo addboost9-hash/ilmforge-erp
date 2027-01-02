@@ -4,7 +4,7 @@
     <DockPanel Margin="28,24">
         <StackPanel DockPanel.Dock="Top">
             <TextBlock Text="History" Style="{StaticResource H1}"/>
-            <TextBlock Style="{StaticResource Muted}" Margin="0,2,0,12" Text="Every scan made on this computer and what IlmForge did with it. The school's full attendance is in IlmForge."/>
+            <TextBlock Style="{StaticResource Muted}" Margin="0,2,0,12" Text="Every scan made on this computer and what Daffodils ERP did with it. The school's full attendance is in Daffodils ERP."/>
             <Border Style="{StaticResource NoticeBad}" Visibility="{Binding Error, Converter={StaticResource VisibleIf}}">
                 <TextBlock Text="{Binding Error}" Foreground="{StaticResource BadDarkBrush}" TextWrapping="Wrap"/>
             </Border>

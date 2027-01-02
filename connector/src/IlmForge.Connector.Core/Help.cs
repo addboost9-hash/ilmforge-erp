@@ -16,10 +16,10 @@ public static class Help
     public const string MachinesPath = "Attendance Tracker → Fingerprint Machines → Machines";
 
     /// <summary>The website's list of connectors and machines, for messages.</summary>
-    public const string MachinesPage = "IlmForge website: " + MachinesPath;
+    public const string MachinesPage = "Daffodils ERP website: " + MachinesPath;
 
     /// <summary>The website's attendance rules for fingerprint scans, for messages.</summary>
-    public const string RulesPage = "IlmForge website: Attendance Tracker → Fingerprint Machines → Rules";
+    public const string RulesPage = "Daffodils ERP website: Attendance Tracker → Fingerprint Machines → Rules";
 
     /// <summary>Added to a message about the reader's driver: where the button is.</summary>
     public const string GuidePointer = "Help: Fingerprint reader → Open the setup guide.";

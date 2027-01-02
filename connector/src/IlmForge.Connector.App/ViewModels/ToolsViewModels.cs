@@ -134,7 +134,7 @@ public sealed partial class BackupViewModel : PageViewModel
         if (!_gate.EnsureSignedIn()) return;
         var check = SqliteConnectorStore.CheckBackup(file);
         if (!check.Ok) { Error = check.Message; return; }
-        if (!AdminGate.Confirm("Restore this backup? The connector restarts. The data from now is kept beside it (before-restore-….db), and scans made after the backup that were already sent are still in IlmForge.")) return;
+        if (!AdminGate.Confirm("Restore this backup? The connector restarts. The data from now is kept beside it (before-restore-….db), and scans made after the backup that were already sent are still in Daffodils ERP.")) return;
         var r = _backups.ScheduleRestore(file);
         if (!r.Ok) { Error = r.Message; return; }
         Log.LogWarning("Restore scheduled from {File}; restarting", Path.GetFileName(file));
@@ -187,14 +187,14 @@ public sealed partial class AboutViewModel : PageViewModel
             UpdateUrl = link;
             DownloadLabel = link is null ? "Download the update" : $"Download from {link.Host}";
             UpdateText = link is null
-                ? $"Version {v} is available (this is {Version}), but its download link is not one of IlmForge's, so it is not opened. Ask IlmForge support (WhatsApp {Help.SupportWhatsApp}) for the installer."
-                : $"Version {v} is available (this is {Version}). Download it, close the connector and run the installer: settings, fingerprints and waiting scans are kept.";
+                ? $"Version {v} is available (this is {Version}), but its download link is not one of Daffodils ERP's, so it is not opened. Ask Daffodils ERP support (WhatsApp {Help.SupportWhatsApp}) for the installer."
+                : $"Version {v} is available (this is {Version}). Download it and run the installer: it closes the connector by itself and offers to open it again at the end. Settings, fingerprints and waiting scans are kept.";
         }
         else
         {
             UpdateAvailable = false;
             UpdateUrl = null;
-            UpdateText = _sync.Status.LastSuccessUtc is null ? "Updates are checked with IlmForge once the connector is online." : $"This is the newest version offered by {_settings.Current.SchoolName ?? "IlmForge"}.";
+            UpdateText = _sync.Status.LastSuccessUtc is null ? "Updates are checked with Daffodils ERP once the connector is online." : $"This is the newest version offered by {_settings.Current.SchoolName ?? "Daffodils ERP"}.";
         }
     }
 
@@ -202,7 +202,7 @@ public sealed partial class AboutViewModel : PageViewModel
     private void Download()
     {
         if (UpdateUrl is null || !Shell.OpenUrl(UpdateUrl.AbsoluteUri))
-            Error = $"The download link from IlmForge is not one of IlmForge's own, so it was not opened. Ask IlmForge support (WhatsApp {Help.SupportWhatsApp}) for the installer.";
+            Error = $"The download link from Daffodils ERP is not one of Daffodils ERP's own, so it was not opened. Ask Daffodils ERP support (WhatsApp {Help.SupportWhatsApp}) for the installer.";
     }
 
     [RelayCommand]

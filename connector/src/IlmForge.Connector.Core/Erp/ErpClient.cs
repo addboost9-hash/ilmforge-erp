@@ -15,13 +15,31 @@ namespace IlmForge.Connector.Core.Erp;
 public sealed class ErpClient : IErpClient
 {
     private readonly HttpClient _http;
+    private readonly CertificateWatch? _certificates;
     private Uri? _base;
 
-    public ErpClient(HttpClient http)
+    /// <param name="http">The connection to the server.</param>
+    /// <param name="certificates">Set as its handler's certificate check: a refused secure
+    /// connection is then blamed on the clock only when the clock is the cause.</param>
+    public ErpClient(HttpClient http, CertificateWatch? certificates = null)
     {
         _http = http;
+        _certificates = certificates;
         _http.Timeout = Timeout.InfiniteTimeSpan; // each call sets its own
     }
+
+    /// <summary>A secure connection refused, and not for the clock (a network in the way). The sync adds what happens to scans.</summary>
+    public const string BlockedMessage = "Something on this network is blocking the secure connection (a Wi-Fi sign-in page, a finished internet package, or a firewall).";
+
+    /// <summary>A secure connection refused because this computer's time is outside the server certificate's dates.</summary>
+    public const string ClockMessage = $"The connection to Daffodils ERP could not be trusted: this computer's date or time is wrong. Fix it: {Help.ClockFix}.";
+
+    /// <summary>A Daffodils ERP Desktop address (the school network, http, port 8090) typed into the connector.</summary>
+    public const string DesktopAddressMessage = "This looks like a Daffodils ERP Desktop address on the school network. The connector works with Daffodils ERP online ("
+        + Config.ConnectorSettings.DefaultErpUrl + "). With Desktop, plug the reader into the Desktop computer; it reads it by itself.";
+
+    /// <summary>The port Daffodils ERP Desktop serves the school network on (backend/src/desktop-server.js).</summary>
+    public const int DesktopPort = 8090;
 
     public Uri? BaseUri
     {
@@ -48,10 +66,17 @@ public sealed class ErpClient : IErpClient
     public static TidiedAddress TidyBaseUrl(string? text)
     {
         var s = (text ?? "").Trim();
-        if (s.Length == 0) throw new ErpException(ErpErrorKind.Validation, "Enter the IlmForge server address, for example https://ilmforge-erp.onrender.com.");
-        if (!s.Contains("://", StringComparison.Ordinal)) s = "https://" + s;
+        if (s.Length == 0) throw new ErpException(ErpErrorKind.Validation, "Enter the Daffodils ERP server address, for example https://ilmforge-erp.onrender.com.");
+        var typedScheme = s.Contains("://", StringComparison.Ordinal);
+        if (!typedScheme) s = "https://" + s;
         if (!Uri.TryCreate(s, UriKind.Absolute, out var u) || (u.Scheme != Uri.UriSchemeHttps && u.Scheme != Uri.UriSchemeHttp) || string.IsNullOrEmpty(u.Host))
-            throw new ErpException(ErpErrorKind.Validation, "That is not a web address. Enter the IlmForge server address, for example https://ilmforge-erp.onrender.com.");
+            throw new ErpException(ErpErrorKind.Validation, "That is not a web address. Enter the Daffodils ERP server address, for example https://ilmforge-erp.onrender.com.");
+
+        // Daffodils ERP Desktop serves the school network over plain http (port 8090). Made
+        // https it only failed later, with a misleading message. An address on the school
+        // network typed with https:// on purpose is left alone (a server of the school's own).
+        if (u.Port == DesktopPort || (IsSchoolNetwork(u) && !(typedScheme && u.Scheme == Uri.UriSchemeHttps)))
+            throw new ErpException(ErpErrorKind.Validation, DesktopAddressMessage);
 
         // The website's address does not answer the connector: the server is elsewhere.
         if (string.Equals(u.Host, WebsiteHost, StringComparison.OrdinalIgnoreCase) || string.Equals(u.Host, "www." + WebsiteHost, StringComparison.OrdinalIgnoreCase))
@@ -77,9 +102,19 @@ public sealed class ErpClient : IErpClient
         return new TidiedAddress(b.Uri, notes.Count == 0 ? null : string.Join(" ", notes));
     }
 
+    /// <summary>An address of a school's own network: 10.x, 172.16-31.x, 192.168.x, 169.254.x (and their IPv6 kinds).</summary>
+    private static bool IsSchoolNetwork(Uri u)
+    {
+        if (u.HostNameType is not (UriHostNameType.IPv4 or UriHostNameType.IPv6) || !IPAddress.TryParse(u.DnsSafeHost, out var ip)) return false;
+        if (ip.IsIPv4MappedToIPv6) ip = ip.MapToIPv4();
+        if (ip.AddressFamily == AddressFamily.InterNetworkV6) return ip.IsIPv6LinkLocal || ip.IsIPv6SiteLocal || ip.IsIPv6UniqueLocal;
+        var b = ip.GetAddressBytes();
+        return b[0] == 10 || (b[0] == 172 && b[1] >= 16 && b[1] <= 31) || (b[0] == 192 && b[1] == 168) || (b[0] == 169 && b[1] == 254);
+    }
+
     private Uri Url(string relative)
     {
-        if (_base is null) throw new ErpException(ErpErrorKind.Validation, "The IlmForge server address is not set.");
+        if (_base is null) throw new ErpException(ErpErrorKind.Validation, "The Daffodils ERP server address is not set.");
         return new Uri(_base, relative);
     }
 
@@ -97,17 +132,22 @@ public sealed class ErpClient : IErpClient
         try { j = JsonDocument.Parse(body).RootElement; }
         catch (JsonException)
         {
-            throw new ErpException(ErpErrorKind.BadResponse, body.TrimStart().StartsWith('<')
-                ? $"This address is IlmForge's website, not its server. Enter the server address (for example {Config.ConnectorSettings.DefaultErpUrl})."
-                : "This address is not an IlmForge server.");
+            var html = body.TrimStart().StartsWith('<');
+            // A web page from Daffodils ERP online's own server address is the network's (a
+            // Wi-Fi sign-in page, a firewall's page): that address is never the website.
+            if (html && string.Equals(url.Host, new Uri(Config.ConnectorSettings.DefaultErpUrl).Host, StringComparison.OrdinalIgnoreCase))
+                throw new ErpException(ErpErrorKind.Blocked, BlockedMessage, (int)res.StatusCode);
+            throw new ErpException(ErpErrorKind.BadResponse, html
+                ? $"This address is Daffodils ERP's website, not its server. Enter the server address (for example {Config.ConnectorSettings.DefaultErpUrl})."
+                : "This address is not a Daffodils ERP server.");
         }
         var status = j.TryGetProperty("status", out var st) ? st.GetString() : null;
         var version = j.TryGetProperty("version", out var v) ? v.GetString() : null;
         if (res.StatusCode == HttpStatusCode.ServiceUnavailable || status == "error")
-            return new HealthResult(false, "The IlmForge server is running but cannot reach its database right now. Try again in a few minutes.", version);
+            return new HealthResult(false, "The Daffodils ERP server is running but cannot reach its database right now. Try again in a few minutes.", version);
         if (!res.IsSuccessStatusCode || status != "ok")
-            throw new ErpException(ErpErrorKind.BadResponse, "This address is not an IlmForge server.", (int)res.StatusCode);
-        return new HealthResult(true, "Connected to the IlmForge server.", version);
+            throw new ErpException(ErpErrorKind.BadResponse, "This address is not a Daffodils ERP server.", (int)res.StatusCode);
+        return new HealthResult(true, "Connected to the Daffodils ERP server.", version);
     }
 
     public Task<LoginResult> LoginAsync(string identifier, string password, string? schoolCode, CancellationToken ct = default)
@@ -209,8 +249,12 @@ public sealed class ErpClient : IErpClient
         try { env = JsonSerializer.Deserialize<Envelope<T>>(text, Json.Options); }
         catch (JsonException e)
         {
+            // A web page instead of the server's answer, from an address that answered before:
+            // the network put its own page in the way (a Wi-Fi sign-in page, a finished package).
+            if (res.IsSuccessStatusCode && text.TrimStart().StartsWith('<'))
+                throw new ErpException(ErpErrorKind.Blocked, BlockedMessage, (int)res.StatusCode, inner: e);
             if (res.IsSuccessStatusCode)
-                throw new ErpException(ErpErrorKind.BadResponse, "The server's answer could not be read. Is the address IlmForge's server?", (int)res.StatusCode, inner: e);
+                throw new ErpException(ErpErrorKind.BadResponse, "The server's answer could not be read. Is the address Daffodils ERP's server?", (int)res.StatusCode, inner: e);
         }
         if (res.IsSuccessStatusCode && env is { Success: true, Data: not null }) return env.Data;
         throw Failure(res.StatusCode, env?.Message, env?.Code, who);
@@ -227,21 +271,37 @@ public sealed class ErpClient : IErpClient
         }
         catch (OperationCanceledException e) when (!ct.IsCancellationRequested)
         {
-            throw new ErpException(ErpErrorKind.Timeout, "The IlmForge server took too long to answer. If it was asleep it is waking up: try again in a minute.", inner: e);
+            throw new ErpException(ErpErrorKind.Timeout, "The Daffodils ERP server took too long to answer. If it was asleep it is waking up: try again in a minute.", inner: e);
         }
         catch (HttpRequestException e) when (e.InnerException is System.Security.Authentication.AuthenticationException)
         {
-            // A certificate is valid between two dates: a computer whose clock is days
-            // out (a flat CMOS battery is common) fails here before anything else.
-            throw new ErpException(ErpErrorKind.Clock, $"The connection to IlmForge could not be trusted: this computer's date or time is probably wrong. Fix it: {Help.ClockFix}.", inner: e);
+            throw Untrusted(e);
         }
         catch (HttpRequestException e)
         {
             var dns = e.InnerException is SocketException { SocketErrorCode: SocketError.HostNotFound };
             throw new ErpException(ErpErrorKind.Offline, dns
-                ? "The IlmForge server's address was not found. Check the address, and that this computer has internet."
-                : "No internet connection, or the IlmForge server cannot be reached.", inner: e);
+                ? "The Daffodils ERP server's address was not found. Check the address, and that this computer has internet."
+                : "No internet connection, or the Daffodils ERP server cannot be reached.", inner: e);
         }
+    }
+
+    /// <summary>
+    /// The secure connection was refused. A certificate is valid between two dates: a
+    /// computer whose clock is days out (a flat CMOS battery is common) fails here before
+    /// anything else. So does a network in the way (a Wi-Fi sign-in page, a finished
+    /// internet package, a firewall), and telling staff to change a right clock makes it
+    /// wrong. The clock is blamed only when this computer's time was outside the server
+    /// certificate's dates and nothing else was wrong with it. What was refused goes to
+    /// the log (the inner exception), never to the screen.
+    /// </summary>
+    private ErpException Untrusted(HttpRequestException e)
+    {
+        var seen = _certificates?.Recent();
+        Exception inner = seen is null ? e : new System.Security.Authentication.AuthenticationException($"Certificate refused: {seen.Details}", e);
+        return seen?.ClockLikely == true
+            ? new ErpException(ErpErrorKind.Clock, ClockMessage, inner: inner)
+            : new ErpException(ErpErrorKind.Blocked, BlockedMessage, inner: inner);
     }
 
     private static ErpException Failure(HttpStatusCode status, string? message, string? code, Who who)
@@ -250,18 +310,20 @@ public sealed class ErpClient : IErpClient
         var msg = string.IsNullOrWhiteSpace(message) ? null : message;
         // An IlmForge from before pairing codes answers its "not a connector address" instead.
         if (who == Who.Pairing && n == 404 && code is null)
-            return new ErpException(ErpErrorKind.NotFound, "This IlmForge server does not have pairing codes yet (it is an older version). Choose \"Admin email and password\" and sign in instead.", n, "no_codes");
+            return new ErpException(ErpErrorKind.NotFound, "This Daffodils ERP server does not have pairing codes yet (it is an older version). Choose \"Admin email and password\" and sign in instead.", n, "no_codes");
         return n switch
         {
             401 when who == Who.Device => new ErpException(ErpErrorKind.Revoked, msg ?? "This connector is not paired any more: sign in to pair it again.", n, code),
             401 => new ErpException(ErpErrorKind.Unauthorized, msg ?? "Your sign-in has ended: sign in again.", n, code),
             403 => new ErpException(ErpErrorKind.Forbidden, msg ?? "Not allowed.", n, code),
-            404 => new ErpException(ErpErrorKind.NotFound, msg ?? "Not found on the server. The server may be an older IlmForge: update it.", n, code),
+            404 => new ErpException(ErpErrorKind.NotFound, msg ?? "Not found on the server. The server may be an older Daffodils ERP: update it.", n, code),
             400 or 409 or 413 or 422 => new ErpException(ErpErrorKind.Validation, msg ?? "The server refused this.", n, code),
             // A sign-in or a pairing code is never tried again by itself: the person waits.
             429 when who != Who.Device => new ErpException(ErpErrorKind.Forbidden, msg ?? "Too many tries. Wait 15 minutes, then try again.", n, code),
             429 => new ErpException(ErpErrorKind.Server, "The server asked to slow down: trying again shortly.", n, code),
-            >= 500 => new ErpException(ErpErrorKind.Server, "The IlmForge server had a problem. It is tried again by itself.", n, code),
+            // "Network authentication required": a Wi-Fi sign-in page answered instead of the server.
+            511 => new ErpException(ErpErrorKind.Blocked, BlockedMessage, n, code),
+            >= 500 => new ErpException(ErpErrorKind.Server, "The Daffodils ERP server had a problem. It is tried again by itself.", n, code),
             >= 200 and < 300 => new ErpException(ErpErrorKind.BadResponse, msg ?? "The server's answer could not be read.", n, code),
             _ => new ErpException(ErpErrorKind.BadResponse, msg ?? $"The server answered {n}.", n, code),
         };

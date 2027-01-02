@@ -210,8 +210,24 @@ public sealed class SqliteConnectorStore : IConnectorStore
                 );
                 """);
         }
+        // 1.4.0: each scan keeps the clock offset known when it was taken. Added in place to a
+        // file made before. The schema version stays 1 on purpose: a connector before 1.4.0
+        // (installed again, or given a backup made by this one) still opens the file, because
+        // it names the columns it reads and writes, and never touches this one.
+        if (!HasColumn(c, tx, "events", "clock_offset_sec"))
+            Exec(c, tx, "ALTER TABLE events ADD COLUMN clock_offset_sec INTEGER");
         Exec(c, tx, $"INSERT INTO meta(key, value) VALUES('schemaVersion', '{SchemaVersion}') ON CONFLICT(key) DO UPDATE SET value = excluded.value");
         tx.Commit();
+    }
+
+    private static bool HasColumn(SqliteConnection c, SqliteTransaction tx, string table, string column)
+    {
+        using var cmd = c.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = "SELECT COUNT(*) FROM pragma_table_info($t) WHERE name = $c";
+        cmd.Parameters.AddWithValue("$t", table);
+        cmd.Parameters.AddWithValue("$c", column);
+        return Convert.ToInt64(cmd.ExecuteScalar(), CultureInfo.InvariantCulture) > 0;
     }
 
     private static void Exec(SqliteConnection c, SqliteTransaction? tx, string sql)
@@ -278,6 +294,8 @@ public sealed class SqliteConnectorStore : IConnectorStore
         catch (Exception e) when (e is CryptographicException or FormatException) { return null; }
     }
 
+    public bool SecretUnreadable(string name) => GetMeta("secret:" + name) is not null && GetSecret(name) is null;
+
     public void SetSecret(string name, string? value)
         => SetMeta("secret:" + name, value is null ? null : Convert.ToBase64String(_protector.Protect(System.Text.Encoding.UTF8.GetBytes(value))));
 
@@ -310,7 +328,7 @@ public sealed class SqliteConnectorStore : IConnectorStore
 
     // ── Scans ────────────────────────────────────────────────────────────
 
-    private const string EventColumns = "event_id, school_id, device_id, person_kind, person_id, pin, person_name, person_code, class_name, section_name, occurred_at, direction, type, score, state, attempts, next_attempt_at, last_error, result, action, status, message, created_at, synced_at";
+    private const string EventColumns = "event_id, school_id, device_id, person_kind, person_id, pin, person_name, person_code, class_name, section_name, occurred_at, direction, type, score, state, attempts, next_attempt_at, last_error, result, action, status, message, created_at, synced_at, clock_offset_sec";
 
     public void AddEvent(AttendanceEvent e)
     {
@@ -318,7 +336,7 @@ public sealed class SqliteConnectorStore : IConnectorStore
         {
             using var c = Connect();
             using var cmd = c.CreateCommand();
-            cmd.CommandText = $"INSERT INTO events ({EventColumns}) VALUES ($id, $school, $device, $kind, $person, $pin, $name, $code, $class, $section, $at, $dir, $type, $score, $state, 0, NULL, NULL, NULL, NULL, NULL, NULL, $created, NULL)";
+            cmd.CommandText = $"INSERT INTO events ({EventColumns}) VALUES ($id, $school, $device, $kind, $person, $pin, $name, $code, $class, $section, $at, $dir, $type, $score, $state, 0, NULL, NULL, NULL, NULL, NULL, NULL, $created, NULL, $offset)";
             cmd.Parameters.AddWithValue("$id", e.EventId);
             cmd.Parameters.AddWithValue("$school", e.SchoolId);
             cmd.Parameters.AddWithValue("$device", e.DeviceId);
@@ -335,6 +353,7 @@ public sealed class SqliteConnectorStore : IConnectorStore
             cmd.Parameters.AddWithValue("$score", e.Score);
             cmd.Parameters.AddWithValue("$state", StateText(e.State));
             cmd.Parameters.AddWithValue("$created", Iso(e.CreatedAtUtc == default ? DateTimeOffset.UtcNow : e.CreatedAtUtc));
+            cmd.Parameters.AddWithValue("$offset", Db(e.ClockOffsetSec));
             cmd.ExecuteNonQuery();
         }
     }
@@ -369,6 +388,7 @@ public sealed class SqliteConnectorStore : IConnectorStore
         Message = r.IsDBNull(21) ? null : r.GetString(21),
         CreatedAtUtc = ParseIso(r.GetString(22)),
         SyncedAtUtc = r.IsDBNull(23) ? null : ParseIso(r.GetString(23)),
+        ClockOffsetSec = r.IsDBNull(24) ? null : r.GetInt32(24),
     };
 
     private List<AttendanceEvent> QueryEvents(string where, Action<SqliteCommand>? bind, string order = "occurred_at ASC", int limit = 1000)

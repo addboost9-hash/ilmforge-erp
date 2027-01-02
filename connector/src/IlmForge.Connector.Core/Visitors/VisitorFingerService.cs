@@ -130,7 +130,7 @@ public sealed class VisitorFingerService : IDisposable
             }
             catch (ErpException e) when (e.Kind == ErpErrorKind.NotFound)
             {
-                _log.LogInformation("This IlmForge server does not ask for visitors' fingerprints yet (older version); asking again in {Minutes} min", OldServerWait.TotalMinutes);
+                _log.LogInformation("This Daffodils ERP server does not ask for visitors' fingerprints yet (older version); asking again in {Minutes} min", OldServerWait.TotalMinutes);
                 pause = OldServerWait;
             }
             catch (ErpException e) when (e.Kind is ErpErrorKind.Revoked or ErpErrorKind.Forbidden)
@@ -146,7 +146,7 @@ public sealed class VisitorFingerService : IDisposable
             catch (Exception e)
             {
                 failures++;
-                _log.LogWarning(e, "Asking IlmForge for Visitor Desk work failed");
+                _log.LogWarning(e, "Asking Daffodils ERP for Visitor Desk work failed");
                 pause = Backoff(failures);
             }
             if (pause <= TimeSpan.Zero) continue;
@@ -279,7 +279,7 @@ public sealed class VisitorFingerService : IDisposable
                     }
                 }
 
-                Announce(new VisitorCapture(true, "Sending the fingerprint to IlmForge…", samples, samples));
+                Announce(new VisitorCapture(true, "Sending the fingerprint to Daffodils ERP…", samples, samples));
                 var template = await _devices.RunAsync(d => d.CreateEnrollmentTemplate(taken), run.Token).ConfigureAwait(false);
                 return await EndAsync(key, job, new JobUpdate("new", Template: Convert.ToBase64String(template), Format: format),
                     new VisitorCapture(false, "Fingerprint read: it is kept with the visit when the desk checks the visitor in.", Ok: true), VisitorJobOutcome.New, ct).ConfigureAwait(false);

@@ -40,7 +40,7 @@
                 </Border>
                 <Border Style="{StaticResource Card}" Margin="0,0,14,14" BorderBrush="{Binding ErpLevel, Converter={StaticResource LevelBrush}}" BorderThickness="0,4,0,0">
                     <StackPanel>
-                        <TextBlock Text="ILMFORGE" Style="{StaticResource Label}"/>
+                        <TextBlock Text="DAFFODILS ERP" Style="{StaticResource Label}"/>
                         <StackPanel Orientation="Horizontal">
                             <Ellipse Style="{StaticResource Dot}" Fill="{Binding ErpLevel, Converter={StaticResource LevelBrush}}"/>
                             <TextBlock Text="{Binding ErpTitle}" Style="{StaticResource H2}" Margin="0"/>

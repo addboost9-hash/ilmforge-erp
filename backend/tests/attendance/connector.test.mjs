@@ -385,6 +385,40 @@ describe('scans', () => {
     expect(db.store.biometricPunch.find((x) => x.eventId === near.eventId).punchTime).toEqual(yesterdayAt('09:00'));
   });
 
+  it('a scan kept while offline is corrected by the clock offset the connector knew then (1.4.0), not by its latest hello', async () => {
+    // Taken an hour ago on a computer 5 h fast; the clock was set right before the internet came back.
+    await dev(key, { method: 'POST', url: '/connector/v1/hello', body: json({ clockUtc: new Date().toISOString() }) });
+    const trueAt = Date.now() - 3600e3;
+    const kept = ev('17', new Date(trueAt + 5 * 3600e3), { clockOffsetSec: -5 * 3600 });
+    const r = await scan(key, [kept]);
+    expect(r.body.data.results[0].result).toBe('marked');
+    const punch = db.store.biometricPunch.find((x) => x.eventId === kept.eventId);
+    expect(Math.abs(punch.punchTime.getTime() - trueAt)).toBeLessThan(5000);
+
+    // Sent as an older connector sends it (no offset of its own): the latest hello's, as before.
+    const old = ev('25', new Date(trueAt + 5 * 3600e3));
+    expect((await scan(key, [old])).body.data.results[0]).toMatchObject({ result: 'refused', message: expect.stringMatching(/ahead/) });
+  });
+
+  it("a scan's own offset wins over the hello's, within the same limits; missing or null falls back to the hello", async () => {
+    // The last hello found the clock ten minutes slow.
+    await dev(key, { method: 'POST', url: '/connector/v1/hello', body: json({ clockUtc: new Date(Date.now() - 600e3).toISOString() }) });
+    // The scan's own offset is under two minutes: left alone, not moved by the hello's ten minutes.
+    const near = ev('17', yesterdayAt('07:30'), { clockOffsetSec: 30 });
+    // Days off: not corrected (the date was set wrong), as for a hello.
+    const days = ev('25', yesterdayAt('08:05'), { clockOffsetSec: 3 * 86400 });
+    // No offset of its own (null, or not a number): the hello's ten minutes.
+    const none = ev('25', yesterdayAt('14:00'), { clockOffsetSec: null });
+    const text = ev('17', yesterdayAt('15:00'), { clockOffsetSec: '-900' });
+    const r = await scan(key, [near, days, none, text]);
+    expect(r.body.data.results.map((x) => x.result)).toEqual(['marked', 'marked', 'marked', 'marked']);
+    const at = (e) => db.store.biometricPunch.find((x) => x.eventId === e.eventId).punchTime.getTime();
+    expect(at(near)).toBe(yesterdayAt('07:30').getTime());
+    expect(at(days)).toBe(yesterdayAt('08:05').getTime());
+    expect(Math.abs(at(none) - yesterdayAt('14:10').getTime())).toBeLessThan(5000);
+    expect(Math.abs(at(text) - yesterdayAt('15:10').getTime())).toBeLessThan(5000);
+  });
+
   it('at most 200 at a time', async () => {
     const many = Array.from({ length: 201 }, () => ev('17', yesterdayAt('07:30')));
     expect((await scan(key, many)).status).toBe(413);

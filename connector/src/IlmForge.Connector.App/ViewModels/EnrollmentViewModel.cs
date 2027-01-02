@@ -84,12 +84,17 @@ public sealed partial class EnrollmentViewModel : PageViewModel
     [ObservableProperty] private int _of = 3;
     [ObservableProperty] private string? _enrolledText;
 
+    /// <summary>"Enrolling needs the internet" while the connector has no way to Daffodils ERP, else null.</summary>
+    [ObservableProperty] private string? _offlineText;
+
     public bool IsStudent => SelectedPerson?.Kind != "staff";
 
     public override void OnShown()
     {
         SignedIn = _session.IsSignedIn;
         ReaderReady = _devices.Status.IsConnected;
+        // Said when the page opens, before anyone presses a finger three times for nothing.
+        if (!Running) OfflineText = _enrollment.OfflineNow;
     }
 
     [RelayCommand]
@@ -261,6 +266,8 @@ public sealed partial class EnrollmentViewModel : PageViewModel
         {
             var r = await _enrollment.EnrollAsync(new EnrollmentRequest(p.Kind, p.Id, p.Name, finger, replace,
                 p.Kind == "student" ? ConsentBy : null, p.Kind == "student" ? ConsentRelation : null, ConsentConfirmed), progress, _run.Token);
+            // The enrolment asked the server itself: the note at the top follows what it found.
+            OfflineText = r.Result == EnrollmentResult.Saved ? null : r.Result == EnrollmentResult.Offline ? EnrollmentService.NeedsInternetMessage : _enrollment.OfflineNow;
             if (r.Result == EnrollmentResult.Saved)
             {
                 StepLevel = "ok";
@@ -311,7 +318,7 @@ public sealed partial class EnrollmentViewModel : PageViewModel
         if (p is null) return;
         if (!_gate.EnsureSignedIn()) return;
         var what = finger is int f ? $"the {Fingers.Name(f).ToLowerInvariant()} of {p.Name}" : $"ALL fingerprints of {p.Name} and record that the agreement was withdrawn";
-        if (!AdminGate.Confirm($"Remove {what}? They are deleted from IlmForge and from every reader.")) return;
+        if (!AdminGate.Confirm($"Remove {what}? They are deleted from Daffodils ERP and from every reader.")) return;
         var r = await _enrollment.RemoveAsync(p.Kind, p.Id, finger, withdraw, CancellationToken.None);
         Log.LogInformation("Removed {Count} fingerprint(s) of {Kind} {Id} (withdraw={Withdraw})", r.Removed, p.Kind, p.Id, withdraw);
         // Inside this work, not after it: the page is busy until the list shows what is left.

@@ -31,8 +31,8 @@ public partial class MainWindow : Window
         int pending;
         try { pending = _store.Counts(DateTimeOffset.UtcNow, DateTimeOffset.UtcNow).Pending; }
         catch (Exception) { pending = 0; }
-        var text = "Close the IlmForge Biometric Connector? Fingerprint attendance stops on this computer until it is opened again."
-            + (pending > 0 ? $"\n\n{pending} scan(s) not yet sent to IlmForge are kept safely and sent the next time it runs." : "");
+        var text = "Close the Daffodils Biometric Connector? Fingerprint attendance stops on this computer until it is opened again."
+            + (pending > 0 ? $"\n\n{pending} scan(s) not yet sent to Daffodils ERP are kept safely and sent the next time it runs." : "");
         if (MessageBox.Show(this, text, "Close the connector", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
             e.Cancel = true;
         base.OnClosing(e);

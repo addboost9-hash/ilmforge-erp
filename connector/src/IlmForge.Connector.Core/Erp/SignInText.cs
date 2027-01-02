@@ -70,13 +70,13 @@ public static class SignInText
 
     // ── Why a sign-in was refused ──
 
-    public const string WrongPassword = "The email/phone or password is not right. Type exactly the email (or mobile number) and password you use on the IlmForge website, and check that Caps Lock is off. Forgot the password? On the IlmForge website press \"Forgot password\".";
+    public const string WrongPassword = "The email/phone or password is not right. Type exactly the email (or mobile number) and password you use on the Daffodils ERP website, and check that Caps Lock is off. Forgot the password? On the Daffodils ERP website press \"Forgot password\".";
 
-    public const string PhoneNotVerified = "This account's mobile number is not verified yet. Sign in once on the IlmForge website (ilmforge-erp.vercel.app) and type the code sent to your phone, then sign in here.";
+    public const string PhoneNotVerified = "This account's mobile number is not verified yet. Sign in once on the Daffodils ERP website (ilmforge-erp.vercel.app) and type the code sent to your phone, then sign in here.";
 
-    public static string SchoolInactive => $"This school's IlmForge account is not active (its plan expired or it was switched off), so nobody can sign in to it. Renew it on the IlmForge website, or ask IlmForge support (WhatsApp {Help.SupportWhatsApp}).";
+    public static string SchoolInactive => $"This school's Daffodils ERP account is not active (its plan expired or it was switched off), so nobody can sign in to it. Renew it on the Daffodils ERP website, or ask Daffodils ERP support (WhatsApp {Help.SupportWhatsApp}).";
 
-    public const string Deactivated = "This account is switched off in IlmForge. Ask the school's owner to switch it on again, or sign in with another administrator account.";
+    public const string Deactivated = "This account is switched off in Daffodils ERP. Ask the school's owner to switch it on again, or sign in with another administrator account.";
 
     public const string TooMany = "Too many wrong passwords from this computer. Wait 15 minutes, then try again.";
 

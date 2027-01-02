@@ -242,7 +242,11 @@ public sealed class TemplatesResult
     public int Unreadable { get; set; }
 }
 
-public sealed record EventDto(string EventId, string Pin, DateTimeOffset At, string? Direction);
+/// <summary>
+/// A scan as sent. ClockOffsetSec (1.4.0) is the clock offset known when it was taken; left
+/// out when not known, and then the server uses the one of the last check-in, as before.
+/// </summary>
+public sealed record EventDto(string EventId, string Pin, DateTimeOffset At, string? Direction, int? ClockOffsetSec = null);
 
 public sealed class EventsBody
 {

@@ -19,18 +19,18 @@ cd connector
 
 It runs the tests (simulated reader only), publishes the program self-contained for win-x64
 (`artifacts\publish`, about 150 MB, .NET runtime included), and compiles
-`artifacts\IlmForgeBiometricConnectorSetup.exe` (about 50 MB), printing its SHA-256.
+`artifacts\DaffodilsBiometricConnectorSetup.exe` (about 50 MB), printing its SHA-256.
 Exit code 3 means everything built except the installer because ISCC was not found.
 
 ## Version
 
 `Directory.Build.props` → `<Version>`. The installer's `AppId` must never change (it is how Windows
-upgrades and uninstalls the program). The connector reports its version to IlmForge on every check-in.
+upgrades and uninstalls the program). The connector reports its version to Daffodils ERP on every check-in.
 
 ## Live check (before a release)
 
 Runs the real connector services — ERP client, encrypted store, sync, enrolment, attendance — against
-a running IlmForge server with the simulated reader. The server must run with
+a running Daffodils ERP server with the simulated reader. The server must run with
 `BIOMETRIC_ALLOW_SIMULATED=1` (a local or staging server only), or it refuses the simulated reader's
 fingerprints, as the live server does:
 
@@ -57,7 +57,7 @@ certificate store), sign the program before packing it, then the installer:
 ```powershell
 signtool sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 /a artifacts\publish\IlmForgeBiometricConnector.exe
 # build the installer (build.ps1 -SkipTests, or ISCC directly), then:
-signtool sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 /a artifacts\IlmForgeBiometricConnectorSetup.exe
+signtool sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 /a artifacts\DaffodilsBiometricConnectorSetup.exe
 ```
 
 (Inno Setup can also sign during compilation with its `SignTool` setting.)

@@ -1,6 +1,6 @@
 # Compatibility report and implementation plan
 
-How the Biometric Connector fits the IlmForge School ERP that already existed: what the ERP
+How the Biometric Connector fits the Daffodils ERP School ERP that already existed: what the ERP
 had, what was reused unchanged, what was added, and what was deliberately left alone.
 Written after reading the ERP's code (backend, Prisma schema, frontend), before building.
 
@@ -8,7 +8,7 @@ Written after reading the ERP's code (backend, Prisma schema, frontend), before 
 
 **Stack.** Express + Prisma backend (`backend/`), React + Vite frontend (`frontend/`).
 Production: PostgreSQL (Neon) on Render, schema changes through `prisma migrate deploy` in the
-Render build (`backend/prisma/migrations`). IlmForge Desktop: the same backend on SQLite
+Render build (`backend/prisma/migrations`). Daffodils ERP Desktop: the same backend on SQLite
 (`prisma db push`).
 
 **Sign-in.** `POST /api/v1/auth/login` `{ email | phone, password, schoolSlug? }` →
@@ -33,8 +33,8 @@ between scans, a second scan as "out"; staff check-in / check-out and shifts; du
 identical time; Pakistan time (UTC+5). `punchIntake.takePunches` accepts punches at most 30 days
 old and at most 4 minutes in the future.
 
-**USB reader (IlmForge Desktop only).** `usbReader.service.js` drives a ZKTeco reader through
-`libzkfp.dll` (ZKFinger SDK) from inside IlmForge Desktop, with PINs `1<studentId>` and
+**USB reader (Daffodils ERP Desktop only).** `usbReader.service.js` drives a ZKTeco reader through
+`libzkfp.dll` (ZKFinger SDK) from inside Daffodils ERP Desktop, with PINs `1<studentId>` and
 `2<staffId>` and templates in format `reader` (slot 100 + finger). Reader templates are never
 sent to wall machines (`fingerCommands` excludes them).
 
@@ -48,7 +48,7 @@ and the attendance roles) returns id, name, roll number, class, section, device 
 | Sign-in for enrolment | **Reused** `/auth/login` and `/auth/refresh`; the connector keeps tokens in memory only and signs out after 15 minutes idle |
 | Searching people | **Reused** `GET /biometric/people` |
 | Marking attendance | **Reused** `markPass` unchanged, so a connector scan follows exactly the same rules as a wall machine |
-| PINs and templates | **Reused** the USB reader's PIN scheme and the `reader` template format, so fingers enrolled on IlmForge Desktop's reader and on the connector are interchangeable |
+| PINs and templates | **Reused** the USB reader's PIN scheme and the `reader` template format, so fingers enrolled on Daffodils ERP Desktop's reader and on the connector are interchangeable |
 | A connector as a device | **Reused** `BiometricDevice` with a new `kind` value `connector` |
 | Identifying the connector | **Added** a per-device key (`ifc_…`), shown once at pairing; only its SHA-256 is stored (`BiometricDevice.keyHash`, unique) |
 | Branch scope | **Added** `BiometricDevice.campusId` (nullable): a connector for one branch downloads that branch's students only |
@@ -66,11 +66,11 @@ rollback: `backend/prisma/rollbacks/20261224000000_biometric_connector.down.sql`
 ## 3. Gaps found and left as they are
 
 - **Holidays.** The existing device path (`markPass`) does not refuse scans on holidays; it marks
-  them like any day. The connector does not add its own holiday rule, so wall machines, IlmForge
+  them like any day. The connector does not add its own holiday rule, so wall machines, Daffodils ERP
   Desktop's reader and the connector behave the same. If holidays must block device attendance,
   that belongs in `markPass` for every device, as a separate change.
 - **Time zone.** `markPass` uses Pakistan time (UTC+5). The connector shows the school's offset from
-  IlmForge and sends UTC times; IlmForge converts.
+  Daffodils ERP and sends UTC times; Daffodils ERP converts.
 - **DigitalPersona and SecuGen.** Their SDKs (U.are.U, FDx SDK Pro) were not available to build and
   test against, and no SDK method was guessed. The connector recognises these readers by USB vendor
   ID (05BA, 1162) and says exactly: *"Fingerprint device is not supported. Please install the correct
@@ -83,7 +83,7 @@ rollback: `backend/prisma/rollbacks/20261224000000_biometric_connector.down.sql`
 1. Read the ERP; this report.
 2. Identify readers: USB vendor/product IDs through Windows (WMI), driver state, SDK library and its
    32/64-bit architecture — `WindowsUsbScanner`, `KnownReaders`, `ZkTecoAdapter.CheckSdk`.
-3. SDK: ZKTeco ZKFinger SDK through `libzkfp.dll`, the same calls IlmForge Desktop already uses.
+3. SDK: ZKTeco ZKFinger SDK through `libzkfp.dll`, the same calls Daffodils ERP Desktop already uses.
 4. Design: `IFingerprintDevice` / `IFingerprintAdapter`, services in `Core`, storage in `Data`.
 5. Backend endpoints, then the migration and rollback.
 6. WPF program, enrolment, matching on the computer, offline queue and sync, dashboard.

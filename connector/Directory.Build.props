@@ -1,5 +1,5 @@
 <Project>
-  <!-- Common settings for every project of the IlmForge Biometric Connector. -->
+  <!-- Common settings for every project of the Daffodils Biometric Connector. -->
   <PropertyGroup>
     <LangVersion>12.0</LangVersion>
     <Nullable>enable</Nullable>
@@ -7,10 +7,10 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <!-- CA1416: Windows-only APIs are used only on Windows (the app is Windows-only). -->
     <NoWarn>$(NoWarn);CA1416</NoWarn>
-    <Version>1.3.0</Version>
-    <Company>IlmForge</Company>
-    <Product>IlmForge Biometric Connector</Product>
-    <Copyright>© IlmForge</Copyright>
+    <Version>1.4.0</Version>
+    <Company>Daffodils Foundation ERP</Company>
+    <Product>Daffodils Biometric Connector</Product>
+    <Copyright>© Daffodils Foundation ERP</Copyright>
     <Deterministic>true</Deterministic>
     <InvariantGlobalization>false</InvariantGlobalization>
   </PropertyGroup>

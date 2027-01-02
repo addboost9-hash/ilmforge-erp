@@ -105,16 +105,16 @@ public sealed partial class SetupWizardViewModel : PageViewModel
         _gate = gate;
         Steps = new ObservableCollection<SetupStep>
         {
-            new(1, "IlmForge server", "The address of your school's IlmForge server.", true),
-            new(2, "Test the connection", "Checks that this computer reaches the IlmForge server over HTTPS.", true),
-            new(3, "Connect to your school", "Type the pairing code from the IlmForge website, or sign in with the school's admin account.", true),
-            new(4, "School and branch", "Choose the branch this reader is for, and pair this computer with IlmForge.", true),
+            new(1, "Daffodils ERP server", "The address of your school's Daffodils ERP server.", true),
+            new(2, "Test the connection", "Checks that this computer reaches the Daffodils ERP server safely.", true),
+            new(3, "Connect to your school", "Type the pairing code from the Daffodils ERP website, or sign in with the school's admin account.", true),
+            new(4, "School and branch", "Choose the branch this reader is for, and pair this computer with Daffodils ERP.", true),
             new(5, "Connect the reader", "Install ZKTeco's driver once, then plug the USB fingerprint reader into this computer.", true),
             new(6, "Driver and library", "Checks Windows' driver and ZKTeco's driver (ZKFinger SDK) for the reader.", true),
             new(7, "Test a press", "Press a finger once to check the reader reads it.", true),
-            new(8, "Attendance rules", "The school's rules come from IlmForge; choose how this screen counts scans.", false),
+            new(8, "Attendance rules", "The school's rules come from Daffodils ERP; choose how this screen counts scans.", false),
             new(9, "Offline storage", "Scans are saved on this computer first, encrypted, and sent when online.", true),
-            new(10, "Test sync", "Checks in with IlmForge and downloads the school's fingerprints.", true),
+            new(10, "Test sync", "Checks in with Daffodils ERP and downloads the school's fingerprints.", true),
             new(11, "Save securely", "Checks that the connector's key is stored protected by Windows.", true),
             new(12, "Finish", "A summary of every check.", true),
         };
@@ -141,7 +141,7 @@ public sealed partial class SetupWizardViewModel : PageViewModel
     /// <summary>Step 5's checklist while the reader is not connected: USB, Windows' driver, ZKTeco's driver (32/64-bit).</summary>
     public ObservableCollection<CheckRow> ReaderChecks { get; } = new();
 
-    public string[] Modes { get; } = { "Automatic (IlmForge decides in or out)", "Check-in only", "Check-out only" };
+    public string[] Modes { get; } = { "Automatic (Daffodils ERP decides in or out)", "Check-in only", "Check-out only" };
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Step), nameof(IsFirst), nameof(IsLast))]
@@ -364,7 +364,7 @@ public sealed partial class SetupWizardViewModel : PageViewModel
         var url = tidy.Address.ToString().TrimEnd('/');
         var s = _settings.Current;
         var moved = s.IsPaired && !SameServer(url, s.ErpUrl);
-        if (moved && !AdminGate.Confirm("Change the IlmForge server address? This computer is paired with the current server, so it must be paired again with the new one. Scans waiting here are kept."))
+        if (moved && !AdminGate.Confirm("Change the Daffodils ERP server address? This computer is paired with the current server, so it must be paired again with the new one. Scans waiting here are kept."))
         {
             ErpUrl = s.ErpUrl;
             Error = "The server address was not changed.";
@@ -405,7 +405,7 @@ public sealed partial class SetupWizardViewModel : PageViewModel
         {
             var h = await _erp.CheckHealthAsync(address);
             Notice = null;
-            if (h.Ok) Mark(2, "ok", $"{h.Message}{(h.Version is { } v ? $" (IlmForge {v})" : "")}");
+            if (h.Ok) Mark(2, "ok", $"{h.Message}{(h.Version is { } v ? $" (Daffodils ERP {v})" : "")}");
             else Mark(2, "failed", h.Message);
         }
         catch (ErpException e)
@@ -436,8 +436,8 @@ public sealed partial class SetupWizardViewModel : PageViewModel
         if (code.Length != 8)
         {
             Mark(3, "failed", code.Length == 0
-                ? "Type the pairing code from the IlmForge website (8 letters and numbers, for example K7M4-QX9P)."
-                : $"A pairing code has 8 letters and numbers; this has {code.Length}. Type it again from the IlmForge website.");
+                ? "Type the pairing code from the Daffodils ERP website (8 letters and numbers, for example K7M4-QX9P)."
+                : $"A pairing code has 8 letters and numbers; this has {code.Length}. Type it again from the Daffodils ERP website.");
             return;
         }
         _erp.BaseUri = ErpClient.NormalizeBaseUrl(_settings.Current.ErpUrl);
@@ -529,7 +529,7 @@ public sealed partial class SetupWizardViewModel : PageViewModel
             $"This computer was set up for {was}. Move it to {now}?\n\n"
             + $"{was}'s fingerprints are removed from this computer"
             + (pending > 0 ? $", and its {pending} scan(s) not sent yet are kept aside here (History) and never sent to {now}" : "")
-            + $". Remove this connector in {was}'s IlmForge too ({Help.MachinesPath}).",
+            + $". Remove this connector in {was}'s Daffodils ERP too ({Help.MachinesPath}).",
             "Move to another school");
     }
 
@@ -568,11 +568,13 @@ public sealed partial class SetupWizardViewModel : PageViewModel
         var current = _settings.Current.SchoolId == setup.School?.Id ? _settings.Current.CampusId : null;
         Campus = Campuses.FirstOrDefault(c => c.Id == current) ?? Campuses[0];
         if (setup.Rules is not null) _settings.Update(x => { x.Rules = setup.Rules; x.TimeZone = setup.Rules.TimeZone; });
+        // Said plainly; the server's own words about its key go to the log only.
+        if (setup.Encryption?.Problem is { } problem) Log.LogInformation("The server's fingerprint encryption: {Problem}", problem);
         EncryptionText = setup.Encryption?.Sealed == true
-            ? "IlmForge seals fingerprints with the school's own key (BIOMETRIC_TEMPLATE_KEY)."
-            : "IlmForge keeps fingerprints without its own sealing key" + (setup.Encryption?.Problem is { } p ? $" ({p})" : "") + ". They are still never shown by any page. Your IlmForge administrator can set BIOMETRIC_TEMPLATE_KEY on the server.";
+            ? "Daffodils ERP stores fingerprints encrypted, with the school's own key."
+            : "Daffodils ERP stores these fingerprints without its extra encryption key. They are still never shown by any page. Daffodils ERP support can switch that encryption on for the server.";
         if (!setup.Formats.Contains("reader"))
-            Error = "This IlmForge server does not accept this reader's fingerprints. Update IlmForge.";
+            Error = "This Daffodils ERP server does not accept this reader's fingerprints. Update Daffodils ERP.";
     }, "Loading the school");
 
     [RelayCommand]
@@ -683,7 +685,7 @@ public sealed partial class SetupWizardViewModel : PageViewModel
         if (on)
         {
             if (!_gate.EnsureSignedIn()) return;
-            if (!AdminGate.Confirm("Switch on the SIMULATED reader? It reads no real fingerprints and is only for IlmForge support to test with. Attendance taken with it is not real, and the set-up cannot be finished while it is on.", "Simulated reader")) return;
+            if (!AdminGate.Confirm("Switch on the SIMULATED reader? It reads no real fingerprints and is only for Daffodils ERP support to test with. Attendance taken with it is not real, and the set-up cannot be finished while it is on.", "Simulated reader")) return;
         }
         _settings.Update(x => x.UseSimulatedReader = on);
         UseSimulated = on;
@@ -772,8 +774,8 @@ public sealed partial class SetupWizardViewModel : PageViewModel
     {
         var r = _settings.Current.Rules;
         RulesText = r is null
-            ? "The rules arrive from IlmForge with the first sync."
-            : $"Students are late after {r.LateAfter ?? "—"}; staff after {r.StaffLateAfter ?? "—"}. A second scan within {r.GapMinutes} minutes is ignored by IlmForge. Time zone UTC{r.TimeZone}."
+            ? "The rules arrive from Daffodils ERP with the first sync."
+            : $"Students are late after {r.LateAfter ?? "—"}; staff after {r.StaffLateAfter ?? "—"}. A second scan within {r.GapMinutes} minutes is ignored by Daffodils ERP. Time zone UTC{r.TimeZone}."
               + (r.Shifts.Count > 0 ? $" Staff shifts: {string.Join(", ", r.Shifts.Select(x => $"{x.Name} from {x.Start}"))}." : "");
     }
 
@@ -804,7 +806,7 @@ public sealed partial class SetupWizardViewModel : PageViewModel
                 var drive = new DriveInfo(Path.GetPathRoot(_paths.Folder)!);
                 var freeMb = drive.AvailableFreeSpace / (1024 * 1024);
                 var counts = _store.Counts(DateTimeOffset.UtcNow, DateTimeOffset.UtcNow);
-                var msg = $"Saved in {_store.DatabasePath}. Fingerprints are encrypted (AES-256-GCM) with a key protected by Windows for this user. {freeMb:N0} MB free. {counts.Pending} scan(s) waiting to send.";
+                var msg = $"Saved in {_store.DatabasePath}. Fingerprints are stored encrypted, with a key only this Windows user on this computer can open. {freeMb:N0} MB free. {counts.Pending} scan(s) waiting to send.";
                 return freeMb < 100 ? (false, $"Only {freeMb} MB free on {drive.Name}: free some space (at least 100 MB).") : (true, msg);
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
@@ -857,7 +859,7 @@ public sealed partial class SetupWizardViewModel : PageViewModel
             Mark(11, "failed", "The settings were not saved. See Logs.");
             return;
         }
-        Mark(11, "ok", "The key is stored protected by Windows (DPAPI) for this user; settings saved. Passwords and sign-in tokens are never stored.");
+        Mark(11, "ok", "The pairing key is stored encrypted, for this Windows user only; settings saved. Passwords and sign-in tokens are never stored.");
     }
 
     // ── 12 ──

@@ -4,6 +4,7 @@ using IlmForge.Connector.App.Services;
 using IlmForge.Connector.App.ViewModels;
 using IlmForge.Connector.Core;
 using IlmForge.Connector.Core.Config;
+using IlmForge.Connector.Core.Enrollment;
 using IlmForge.Connector.Core.Erp;
 using IlmForge.Connector.Core.Storage;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -31,6 +32,21 @@ public class ViewModelTests
         => new(env.Enrollment, env.Erp, env.Session, new AdminGate(env.Session, new NoServices()), env.Devices, env.Settings, NullLogger<EnrollmentViewModel>.Instance);
 
     private static ErpPerson Person(int id, string name) => new() { Kind = "student", Id = id, Name = name };
+
+    [Fact]
+    public async Task The_enrol_page_says_enrolling_needs_the_internet_before_anyone_presses()
+    {
+        using var env = new TestEnv();
+        await env.Sync.SyncNowAsync();
+        var vm = Enrolment(env);
+        vm.ShowPage();
+        Assert.Null(vm.OfflineText);
+
+        env.Erp.FailWith = ErpErrorKind.Offline;
+        await env.Sync.SyncNowAsync();
+        vm.ShowPage();
+        Assert.Equal(EnrollmentService.NeedsInternetMessage, vm.OfflineText);
+    }
 
     [Fact]
     public async Task Removing_a_finger_shows_what_is_left_at_once()

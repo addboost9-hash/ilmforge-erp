@@ -36,7 +36,7 @@ public sealed partial class SettingsViewModel : PageViewModel
 
     public override string Title => "Settings";
 
-    public string[] Modes { get; } = { "Automatic (IlmForge decides in or out)", "Check-in only", "Check-out only" };
+    public string[] Modes { get; } = { "Automatic (Daffodils ERP decides in or out)", "Check-in only", "Check-out only" };
 
     [ObservableProperty] private string _erpUrl = "";
     [ObservableProperty] private string _school = "";
@@ -89,7 +89,7 @@ public sealed partial class SettingsViewModel : PageViewModel
         var url = tidy.Address.ToString().TrimEnd('/');
         var s = _settings.Current;
         var moved = s.IsPaired && !SetupWizardViewModel.SameServer(url, s.ErpUrl);
-        if (moved && !AdminGate.Confirm("Change the IlmForge server address? This computer is paired with the current server, so it must be paired again with the new one. Scans waiting here are kept."))
+        if (moved && !AdminGate.Confirm("Change the Daffodils ERP server address? This computer is paired with the current server, so it must be paired again with the new one. Scans waiting here are kept."))
             return;
         _settings.Update(x =>
         {
@@ -124,7 +124,7 @@ public sealed partial class SettingsViewModel : PageViewModel
         var tidy = ErpClient.TidyBaseUrl(ErpUrl);
         var h = await _erp.CheckHealthAsync(tidy.Address);
         var note = tidy.Note is null ? "" : " " + tidy.Note;
-        if (h.Ok) Notice = $"{h.Message}{(h.Version is { } v ? $" (IlmForge {v})" : "")}{note}";
+        if (h.Ok) Notice = $"{h.Message}{(h.Version is { } v ? $" (Daffodils ERP {v})" : "")}{note}";
         else Error = h.Message + note;
     }, "Testing the server");
 
@@ -148,7 +148,7 @@ public sealed partial class SettingsViewModel : PageViewModel
         if (!_gate.EnsureSignedIn()) return;
         var pending = _store.Counts(DateTimeOffset.UtcNow, DateTimeOffset.UtcNow).Pending;
         var warn = pending > 0 ? $"\n\n{pending} scan(s) have not been sent yet. They stay on this computer and are sent if it is paired again with the same school." : "";
-        if (!AdminGate.Confirm($"Unpair this computer from IlmForge? It stops sending attendance until it is paired again. Remove the connector in IlmForge too ({Help.MachinesPage})." + warn)) return;
+        if (!AdminGate.Confirm($"Unpair this computer from Daffodils ERP? It stops sending attendance until it is paired again. Remove the connector in Daffodils ERP too ({Help.MachinesPage})." + warn)) return;
         Pairing.Forget(_settings, _store, Pairing.UnpairedReason, serverChanged: false);
         Log.LogWarning("Connector unpaired on this computer");
         _sync.Trigger();
