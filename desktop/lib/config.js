@@ -10,6 +10,8 @@ const paths = require('./paths');
 const DEFAULTS = {
   port: 8090,
   lan: false,            // other computers on the school network may connect
+  keepRunning: null,     // closing the window keeps the app running (null: ask once)
+  startWithWindows: null, // opens at Windows sign-in (null: not chosen yet)
   schemaHash: null,      // the database matches this version of the schema
   lastAutoBackupAt: null,
   lastSeen: null,        // latest date this computer has shown (licence clock check)

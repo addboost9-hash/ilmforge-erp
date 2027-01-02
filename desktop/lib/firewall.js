@@ -1,21 +1,22 @@
 /**
  * Windows Firewall and the network's kind, for "School network": so other
  * computers, phones and fingerprint machines in Cloud Server mode can reach
- * IlmForge on this computer without anyone opening Windows settings.
+ * Daffodils ERP on this computer without anyone opening Windows settings.
  *
- *   check()   reads only (no permission needed): is IlmForge allowed in, is
+ *   check()   reads only (no permission needed): is Daffodils ERP allowed in, is
  *             it blocked (someone pressed Cancel on Windows' question once),
  *             and is this network marked Public (Windows then lets nothing in)
- *   fix()     one Windows permission prompt (UAC): allows IlmForge in on
+ *   fix()     one Windows permission prompt (UAC): allows Daffodils ERP in on
  *             private networks, removes the block, marks this connected
  *             network Private. Nothing else is changed.
  *
- * Machines read over the network (port 4370, IlmForge asking them) need none
+ * Machines read over the network (port 4370, Daffodils ERP asking them) need none
  * of this: Windows lets answers to this computer's own questions in.
  */
 const { execFile } = require('child_process');
 
-const RULE = 'IlmForge';
+// The rule's name in Windows Firewall (versions before 3.9 named it IlmForge).
+const RULE = 'Daffodils ERP';
 const ps = (script, { timeout = 20000 } = {}) => new Promise((resolve) => {
   if (process.platform !== 'win32') { resolve({ ok: false, out: '' }); return; }
   execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', script], { timeout, windowsHide: true }, (err, out, errOut) => {
@@ -42,9 +43,12 @@ $public = @(Get-NetConnectionProfile -ErrorAction SilentlyContinue | Where-Objec
 function fixScript(exe) {
   return `
 $exe = ${quote(exe)}
-Get-NetFirewallApplicationFilter -ErrorAction SilentlyContinue | Where-Object { $_.Program -eq $exe } | Get-NetFirewallRule -ErrorAction SilentlyContinue | Where-Object { $_.Direction -eq 'Inbound' -and $_.Action -eq 'Block' } | Remove-NetFirewallRule -ErrorAction SilentlyContinue
-if (-not (Get-NetFirewallRule -DisplayName ${quote(RULE)} -ErrorAction SilentlyContinue)) {
-  New-NetFirewallRule -DisplayName ${quote(RULE)} -Description 'IlmForge School Management: other computers, phones and fingerprint machines in the school' -Direction Inbound -Program $exe -Action Allow -Profile Private,Domain | Out-Null
+$mine = Get-NetFirewallApplicationFilter -ErrorAction SilentlyContinue | Where-Object { $_.Program -eq $exe } | Get-NetFirewallRule -ErrorAction SilentlyContinue | Where-Object { $_.Direction -eq 'Inbound' }
+$mine | Where-Object { $_.Action -eq 'Block' } | Remove-NetFirewallRule -ErrorAction SilentlyContinue
+# A rule for this program (by its path, not its name: an older rule may name
+# a program that was installed somewhere else, or no longer exists).
+if (-not @($mine | Where-Object { $_.Action -eq 'Allow' -and $_.Enabled -eq 'True' }).Count) {
+  New-NetFirewallRule -DisplayName ${quote(RULE)} -Description 'Daffodils Foundation ERP: other computers, phones and fingerprint machines in the school' -Direction Inbound -Program $exe -Action Allow -Profile Private,Domain | Out-Null
 }
 Get-NetConnectionProfile -ErrorAction SilentlyContinue | Where-Object { $_.NetworkCategory -eq 'Public' -and $_.IPv4Connectivity -ne 'Disconnected' } | Set-NetConnectionProfile -NetworkCategory Private -ErrorAction SilentlyContinue
 `;

@@ -1,5 +1,5 @@
 /**
- * IlmForge desktop, end to end, in throwaway data folders:
+ * Daffodils ERP Desktop, end to end, in throwaway data folders:
  *   1  fresh start: licence screen refuses bad licences, takes a good one
  *   2  first-run setup: a new school; sign in; This Computer page; add data
  *   3  restart: straight in, the data is still there; daily backup exists
@@ -97,10 +97,10 @@ function startFakeGitHub() {
     if (/\/releases(\?|$)/.test(req.url)) {
       res.writeHead(200, { 'content-type': 'application/json' });
       return res.end(JSON.stringify(GH.feed.map((v) => ({
-        tag_name: `desktop-v${v}`, name: `IlmForge ${v}`, draft: false, prerelease: false,
+        tag_name: `desktop-v${v}`, name: `Daffodils ERP ${v}`, draft: false, prerelease: false,
         body: `## ${v}\n- Test release`, published_at: new Date().toISOString(), html_url: `${base}/release/${v}`,
         assets: [
-          { name: `IlmForge-Setup-${v}.exe`, size: fake.length, browser_download_url: `${base}/dl/IlmForge-Setup-${v}.exe` },
+          { name: `DaffodilsERP-Setup-${v}.exe`, size: fake.length, browser_download_url: `${base}/dl/DaffodilsERP-Setup-${v}.exe` },
           { name: 'SHA256SUMS.txt', size: 100, browser_download_url: `${base}/dl/SHA256SUMS.txt` },
         ],
       }))));
@@ -108,7 +108,7 @@ function startFakeGitHub() {
     if (req.url === '/dl/SHA256SUMS.txt') {
       // Not the checksum of what /dl serves: the app must refuse the download.
       res.writeHead(200, { 'content-type': 'text/plain' });
-      return res.end(GH.feed.map((v) => `${'0'.repeat(64)}  IlmForge-Setup-${v}.exe`).join('\n'));
+      return res.end(GH.feed.map((v) => `${'0'.repeat(64)}  DaffodilsERP-Setup-${v}.exe`).join('\n'));
     }
     if (req.url.startsWith('/dl/')) {
       res.writeHead(200, { 'content-type': 'application/octet-stream', 'content-length': fake.length });
@@ -204,8 +204,8 @@ const api = (win, route, opts = {}) => win.evaluate(async ({ route, opts }) => {
     await lic.waitForFunction(() => !document.getElementById('msg').hidden);
     return lic.textContent('#msg');
   };
-  ok(/not an IlmForge desktop licence/.test(await tryLic('hello there')), 'refuses text that is not a licence');
-  ok(/not issued by IlmForge, or it was changed/.test(await tryLic(LIC.forged)), 'refuses a licence whose expiry was changed');
+  ok(/not a Daffodils ERP Desktop licence/.test(await tryLic('hello there')), 'refuses text that is not a licence');
+  ok(/not issued by Daffodils ERP, or it was changed/.test(await tryLic(LIC.forged)), 'refuses a licence whose expiry was changed');
   ok(/different computer/.test(await tryLic(LIC.other)), 'refuses a licence for another computer');
   ok(/expired/.test(await tryLic(LIC.expired)), 'refuses an expired licence');
   ok(/Activated for Test School/.test(await tryLic(LIC.bound)), 'accepts the licence for this computer');
@@ -308,7 +308,7 @@ const api = (win, route, opts = {}) => win.evaluate(async ({ route, opts }) => {
   await app.close();
 
   /* 5 ─ import */
-  console.log('\n5. Fresh start: bring a school in from IlmForge online');
+  console.log('\n5. Fresh start: bring a school in from Daffodils ERP online');
   app = await launch(B);
   const lic3 = await waitWin(app, /license\.html/);
   await lic3.fill('#lic', LIC.any);
@@ -355,7 +355,7 @@ const api = (win, route, opts = {}) => win.evaluate(async ({ route, opts }) => {
     const r = await fetch(`${lan.addresses[0]}/health`).then((x) => x.status).catch((e) => e.message);
     ok(r === 200, `another device reaches ${lan.addresses[0]} (${r})`);
     const page = await fetch(`${lan.addresses[0]}/login`).then((x) => x.text()).catch(() => '');
-    ok(/<div id="root">/.test(page), 'and gets the IlmForge sign-in page');
+    ok(/<div id="root">/.test(page), 'and gets the Daffodils ERP sign-in page');
     const desk = await fetch(`${lan.addresses[0]}/api/v1/desktop/status`).then((x) => x.status).catch((e) => e.message);
     ok(desk === 403, `the desktop-only routes refuse other devices (${desk})`);
   }
@@ -432,15 +432,15 @@ const api = (win, route, opts = {}) => win.evaluate(async ({ route, opts }) => {
   await main.goto(`${here}/settings/desktop#updates`);
   await main.waitForSelector('#updates h2:has-text("Updates")', { timeout: 30000 });
   await main.click('#updates button:has-text("Check for updates")');
-  const found = await main.waitForSelector('#updates :text("IlmForge 99.0.0 is available")', { timeout: 30000 }).then(() => true, () => false);
+  const found = await main.waitForSelector('#updates :text("Daffodils ERP 99.0.0 is available")', { timeout: 30000 }).then(() => true, () => false);
   ok(found, 'a newer version is found and offered');
   await main.screenshot({ path: path.join(SHOTS, '7-updates.png'), fullPage: true });
   const inst = await main.evaluate(() => window.ilmDesktop.updates.install());
   ok(!inst.ok && /checksum differs/.test(inst.message || ''), `a download that is not the published installer is refused (${inst.message})`);
   const left = fs.existsSync(path.join(B, 'updates')) ? fs.readdirSync(path.join(B, 'updates')) : [];
   ok(left.length === 0, `... and deleted (${left.join(', ') || 'nothing left'})`);
-  ok(app.windows().some((w) => MAIN.test(w.url())), '... and IlmForge stays open');
-  const notInstaller = path.join(SP, 'IlmForge-Setup-99.0.0.exe');
+  ok(app.windows().some((w) => MAIN.test(w.url())), '... and Daffodils ERP stays open');
+  const notInstaller = path.join(SP, 'DaffodilsERP-Setup-99.0.0.exe');
   fs.writeFileSync(notInstaller, 'this is not a program');
   await app.evaluate(({ dialog }, f) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [f] }); }, notInstaller);
   const ff = await main.evaluate(() => window.ilmDesktop.updates.fromFile());

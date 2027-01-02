@@ -19,6 +19,15 @@
 process.env.ILMFORGE_DESKTOP = '1';
 process.env.NODE_ENV = process.env.NODE_ENV || 'production';
 
+// How long a query waits for another one's write to finish (SQLite takes
+// one writer at a time), on EVERY connection Prisma opens: the
+// "PRAGMA busy_timeout" below reaches only the one connection that runs it,
+// and the others kept Prisma's own 5 s. Prisma's SQLite engine sets each
+// connection's busy_timeout from socket_timeout (seconds). Set before the
+// Prisma client is made (require('./app') below).
+const withParam = (url, key, value) => (new RegExp(`[?&]${key}=`).test(url) ? url : `${url}${url.includes('?') ? '&' : '?'}${key}=${value}`);
+if (/^file:/i.test(process.env.DATABASE_URL || '')) process.env.DATABASE_URL = withParam(process.env.DATABASE_URL, 'socket_timeout', 8);
+
 const path = require('path');
 const fs = require('fs');
 const express = require('express');
@@ -30,8 +39,13 @@ const HOST = process.env.HOST || '127.0.0.1';
 const DIST = process.env.FRONTEND_DIST;
 
 // SQLite for many readers and one writer at a time, safe on power loss.
+// synchronous=FULL: every saved change is on the disk before the save is
+// answered. Power cuts are common at schools and a school writes little, so
+// the extra wait is not felt (NORMAL could lose the last changes in a power
+// cut). FULL is also SQLite's own default, so this connection now matches
+// the pool's other connections.
 const tune = async () => {
-  for (const p of ['PRAGMA journal_mode=WAL', 'PRAGMA synchronous=NORMAL', 'PRAGMA busy_timeout=8000', 'PRAGMA temp_store=MEMORY']) {
+  for (const p of ['PRAGMA journal_mode=WAL', 'PRAGMA synchronous=FULL', 'PRAGMA busy_timeout=8000', 'PRAGMA temp_store=MEMORY']) {
     await prisma.$queryRawUnsafe(p).catch(() => {});
   }
 };
@@ -54,7 +68,7 @@ root.use(app);
 
 tune().then(() => {
   const server = root.listen(PORT, HOST, () => {
-    console.log(`[desktop] IlmForge server on http://${HOST}:${PORT}`);
+    console.log(`[desktop] Daffodils ERP server on http://${HOST}:${PORT}`);
     if (process.parentPort) process.parentPort.postMessage({ type: 'ready', port: PORT });
     // Reminders and daily reports run here as on the online server; the ones
     // that need the internet (SMS, email) simply skip when it is not there.

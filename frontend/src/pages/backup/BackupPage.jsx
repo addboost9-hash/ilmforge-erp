@@ -56,7 +56,7 @@ export default function BackupPage() {
       const a = document.createElement('a');
       a.href = url; a.download = name; a.click();
       setTimeout(() => URL.revokeObjectURL(url), 2000);
-      toast.success('Downloaded. In IlmForge desktop choose "Bring the school from Daffodils ERP online" and open this file.', { duration: 8000 });
+      toast.success('Downloaded. In Daffodils ERP Desktop choose "Bring the school from Daffodils ERP online" and open this file.', { duration: 8000 });
     } catch (e) {
       let message = 'The download did not finish. Try again.';
       try { message = JSON.parse(await e.response.data.text()).message || message; } catch { /* not a server answer */ }
@@ -103,7 +103,7 @@ export default function BackupPage() {
 
       {!localServer && (
         <div className="bg-white rounded-2xl border border-slate-200 p-5">
-          <div className="flex items-center gap-2 mb-1.5"><Monitor className="w-4 h-4 text-teal-600" aria-hidden="true" /><h4 className="font-bold text-sm text-slate-800">Move the school to IlmForge desktop</h4></div>
+          <div className="flex items-center gap-2 mb-1.5"><Monitor className="w-4 h-4 text-teal-600" aria-hidden="true" /><h4 className="font-bold text-sm text-slate-800">Move the school to Daffodils ERP Desktop</h4></div>
           <p className="text-xs text-slate-600 mb-3">
             One file with every record of the school (students, staff, fees, attendance, exams, results, settings, photos), for the desktop app that runs on the school's own computer without internet.
             Everyone signs in there with the same email and password. The school here online is left as it is.
@@ -115,7 +115,7 @@ export default function BackupPage() {
           </ol>
           <div className="flex flex-wrap gap-2 mb-3">
             <a href={DESKTOP_DOWNLOAD.installer} className="flex items-center gap-2 bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs px-4 py-2.5 rounded-lg">
-              <Download className="w-4 h-4" aria-hidden="true" /> Download IlmForge desktop for Windows
+              <Download className="w-4 h-4" aria-hidden="true" /> Download Daffodils ERP Desktop for Windows
             </a>
             <a href={DESKTOP_DOWNLOAD.guide} className="flex items-center gap-2 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold text-xs px-4 py-2.5 rounded-lg">
               <BookOpen className="w-4 h-4" aria-hidden="true" /> Setup guide (PDF)

@@ -103,14 +103,31 @@ export function WhoPicker({ value, onChange, classes, label = 'Who' }) {
   );
 }
 
-/* The USB fingerprint reader on this computer (IlmForge Desktop): faster
-   while someone is enrolling. */
+/* The USB fingerprint reader on this computer (Daffodils ERP Desktop):
+   faster while someone is enrolling. A failed ask (the server restarting,
+   the network) keeps the last answer on screen and asks again, waiting
+   longer each time (3 s, 6 s… up to a minute): it used to become "nothing"
+   and stop asking until the page was reloaded. */
+let readerFails = 0;
+let readerRefused = false; // signed out, not allowed: asking again does not help
 export function useReader(enabled = true) {
   return useQuery({
     queryKey: ['bio-reader'],
-    queryFn: () => api.get('/biometric/reader', { silent: true }).then((r) => r.data.data).catch(() => null),
+    queryFn: () => api.get('/biometric/reader', { silent: true })
+      .then((r) => { readerFails = 0; readerRefused = false; return r.data.data; })
+      .catch((e) => {
+        readerFails += 1;
+        const code = e?.response?.status || 0;
+        readerRefused = code >= 400 && code < 500 && code !== 408 && code !== 429;
+        throw e;
+      }),
     enabled,
+    retry: false,
     refetchInterval: (q) => {
+      if (q.state.status === 'error') {
+        if (readerRefused) return false;
+        return Math.min(60e3, 3000 * 2 ** Math.min(5, Math.max(0, readerFails - 1)));
+      }
       const d = q.state.data;
       if (!d?.available) return false;
       if (d.enrol?.status === 'waiting') return 600;

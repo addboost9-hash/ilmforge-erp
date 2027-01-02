@@ -102,7 +102,7 @@ router.get('/connection', wrap(async (req, res) => {
         linkBase: addresses[0] ? `http://${addresses[0]}:${port}/machine/` : null, linkPath: '/machine/',
         note: lan
           ? 'Type one of these addresses and the port into the machine. The machine and this computer must be on the same network.'
-          : 'For Cloud Server mode the machine must reach this computer: turn on "Other computers and phones in the school" in Settings → This Computer (or the menu School network → "Let other computers and phones in the school use IlmForge"), then open this page again. A machine on the school network needs none of this: Add machine → ZKTeco finds and reads it by itself.',
+          : 'For Cloud Server mode the machine must reach this computer: turn on "Other computers and phones in the school" in Settings → This Computer (or the menu School network → "Let other computers and phones in the school use Daffodils ERP"), then open this page again. A machine on the school network needs none of this: Add machine → ZKTeco finds and reads it by itself.',
       },
     });
   }
@@ -325,7 +325,7 @@ router.get('/unregistered', adminOnly, wrap(async (req, res) => {
 
 /* ══ Desktop: machines on the school network, found by themselves ══ */
 
-const desktopOnly = (req, res, next) => (isDesktop() ? next() : bad(res, 'Only IlmForge Desktop can reach the school network.', 404));
+const desktopOnly = (req, res, next) => (isDesktop() ? next() : bad(res, 'Only Daffodils ERP Desktop can reach the school network.', 404));
 
 // Every ZKTeco machine on this computer's networks, and which are added.
 router.get('/lan/scan', adminOnly, desktopOnly, wrap(async (req, res) => {
@@ -406,7 +406,7 @@ router.get('/usb', adminOnly, wrap(async (req, res) => {
   res.json({ success: true, data: isDesktop() ? { watching: true, last: usb.status() } : { watching: false, last: null } });
 }));
 
-/* ══ The USB fingerprint reader on this computer (IlmForge Desktop) ══ */
+/* ══ The USB fingerprint reader on this computer (Daffodils ERP Desktop) ══ */
 
 router.get('/reader', wrap(async (req, res) => {
   res.json({ success: true, data: await R.status(req.schoolId) });
@@ -416,6 +416,12 @@ router.post('/reader/enrol', adminOnly, desktopOnly, wrap(async (req, res) => {
   const r = await R.enrol({ schoolId: req.schoolId, kind: req.body?.kind, personId: req.body?.personId, finger: req.body?.finger, userId: req.user?.id });
   if (r.error) return bad(res, r.error, r.status || 400);
   res.json({ success: true, data: r, message: `Press ${r.name}'s ${r.finger} on the reader three times.` });
+}));
+
+// "Try again" when the reader's helper could not start (say, after the
+// antivirus was told to allow it), instead of waiting for the next minute.
+router.post('/reader/restart', adminOnly, desktopOnly, wrap(async (req, res) => {
+  res.json({ success: true, data: { restarted: R.restart() }, message: 'Starting the reader again…' });
 }));
 
 router.post('/reader/cancel', adminOnly, desktopOnly, wrap(async (req, res) => {
@@ -441,7 +447,7 @@ async function machineFor(req, res) {
   const device = await ownDevice(req);
   if (!device) { bad(res, 'Device not found.', 404); return null; }
   if (kindOf(device) !== 'zkteco') {
-    bad(res, `IlmForge can send work only to a ZKTeco machine in Cloud Server mode. On ${device.name} (${KIND_NAME[kindOf(device)]}), add names and fingers on the machine itself, with each person's Device ID as their number.`);
+    bad(res, `Daffodils ERP can send work only to a ZKTeco machine in Cloud Server mode. On ${device.name} (${KIND_NAME[kindOf(device)]}), add names and fingers on the machine itself, with each person's Device ID as their number.`);
     return null;
   }
   const serial = await registry.serialOf(req.schoolId, device.id);
@@ -456,7 +462,7 @@ async function machineFor(req, res) {
 /* Names and fingers are sent to a machine in Cloud Server mode only. */
 const needsAdms = (res, m) => {
   if (!m.lan) return false;
-  bad(res, `${m.device.name} is read over the network: IlmForge takes its punches and users, but sends names and fingers only to a machine in Cloud Server mode. Enrol on the machine (Menu → User Mgt.) with each person's Device ID as the number, or turn on its Cloud Server Setting (Show: "What to type into a ZKTeco machine").`);
+  bad(res, `${m.device.name} is read over the network: Daffodils ERP takes its punches and users, but sends names and fingers only to a machine in Cloud Server mode. Enrol on the machine (Menu → User Mgt.) with each person's Device ID as the number, or turn on its Cloud Server Setting (Show: "What to type into a ZKTeco machine").`);
   return true;
 };
 const whenText = (m, what) => (m.online
@@ -498,7 +504,7 @@ router.post('/devices/:id/send-fingers', adminOnly, wrap(async (req, res) => {
   if (!r.items.length) {
     return bad(res, r.unfit
       ? `None of the kept fingerprints fit ${m.device.name}: they were made by a different fingerprint version (${m.info.fpVersion ? `this machine: ${m.info.fpVersion}` : 'unknown'}). Enrol on this machine instead.`
-      : 'No machine fingerprints are kept for these people yet. They are kept when a machine sends them: enrol fingers on a machine, or use "Get users and fingers" on a machine that has them. Fingerprints enrolled on a USB reader (Biometric Connector or IlmForge Desktop) are a different kind and cannot be copied to a wall machine.');
+      : 'No machine fingerprints are kept for these people yet. They are kept when a machine sends them: enrol fingers on a machine, or use "Get users and fingers" on a machine that has them. Fingerprints enrolled on a USB reader (Biometric Connector or Daffodils ERP Desktop) are a different kind and cannot be copied to a wall machine.');
   }
   await M.enqueue({ schoolId: req.schoolId, deviceId: m.device.id, job: 'fingers', items: r.items, createdBy: req.user?.id });
   res.json({
@@ -532,7 +538,7 @@ router.post('/devices/:id/fetch-users', adminOnly, wrap(async (req, res) => {
   if (m.lan) {
     const r = await L.pullNow(m.device.id, { users: true });
     if (!r.ok) return bad(res, r.error || `${m.device.name} could not be read.`);
-    return res.json({ success: true, message: `${m.device.name}'s ${r.info?.users ?? ''} users are in IlmForge: link them in Attendance Tracker → Fingerprint Machines → People & fingers → Users on the machines. (Fingerprints stay on the machine: copying them between machines needs Cloud Server mode.)` });
+    return res.json({ success: true, message: `${m.device.name}'s ${r.info?.users ?? ''} users are in Daffodils ERP: link them in Attendance Tracker → Fingerprint Machines → People & fingers → Users on the machines. (Fingerprints stay on the machine: copying them between machines needs Cloud Server mode.)` });
   }
   registry.wantEverything(m.serial, true);
   await M.enqueue({
@@ -631,7 +637,7 @@ router.get('/devices/:id/log', adminOnly, wrap(async (req, res) => {
 router.post('/devices/:id/import', adminOnly, wrap(async (req, res) => {
   const device = await ownDevice(req);
   if (!device) return bad(res, 'Device not found.', 404);
-  if (!device.isActive) return bad(res, `${device.name} is switched off in IlmForge: switch it on to take in its file.`);
+  if (!device.isActive) return bad(res, `${device.name} is switched off in Daffodils ERP: switch it on to take in its file.`);
   const punches = Array.isArray(req.body?.punches) ? req.body.punches : [];
   if (!punches.length) return bad(res, 'No punches were found in the file.');
   if (punches.length > 2000) return bad(res, 'Send at most 2000 punches at a time.');

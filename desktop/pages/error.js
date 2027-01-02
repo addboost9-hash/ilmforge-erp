@@ -5,6 +5,7 @@ $('message').textContent = q.get('message') || 'Something went wrong while start
 $('logs').onclick = () => d.openLogsFolder();
 $('data').onclick = () => d.openDataFolder();
 $('quit').onclick = () => d.quit();
+$('again').onclick = () => { $('again').disabled = true; $('again').textContent = 'Starting…'; d.restart(); };
 
 // When this computer has a SQL Server copy: make a new database from it.
 const copy = q.get('sqlServer');
@@ -22,16 +23,18 @@ if (copy) {
     }
     $('copyGo').disabled = true;
     $('quit').disabled = true;
+    $('again').disabled = true;
     const off = d.sqlServer.onProgress((p) => say('', p.step || ''));
     const r = await d.sqlServer.restore({ saved: true });
     off();
     if (r.ok) {
-      say('good', `${r.total.toLocaleString()} records are back. IlmForge opens again…`);
+      say('good', `${r.total.toLocaleString()} records are back. Daffodils ERP opens again…`);
       setTimeout(() => d.restart(), 1500);
     } else {
       say('bad', r.message);
       $('copyGo').disabled = false;
       $('quit').disabled = false;
+      $('again').disabled = false;
       armed = false;
       $('copyGo').textContent = 'Bring the records back from SQL Server';
     }

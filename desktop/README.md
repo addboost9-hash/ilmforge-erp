@@ -1,6 +1,6 @@
-# IlmForge desktop
+# Daffodils ERP Desktop
 
-The whole of IlmForge as a Windows app that runs on a school's own computer with no
+The whole of Daffodils ERP as a Windows app that runs on a school's own computer with no
 internet. Electron runs the same backend (`backend/src`) and the same web app
 (`frontend/src`) as the online version, with a SQLite database in the school's data
 folder.
@@ -41,7 +41,7 @@ hands the server; other devices on the school network get 403.
 ```
 cd desktop
 npm install
-npm run dist        # → dist/IlmForge-Setup-<version>.exe
+npm run dist        # → dist/DaffodilsERP-Setup-<version>.exe
 ```
 
 `npm run stage` alone prepares `app/` (web app built with `VITE_DESKTOP=1` and its
@@ -83,7 +83,7 @@ cannot be made or changed without the private key.
 
 Online: Backup & Restore → **Download everything for the desktop app**
 (`GET /api/v1/transfer/export`, admin only): every school-scoped table as gzipped JSON
-(`.ilmforge`). Desktop first run → **Bring the school from IlmForge online** imports it
+(`.ilmforge`). Desktop first run → **Bring the school from Daffodils ERP online** imports it
 with the original ids in one transaction (`backend/src/services/transfer.service.js`).
 Passwords are hashes, so everyone keeps their sign-in.
 

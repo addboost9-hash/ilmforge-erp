@@ -7,13 +7,18 @@
  */
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createRequire } from 'module';
-import { installFakeDb, call } from './fakeDb.mjs';
+import crypto from 'crypto';
+import { installFakeDb, call, prisma } from './fakeDb.mjs';
 
 const require = createRequire(import.meta.url);
 const db = installFakeDb();
 const R = require('../../src/services/usbReader.service.js');
 const M = require('../../src/services/biometricMachines.service.js');
 const biometric = require('../../src/routes/biometric.routes.js');
+const T = require('../../src/utils/templateCrypto.js');
+const { lockedFingers } = require('../../src/services/transfer.service.js');
+// Every describe below uses the in-memory database: given back at the very end.
+afterAll(() => db.restore());
 
 const admin = { id: 1, role: 'admin' };
 const settings = JSON.stringify({ attendanceDevices: { lateAfter: '08:00', staffLateAfter: '08:00' } });
@@ -27,7 +32,10 @@ const until = async (fn, ms = 15000, what = 'it') => {
   for (;;) {
     const v = await fn();
     if (v) return v;
-    if (Date.now() > end) throw new Error(`waited for ${what}`);
+    if (Date.now() > end) {
+      const { phase, starts, error, schoolId, deviceId } = R._test.state();
+      throw new Error(`waited for ${what} (reader: ${JSON.stringify({ phase, starts, error, schoolId, deviceId })})`);
+    }
     await new Promise((r) => setTimeout(r, 50));
   }
 };
@@ -44,7 +52,17 @@ const pressed = async (t) => {
 };
 
 const env = { ...process.env };
-describe.skipIf(process.platform !== 'win32')('a USB fingerprint reader on IlmForge Desktop', () => {
+// Windows' own folder, found whatever case its name has here (the test
+// runner may hold it as SYSTEMROOT). Only ever set back, never deleted:
+// PowerShell does not start without it.
+const rootKey = Object.keys(process.env).find((k) => k.toLowerCase() === 'systemroot');
+const systemRoot = rootKey ? process.env[rootKey] : undefined;
+const restoreRoot = () => { if (systemRoot !== undefined) process.env.SystemRoot = systemRoot; };
+const restoreEnv = () => {
+  for (const k of ['ILMFORGE_DESKTOP', 'ILMFORGE_READER_FAKE', 'BIOMETRIC_TEMPLATE_KEY']) { if (env[k] === undefined) delete process.env[k]; else process.env[k] = env[k]; }
+  restoreRoot();
+};
+describe.skipIf(process.platform !== 'win32')('a USB fingerprint reader on Daffodils ERP Desktop', () => {
   beforeAll(async () => {
     process.env.ILMFORGE_DESKTOP = '1';
     process.env.ILMFORGE_READER_FAKE = '1';
@@ -55,8 +73,7 @@ describe.skipIf(process.platform !== 'win32')('a USB fingerprint reader on IlmFo
   }, 40000);
   afterAll(() => {
     R._test.reset();
-    db.restore();
-    for (const k of ['ILMFORGE_DESKTOP', 'ILMFORGE_READER_FAKE']) { if (env[k] === undefined) delete process.env[k]; else process.env[k] = env[k]; }
+    restoreEnv();
   });
 
   it('is found when plugged in and added by itself', async () => {
@@ -116,6 +133,38 @@ describe.skipIf(process.platform !== 'win32')('a USB fingerprint reader on IlmFo
     expect(again.result).toBe('again');
     expect(db.store.attendance.filter((a) => a.studentId === 7)).toHaveLength(1);
     expect((await reader()).recent[0].name).toBe('Ali Raza');
+  });
+
+  it('a press the database cannot take at once (busy) is saved on the second try', async () => {
+    const real = prisma.attendance.findUnique;
+    let fails = 1;
+    prisma.attendance.findUnique = async (a) => { if (fails-- > 0) throw new Error('SQLITE_BUSY: database is locked'); return real(a); };
+    try {
+      const p = await pressed('ali-index#20');
+      expect(p.result).not.toBe('failed');
+      expect(p.name).toBe('Ali Raza');
+      expect(fails).toBeLessThan(0); // it was asked twice
+    } finally { prisma.attendance.findUnique = real; }
+  });
+
+  it('a press that still cannot be saved says "Not saved — press again" (the reader flashed green)', async () => {
+    const real = prisma.attendance.findUnique;
+    let asked = 0;
+    prisma.attendance.findUnique = async () => { asked += 1; throw new Error('SQLITE_BUSY: database is locked'); };
+    try {
+      const p = await pressed('ali-index#21');
+      expect(p).toMatchObject({ result: 'failed', name: 'Ali Raza', pin: '17', message: 'Not saved — press again.' });
+      expect(asked).toBe(2);
+      expect((await reader()).recent[0].result).toBe('failed');
+    } finally { prisma.attendance.findUnique = real; }
+    // The helper took the "red" light and goes on working.
+    expect((await pressed('ali-index#22')).result).not.toBe('failed');
+  });
+
+  it("says whether this computer's time zone is Pakistan's", async () => {
+    const s = await reader();
+    expect(s.timezoneOk).toBe(new Date().getTimezoneOffset() === -300);
+    expect(typeof s.timezone).toBe('string');
   });
 
   it('an unknown finger is not marked', async () => {
@@ -186,6 +235,20 @@ describe.skipIf(process.platform !== 'win32')('a USB fingerprint reader on IlmFo
     expect(r.items.some((i) => i.cmd.includes('YWJj'))).toBe(false);
   });
 
+  it('fingerprints sealed by Daffodils ERP online (a key this computer does not have) are counted, not loaded', async () => {
+    delete process.env.BIOMETRIC_TEMPLATE_KEY;
+    try {
+      db.store.biometricTemplate = [
+        { id: 60, schoolId: 1, pin: '17', kind: 'finger', slot: 106, format: 'reader', data: Buffer.from('ali-index#saved').toString('base64'), size: 15, valid: 1, deviceId: st().deviceId, updatedAt: new Date() },
+        { id: 61, schoolId: 1, pin: '18', kind: 'finger', slot: 103, format: 'reader', data: `enc1:${crypto.randomBytes(48).toString('base64')}`, size: 48, valid: 1, deviceId: st().deviceId, updatedAt: new Date() },
+        { id: 62, schoolId: 1, pin: '18', kind: 'finger', slot: 104, format: 'reader', data: `enc1:${crypto.randomBytes(48).toString('base64')}`, size: 48, valid: 1, deviceId: st().deviceId, updatedAt: new Date() },
+      ];
+      await until(() => st().locked === 2 && st().templates === 1, 10000, 'the count');
+      expect(await reader()).toMatchObject({ locked: 2, fingers: 1 });
+      expect((await pressed('ali-index#30')).name).toBe('Ali Raza');
+    } finally { restoreEnv(); process.env.ILMFORGE_DESKTOP = '1'; process.env.ILMFORGE_READER_FAKE = '1'; }
+  });
+
   it('only on the desktop edition', async () => {
     process.env.ILMFORGE_DESKTOP = '0';
     try {
@@ -193,5 +256,99 @@ describe.skipIf(process.platform !== 'win32')('a USB fingerprint reader on IlmFo
       expect((await enrol(7, 6)).status).toBe(404);
       expect((await call(biometric, { method: 'POST', url: '/reader/fake', user: admin, body: { line: 'fake-plug 0' } })).status).toBe(404);
     } finally { process.env.ILMFORGE_DESKTOP = '1'; }
+  });
+});
+
+/* First run of the desktop app: the reader is plugged in, the server and
+   the reader start, and only then is the school set up. */
+describe.skipIf(process.platform !== 'win32')('the reader plugged in before the school is set up', () => {
+  beforeAll(async () => {
+    R._test.reset();
+    process.env.ILMFORGE_DESKTOP = '1';
+    process.env.ILMFORGE_READER_FAKE = '1';
+    db.reset({ school: [], student: students });
+    R.start();
+    await until(() => st().reader, 30000, 'the reader');
+  }, 40000);
+  afterAll(() => { R._test.reset(); restoreEnv(); });
+
+  it('takes the school as soon as there is one, with no restart', async () => {
+    expect(st().schoolId).toBe(null);
+    expect(st().deviceId).toBe(null);
+    db.store.school.push({ id: 1, settingsJson: settings });
+    // Enrolling right away works too (it looks the school up itself).
+    const r = await enrol(7, 6);
+    expect(r.status).toBe(200);
+    expect(st()).toMatchObject({ schoolId: 1 });
+    expect(st().deviceId).toBeTruthy();
+    expect(db.store.biometricDevice).toHaveLength(1);
+    await call(biometric, { method: 'POST', url: '/reader/cancel', user: admin });
+  });
+
+  it('and by itself, without anyone enrolling', async () => {
+    R._test.reset();
+    db.reset({ school: [], student: students });
+    R.start();
+    await until(() => st().reader, 30000, 'the reader');
+    expect(st().schoolId).toBe(null);
+    db.store.school.push({ id: 1, settingsJson: settings });
+    await until(() => st().deviceId, 10000, 'the school');
+    expect((await reader())).toMatchObject({ connected: true, ownSchool: true });
+  }, 45000);
+});
+
+/* PowerShell blocked (antivirus, a Windows policy): the helper never starts.
+   Made here by a Windows folder that does not exist. */
+describe.skipIf(process.platform !== 'win32')("a reader's helper that cannot start", () => {
+  beforeAll(() => {
+    R._test.reset();
+    process.env.ILMFORGE_DESKTOP = '1';
+    process.env.ILMFORGE_READER_FAKE = '1';
+    db.reset({ school: [{ id: 1, settingsJson: settings }], student: students });
+  });
+  afterAll(() => { R._test.reset(); restoreEnv(); });
+
+  it('says so after three tries, with what Windows said, instead of "Starting…" for ever', async () => {
+    process.env.SystemRoot = 'C:\\NoSuchWindowsFolder';
+    R.start();
+    // Tried again at once each time (not after 3 s, 6 s…).
+    await until(() => { R._test.restartNow(); return st().phase === 'failed'; }, 20000, 'the failed state');
+    expect(st().starts).toBe(3);
+    const s = await reader();
+    expect(s).toMatchObject({ phase: 'failed', connected: false });
+    expect(s.error.where).toBe('start');
+    expect(s.error.msg).toMatch(/ENOENT|NoSuchWindowsFolder/);
+    // Still tried (every minute), without going back to "Starting…".
+    R._test.restartNow();
+    await until(() => st().starts >= 4, 5000, 'another try');
+    expect(st().phase).toBe('failed');
+  }, 30000);
+
+  it('and starts when it is allowed again', async () => {
+    restoreRoot();
+    expect(R.restart()).toBe(true);
+    await until(() => st().reader, 30000, 'the reader');
+    expect(st().phase).toBe('ready');
+    expect(st().error).toBe(null);
+  }, 40000);
+});
+
+describe('a school brought from Daffodils ERP online', () => {
+  it('counts the USB-reader fingerprints this computer cannot open', () => {
+    const key = crypto.randomBytes(32).toString('hex');
+    try {
+      process.env.BIOMETRIC_TEMPLATE_KEY = key;
+      const sealed = T.seal('ali-index#saved');
+      expect(T.isSealed(sealed)).toBe(true);
+      const rows = [
+        { format: 'reader', data: sealed },
+        { format: 'reader', data: Buffer.from('plain').toString('base64') },
+        { format: 'fp', data: 'enc1:AAAA' }, // a wall machine's: not the reader's
+      ];
+      expect(lockedFingers(rows)).toBe(0); // the key is here
+      delete process.env.BIOMETRIC_TEMPLATE_KEY;
+      expect(lockedFingers(rows)).toBe(1); // online's key is not
+      expect(lockedFingers(undefined)).toBe(0);
+    } finally { restoreEnv(); }
   });
 });

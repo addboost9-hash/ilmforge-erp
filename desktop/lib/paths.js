@@ -2,7 +2,7 @@
  * Where everything lives.
  *
  * The program (reinstalled or upgraded freely):
- *   <install folder>\resources\backend    the IlmForge server
+ *   <install folder>\resources\backend    the Daffodils ERP server
  *   <install folder>\resources\frontend   the web app it serves
  *
  * The school's own files, never touched by installing, upgrading or

@@ -135,13 +135,13 @@ $('sqlserver').addEventListener('submit', async (e) => {
   const r = await d.sqlServer.test(sqlInput());
   $('sqlTest').disabled = false;
   if (!r.ok) { msg('sqlserver', 'bad', r.message); return; }
-  if (!r.copy) { msg('sqlserver', 'bad', `Connected to ${r.shown.text}, but there is no IlmForge copy in this database. Check the database name.`); return; }
-  if (!r.copy.sameVersion) { msg('sqlserver', 'bad', `This copy was made by IlmForge ${r.copy.appVersion || '(another version)'}. Install that same version on this computer to bring it back, or update the old computer first.`); return; }
+  if (!r.copy) { msg('sqlserver', 'bad', `Connected to ${r.shown.text}, but there is no Daffodils ERP copy in this database. Check the database name.`); return; }
+  if (!r.copy.sameVersion) { msg('sqlserver', 'bad', `This copy was made by Daffodils ERP ${r.copy.appVersion || '(another version)'}. Install that same version on this computer to bring it back, or update the old computer first.`); return; }
   msg('sqlserver', '', '');
   const when = r.copy.syncedAt ? new Date(r.copy.syncedAt).toLocaleString() : 'unknown';
   $('sqlFound').replaceChildren();
   const title = document.createElement('b');
-  title.textContent = (r.copy.schools && r.copy.schools.length) ? r.copy.schools.join(', ') : 'An IlmForge copy';
+  title.textContent = (r.copy.schools && r.copy.schools.length) ? r.copy.schools.join(', ') : 'An Daffodils ERP copy';
   const line = (text) => { const s = document.createElement('span'); s.textContent = text; return s; };
   $('sqlFound').append(title,
     line(`${r.copy.students != null ? `${r.copy.students.toLocaleString()} students · ` : ''}copied from ${r.copy.computer || 'another computer'}`),

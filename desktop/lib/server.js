@@ -1,5 +1,5 @@
 /**
- * Runs the IlmForge server on this computer.
+ * Runs the Daffodils ERP server on this computer.
  *
  *   prepareDatabase()  first run: creates the database; after an upgrade:
  *                      brings it up to the new version (a backup is taken
@@ -115,7 +115,7 @@ async function choosePort(host) {
   for (let p = cfg.port; p < cfg.port + 60; p++) {
     if (await portFree(p, host)) { if (p !== cfg.port) config.save({ port: p }); return p; }
   }
-  throw new Error('No free network port was found for IlmForge.');
+  throw new Error('No free network port was found for Daffodils ERP.');
 }
 
 function lanAddresses() {
@@ -147,16 +147,16 @@ async function start() {
     ...require('./sqlServer').env(),
   });
   stopping = false;
-  child = utilityProcess.fork(paths.serverEntry, [], { env, stdio: 'pipe', serviceName: 'IlmForge Server', cwd: paths.backendDir });
+  child = utilityProcess.fork(paths.serverEntry, [], { env, stdio: 'pipe', serviceName: 'Daffodils ERP Server', cwd: paths.backendDir });
   child.stdout?.on('data', (d) => log.write('server', d.toString()));
   child.stderr?.on('data', (d) => log.write('server', d.toString()));
   const ready = new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error('The IlmForge server did not start in time. See the log (Help → Open logs folder).')), 60000);
+    const timer = setTimeout(() => reject(new Error('The Daffodils ERP server did not start in time. See the log (Help → Open logs folder).')), 60000);
     child.on('message', (m) => {
       if (m?.type === 'ready') { clearTimeout(timer); resolve(); }
-      if (m?.type === 'error') { clearTimeout(timer); reject(new Error(`The IlmForge server could not start: ${m.message}`)); }
+      if (m?.type === 'error') { clearTimeout(timer); reject(new Error(`The Daffodils ERP server could not start: ${m.message}`)); }
     });
-    child.once('exit', (code) => { clearTimeout(timer); reject(new Error(`The IlmForge server stopped while starting (code ${code}). See the log.`)); });
+    child.once('exit', (code) => { clearTimeout(timer); reject(new Error(`The Daffodils ERP server stopped while starting (code ${code}). See the log.`)); });
   });
   // Notices from the server for the screen (a USB stick read by itself).
   child.on('message', (m) => { if (m?.type === 'notice') emit('notice', m); });
@@ -166,7 +166,7 @@ async function start() {
     if (!stopping) {
       // It should never stop by itself: start it again (a few times).
       if (restarts < 3) { restarts += 1; setTimeout(() => start().then(() => emit('restarted')).catch((e) => emit('failed', e)), 1500); }
-      else emit('failed', new Error('The IlmForge server keeps stopping. See the log (Help → Open logs folder).'));
+      else emit('failed', new Error('The Daffodils ERP server keeps stopping. See the log (Help → Open logs folder).'));
     }
   });
   await ready;

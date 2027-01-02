@@ -1,7 +1,7 @@
 /**
- * New versions of IlmForge.
+ * New versions of Daffodils ERP.
  *
- * Each version is published on GitHub (Releases of the IlmForge repository,
+ * Each version is published on GitHub (Releases of the Daffodils ERP repository,
  * tag desktop-v<version>) with its installer and a SHA256SUMS.txt file. The
  * app asks GitHub for the newest one, downloads the installer, checks it
  * against SHA256SUMS.txt, makes a backup, starts the installer and closes so
@@ -9,7 +9,7 @@
  * installing (the database is brought up to the new version, with a backup
  * first, when the new version starts).
  *
- * With no internet: copy IlmForge-Setup-<version>.exe to this computer (a USB
+ * With no internet: copy DaffodilsERP-Setup-<version>.exe to this computer (a USB
  * drive) and choose "Install an update from a file".
  */
 const fs = require('fs');
@@ -23,8 +23,11 @@ const log = require('./log');
 const REPO = process.env.ILMFORGE_UPDATE_REPO || 'addboost9-hash/ilmforge-erp';
 const API = process.env.ILMFORGE_UPDATE_API || 'https://api.github.com';
 const TAG = 'desktop-v';
-const INSTALLER = /^IlmForge-Setup-(\d+\.\d+\.\d+)\.exe$/i;
-const HEADERS = { accept: 'application/vnd.github+json', 'user-agent': 'IlmForge-Desktop' };
+// DaffodilsERP-Setup-3.9.0.exe; versions before 3.9.0 were IlmForge-Setup-….exe
+// (and each release still carries that name too, for the older apps).
+// A browser saves a second copy as "… (1).exe": that is the same installer.
+const INSTALLER = /^(?:DaffodilsERP|IlmForge)-Setup-(\d+\.\d+\.\d+)(?: ?\(\d+\))?\.exe$/i;
+const HEADERS = { accept: 'application/vnd.github+json', 'user-agent': 'DaffodilsERP-Desktop' };
 
 /* 3.10.0 > 3.9.2 */
 function compare(a, b) {
@@ -53,12 +56,13 @@ async function check() {
     .filter((r) => !r.draft && !r.prerelease && typeof r.tag_name === 'string' && r.tag_name.startsWith(TAG))
     .map((r) => {
       const version = r.tag_name.slice(TAG.length);
-      const installer = (r.assets || []).find((a) => INSTALLER.test(a.name) && INSTALLER.exec(a.name)[1] === version);
+      const named = (r.assets || []).filter((a) => INSTALLER.test(a.name) && INSTALLER.exec(a.name)[1] === version);
+      const installer = named.find((a) => /^DaffodilsERP-/i.test(a.name)) || named[0];
       const sums = (r.assets || []).find((a) => a.name === 'SHA256SUMS.txt');
       const guide = (r.assets || []).find((a) => /guide.*\.pdf$/i.test(a.name));
       return {
         version,
-        name: r.name || `IlmForge ${version}`,
+        name: r.name || `Daffodils ERP ${version}`,
         notes: (r.body || '').slice(0, 6000),
         publishedAt: r.published_at,
         page: r.html_url,
@@ -127,7 +131,7 @@ async function download(release, onProgress = () => {}) {
 function readInstaller(file) {
   const name = path.basename(file);
   const m = INSTALLER.exec(name);
-  if (!m) throw new Error(`"${name}" is not an IlmForge installer. Its name looks like IlmForge-Setup-3.7.0.exe.`);
+  if (!m) throw new Error(`"${name}" is not a Daffodils ERP installer. Its name looks like DaffodilsERP-Setup-3.9.0.exe.`);
   const fd = fs.openSync(file, 'r');
   const head = Buffer.alloc(2);
   fs.readSync(fd, head, 0, 2, 0);
@@ -138,12 +142,26 @@ function readInstaller(file) {
   return { version: m[1], name, size, newer: compare(m[1], app.getVersion()) > 0, same: compare(m[1], app.getVersion()) === 0 };
 }
 
-/* Start the installer; the caller closes the app right after. */
+/* Start the installer as an update (--updated: it skips the licence and
+   folder pages and keeps the installed folder). Resolves once it has really
+   started, so the caller closes the app only then; rejects with a plain
+   reason otherwise (an antivirus may have removed the file). */
 function launch(file) {
   log.app(`starting the installer ${file}`);
-  const p = spawn(file, [], { detached: true, stdio: 'ignore', windowsHide: false });
-  p.on('error', (e) => log.app(`the installer did not start: ${e.message}`));
-  p.unref();
+  return new Promise((resolve, reject) => {
+    let p;
+    try {
+      p = spawn(file, ['--updated'], { detached: true, stdio: 'ignore', windowsHide: false });
+    } catch (e) {
+      reject(new Error(`The installer could not be started (${e.message}). Run it yourself: ${file}`));
+      return;
+    }
+    p.once('error', (e) => {
+      log.app(`the installer did not start: ${e.message}`);
+      reject(new Error(`The installer could not be started (${e.code || e.message}): an antivirus may have blocked or removed it. Run it yourself from ${file}, or download it again.`));
+    });
+    p.once('spawn', () => { p.unref(); resolve(); });
+  });
 }
 
 module.exports = { check, download, readInstaller, launch, compare, REPO };

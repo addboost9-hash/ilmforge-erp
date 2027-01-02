@@ -62,11 +62,11 @@ export default function DesktopPage() {
         <p className="text-sm text-slate-600">
           {localServer
             ? 'Backups, the licence, the SQL Server copy, updates and the school network are managed on the school\'s main computer, in the Daffodils ERP app (Help → This computer).'
-            : 'This page is part of IlmForge desktop, the edition that runs on the school\'s own computer without internet.'}
+            : 'This page is part of Daffodils ERP Desktop, the edition that runs on the school\'s own computer without internet.'}
         </p>
         {!localServer && (
           <div className="flex flex-wrap gap-2">
-            <a href={DESKTOP_DOWNLOAD.installer} className="inline-flex items-center gap-1.5 text-xs font-bold px-3.5 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white"><Download className="w-3.5 h-3.5" aria-hidden="true" /> Download IlmForge desktop for Windows</a>
+            <a href={DESKTOP_DOWNLOAD.installer} className="inline-flex items-center gap-1.5 text-xs font-bold px-3.5 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white"><Download className="w-3.5 h-3.5" aria-hidden="true" /> Download Daffodils ERP Desktop for Windows</a>
             <a href={DESKTOP_DOWNLOAD.guide} className="inline-flex items-center gap-1.5 text-xs font-bold px-3.5 py-2 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-slate-700"><BookOpen className="w-3.5 h-3.5" aria-hidden="true" /> Setup guide (PDF)</a>
           </div>
         )}
@@ -92,7 +92,7 @@ export default function DesktopPage() {
         <div className="w-11 h-11 rounded-xl bg-white/10 grid place-items-center"><Monitor className="w-6 h-6 text-teal-300" aria-hidden="true" /></div>
         <div className="flex-1 min-w-0">
           <h1 className="text-lg font-bold">This computer</h1>
-          <p className="text-xs text-slate-300">IlmForge desktop {i?.version || ''} · the school's records are kept here and work without internet.</p>
+          <p className="text-xs text-slate-300">Daffodils ERP Desktop {i?.version || ''} · the school's records are kept here and work without internet.</p>
         </div>
       </header>
 

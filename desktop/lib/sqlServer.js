@@ -146,7 +146,7 @@ async function restoreInto({ url, pushSchema, onProgress = () => {}, copyDb }) {
 }
 
 /**
- * The helper that gets SQL Server on this computer ready for IlmForge. It
+ * The helper that gets SQL Server on this computer ready for Daffodils ERP. It
  * runs as administrator (Windows asks), turns TCP/IP on at a fixed port,
  * creates the database and gives this Windows user a login that owns it.
  * Its result comes back in a small file (no passwords in it).

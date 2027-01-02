@@ -26,7 +26,7 @@ const isLocal = (req) => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.s
 router.use((req, res, next) => {
   if (process.env.ILMFORGE_DESKTOP !== '1') return res.status(404).json({ success: false, message: 'Not found.' });
   if (!isLocal(req) || !process.env.DESKTOP_TOKEN || req.get('x-desktop-token') !== process.env.DESKTOP_TOKEN) {
-    return res.status(403).json({ success: false, message: 'Only the IlmForge desktop app on this computer can do this.' });
+    return res.status(403).json({ success: false, message: 'Only the Daffodils ERP Desktop app on this computer can do this.' });
   }
   next();
 });
@@ -85,7 +85,7 @@ router.post('/import', wrap(async (req, res) => {
 }));
 
 /* A forgotten password, with no internet for an emailed code: reset on the
-   school's own computer, from the IlmForge app (Help → Reset a password).
+   school's own computer, from the Daffodils ERP app (Help → Reset a password).
    Whoever can use this computer already holds the school's data file. */
 router.get('/admins', wrap(async (req, res) => {
   const users = await prisma.user.findMany({
@@ -105,7 +105,7 @@ router.post('/reset-password', wrap(async (req, res) => {
   if (!user) return res.status(404).json({ success: false, message: 'That user was not found.' });
   await prisma.user.update({ where: { id }, data: { passwordHash: await bcrypt.hash(password, 12), mustChangePassword: false, isActive: true } });
   await prisma.auditLog.create({
-    data: { schoolId: user.schoolId, userId: id, action: 'PASSWORD_RESET_ON_COMPUTER', resource: 'user', resourceId: id, details: 'Reset in the IlmForge desktop app' },
+    data: { schoolId: user.schoolId, userId: id, action: 'PASSWORD_RESET_ON_COMPUTER', resource: 'user', resourceId: id, details: 'Reset in the Daffodils ERP Desktop app' },
   }).catch(() => null);
   res.json({ success: true, data: { name: user.name, email: user.email } });
 }));
@@ -128,7 +128,7 @@ const sqlUrl = require('../utils/sqlServerUrl');
 const copySvc = require('../services/sqlServerCopy.service');
 const bad = (message, extra = {}) => Object.assign(new Error(message), { status: 400, ...extra });
 const needCopy = () => {
-  if (!copySvc.available()) throw Object.assign(new Error('This copy of IlmForge was built without SQL Server support.'), { status: 501 });
+  if (!copySvc.available()) throw Object.assign(new Error('This copy of Daffodils ERP was built without SQL Server support.'), { status: 501 });
   return copySvc.service();
 };
 const readConnection = (body = {}) => {

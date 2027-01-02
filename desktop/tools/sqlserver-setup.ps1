@@ -1,13 +1,13 @@
 <#
-  IlmForge: get SQL Server on this computer ready for the SQL Server copy.
+  Daffodils ERP: get SQL Server on this computer ready for the SQL Server copy.
 
-  IlmForge runs this as administrator (Windows asks first). It:
+  Daffodils ERP runs this as administrator (Windows asks first). It:
     1. finds the SQL Server on this computer (SQLEXPRESS, MSSQLSERVER, or -Instance);
-    2. turns TCP/IP on (IlmForge connects over TCP), keeping the port SQL Server
+    2. turns TCP/IP on (Daffodils ERP connects over TCP), keeping the port SQL Server
        already has, or setting -Port (1433) when it has none, and restarts SQL Server;
     3. creates the database (-Database, IlmForge) when it is not there;
-    4. gives the Windows account that runs IlmForge (-AppUser) a login that owns
-       that database, so IlmForge signs in with no password stored anywhere;
+    4. gives the Windows account that runs Daffodils ERP (-AppUser) a login that owns
+       that database, so Daffodils ERP signs in with no password stored anywhere;
     5. with -SqlLogin: also turns on SQL Server logins and makes one with a new
        password, for tools or other computers that sign in with a password;
     6. with -OpenFirewall: lets other computers on the network reach the port.
@@ -29,7 +29,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $steps = New-Object System.Collections.ArrayList
-$Host.UI.RawUI.WindowTitle = 'IlmForge - SQL Server setup'
+$Host.UI.RawUI.WindowTitle = 'Daffodils ERP - SQL Server setup'
 
 function Say([string]$text) { [void]$steps.Add($text); Write-Host "  - $text" }
 function Finish([bool]$ok, [string]$message, $extra) {
@@ -47,7 +47,7 @@ function PortOpen([int]$p) {
 }
 
 Write-Host ''
-Write-Host 'IlmForge - getting SQL Server ready on this computer' -ForegroundColor Cyan
+Write-Host 'Daffodils ERP - getting SQL Server ready on this computer' -ForegroundColor Cyan
 Write-Host ''
 
 try {
@@ -62,7 +62,7 @@ try {
   # 1. Which SQL Server
   $key = 'HKLM:\SOFTWARE\Microsoft\Microsoft SQL Server\Instance Names\SQL'
   if (-not (Test-Path $key)) {
-    Finish $false 'SQL Server is not installed on this computer. Install SQL Server Express first (the IlmForge guide shows how), then try again.' $null
+    Finish $false 'SQL Server is not installed on this computer. Install SQL Server Express first (the Daffodils ERP guide shows how), then try again.' $null
   }
   $all = @((Get-ItemProperty $key).PSObject.Properties | Where-Object { $_.Name -notlike 'PS*' } | ForEach-Object { [pscustomobject]@{ Name = $_.Name; Id = $_.Value } })
   $inst = $null
@@ -120,7 +120,7 @@ try {
   }
   Say "SQL Server answers on port $usePort"
 
-  # 3 + 4. The database and a login for IlmForge (signed in as this administrator)
+  # 3 + 4. The database and a login for Daffodils ERP (signed in as this administrator)
   $cs = "Server=tcp:127.0.0.1,$usePort;Database=master;Integrated Security=SSPI;Encrypt=False;TrustServerCertificate=True;Connect Timeout=20"
   $conn = New-Object System.Data.SqlClient.SqlConnection $cs
   try { $conn.Open() } catch {
@@ -175,14 +175,15 @@ EXEC sp_executesql @sql, N'@login sysname', @login = @login;
 
   # 6. Other computers (optional)
   if ($OpenFirewall) {
-    $rule = "IlmForge SQL Server (TCP $usePort)"
-    if (-not (Get-NetFirewallRule -DisplayName $rule -ErrorAction SilentlyContinue)) {
+    $rule = "Daffodils ERP SQL Server (TCP $usePort)"
+    # (Versions before 3.9 named it "IlmForge SQL Server (TCP <port>)".)
+    if (-not (Get-NetFirewallRule -DisplayName @($rule, "IlmForge SQL Server (TCP $usePort)") -ErrorAction SilentlyContinue)) {
       New-NetFirewallRule -DisplayName $rule -Direction Inbound -Protocol TCP -LocalPort $usePort -Action Allow -Profile Domain,Private | Out-Null
       Say "Windows Firewall lets other computers on the school network reach port $usePort"
     } else { Say 'The firewall rule was already there' }
   }
 
-  Finish $true "SQL Server is ready for IlmForge: server localhost,$usePort, database $Database." $extra
+  Finish $true "SQL Server is ready for Daffodils ERP: server localhost,$usePort, database $Database." $extra
 } catch {
   Finish $false "Something went wrong: $($_.Exception.Message)" $null
 }

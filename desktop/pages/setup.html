@@ -3,21 +3,21 @@
 <head>
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:">
-  <title>Set up IlmForge</title>
+  <title>Set up Daffodils ERP</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <div class="shell">
     <aside class="brand">
       <img src="icon.png" alt="">
-      <h1>Ilm<span>Forge</span></h1>
+      <h1>Daffodils <span>ERP</span></h1>
       <p class="tag">School management that runs on this computer, with or without internet.</p>
       <ol class="steps">
         <li class="done"><b>✓</b>Activate this computer</li>
         <li class="on"><b>2</b>Set up the school</li>
         <li><b>3</b>Start working</li>
       </ol>
-      <p class="foot">The school's records are kept on this computer only, in your Windows user folder. Reinstalling or upgrading IlmForge never removes them.</p>
+      <p class="foot">The school's records are kept on this computer only, in your Windows user folder. Reinstalling or upgrading Daffodils ERP never removes them.<br><br>Already set up on this computer under another Windows user? Sign in to that Windows account instead of setting up again.</p>
     </aside>
 
     <main class="main">
@@ -30,11 +30,11 @@
         <button class="choice" data-pick="new" type="button">
           <span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></span>
           <h3>Start a new school</h3>
-          <p>An empty IlmForge for a school that has not used it before.</p>
+          <p>An empty Daffodils ERP for a school that has not used it before.</p>
         </button>
         <button class="choice" data-pick="import" type="button">
           <span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19a4.5 4.5 0 1 0-1.4-8.8A6 6 0 0 0 4.3 12.7 3.5 3.5 0 0 0 6.5 19z"/><path d="M12 12v7M9 16l3 3 3-3"/></svg></span>
-          <h3>Bring the school from IlmForge online</h3>
+          <h3>Bring the school from Daffodils ERP online</h3>
           <p>Every record the school has online: students, fees, results, staff, settings.</p>
         </button>
         <button class="choice" data-pick="restore" type="button">
@@ -93,7 +93,7 @@
 
       <!-- From online -->
       <section class="panel" id="import" hidden>
-        <div class="label">First, in IlmForge online</div>
+        <div class="label">First, in Daffodils ERP online</div>
         <ol class="how">
           <li>Sign in as the school admin.</li>
           <li>Open <b>Settings → Backup &amp; Restore</b>.</li>
@@ -107,7 +107,7 @@
 
       <!-- Restore -->
       <section class="panel" id="restore" hidden>
-        <p>Choose an <b>.ilmbackup</b> file made by IlmForge desktop: from <b>File → Save a backup copy</b>, or from the <b>backups</b> folder of the old computer.</p>
+        <p>Choose an <b>.ilmbackup</b> file made by Daffodils ERP Desktop: from <b>File → Save a backup copy</b>, or from the <b>backups</b> folder of the old computer.</p>
         <p class="sub">Everyone signs in with the passwords they had when the backup was made.</p>
         <div class="note" data-msg hidden></div>
         <div class="row"><button class="btn" data-go type="button">Choose the backup…</button></div>
@@ -162,7 +162,7 @@
         <h3 id="doneTitle">The school is ready</h3>
         <p id="doneText"></p>
         <div class="counts" id="counts" hidden></div>
-        <button class="btn gold" id="open" type="button">Open IlmForge</button>
+        <button class="btn gold" id="open" type="button">Open Daffodils ERP</button>
       </section>
     </main>
   </div>

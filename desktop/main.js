@@ -1,9 +1,9 @@
 /**
- * IlmForge desktop app.
+ * Daffodils ERP Desktop app.
  *
  * Start-up: licence → database ready (created, or updated with a backup
  * first) → server on this computer → first-run setup if no school yet →
- * the IlmForge window. Everything works with no internet; the school's data
+ * the Daffodils ERP window. Everything works with no internet; the school's data
  * stays in its own folder, untouched by installing, upgrading or removing
  * the program.
  */
@@ -12,8 +12,12 @@ const fs = require('fs');
 const { app, BrowserWindow, Menu, Tray, dialog, ipcMain, shell, clipboard, nativeImage, Notification } = require('electron');
 
 app.setAppUserModelId('com.ilmforge.desktop');
-// Before the single-instance lock, which belongs to the data folder.
+// Before the single-instance lock, which belongs to the data folder. The
+// school's files stay in AppData\Roaming\IlmForge, the folder every version
+// has used, whatever the app is called (Electron would otherwise pick a new,
+// empty folder named after the app).
 if (process.env.ILMFORGE_DATA_DIR) app.setPath('userData', path.resolve(process.env.ILMFORGE_DATA_DIR));
+else app.setPath('userData', path.join(app.getPath('appData'), 'IlmForge'));
 // The browser's own caches in one sub-folder, apart from the school's files.
 app.setPath('sessionData', path.join(app.getPath('userData'), 'browser'));
 if (!app.requestSingleInstanceLock()) {
@@ -41,6 +45,9 @@ if (!app.requestSingleInstanceLock()) {
   let pageWin = null;
   let tray = null;
   let quitting = false;
+  // Opened by Windows at sign-in ("Open when Windows starts"): start quietly
+  // in the taskbar corner; the window opens from there, or by opening the app.
+  const BACKGROUND = process.argv.includes('--background');
   const waits = new WeakMap(); // page window -> { resolve, quitOnClose }
 
   const status = (text) => { log.app(text); for (const w of [splash, pageWin]) { if (w && !w.isDestroyed()) w.webContents.send('status', text); } };
@@ -58,7 +65,7 @@ if (!app.requestSingleInstanceLock()) {
   function showPage(name, { width = 880, height = 680, query = {}, wait = null } = {}) {
     if (pageWin && !pageWin.isDestroyed()) { waits.delete(pageWin); pageWin.close(); }
     const w = new BrowserWindow({
-      width, height, show: false, center: true, icon: ICON, title: 'IlmForge', autoHideMenuBar: true,
+      width, height, show: false, center: true, icon: ICON, title: 'Daffodils ERP', autoHideMenuBar: true,
       backgroundColor: '#F1F5F9', webPreferences: { preload: path.join(__dirname, 'preload.js'), sandbox: true, contextIsolation: true },
     });
     if (wait) waits.set(w, wait);
@@ -97,7 +104,7 @@ if (!app.requestSingleInstanceLock()) {
     const cfg = config.load();
     const w = cfg.window || {};
     mainWin = new BrowserWindow({
-      width: w.width || 1360, height: w.height || 860, minWidth: 1000, minHeight: 640, show: false, icon: ICON, title: 'IlmForge',
+      width: w.width || 1360, height: w.height || 860, minWidth: 1000, minHeight: 640, show: false, icon: ICON, title: 'Daffodils ERP',
       backgroundColor: '#F1F5F9',
       // autoplayPolicy: the attendance kiosk says "Thank you, attendance
       // marked" for a fingerprint punch with nobody clicking the screen first.
@@ -106,8 +113,13 @@ if (!app.requestSingleInstanceLock()) {
     const origin = server.url();
     mainWin.loadURL(`${origin}/`);
     mainWin.once('ready-to-show', () => {
-      if (w.maximized !== false) mainWin.maximize();
-      mainWin.show();
+      if (BACKGROUND) {
+        ensureTray();
+        tray?.displayBalloon?.({ title: 'Daffodils ERP is running', content: 'Fingerprint attendance, backups and the school network work in the background. Double-click the icon here to open it.' });
+      } else {
+        if (w.maximized !== false) mainWin.maximize();
+        mainWin.show();
+      }
       if (splash && !splash.isDestroyed()) splash.close();
       warnSoonExpiring();
     });
@@ -131,13 +143,34 @@ if (!app.requestSingleInstanceLock()) {
     mainWin.on('resize', keepBounds);
     mainWin.on('close', (e) => {
       keepBounds();
-      // Other computers are using this one: keep serving from the tray.
-      if (config.load().lan && !quitting) {
+      if (quitting) return;
+      const cfg = config.load();
+      // Other computers are using this one, or the school chose to keep it
+      // running (fingerprint attendance, backups): keep going from the tray.
+      if (cfg.lan || cfg.keepRunning === true) {
         e.preventDefault();
-        mainWin.hide();
-        ensureTray();
-        tray?.displayBalloon?.({ title: 'IlmForge is still running', content: 'Other computers in the school are using it. Right-click the IlmForge icon to quit.' });
+        hideToTray();
+        return;
       }
+      if (cfg.keepRunning === false) return;
+      // First time: ask once.
+      e.preventDefault();
+      dialog.showMessageBox(mainWin, {
+        type: 'question', title: 'Close Daffodils ERP?', buttons: ['Keep running in the background', 'Quit'], defaultId: 0, cancelId: 0, noLink: true,
+        message: 'Keep Daffodils ERP running when this window is closed?',
+        detail: 'Then the USB fingerprint reader keeps marking attendance, the daily backup is made, and Daffodils ERP opens by itself when Windows starts. Quit it any time from its icon in the taskbar corner (or File → Quit).\n\nYou can change this later in the File menu.',
+      }).then(({ response }) => {
+        if (response === 0) {
+          config.save({ keepRunning: true });
+          if (config.load().startWithWindows == null) setStartWithWindows(true);
+          buildMenu();
+          hideToTray();
+        } else {
+          config.save({ keepRunning: false });
+          quitting = true;
+          app.quit();
+        }
+      });
     });
     mainWin.on('closed', () => { mainWin = null; });
     buildMenu();
@@ -146,7 +179,7 @@ if (!app.requestSingleInstanceLock()) {
   /* A small window over the main one (password reset). */
   function openTool(name, { width = 640, height = 560 } = {}) {
     const w = new BrowserWindow({
-      width, height, parent: mainWin || undefined, modal: !!mainWin, show: false, icon: ICON, title: 'IlmForge', autoHideMenuBar: true,
+      width, height, parent: mainWin || undefined, modal: !!mainWin, show: false, icon: ICON, title: 'Daffodils ERP', autoHideMenuBar: true,
       backgroundColor: '#F1F5F9', webPreferences: { preload: path.join(__dirname, 'preload.js'), sandbox: true, contextIsolation: true },
     });
     w.setMenuBarVisibility(false);
@@ -158,21 +191,37 @@ if (!app.requestSingleInstanceLock()) {
   function showMain(route) {
     if (!mainWin) return;
     if (route) mainWin.loadURL(`${server.url()}${route}`);
+    if (!mainWin.isVisible() && (config.load().window || {}).maximized !== false) mainWin.maximize();
     mainWin.show();
     mainWin.focus();
+  }
+
+  function hideToTray() {
+    if (!mainWin || mainWin.isDestroyed()) return;
+    mainWin.hide();
+    ensureTray();
+    tray?.displayBalloon?.({ title: 'Daffodils ERP is still running', content: 'Fingerprint attendance, backups and other computers keep working. Double-click the icon here to open it; right-click it to quit.' });
+  }
+
+  /* "Open when Windows starts": Windows runs the app at sign-in, quietly
+     (--background). Only for the installed app, never a development copy. */
+  function setStartWithWindows(on) {
+    config.save({ startWithWindows: !!on });
+    if (!app.isPackaged) return;
+    try { app.setLoginItemSettings({ openAtLogin: !!on, path: process.execPath, args: ['--background'] }); } catch (e) { log.app(`start with Windows: ${e.message}`); }
   }
 
   function ensureTray() {
     if (tray) return;
     tray = new Tray(nativeImage.createFromPath(ICON).resize({ width: 16, height: 16 }));
-    tray.setToolTip('IlmForge — school management');
+    tray.setToolTip('Daffodils ERP — school management');
     const addrs = () => server.lanAddresses().map((a) => `http://${a}:${server.port}`);
     tray.setContextMenu(Menu.buildFromTemplate([
-      { label: 'Open IlmForge', click: () => showMain() },
+      { label: 'Open Daffodils ERP', click: () => showMain() },
       { label: 'Address for other computers', enabled: false },
       ...addrs().map((a) => ({ label: `   ${a}`, click: () => clipboard.writeText(a) })),
       { type: 'separator' },
-      { label: 'Quit IlmForge', click: () => { quitting = true; app.quit(); } },
+      { label: 'Quit Daffodils ERP', click: () => { quitting = true; app.quit(); } },
     ]));
     tray.on('double-click', () => showMain());
   }
@@ -192,6 +241,15 @@ if (!app.requestSingleInstanceLock()) {
           { type: 'separator' },
           { label: 'Open the school data folder', click: () => shell.openPath(paths.userData) },
           { type: 'separator' },
+          {
+            label: 'Keep running when this window is closed', type: 'checkbox', checked: !!(cfg.keepRunning || cfg.lan), enabled: !cfg.lan,
+            click: (item) => { config.save({ keepRunning: item.checked }); buildMenu(); },
+          },
+          {
+            label: 'Open when Windows starts', type: 'checkbox', checked: !!cfg.startWithWindows,
+            click: (item) => { setStartWithWindows(item.checked); buildMenu(); },
+          },
+          { type: 'separator' },
           { label: 'Quit', accelerator: 'Alt+F4', click: () => { quitting = true; app.quit(); } },
         ],
       },
@@ -208,7 +266,7 @@ if (!app.requestSingleInstanceLock()) {
         label: '&School network',
         submenu: [
           {
-            label: 'Let other computers and phones in the school use IlmForge', type: 'checkbox', checked: !!cfg.lan,
+            label: 'Let other computers and phones in the school use Daffodils ERP', type: 'checkbox', checked: !!cfg.lan,
             click: (item) => setLan(item.checked, mainWin),
           },
           { label: 'Show the address for other computers', enabled: !!cfg.lan, click: () => showLanAddresses(mainWin) },
@@ -227,7 +285,7 @@ if (!app.requestSingleInstanceLock()) {
           { label: 'Open the logs folder', click: () => shell.openPath(paths.logsDir) },
           { type: 'separator' },
           { label: 'Developer tools', accelerator: 'CmdOrCtrl+Shift+I', click: () => mainWin?.webContents.toggleDevTools() },
-          { label: `About IlmForge ${app.getVersion()}`, click: () => showAbout(mainWin) },
+          { label: `About Daffodils ERP ${app.getVersion()}`, click: () => showAbout(mainWin) },
         ],
       },
     ];
@@ -248,7 +306,7 @@ if (!app.requestSingleInstanceLock()) {
     const name = `${(school?.slug || 'school')}-${new Date().toISOString().slice(0, 10)}.ilmbackup`;
     const r = await dialog.showSaveDialog(win, {
       title: 'Save a backup of the school', defaultPath: path.join(app.getPath('documents'), name),
-      filters: [{ name: 'IlmForge backup', extensions: ['ilmbackup'] }],
+      filters: [{ name: 'Daffodils ERP backup', extensions: ['ilmbackup'] }],
     });
     if (r.canceled || !r.filePath) return null;
     try {
@@ -262,7 +320,7 @@ if (!app.requestSingleInstanceLock()) {
     if (!file) {
       const r = await dialog.showOpenDialog(win, {
         title: 'Choose the backup to put back', defaultPath: paths.backupsDir, properties: ['openFile'],
-        filters: [{ name: 'IlmForge backup', extensions: ['ilmbackup', 'db'] }],
+        filters: [{ name: 'Daffodils ERP backup', extensions: ['ilmbackup', 'db'] }],
       });
       if (r.canceled || !r.filePaths[0]) return null;
       file = r.filePaths[0];
@@ -291,7 +349,10 @@ if (!app.requestSingleInstanceLock()) {
     await server.stop();
     const s = await server.start();
     buildMenu();
-    if (on) ensureTray(); else if (tray) { tray.destroy(); tray = null; }
+    if (on) ensureTray(); else if (tray && !config.load().keepRunning) { tray.destroy(); tray = null; }
+    // Others depend on this computer now: it opens by itself after a restart
+    // or a power cut (unless the school turned that off before).
+    if (on && config.load().startWithWindows == null) { setStartWithWindows(true); buildMenu(); }
     // This computer keeps using 127.0.0.1: only a new port needs a new page.
     if (mainWin && s.port !== before) mainWin.loadURL(`${server.url()}/`);
     if (on) showLanAddresses(win, s.lan);
@@ -308,11 +369,28 @@ if (!app.requestSingleInstanceLock()) {
       if (r.known && !r.ready && r.asked) {
         dialog.showMessageBox(win, {
           type: 'warning', title: 'Windows is still keeping others out',
-          message: 'Windows did not allow IlmForge in (the permission was not given).',
-          detail: 'Other computers and fingerprint machines in Cloud Server mode cannot reach this computer until it is allowed. Turn "School network" off and on again to be asked again. (Machines that IlmForge reads over the network work anyway.)',
+          message: 'Windows did not allow Daffodils ERP in (the permission was not given).',
+          detail: 'Other computers and fingerprint machines in Cloud Server mode cannot reach this computer until it is allowed. Turn "School network" off and on again to be asked again. (Machines that Daffodils ERP reads over the network work anyway.)',
         });
       }
     } catch (e) { log.app(`firewall check failed: ${e.message}`); }
+  }
+
+  /* Quietly (no prompt): is Windows still letting the others in? If not, say
+     so once and offer the one-prompt fix. */
+  async function checkTheDoor() {
+    try {
+      const r = await firewall.check();
+      log.app(`firewall at start: ${JSON.stringify(r)}`);
+      if (!r.known || r.ready) return;
+      const why = r.publicNetwork ? 'Windows marks this network as Public, so it lets nothing in.' : r.blocked ? 'Windows Firewall is blocking Daffodils ERP.' : 'Windows Firewall does not allow Daffodils ERP in yet (for example after an update).';
+      const { response } = await dialog.showMessageBox(mainWin && mainWin.isVisible() ? mainWin : undefined, {
+        type: 'warning', title: 'Other computers cannot reach this one', buttons: ['Fix now (one Windows prompt)', 'Later'], defaultId: 0, cancelId: 1, noLink: true,
+        message: 'Other computers, phones and fingerprint machines in the school cannot reach Daffodils ERP on this computer.',
+        detail: `${why}\n\nFix now asks Windows once for permission, then allows Daffodils ERP on private networks. Nothing else is changed.`,
+      });
+      if (response === 0) openTheDoor(mainWin);
+    } catch (e) { log.app(`firewall check at start failed: ${e.message}`); }
   }
 
   function showLanAddresses(win, list = server.lanAddresses()) {
@@ -321,7 +399,7 @@ if (!app.requestSingleInstanceLock()) {
       type: 'info', title: 'Other computers in the school',
       message: urls.length ? 'On another computer, tablet or phone on the same school Wi-Fi or network, open:' : 'This computer is not connected to a network.',
       detail: urls.length
-        ? `${urls.join('\n')}\n\nKeep IlmForge running on this computer while others use it. If Windows asks about the firewall, choose "Allow" for private networks.`
+        ? `${urls.join('\n')}\n\nKeep Daffodils ERP running on this computer while others use it. If Windows asks about the firewall, choose "Allow" for private networks.`
         : 'Connect it to the school Wi-Fi or network cable, then try again.',
     });
   }
@@ -330,7 +408,7 @@ if (!app.requestSingleInstanceLock()) {
     const r = license.check();
     const p = r.payload || {};
     dialog.showMessageBox(win, {
-      type: r.valid ? 'info' : 'warning', title: 'IlmForge licence', buttons: ['OK', 'Enter a new licence'], defaultId: 0,
+      type: r.valid ? 'info' : 'warning', title: 'Daffodils ERP licence', buttons: ['OK', 'Enter a new licence'], defaultId: 0,
       message: r.valid ? `Licensed to ${p.school}` : r.message,
       detail: `${r.valid ? `Plan: ${p.plan}\nValid until: ${p.expires} (${r.daysLeft} days)\n` : ''}This computer's ID: ${r.machine}`,
     }).then((x) => { if (x.response === 1) waitForPage('license', { width: 840, height: 720, quitOnClose: false }).then(() => buildMenu()); });
@@ -338,8 +416,8 @@ if (!app.requestSingleInstanceLock()) {
 
   function showAbout(win) {
     dialog.showMessageBox(win, {
-      type: 'info', title: 'About IlmForge',
-      message: `IlmForge School Management System ${app.getVersion()}`,
+      type: 'info', title: 'About Daffodils ERP',
+      message: `Daffodils Foundation ERP ${app.getVersion()}`,
       detail: `Desktop edition: works on this computer without internet.\n\nSchool data: ${paths.dataDir}\nBackups: ${paths.backupsDir}\n\nSupport: WhatsApp 0346-5146609`,
     });
   }
@@ -349,8 +427,8 @@ if (!app.requestSingleInstanceLock()) {
     if (r.valid && r.daysLeft <= 14 && mainWin) {
       dialog.showMessageBox(mainWin, {
         type: 'warning', title: 'Licence ending soon',
-        message: `The IlmForge licence ends in ${r.daysLeft} day${r.daysLeft === 1 ? '' : 's'} (${r.payload.expires}).`,
-        detail: `Ask IlmForge for a renewal (WhatsApp 0346-5146609) and enter it in Help → Licence. Your data stays on this computer either way.\n\nThis computer's ID: ${r.machine}`,
+        message: `The Daffodils ERP licence ends in ${r.daysLeft} day${r.daysLeft === 1 ? '' : 's'} (${r.payload.expires}).`,
+        detail: `Ask for a renewal on WhatsApp 0346-5146609 and enter it in Help → Licence. Your data stays on this computer either way.\n\nThis computer's ID: ${r.machine}`,
       });
     }
   }
@@ -395,7 +473,7 @@ if (!app.requestSingleInstanceLock()) {
       // Keep copying to the same database from now on.
       sqlServer.remember({ url: c.url, shown: c.shown, enabled: true });
       log.app(`brought back from SQL Server (${c.shown.text}): ${r.total} records`);
-      send({ step: 'Starting IlmForge…' });
+      send({ step: 'Starting Daffodils ERP…' });
       await server.start();
       if (mainWin) {
         await mainWin.webContents.executeJavaScript("['accessToken', 'refreshToken', 'user', 'school', 'campusId'].forEach((k) => localStorage.removeItem(k))", true).catch(() => {});
@@ -414,10 +492,12 @@ if (!app.requestSingleInstanceLock()) {
   /* ─── updates ──────────────────────────────────────────────── */
   let updating = false;
   async function installAndClose(file) {
-    // A backup first; then the installer runs and IlmForge closes so it can
+    // A backup first; then the installer runs and Daffodils ERP closes so it can
     // be replaced. The school's data folder is not touched by installing.
     try { await backup.automatic({ force: true }); } catch (e) { log.app(`backup before the update failed: ${e.message}`); }
-    updates.launch(file);
+    // Only once the installer has really started (an antivirus may have
+    // removed the file): otherwise say so and stay open.
+    await updates.launch(file);
     quitting = true;
     setTimeout(() => app.quit(), 600);
   }
@@ -431,8 +511,8 @@ if (!app.requestSingleInstanceLock()) {
       if (!r.newer || cfg.updateOffered === r.latest.version || !mainWin) return;
       config.save({ updateOffered: r.latest.version });
       const x = await dialog.showMessageBox(mainWin, {
-        type: 'info', buttons: ['See the update', 'Later'], defaultId: 0, cancelId: 1, title: 'A new version of IlmForge',
-        message: `IlmForge ${r.latest.version} is available (this computer has ${r.current}).`,
+        type: 'info', buttons: ['See the update', 'Later'], defaultId: 0, cancelId: 1, title: 'A new version of Daffodils ERP',
+        message: `Daffodils ERP ${r.latest.version} is available (this computer has ${r.current}).`,
         detail: 'Updating keeps all the school\'s records; a backup is made first.',
       });
       if (x.response === 0) showMain('/settings/desktop#updates');
@@ -483,7 +563,7 @@ if (!app.requestSingleInstanceLock()) {
     updating = true;
     try {
       const r = await updates.check();
-      if (!r.newer) return { ok: false, message: `IlmForge ${r.current} is already the newest version.` };
+      if (!r.newer) return { ok: false, message: `Daffodils ERP ${r.current} is already the newest version.` };
       const file = await updates.download(r.latest, (p) => { if (!e.sender.isDestroyed()) e.sender.send('updates:progress', p); });
       await installAndClose(file);
       return { ok: true, version: r.latest.version };
@@ -491,17 +571,17 @@ if (!app.requestSingleInstanceLock()) {
   });
   ipcMain.handle('updates:fromFile', async (e) => {
     const win = BrowserWindow.fromWebContents(e.sender);
-    const pick = await dialog.showOpenDialog(win, { title: 'Choose the IlmForge installer (IlmForge-Setup-….exe)', properties: ['openFile'], filters: [{ name: 'IlmForge installer', extensions: ['exe'] }] });
+    const pick = await dialog.showOpenDialog(win, { title: 'Choose the Daffodils ERP installer (DaffodilsERP-Setup-….exe)', properties: ['openFile'], filters: [{ name: 'Daffodils ERP installer', extensions: ['exe'] }] });
     if (pick.canceled || !pick.filePaths[0]) return null;
     let it;
     try { it = updates.readInstaller(pick.filePaths[0]); } catch (err) { return { ok: false, message: err.message }; }
     const current = app.getVersion();
     const ask = await dialog.showMessageBox(win, {
       type: it.newer ? 'question' : 'warning', buttons: [it.newer ? 'Install' : 'Install anyway', 'Cancel'], defaultId: it.newer ? 0 : 1, cancelId: 1, title: 'Install an update',
-      message: it.newer ? `Install IlmForge ${it.version}? (This computer has ${current}.)`
+      message: it.newer ? `Install Daffodils ERP ${it.version}? (This computer has ${current}.)`
         : it.same ? `This is the version this computer already has (${it.version}). Install it again?`
           : `This is an older version (${it.version}) than this computer has (${current}). An older version may not open a database a newer one has updated. Install it anyway?`,
-      detail: 'A backup is made first. IlmForge closes while the installer runs; the school\'s data stays as it is.',
+      detail: 'A backup is made first. Daffodils ERP closes while the installer runs; the school\'s data stays as it is.',
     });
     if (ask.response !== 0) return null;
     try {
@@ -549,7 +629,7 @@ if (!app.requestSingleInstanceLock()) {
   ipcMain.handle('setup:create', async (_e, form) => server.api('/desktop/setup', { method: 'POST', body: form }).then((d) => ({ ok: true, ...d }), (err) => ({ ok: false, message: err.message, errors: err.errors })));
   ipcMain.handle('setup:import', async (e) => {
     const win = BrowserWindow.fromWebContents(e.sender);
-    const r = await dialog.showOpenDialog(win, { title: 'Choose the file downloaded from IlmForge online', properties: ['openFile'], filters: [{ name: 'IlmForge transfer file', extensions: ['ilmforge'] }] });
+    const r = await dialog.showOpenDialog(win, { title: 'Choose the file downloaded from Daffodils ERP online', properties: ['openFile'], filters: [{ name: 'Daffodils ERP transfer file', extensions: ['ilmforge'] }] });
     if (r.canceled || !r.filePaths[0]) return null;
     e.sender.send('status', 'Bringing in the school\'s records… a large school can take a few minutes.');
     log.app(`importing ${r.filePaths[0]}`);
@@ -560,7 +640,7 @@ if (!app.requestSingleInstanceLock()) {
   });
   ipcMain.handle('setup:restore', async (e) => {
     const win = BrowserWindow.fromWebContents(e.sender);
-    const r = await dialog.showOpenDialog(win, { title: 'Choose an IlmForge backup', properties: ['openFile'], filters: [{ name: 'IlmForge backup', extensions: ['ilmbackup', 'db'] }] });
+    const r = await dialog.showOpenDialog(win, { title: 'Choose a Daffodils ERP backup', properties: ['openFile'], filters: [{ name: 'Daffodils ERP backup', extensions: ['ilmbackup', 'db'] }] });
     if (r.canceled || !r.filePaths[0]) return null;
     try {
       await backup.restore(r.filePaths[0], status);
@@ -587,7 +667,7 @@ if (!app.requestSingleInstanceLock()) {
 
   /* ─── start-up ─────────────────────────────────────────────── */
   async function boot() {
-    showSplash();
+    if (!BACKGROUND) showSplash();
     try {
       status('Checking the licence…');
       let lic = license.check();
@@ -599,9 +679,12 @@ if (!app.requestSingleInstanceLock()) {
       }
       status('Getting the school database ready…');
       await server.prepareDatabase(status);
-      status('Starting IlmForge…');
+      status('Starting Daffodils ERP…');
       const s = await server.start();
       if (s.lan.length) ensureTray();
+      // The school network is on: make sure Windows still lets the others in
+      // (after an update, a new router or a network Windows marks Public).
+      if (config.load().lan) setTimeout(() => { checkTheDoor(); }, 8000);
       const st = await server.api('/desktop/status');
       if (!st.schools) {
         await waitForPage('setup', { width: 980, height: 760 });
@@ -642,7 +725,7 @@ if (!app.requestSingleInstanceLock()) {
   server.on((type, e) => {
     if (type === 'failed') {
       log.app(`server failed: ${e.message}`);
-      dialog.showErrorBox('IlmForge stopped', `${e.message}\n\nClose IlmForge and open it again. If it keeps happening, contact support (WhatsApp 0346-5146609) and send the files in Help → Open the logs folder.`);
+      dialog.showErrorBox('Daffodils ERP stopped', `${e.message}\n\nClose Daffodils ERP and open it again. If it keeps happening, contact support (WhatsApp 0346-5146609) and send the files in Help → Open the logs folder.`);
     }
     if (type === 'restarted' && mainWin) mainWin.reload();
     if (type === 'notice' && e?.title) {
@@ -656,7 +739,8 @@ if (!app.requestSingleInstanceLock()) {
     if (w) { if (w.isMinimized()) w.restore(); w.show(); w.focus(); }
   });
   app.on('window-all-closed', () => {
-    if (!config.load().lan || quitting) app.quit();
+    const cfg = config.load();
+    if (!(cfg.lan || cfg.keepRunning) || quitting) app.quit();
   });
   let finalised = false;
   app.on('before-quit', (e) => {
@@ -670,7 +754,7 @@ if (!app.requestSingleInstanceLock()) {
       const last = config.load().lastAutoBackupAt;
       if (fs.existsSync(paths.dbFile) && (!last || Date.now() - new Date(last).getTime() > 4 * 3600 * 1000)) {
         try {
-          const file = path.join(paths.autoBackupsDir, `IlmForge-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.ilmbackup`);
+          const file = path.join(paths.autoBackupsDir, `DaffodilsERP-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.ilmbackup`);
           server.copyDb(paths.dbFile, file);
           config.save({ lastAutoBackupAt: new Date().toISOString() });
         } catch (err) { log.app(`backup on quit failed: ${err.message}`); }

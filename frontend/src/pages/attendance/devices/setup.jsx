@@ -20,7 +20,7 @@ export const KINDS = [
   {
     kind: 'usb', icon: Usb, title: 'Small USB fingerprint reader',
     text: 'No screen, plugged into a Windows computer: ZKTeco Live20R, SLK20R or ZK9500.',
-    tag: 'Free IlmForge Biometric Connector · works with no internet',
+    tag: 'Free Daffodils Biometric Connector · works with no internet',
   },
   {
     kind: 'hikvision', icon: ScanFace, title: 'Hikvision face or fingerprint terminal',
@@ -84,7 +84,7 @@ export function ZkSetup({ conn, failed, retry }) {
           <Field label="HTTPS / SSL" value="Off" mono={false} copyable={false} />
         </div>
         {conn.addresses.length > 1 && <p style={{ ...hint, marginBottom: 0 }}>This computer has more than one network address: {conn.addresses.join(', ')}. Use the one on the same network as the machine (usually 192.168.x.x).</p>}
-        <p style={{ ...hint, marginBottom: 0 }}>Keep Daffodils ERP open on this computer. Give this computer a fixed address in the router (DHCP reservation) so the machine always finds it, and allow Daffodils ERP in Windows Firewall for private networks.</p>
+        <p style={{ ...hint, marginBottom: 0 }}>Keep Daffodils ERP running on this computer (File → Keep running when this window is closed, and Open when Windows starts). Give this computer a fixed address in the router (DHCP reservation) so the machine always finds it. Windows Firewall is handled for you: turning on School network asks Windows once.</p>
       </>
     );
   }
@@ -97,7 +97,7 @@ export function ZkSetup({ conn, failed, retry }) {
         <Field label="HTTPS / SSL" value={conn.https ? 'On' : 'Off'} mono={false} copyable={false} />
       </div>
       <p style={{ ...hint, marginBottom: 0 }}>{conn.note} Before that: <strong>Menu → System → Date Time</strong>: the right time; <strong>Menu → Comm. → Ethernet</strong> (or Wi-Fi): gateway and DNS are the school's router, so the machine has the internet.</p>
-      <p style={{ ...hint, marginBottom: 0 }}>No <strong>HTTPS</strong> (or SSL) switch in its Cloud Server Setting? Then it cannot reach Daffodils ERP online: upload its log file from a USB stick instead (Add a machine or reader → Any machine: upload its log file), or use IlmForge Desktop on the school's computer.</p>
+      <p style={{ ...hint, marginBottom: 0 }}>No <strong>HTTPS</strong> (or SSL) switch in its Cloud Server Setting? Then it cannot reach Daffodils ERP online: upload its log file from a USB stick instead (Add a machine or reader → Any machine: upload its log file), or use Daffodils ERP Desktop on the school's computer.</p>
     </>
   );
 }
@@ -114,7 +114,7 @@ export function ConnectorSetup({ conn, failed, retry }) {
   return (
     <div style={{ display: 'grid', gap: 12, minWidth: 0 }}>
       <ol style={steps}>
-        <li><strong>The reader's driver.</strong> On the computer the reader plugs into, install ZKTeco's <strong>ZKFinger SDK 5 for Windows (64-bit)</strong> once (from the reader's seller or its CD), then plug the reader in.</li>
+        <li><strong>The reader's driver.</strong> On the computer the reader plugs into, install ZKTeco's <strong>ZKFinger SDK 5 for Windows (64-bit)</strong> once (from the reader's seller or its CD, or from <a href="https://www.zkteco.com/en/Biometrics_Module_SDK/ZKFinger-SDK-for-Windows" target="_blank" rel="noreferrer">ZKTeco's download page</a>, which asks for a ZKTeco account), then plug the reader in. The connector finds the reader by itself.</li>
         <li><strong>The connector.</strong> Download it below and run it on that computer → <strong>Next → Install → Finish</strong>. If Windows says <em>Windows protected your PC</em>: <strong>More info → Run anyway</strong>.</li>
         <li><strong>Pair it.</strong> In the connector's set-up, at <strong>Connect to your school</strong>: choose <strong>Pairing code</strong> and type the code below (or sign in with this school's <strong>admin</strong> account). Choose the branch → <strong>Pair this computer</strong>. It then shows on this page by itself.</li>
         <li><strong>Enrol fingers</strong> in the connector (<strong>Enrol fingerprints</strong>: the same finger three times), then keep its <strong>Attendance</strong> screen open (minimise it, don't close it).</li>
@@ -221,7 +221,7 @@ export function HikSetup({ conn, pushKey, failed, retry }) {
         <li>The machine's time: <strong>Configuration → System → Time Settings</strong>: time zone (GMT+05:00) Islamabad, Karachi, and the right time (or NTP).</li>
         <li>Show a face at the machine: the punch appears on this page within seconds.</li>
       </ol>
-      {L.https && <p style={{ ...hint, margin: 0 }}>If the machine's HTTP Listening has no HTTPS choice, it cannot reach Daffodils ERP online. Upload its USB file instead (on its card: Upload a log file), or use IlmForge Desktop on the school's computer.</p>}
+      {L.https && <p style={{ ...hint, margin: 0 }}>If the machine's HTTP Listening has no HTTPS choice, it cannot reach Daffodils ERP online. Upload its USB file instead (on its card: Upload a log file), or use Daffodils ERP Desktop on the school's computer.</p>}
     </div>
   );
 }

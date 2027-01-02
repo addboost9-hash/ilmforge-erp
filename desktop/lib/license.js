@@ -1,6 +1,6 @@
 /**
  * The licence: checked on this computer with the public key (no internet
- * needed), and, when the internet is there, with the IlmForge platform so a
+ * needed), and, when the internet is there, with the Daffodils ERP platform so a
  * suspended licence stops (the answer is remembered while offline).
  *
  * The checking code is the server's own (backend/src/utils/desktopLicense.js),
@@ -18,7 +18,7 @@ const { verifyLicense } = require(path.join(paths.backendDir, 'src', 'utils', 'd
 const PLATFORM = (process.env.ILMFORGE_PLATFORM_URL || 'https://ilmforge-erp.onrender.com').replace(/\/$/, '');
 
 /* This computer's ID, shown to the school to get a licence for one computer:
-   from Windows' own machine id, so it survives reinstalling IlmForge. */
+   from Windows' own machine id, so it survives reinstalling Daffodils ERP. */
 let machineIdCache = null;
 function machineId() {
   if (machineIdCache) return machineIdCache;
@@ -37,13 +37,13 @@ const publicKey = () => fs.readFileSync(paths.publicKeyFile, 'utf8').trim();
 const readText = () => { try { return fs.readFileSync(paths.licenseFile, 'utf8').trim(); } catch { return ''; } };
 
 const REASONS = {
-  missing: 'Enter the licence for this computer to start IlmForge.',
-  format: 'That is not an IlmForge desktop licence. Copy the whole licence text (it starts with ILMF1.).',
-  signature: 'This licence was not issued by IlmForge, or it was changed. Copy it again exactly as you received it.',
-  expired: 'This licence has expired. Ask IlmForge for a renewal and enter the new licence.',
-  machine: 'This licence is for a different computer. Ask IlmForge for a licence for this computer\'s ID.',
-  clock: 'This computer\'s date is earlier than when IlmForge last ran. Set the correct date and time, then start IlmForge again.',
-  suspended: 'This licence has been suspended by IlmForge.',
+  missing: 'Enter the licence for this computer to start Daffodils ERP.',
+  format: 'That is not a Daffodils ERP Desktop licence. Copy the whole licence text (it starts with ILMF1.).',
+  signature: 'This licence was not issued by Daffodils ERP, or it was changed. Copy it again exactly as you received it.',
+  expired: 'This licence has expired. Ask Daffodils ERP support for a renewal and enter the new licence.',
+  machine: 'This licence is for a different computer. Ask Daffodils ERP support for a licence for this computer\'s ID.',
+  clock: 'This computer\'s date is earlier than when Daffodils ERP last ran. Set the correct date and time, then start Daffodils ERP again.',
+  suspended: 'This licence has been suspended by Daffodils ERP support.',
 };
 
 /* The licence state now: { valid, reason, message, payload, daysLeft, machine } */

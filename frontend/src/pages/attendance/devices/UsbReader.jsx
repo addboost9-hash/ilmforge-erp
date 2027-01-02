@@ -17,6 +17,7 @@ const badge = (bg, color) => ({ display: 'inline-flex', alignItems: 'center', ga
 function Badge({ r }) {
   if (r.connected) return <span style={badge('#DCFCE7', '#166534')}><CheckCircle2 size={13} /> Connected</span>;
   if (r.phase === 'starting') return <span style={badge('#E0F2FE', '#075985')}>Starting…</span>;
+  if (r.phase === 'failed' && r.error?.where === 'start') return <span style={badge('#FEE2E2', '#991B1B')}><XCircle size={13} /> Could not start</span>;
   if (r.phase === 'nolib' || r.phase === 'failed') return <span style={badge('#FEF3C7', '#92400E')}><AlertTriangle size={13} /> Driver needed</span>;
   return <span style={badge('#F1F5F9', '#475569')}><Usb size={13} /> Not plugged in</span>;
 }
@@ -32,9 +33,30 @@ function UsbSeen({ usb }) {
   );
 }
 
+/* The helper never started: PowerShell blocked (antivirus, a Windows policy). */
+function Blocked({ r }) {
+  const qc = useQueryClient();
+  const again = useMutation({
+    mutationFn: () => api.post('/biometric/reader/restart', {}, { silent: true }).then((x) => x.data),
+    onSuccess: (d) => { toast.success(d.message || 'Starting the reader again…'); qc.invalidateQueries({ queryKey: ['bio-reader'] }); },
+    onError: (e) => toast.error(errText(e, 'The reader could not be started again.')),
+  });
+  return (
+    <div style={{ display: 'grid', gap: 8 }}>
+      <div className="alert alert-warning" style={{ margin: 0 }} role="alert">
+        The reader&apos;s helper could not start — antivirus or a Windows policy may be blocking PowerShell. Allow Daffodils ERP (and PowerShell) in the antivirus, or contact support.
+      </div>
+      <div style={hint}>Daffodils ERP tries again every minute by itself: once it is allowed, the reader shows here as connected.</div>
+      {r.error?.msg && <div style={{ ...hint, fontFamily: 'monospace', wordBreak: 'break-word' }}>Windows said: {r.error.msg}</div>}
+      <div><button type="button" className="btn btn-outline btn-sm" onClick={() => again.mutate()} disabled={again.isPending}><RotateCcw size={13} /> {again.isPending ? 'Trying…' : 'Try again now'}</button></div>
+    </div>
+  );
+}
+
 function NotReady({ r }) {
   const why = r.error?.where;
-  if (r.phase === 'unsupported') return <div style={hint}>A USB fingerprint reader works with IlmForge Desktop on Windows.</div>;
+  if (r.phase === 'unsupported') return <div style={hint}>A USB fingerprint reader works with Daffodils ERP Desktop on Windows.</div>;
+  if (r.phase === 'failed' && why === 'start') return <Blocked r={r} />;
   if (r.phase === 'nolib' || r.phase === 'failed') {
     return (
       <div style={{ display: 'grid', gap: 10 }}>
@@ -51,7 +73,7 @@ function NotReady({ r }) {
           <li>Plug the reader into a USB port of this computer.</li>
           <li>
             Install ZKTeco&apos;s driver for it, once: <strong>ZKFinger SDK 5 for Windows, 64-bit (x64)</strong> (on the CD that came with the reader, from the seller,
-            or from ZKTeco&apos;s website: Support → Download Center → search &ldquo;ZKFinger SDK&rdquo;). Run its setup and click through to the end.
+            or from <a href="https://www.zkteco.com/en/Biometrics_Module_SDK/ZKFinger-SDK-for-Windows" target="_blank" rel="noreferrer" style={{ color: '#0F766E', fontWeight: 600 }}>ZKTeco&apos;s download page</a>, which asks for a ZKTeco account). Run its setup and click through to the end.
           </li>
           <li>Nothing else: Daffodils ERP finds the reader by itself within a minute. No restart needed.</li>
         </ol>
@@ -63,7 +85,14 @@ function NotReady({ r }) {
       </div>
     );
   }
-  if (r.phase === 'starting') return <div style={hint}>Starting ZKTeco&apos;s driver…</div>;
+  if (r.phase === 'starting') {
+    return (
+      <div style={hint}>
+        Starting ZKTeco&apos;s driver…
+        {r.error?.msg && <span style={{ display: 'block', marginTop: 2 }}>Last try: {r.error.msg}</span>}
+      </div>
+    );
+  }
   return (
     <div style={{ display: 'grid', gap: 6 }}>
       <div style={{ fontSize: 13, color: '#334155' }}>
@@ -84,6 +113,8 @@ const RESULT = {
   again: { icon: RotateCcw, color: '#64748B', label: () => 'Already marked' },
   unknown: { icon: AlertTriangle, color: '#B45309', label: () => 'Not recognised' },
   refused: { icon: XCircle, color: '#B91C1C', label: () => 'Not marked' },
+  // Matched, but the attendance could not be saved (even on a second try).
+  failed: { icon: XCircle, color: '#B91C1C', label: () => 'Not saved' },
 };
 
 function Presses({ list }) {
@@ -100,7 +131,7 @@ function Presses({ list }) {
             <span style={{ minWidth: 0, fontSize: 13 }}>
               <strong style={{ color: R.color }}>{R.label(x)}</strong>
               {x.name && <> · <strong>{x.name}</strong>{x.label && <span style={{ color: '#64748B' }}> · {x.label}</span>}</>}
-              {(x.result === 'unknown' || x.result === 'refused' || x.result === 'out') && x.message && <span style={{ display: 'block', ...hint }}>{x.message}</span>}
+              {['unknown', 'refused', 'out', 'failed'].includes(x.result) && x.message && <span style={{ display: 'block', ...hint, ...(x.result === 'failed' && { color: '#B91C1C', fontWeight: 600 }) }}>{x.message}</span>}
             </span>
           </div>
         );
@@ -202,8 +233,36 @@ function Enrol({ r, onClose }) {
   );
 }
 
+/* Things on this computer that make fingerprints wrong or unusable. */
+function Warnings({ r, offline }) {
+  const locked = r.connected && r.locked > 0;
+  if (!offline && r.timezoneOk !== false && !locked) return null;
+  return (
+    <div style={{ display: 'grid', gap: 8, marginBottom: 14 }}>
+      {offline && <div style={hint} role="status">Could not reach Daffodils ERP just now: asking again.</div>}
+      {r.timezoneOk === false && (
+        <div className="alert alert-warning" style={{ margin: 0 }} role="alert">
+          <AlertTriangle size={16} style={{ flexShrink: 0, marginTop: 2 }} />
+          <span>
+            This computer&apos;s time zone is not Pakistan (UTC+5): fingerprint times will be wrong. Set it in Windows Settings → Time &amp; language.
+            {r.timezone && <span style={{ display: 'block', ...hint }}>Now: {r.timezone}</span>}
+          </span>
+        </div>
+      )}
+      {locked && (
+        <div className="alert alert-warning" style={{ margin: 0 }}>
+          <AlertTriangle size={16} style={{ flexShrink: 0, marginTop: 2 }} />
+          <span>
+            {r.locked === 1 ? '1 fingerprint came' : `${r.locked} fingerprints came`} from Daffodils ERP online and can&apos;t be used on this computer: enrol those people again here.
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function UsbReader({ isAdmin }) {
-  const { data: r } = useReader();
+  const { data: r, isError } = useReader();
   const [enrolling, setEnrolling] = useState(false);
   if (!r?.available || r.phase === 'off') return null;
   const busy = r.enrol?.status === 'waiting';
@@ -213,6 +272,7 @@ export default function UsbReader({ isAdmin }) {
       right={<span style={{ display: 'flex', gap: 8, alignItems: 'center' }}><Badge r={r} />
         <a className="btn btn-sm btn-outline" href={READER_GUIDE} target="_blank" rel="noreferrer" title="Setup guide (PDF)"><BookOpen size={13} /> Guide</a>
         {isAdmin && r.connected && !open && <button type="button" className="btn btn-sm btn-teal" onClick={() => setEnrolling(true)}><UserPlus size={13} /> Enrol a finger</button>}</span>}>
+      <Warnings r={r} offline={isError} />
       {!r.connected ? <NotReady r={r} /> : (
         <div style={{ display: 'grid', gap: 14 }}>
           <div style={{ fontSize: 13, color: '#334155' }}>

@@ -1,5 +1,5 @@
 /**
- * What IlmForge's pages may ask of the desktop app (window.ilmDesktop).
+ * What Daffodils ERP's pages may ask of the desktop app (window.ilmDesktop).
  * Only these calls cross over; the pages never get Node or the file system.
  * Other computers on the school network open the same pages in a browser
  * and do not have window.ilmDesktop, so desktop-only screens stay hidden

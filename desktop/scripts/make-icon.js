@@ -13,6 +13,9 @@
  *   desktop/build/icon.ico   16-256: the exe, the installer, the shortcut
  *   desktop/pages/icon.png   256 x 256: the splash, setup and licence pages
  *   desktop/pages/icon.ico   16-256: the window and the taskbar
+ *   desktop/pages/crest.png  the school's crest (320): the splash
+ *   connector/.../Assets/icon.ico  16-256: the Biometric Connector's window,
+ *                            taskbar, exe and installer
  *
  *   frontend/public/favicon.ico            16, 32, 48: the browser tab
  *   frontend/public/icons/icon.svg         the mark at any size (512 x 512)
@@ -23,7 +26,7 @@
  *                                          link shows (WhatsApp, Facebook, X)
  *
  *   node scripts/make-icon.js        (npm run icon)
- *   node scripts/make-icon.js --web  the website's files only (the desktop app keeps its icon)
+ *   node scripts/make-icon.js --web  the website's files only
  */
 const fs = require('fs');
 const path = require('path');
@@ -33,6 +36,7 @@ const { chromium } = require('playwright');
 const DESKTOP = path.join(__dirname, '..');
 const PUBLIC = path.join(DESKTOP, '..', 'frontend', 'public');
 const MARK = path.join(DESKTOP, '..', 'frontend', 'src', 'components', 'brand', 'mark.mjs');
+const CONNECTOR_ICON = path.join(DESKTOP, '..', 'connector', 'src', 'IlmForge.Connector.App', 'Assets', 'icon.ico');
 
 const ICO_SIZES = [16, 20, 24, 32, 40, 48, 64, 128, 256];
 const FAVICON_SIZES = [16, 32, 48];
@@ -90,7 +94,7 @@ const ogCard = (crest) => `<html><body style="margin:0">
   };
   const write = (file, data) => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, data); };
 
-  // Desktop (not with --web: the desktop app keeps its own icon)
+  // Desktop and the Biometric Connector (not with --web)
   // One page draws one size at a time.
   if (!WEB_ONLY) {
   const sizes = [];
@@ -101,6 +105,7 @@ const ogCard = (crest) => `<html><body style="margin:0">
   write(path.join(DESKTOP, 'build', 'icon.ico'), icoFile);
   write(path.join(DESKTOP, 'pages', 'icon.png'), await render(256));
   write(path.join(DESKTOP, 'pages', 'icon.ico'), icoFile);
+  if (fs.existsSync(path.dirname(CONNECTOR_ICON))) write(CONNECTOR_ICON, icoFile);
   }
 
   // Web
@@ -121,6 +126,7 @@ const ogCard = (crest) => `<html><body style="margin:0">
     await page.setContent(`<html><body style="margin:0;background:transparent">${crest.replace(/width="\d+" height="\d+"/, `width="${size}" height="${size}"`)}</body></html>`);
     write(path.join(PUBLIC, 'brand', `daffodils-crest-${size}.png`), await page.locator('svg').screenshot({ omitBackground: true }));
   }
+  if (!WEB_ONLY) fs.copyFileSync(path.join(PUBLIC, 'brand', 'daffodils-crest-320.png'), path.join(DESKTOP, 'pages', 'crest.png'));
 
   // The link preview card.
   await page.setViewportSize({ width: 1200, height: 630 });

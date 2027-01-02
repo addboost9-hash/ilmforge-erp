@@ -17,6 +17,8 @@ const path = require('path');
 const { chromium } = require('playwright');
 
 const ROOT = path.resolve(__dirname, '..', '..');
+// The PDF names stay IlmForge-*.pdf: installed apps and connectors open them
+// by that name.
 const GUIDES = {
   offline: {
     src: 'OFFLINE_GUIDE.md', pdf: 'IlmForge-Offline-Setup-Guide.pdf', short: 'setup guide',
@@ -25,16 +27,16 @@ const GUIDES = {
   },
   'usb-reader': {
     src: 'USB_READER_GUIDE.md', pdf: 'IlmForge-USB-Fingerprint-Reader-Guide.pdf', short: 'USB fingerprint reader',
-    title: 'USB fingerprint reader on IlmForge Desktop (ZKTeco Live20R)',
+    title: 'USB fingerprint reader on Daffodils ERP Desktop (ZKTeco Live20R)',
     sub: "ZKTeco's driver · computer settings · connect · enrol fingers · every day · problems",
     copyTo: path.join('frontend', 'public', 'guides'),
   },
   connector: {
     src: 'CONNECTOR_GUIDE.md', pdf: 'IlmForge-Biometric-Connector-Guide.pdf', short: 'setup guide',
-    title: 'USB fingerprint reader with IlmForge online',
+    title: 'USB fingerprint reader with Daffodils ERP online',
     sub: 'Which option · what to buy · driver · install · pair · enrol · every day · Visitor Desk · problems',
     copyTo: path.join('frontend', 'public', 'guides'),
-    product: 'IlmForge Biometric Connector',
+    product: 'Daffodils Biometric Connector',
     // For every version from 1.1.0: the guide does not change with each release.
     version: () => '1.1.0 and later',
   },
@@ -45,7 +47,7 @@ if (!G) { console.error(`No guide "${name}": use one of ${Object.keys(GUIDES).jo
 const SRC = path.join(ROOT, G.src);
 const OUT = path.join(ROOT, 'docs', G.pdf);
 const version = G.version ? G.version() : require('../package.json').version;
-const product = G.product || 'IlmForge desktop';
+const product = G.product || 'Daffodils ERP Desktop';
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const slug = (s) => s.toLowerCase().replace(/<[^>]+>/g, '').replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, '-');
@@ -139,13 +141,13 @@ const CSS = `
 @page { size: A4; margin: 16mm 15mm 18mm; }
 * { box-sizing: border-box; }
 body { font-family: 'Segoe UI', Arial, sans-serif; font-size: 10.5pt; line-height: 1.5; color: #1e293b; }
-.cover { background: #0d2056; color: #fff; border-radius: 10px; padding: 26px 28px; margin-bottom: 18px; }
-.cover .tag { color: #5eead4; font-size: 9pt; letter-spacing: .12em; text-transform: uppercase; font-weight: 700; }
+.cover { background: #12306f; color: #fff; border-radius: 10px; padding: 26px 28px; margin-bottom: 18px; }
+.cover .tag { color: #f7c744; font-size: 9pt; letter-spacing: .12em; text-transform: uppercase; font-weight: 700; }
 .cover h1 { font-size: 22pt; margin: 6px 0 2px; color: #fff; border: 0; }
 .cover p { margin: 0; color: #cbd5e1; }
-h1 { font-size: 18pt; color: #0d2056; margin: 0 0 6px; }
-h2 { font-size: 14pt; color: #0d2056; border-bottom: 2px solid #0f766e; padding-bottom: 3px; margin: 20px 0 8px; break-after: avoid; }
-h3 { font-size: 11.5pt; color: #0f766e; margin: 14px 0 6px; break-after: avoid; }
+h1 { font-size: 18pt; color: #12306f; margin: 0 0 6px; }
+h2 { font-size: 14pt; color: #12306f; border-bottom: 2px solid #1d45a0; padding-bottom: 3px; margin: 20px 0 8px; break-after: avoid; }
+h3 { font-size: 11.5pt; color: #1d45a0; margin: 14px 0 6px; break-after: avoid; }
 h4 { font-size: 10.5pt; margin: 10px 0 4px; }
 p { margin: 0 0 8px; }
 .ur, .mixed { font-family: 'Segoe UI', 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', Arial, sans-serif; }
@@ -154,14 +156,14 @@ ul, ol { margin: 0 0 8px; padding-left: 20px; }
 li { margin: 2px 0; }
 table { border-collapse: collapse; width: 100%; margin: 6px 0 10px; font-size: 9.5pt; break-inside: auto; }
 tr { break-inside: avoid; }
-th { background: #f0fdfa; color: #0f766e; text-align: left; }
+th { background: #eef3fc; color: #1d45a0; text-align: left; }
 th, td { border: 1px solid #cbd5e1; padding: 5px 7px; vertical-align: top; }
 code { font-family: Consolas, 'Cascadia Mono', monospace; font-size: 9pt; background: #f1f5f9; padding: 0 3px; border-radius: 3px; }
 pre { background: #0f172a; color: #e2e8f0; border-radius: 6px; padding: 10px 12px; font-size: 8.6pt; line-height: 1.45; white-space: pre-wrap; word-break: break-all; break-inside: avoid; }
 pre code { background: none; color: inherit; padding: 0; }
 blockquote { margin: 8px 0; padding: 8px 12px; background: #fffbeb; border-left: 4px solid #f59e0b; color: #78350f; break-inside: avoid; }
 hr { border: 0; border-top: 1px solid #e2e8f0; margin: 14px 0; }
-a { color: #0f766e; }
+a { color: #1d45a0; }
 `;
 
 (async () => {

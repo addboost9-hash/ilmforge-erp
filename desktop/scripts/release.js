@@ -1,16 +1,20 @@
 /**
- * Publish this version of IlmForge desktop on GitHub Releases, where the
+ * Publish this version of Daffodils ERP Desktop on GitHub Releases, where the
  * app's "Check for updates" and the online app's download button find it.
  *
- *   npm run dist                      (makes dist/IlmForge-Setup-<version>.exe)
+ *   npm run dist                      (makes dist/DaffodilsERP-Setup-<version>.exe)
  *   npm run release -- --dry-run      (checks everything, publishes nothing)
  *   GITHUB_TOKEN=… npm run release    (publishes)
  *
  * The release is tagged desktop-v<version> on the commit checked out now and
  * carries:
- *   IlmForge-Setup-<version>.exe       the installer (what the app downloads)
- *   IlmForge-Setup.exe                 the same file under a fixed name, for
- *                                      .../releases/latest/download/IlmForge-Setup.exe
+ *   DaffodilsERP-Setup-<version>.exe   the installer (what the app downloads)
+ *   DaffodilsERP-Setup.exe             the same file under a fixed name, for
+ *                                      .../releases/latest/download/DaffodilsERP-Setup.exe
+ *   IlmForge-Setup-<version>.exe       the same file again under the old name:
+ *   IlmForge-Setup.exe                 apps before 3.9.0 look only for that name
+ *                                      when they check for updates, and older
+ *                                      guides and links point to it
  *   IlmForge-Offline-Setup-Guide.pdf   the step-by-step guide (docs/)
  *   SHA256SUMS.txt                     checksums the app checks downloads against
  * Its text is this version's section of desktop/RELEASE-NOTES.md.
@@ -44,7 +48,7 @@ function notes() {
 async function gh(method, url, { token, body, headers = {} } = {}) {
   const res = await fetch(url, {
     method,
-    headers: { accept: 'application/vnd.github+json', 'user-agent': 'IlmForge-Release', authorization: `Bearer ${token}`, 'x-github-api-version': '2022-11-28', ...headers },
+    headers: { accept: 'application/vnd.github+json', 'user-agent': 'DaffodilsERP-Release', authorization: `Bearer ${token}`, 'x-github-api-version': '2022-11-28', ...headers },
     body,
   });
   const text = await res.text();
@@ -54,7 +58,7 @@ async function gh(method, url, { token, body, headers = {} } = {}) {
 }
 
 (async () => {
-  const installer = path.join(DESKTOP, 'dist', `IlmForge-Setup-${version}.exe`);
+  const installer = path.join(DESKTOP, 'dist', `DaffodilsERP-Setup-${version}.exe`);
   const guide = path.join(ROOT, 'docs', 'IlmForge-Offline-Setup-Guide.pdf');
   if (!fs.existsSync(installer)) fail(`${path.relative(ROOT, installer)} is missing: run npm run dist first`);
   if (!fs.existsSync(guide)) fail(`${path.relative(ROOT, guide)} is missing`);
@@ -62,6 +66,8 @@ async function gh(method, url, { token, body, headers = {} } = {}) {
   fs.rmSync(out, { recursive: true, force: true });
   fs.mkdirSync(out, { recursive: true });
   const files = [
+    [installer, `DaffodilsERP-Setup-${version}.exe`],
+    [installer, 'DaffodilsERP-Setup.exe'],
     [installer, `IlmForge-Setup-${version}.exe`],
     [installer, 'IlmForge-Setup.exe'],
     [guide, 'IlmForge-Offline-Setup-Guide.pdf'],
@@ -73,7 +79,7 @@ async function gh(method, url, { token, body, headers = {} } = {}) {
   const commit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim();
   const body = notes();
 
-  console.log(`IlmForge desktop ${version} → ${REPO}, tag ${tag} on ${commit.slice(0, 7)}`);
+  console.log(`Daffodils ERP Desktop ${version} → ${REPO}, tag ${tag} on ${commit.slice(0, 7)}`);
   for (const a of assets) console.log(`  ${a.padEnd(36)} ${(fs.statSync(path.join(out, a)).size / 1048576).toFixed(1)} MB`);
   console.log(`\n${sums}\n\n--- notes ---\n${body}\n`);
   if (dry) { console.log('Dry run: nothing published.'); return; }
@@ -86,7 +92,7 @@ async function gh(method, url, { token, body, headers = {} } = {}) {
   const made = await gh('POST', `${api}/releases`, {
     token,
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ tag_name: tag, target_commitish: commit, name: `IlmForge desktop ${version}`, body, draft: true, prerelease: false }),
+    body: JSON.stringify({ tag_name: tag, target_commitish: commit, name: `Daffodils ERP Desktop ${version}`, body, draft: true, prerelease: false }),
   });
   if (!made.ok) fail(`GitHub refused to create the release (${made.status}): ${made.text.slice(0, 300)}`);
   const uploadBase = made.json.upload_url.replace(/\{.*$/, '');

@@ -1,6 +1,43 @@
-# IlmForge desktop: what changed
+# Daffodils ERP Desktop: what changed
 
 Each section is the text of that version's release on GitHub (scripts/release.js).
+Versions before 3.9.0 were called IlmForge Desktop.
+
+## 3.9.0
+
+**Now Daffodils ERP**
+
+- IlmForge Desktop is now **Daffodils ERP** (Daffodils Foundation ERP, *Learning for Life*),
+  with the school's crest and colours. Updating keeps every record, backup, licence and
+  setting: they stay where they were.
+- The installer is **DaffodilsERP-Setup.exe**. It installs over IlmForge Desktop into the
+  same folder.
+
+**Keeps working when the window is closed**
+
+- The first time the window is closed, Daffodils ERP asks: **Keep running in the
+  background** (fingerprint readers, machines and other computers keep working) or
+  **Quit**. Change it later in **File → Keep running when this window is closed**.
+- **File → Open when Windows starts**: Daffodils ERP opens by itself at sign-in, next to the
+  clock, without a window. Ticked by itself when you choose Keep running or turn on the
+  school network.
+- With the school network on, Daffodils ERP checks the Windows firewall when it starts. If
+  other computers could not reach it (after an update, or on a new network), it says so and
+  offers **Fix now** with one Windows prompt.
+
+**Easier updates**
+
+- An update started from **Help → Check for updates…** skips the licence page. If the
+  installer cannot be started, Daffodils ERP says why and stays open instead of closing.
+- A page that could not start shows **Try again**.
+
+**Also in this version** (3.8.0 was not released on its own)
+
+- **USB fingerprint reader on this computer** (ZKTeco Live20R / SLK20R, ZK9500, ZK4500):
+  install ZKTeco's driver once, plug it in, enrol fingers, and each press marks attendance.
+- Fingerprint machines on the school network are found and added with one click, their
+  clocks are set right, and a machine whose address changed is found again.
+- Turning on the school network sets Windows Firewall right with one permission prompt.
 
 ## 3.8.0
 

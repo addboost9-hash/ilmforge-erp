@@ -50,6 +50,7 @@ const blank = () => ({
   deviceId: null,
   templates: 0,
   unfit: 0,
+  locked: 0, // sealed online with a key this computer does not have
   enrol: null,
   recent: [],
   usb: null, // what Windows sees plugged in (ZKTeco's USB id 1B55)
@@ -69,6 +70,14 @@ let queue = Promise.resolve();
 let enrolTimer = null;
 let usbAt = 0;
 let usbBusy = false;
+let connecting = null;
+// The helper's own start: PowerShell blocked (antivirus, a Windows policy)
+// never gets as far as a word from the helper.
+const GIVE_UP_AFTER = 3;
+let failedStarts = 0;
+let lastStderr = '';
+let runReady = false;
+let runSaidError = false;
 const waiters = new Set();
 const log = (...a) => { if (!process.env.VITEST) console.log('[reader]', ...a); };
 
@@ -114,15 +123,50 @@ function send(line) {
   if (child?.stdin?.writable) child.stdin.write(`${line}\n`);
 }
 
+/* The last line PowerShell wrote to stderr that says something (not its
+   "At line:1" and "+ CategoryInfo" lines). */
+function keepStderr(text) {
+  const lines = String(text).split(/\r?\n/).map((l) => l.replace(/[\u0000-\u001f\u007f]/g, '').trim()).filter(Boolean);
+  if (!lines.length) return;
+  const useful = lines.filter((l) => !/^(\+|~|At line:|At char:)/.test(l));
+  lastStderr = (useful.length ? useful[useful.length - 1] : lines[lines.length - 1]).slice(0, 300);
+}
+
 function launch() {
   const fake = fakeMode();
   const lib = fake ? { path: '', bits: 64 } : state.lib;
-  state.phase = 'starting';
+  // Once it has failed to start a few times it stays "failed" (no flicker
+  // back to "Starting…") while it is still tried again every minute.
+  if (failedStarts < GIVE_UP_AFTER) state.phase = 'starting';
   state.starts++;
   buf = '';
+  lastStderr = '';
+  runReady = false;
+  runSaidError = false;
   const env = { ...process.env, ILMFORGE_READER_CS: CS, ILMFORGE_READER_DLL: lib.path, ILMFORGE_READER_FAKE: fake ? '1' : '0' };
-  const c = spawn(powershell(lib.bits), ['-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', SCRIPT], { env, windowsHide: true });
+  let c;
+  try {
+    c = spawn(powershell(lib.bits), ['-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', SCRIPT], { env, windowsHide: true });
+  } catch (e) {
+    state.error = { where: 'start', code: 0, msg: e.message, at: new Date() };
+    lastStderr = e.message;
+    helperEnded(null);
+    return;
+  }
   child = c;
+  // Once only, from whichever comes: exit, close, or an error starting it
+  // (PowerShell missing or blocked sends no "exit" at all).
+  let ended = false;
+  const end = (code) => {
+    if (ended) return;
+    ended = true;
+    if (child !== c) return;
+    child = null;
+    helperEnded(code);
+  };
+  // The helper stopped while a line was being written to it: nothing to do
+  // (unhandled, this error would stop the whole server).
+  c.stdin?.on('error', () => {});
   c.stdout.setEncoding('utf8');
   c.stdout.on('data', (d) => {
     buf += d;
@@ -136,29 +180,48 @@ function launch() {
       if (e?.ev) handle(e);
     }
   });
-  c.stderr.on('data', (d) => log(String(d).trim().slice(0, 300)));
-  c.on('error', (e) => { state.error = { where: 'start', code: 0, msg: e.message, at: new Date() }; });
-  c.on('exit', (code) => {
-    if (child !== c) return;
-    child = null;
-    state.reader = null;
-    if (state.enrol?.status === 'waiting') finishEnrol('failed', 'The fingerprint reader stopped: start again.');
-    if (!started) { state.phase = 'off'; return; }
-    // No library, or the wrong kind: looked for again in a minute (a driver
-    // being installed now). Anything else: started again, waiting longer
-    // each time.
-    const libProblem = ['dll', 'bits', 'entry'].includes(state.error?.where);
-    state.phase = libProblem ? 'failed' : 'starting';
-    const wait = libProblem ? 60e3 : Math.min(60e3, 3e3 * 2 ** Math.min(5, state.starts - 1));
-    restartAt = Date.now() + wait;
-    log(`helper stopped (${code}); again in ${Math.round(wait / 1000)} s`);
+  c.stderr.on('data', (d) => { keepStderr(d); log(String(d).trim().slice(0, 300)); });
+  c.on('error', (e) => {
+    state.error = { where: 'start', code: 0, msg: e.message, at: new Date() };
+    if (!lastStderr) lastStderr = e.message;
+    if (c.pid === undefined) end(null);
   });
+  c.on('exit', (code) => end(code));
+  c.on('close', (code) => end(code));
+}
+
+/* The helper stopped (or never started). */
+function helperEnded(code) {
+  state.reader = null;
+  if (state.enrol?.status === 'waiting') finishEnrol('failed', 'The fingerprint reader stopped: start again.');
+  if (!started) { state.phase = 'off'; return; }
+  // No library, or the wrong kind: looked for again in a minute (a driver
+  // being installed now). Anything else: started again, waiting longer
+  // each time.
+  const libProblem = ['dll', 'bits', 'entry'].includes(state.error?.where);
+  // Not a word from the helper: PowerShell could not run it at all. (A
+  // helper that spoke, even to report a driver problem, did start.)
+  if (runReady || runSaidError) failedStarts = 0;
+  else failedStarts++;
+  const blocked = !libProblem && failedStarts >= GIVE_UP_AFTER;
+  if (blocked) {
+    state.error = {
+      where: 'start', code: code ?? 0,
+      msg: lastStderr || `PowerShell stopped before the reader's helper started${code === null || code === undefined ? '' : ` (exit code ${code})`}.`,
+      at: new Date(),
+    };
+  }
+  state.phase = libProblem || blocked ? 'failed' : 'starting';
+  const wait = libProblem || blocked ? 60e3 : Math.min(60e3, 3e3 * 2 ** Math.min(5, state.starts - 1));
+  restartAt = Date.now() + wait;
+  log(`helper stopped (${code}); again in ${Math.round(wait / 1000)} s`);
 }
 
 /* Events from the helper, one after another. */
 function handle(e) {
   // Kept at once: the helper may stop right after saying why.
-  if (e.ev === 'error') state.error = { where: e.where, code: e.code, msg: e.msg, at: new Date() };
+  if (e.ev === 'error') { state.error = { where: e.where, code: e.code, msg: e.msg, at: new Date() }; runSaidError = true; }
+  if (e.ev === 'ready') { runReady = true; failedStarts = 0; }
   for (const w of [...waiters]) if (w.test(e)) { waiters.delete(w); w.done(e); }
   queue = queue.then(() => onEvent(e)).catch((err) => log('event', e.ev, err.message));
 }
@@ -255,6 +318,21 @@ async function connected() {
   await loadTemplates();
 }
 
+/* The reader is open but has no school yet: the desktop app starts the
+   reader with the server, before the school is set up on first run (or
+   the database was busy). Tried again, one at a time, after the events
+   waiting now. */
+function connectAgain() {
+  if (!connecting) {
+    connecting = queue
+      .then(() => (state.reader && (!state.schoolId || !state.deviceId) ? connected() : null))
+      .catch((err) => log('school', err.message))
+      .finally(() => { connecting = null; });
+    queue = connecting;
+  }
+  return connecting;
+}
+
 /* What is saved for the reader now, in a few characters: changed when a
    fingerprint is added, replaced or taken away anywhere. */
 const sigOf = async (schoolId) => {
@@ -274,13 +352,21 @@ async function loadTemplates() {
   loadedSig = await sigOf(state.schoolId);
   const done = next((e) => e.ev === 'db', 30e3).catch(() => null);
   send('clear');
+  let locked = 0;
   for (const r of rows) {
     // Sealed when the server has BIOMETRIC_TEMPLATE_KEY (utils/templateCrypto);
     // one that cannot be opened is left out, as a damaged one would be.
+    // Sealed ones from Daffodils ERP online (its key is not on this
+    // computer) are counted, for the Machines page to say so.
     let data;
-    try { data = T.open(String(r.data)); } catch (err) { log(`fingerprint ${r.id} not loaded: ${err.message}`); continue; }
+    try { data = T.open(String(r.data)); } catch (err) {
+      if (T.isSealed(String(r.data))) locked++;
+      log(`fingerprint ${r.id} not loaded: ${err.message}`);
+      continue;
+    }
     send(`load ${r.id} ${String(data).replace(/\s+/g, '')}`);
   }
+  state.locked = locked;
   send('loaded');
   await done;
 }
@@ -292,15 +378,41 @@ function remember(item) {
   state.recent.length = Math.min(state.recent.length, 30);
 }
 
+/* Once more after a moment when it fails (the database busy with another
+   write: SQLite takes one writer at a time). */
+const RETRY_MS = 800;
+async function twice(fn) {
+  try { return await fn(); } catch (err) {
+    log('press not saved, trying again:', err.message);
+    await new Promise((resolve) => { setTimeout(resolve, RETRY_MS); });
+    return fn();
+  }
+}
+
 async function matched(e) {
   const pin = fidPin.get(e.fid);
   if (!pin || !state.schoolId) { remember({ result: 'unknown', message: 'Not recognised.' }); return; }
-  const found = await M.personForPin(state.schoolId, pin);
-  if (found.error) {
-    remember({ result: 'unknown', pin, message: `This finger is saved under user number ${pin}, which is not linked to anyone now.` });
+  // The reader already flashed green: if the attendance cannot be saved the
+  // person must be told to press again, not walk away thinking it counted.
+  const at = new Date(); // the same time on the second try: markPass then sees it once
+  let found = null;
+  let r;
+  try {
+    found = await twice(() => M.personForPin(state.schoolId, pin));
+    if (found.error) {
+      remember({ result: 'unknown', pin, message: `This finger is saved under user number ${pin}, which is not linked to anyone now.` });
+      return;
+    }
+    r = await twice(() => markPass({ schoolId: state.schoolId, kind: found.kind, person: found.person, at, method: 'fingerprint', deviceId: state.deviceId }));
+  } catch (err) {
+    log('press not saved:', err.message);
+    send('red'); // the reader's red light (a helper too old for it ignores this)
+    remember({
+      result: 'failed', pin, kind: found?.kind || null, personId: found?.person?.id || null, name: found?.person?.name || '',
+      message: 'Not saved — press again.',
+    });
     return;
   }
-  const r = await markPass({ schoolId: state.schoolId, kind: found.kind, person: found.person, at: new Date(), method: 'fingerprint', deviceId: state.deviceId });
   const p = r.person || {};
   remember({
     result: r.error ? 'refused' : r.action, status: r.status || null, pin, kind: found.kind, personId: found.person.id,
@@ -313,8 +425,10 @@ async function matched(e) {
 /* ── Enrolment ────────────────────────────────────────────────────── */
 
 async function enrol({ schoolId, kind, personId, finger, userId = null }) {
-  if (!isDesktop()) return { error: 'A USB fingerprint reader works with IlmForge Desktop.', status: 404 };
+  if (!isDesktop()) return { error: 'A USB fingerprint reader works with Daffodils ERP Desktop.', status: 404 };
   if (!state.reader) return { error: 'The fingerprint reader is not connected: plug it into this computer.', status: 409 };
+  // Plugged in before the school was set up: the school is looked up now.
+  if (!state.schoolId || !state.deviceId) await connectAgain();
   if (schoolId !== state.schoolId) return { error: 'The reader works for one school on this computer.', status: 409 };
   if (state.enrol?.status === 'waiting') return { error: `${state.enrol.name}'s enrolment is still waiting for the finger: finish or cancel it first.`, status: 409 };
   const k = kind === 'staff' ? 'staff' : 'student';
@@ -462,6 +576,12 @@ async function tick() {
     launch();
     return;
   }
+  // Open but without a school (first run: the school was set up after the
+  // reader was plugged in): looked up again until there is one.
+  if (child && state.reader && (!state.schoolId || !state.deviceId)) {
+    await connectAgain();
+    return;
+  }
   // Fingerprints added or taken away elsewhere: loaded again.
   if (child && state.reader && state.schoolId && state.enrol?.status !== 'waiting') {
     const sig = await sigOf(state.schoolId).catch(() => loadedSig);
@@ -480,6 +600,17 @@ function start() {
   timer.unref?.();
 }
 
+/** Try the helper again now (say, after the antivirus was told to allow
+    it), instead of at the next minute. For a "Try again" button. */
+function restart() {
+  if (!started) return false;
+  failedStarts = 0;
+  restartAt = 0;
+  lastLibCheck = 0;
+  if (!child) tick().catch(() => {});
+  return true;
+}
+
 function stop() {
   started = false;
   clearInterval(timer);
@@ -492,6 +623,8 @@ function stop() {
     setTimeout(() => { try { c.kill(); } catch { /* gone */ } }, 2000).unref?.();
   }
 }
+
+const timeZoneName = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch { return ''; } };
 
 /** For the Machines page. */
 async function status(schoolId) {
@@ -514,20 +647,30 @@ async function status(schoolId) {
     fingers: state.templates,
     people,
     unfit: state.unfit,
+    // Fingerprints from Daffodils ERP online that this computer cannot open.
+    locked: state.schoolId === schoolId ? state.locked : 0,
+    // Punches take this computer's clock: its time zone must be Pakistan's.
+    timezoneOk: new Date().getTimezoneOffset() === -300,
+    timezone: timeZoneName(),
     enrol: en ? { token: en.token, name: en.name, pin: en.pin, kind: en.kind, personId: en.personId, finger: en.finger, fingerName: FINGER[en.finger], step: en.step, of: en.of, status: en.status, message: en.message, retry: !!en.retry, at: en.at } : null,
     recent: state.schoolId === schoolId ? state.recent.slice(0, 15) : [],
   };
 }
 
 module.exports = {
-  start, stop, status, enrol, cancelEnrol, removePerson, isDesktop, FORMAT, SLOT,
+  start, stop, restart, status, enrol, cancelEnrol, removePerson, isDesktop, FORMAT, SLOT,
   isConnected: () => !!state.reader,
   _test: {
     state: () => state,
     send,
     next,
     tick,
-    reset() { stop(); state = blank(); fidPin = new Map(); loadedSig = null; queue = Promise.resolve(); waiters.clear(); restartAt = 0; usbAt = 0; },
+    reset() {
+      stop(); state = blank(); fidPin = new Map(); loadedSig = null; queue = Promise.resolve(); waiters.clear(); restartAt = 0; usbAt = 0;
+      connecting = null; failedStarts = 0; lastStderr = ''; runReady = false; runSaidError = false;
+    },
+    matched,
+    restartNow() { restartAt = 0; },
     peBits,
     findLib,
   },

@@ -13,7 +13,8 @@
 // Windows PowerShell 5.1 uses: no newer language features.
 //
 // Commands:  load <fid> <base64> | loaded | add <fid> <base64> | del <fid> |
-//            clear | enrol <token> | cancel | ping | quit
+//            clear | enrol <token> | cancel | red | ping | quit
+//            (red: the red light, when a matched press could not be saved)
 //            fake-plug 0|1 | fake-press <text>   (tests only, fake mode)
 // Events:    ready, error, devices, open, lost, db, added, match, nomatch,
 //            enrol, enrolled, enrolFail, pong
@@ -512,6 +513,9 @@ namespace IlmForge
                     return false;
                 case "ping":
                     Emit("{\"ev\":\"pong\"}");
+                    break;
+                case "red":
+                    if (dev != IntPtr.Zero) Flash(RED);
                     break;
                 case "load":
                 case "add":

@@ -14,10 +14,16 @@
  *
  * Left out: sign-in codes (OtpToken), push-notification tokens of the
  * online app's phones (DeviceToken), and the online backup log (DbBackup).
+ *
+ * USB-reader fingerprints travel too, but one sealed online with
+ * BIOMETRIC_TEMPLATE_KEY cannot be opened on a computer without that key:
+ * importSchool counts them (lockedFingers), and the Machines page of the
+ * desktop app says how many people to enrol again (usbReader.service).
  */
 const zlib = require('zlib');
 const { Prisma } = require('@prisma/client');
 const prisma = require('../config/prisma');
+const T = require('../utils/templateCrypto');
 
 const FORMAT = 'ilmforge-transfer';
 const VERSION = 1;
@@ -92,10 +98,10 @@ function readTransfer(buffer) {
   let data = null;
   try { data = text && JSON.parse(text); } catch { data = null; }
   if (!data || data.format !== FORMAT || typeof data.tables !== 'object') {
-    throw Object.assign(new Error('This is not an IlmForge transfer file (.ilmforge). Download it again from the online IlmForge: Settings → Backup → "Download everything".'), { status: 400 });
+    throw Object.assign(new Error('This is not a Daffodils ERP transfer file (.ilmforge). Download it again from Daffodils ERP online: Settings → Backup → "Download everything".'), { status: 400 });
   }
   if (data.version > VERSION) {
-    throw Object.assign(new Error('This file comes from a newer IlmForge. Update this app first.'), { status: 400 });
+    throw Object.assign(new Error('This file comes from a newer Daffodils ERP. Update this app first.'), { status: 400 });
   }
   return data;
 }
@@ -149,7 +155,18 @@ async function importSchool(buffer, { onProgress } = {}) {
       if (id) await prisma.$executeRawUnsafe(`SELECT setval(pg_get_serial_sequence('"${model.dbName || name}"', '${id.name}'), COALESCE((SELECT MAX("${id.name}") FROM "${model.dbName || name}"), 1))`);
     }
   }
-  return { school: data.school, counts, exportedAt: data.exportedAt };
+  return { school: data.school, counts, exportedAt: data.exportedAt, lockedFingers: lockedFingers(data.tables.BiometricTemplate) };
 }
 
-module.exports = { exportSchool, importSchool, readTransfer, scopeFor, FORMAT };
+/* USB-reader fingerprints this computer cannot open (sealed with a key it
+   does not have). */
+function lockedFingers(rows) {
+  let n = 0;
+  for (const r of Array.isArray(rows) ? rows : []) {
+    if (r?.format !== 'reader' || !T.isSealed(String(r.data ?? ''))) continue;
+    try { T.open(String(r.data)); } catch { n += 1; }
+  }
+  return n;
+}
+
+module.exports = { exportSchool, importSchool, readTransfer, scopeFor, lockedFingers, FORMAT };

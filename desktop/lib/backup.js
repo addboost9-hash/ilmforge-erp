@@ -1,7 +1,7 @@
 /**
  * Backups of the school's database.
  *
- *   automatic()   once a day while IlmForge runs; the last 14 are kept
+ *   automatic()   once a day while Daffodils ERP runs; the last 14 are kept
  *   saveTo(file)  a copy wherever the user chooses (USB, another drive)
  *   restore(file) puts a backup back; the current data is kept first
  *   list()        what is in the backups folder
@@ -19,6 +19,10 @@ const log = require('./log');
 
 const KEEP = 14;
 const stamp = () => new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
+// Newest first by the time in the name (older versions named them IlmForge-…,
+// newer ones DaffodilsERP-…: sorting by the whole name would mix them up).
+const when = (f) => (/(\d{4}-\d{2}-\d{2}-\d{2}-\d{2})/.exec(f) || [''])[0];
+const newestFirst = (a, b) => when(b).localeCompare(when(a)) || b.localeCompare(a);
 
 async function saveTo(file) {
   if (server.running) await server.api('/desktop/backup', { method: 'POST', body: { filePath: file } });
@@ -32,11 +36,11 @@ async function automatic({ force = false } = {}) {
   const last = cfg.lastAutoBackupAt ? new Date(cfg.lastAutoBackupAt) : null;
   if (!force && last && Date.now() - last.getTime() < 20 * 3600 * 1000) return null;
   if (!fs.existsSync(paths.dbFile)) return null;
-  const file = path.join(paths.autoBackupsDir, `IlmForge-${stamp()}.ilmbackup`);
+  const file = path.join(paths.autoBackupsDir, `DaffodilsERP-${stamp()}.ilmbackup`);
   const out = await saveTo(file);
   config.save({ lastAutoBackupAt: new Date().toISOString() });
   // Keep the newest ones.
-  const old = fs.readdirSync(paths.autoBackupsDir).filter((f) => f.endsWith('.ilmbackup')).sort().reverse().slice(KEEP);
+  const old = fs.readdirSync(paths.autoBackupsDir).filter((f) => f.endsWith('.ilmbackup')).sort(newestFirst).slice(KEEP);
   for (const f of old) { try { fs.unlinkSync(path.join(paths.autoBackupsDir, f)); } catch { /* in use */ } }
   return out;
 }
@@ -56,7 +60,7 @@ function list() {
   return rows.sort((a, b) => b.at.localeCompare(a.at));
 }
 
-/* Is this file an SQLite database (an IlmForge backup)? */
+/* Is this file an SQLite database (a Daffodils ERP backup)? */
 function looksLikeBackup(file) {
   try {
     const fd = fs.openSync(file, 'r');
@@ -70,8 +74,8 @@ function looksLikeBackup(file) {
 /* Put a backup back. The server is stopped, the current data kept as a
    backup, the file copied in, brought up to this version, and restarted. */
 async function restore(file, onStatus = () => {}) {
-  if (!looksLikeBackup(file)) throw new Error('That file is not an IlmForge backup (.ilmbackup).');
-  onStatus('Stopping IlmForge…');
+  if (!looksLikeBackup(file)) throw new Error('That file is not a Daffodils ERP backup (.ilmbackup).');
+  onStatus('Stopping Daffodils ERP…');
   await server.stop();
   const keep = path.join(paths.backupsDir, `before-restore-${stamp()}.ilmbackup`);
   if (fs.existsSync(paths.dbFile)) server.copyDb(paths.dbFile, keep);
@@ -88,7 +92,7 @@ async function restore(file, onStatus = () => {}) {
     await server.start();
     throw e;
   }
-  onStatus('Starting IlmForge…');
+  onStatus('Starting Daffodils ERP…');
   await server.start();
   log.app(`restored from ${file}; previous data kept in ${keep}`);
   return { kept: keep };

@@ -163,7 +163,7 @@ function ConnectionForm({ status, onStarted, onCancel }) {
               )}
               {clash && (
                 <>
-                  <p className="font-semibold">It already has tables with IlmForge's names that IlmForge did not make: {test.clash.slice(0, 6).join(', ')}{test.clash.length > 6 ? '…' : ''}. Better: use an empty database.</p>
+                  <p className="font-semibold">It already has tables with Daffodils ERP's names that Daffodils ERP did not make: {test.clash.slice(0, 6).join(', ')}{test.clash.length > 6 ? '…' : ''}. Better: use an empty database.</p>
                   <label className="inline-flex items-center gap-2"><input type="checkbox" checked={replace} onChange={(e) => setReplace(e.target.checked)} /> Replace those tables (their rows are deleted)</label>
                 </>
               )}
@@ -187,11 +187,11 @@ function ConnectionForm({ status, onStarted, onCancel }) {
       {status?.helper && (
         <div className="border-t border-slate-100 pt-4">
           <button type="button" className="text-xs font-bold text-teal-700 hover:underline inline-flex items-center gap-1.5" onClick={() => setHelper((h) => ({ ...h, open: !h.open }))} aria-expanded={helper.open}>
-            <Wrench className="w-3.5 h-3.5" /> SQL Server is installed on this computer? Get it ready for IlmForge
+            <Wrench className="w-3.5 h-3.5" /> SQL Server is installed on this computer? Get it ready for Daffodils ERP
           </button>
           {helper.open && (
             <div className="mt-3 bg-slate-50 rounded-xl p-4 space-y-3 text-xs text-slate-700">
-              <p>Windows asks for administrator permission, then IlmForge: turns TCP/IP on for SQL Server, creates the database, and gives <b className="font-mono">{status.windowsUser}</b> a login that owns it (no password stored). The person who installed SQL Server must approve it.</p>
+              <p>Windows asks for administrator permission, then Daffodils ERP: turns TCP/IP on for SQL Server, creates the database, and gives <b className="font-mono">{status.windowsUser}</b> a login that owns it (no password stored). The person who installed SQL Server must approve it.</p>
               <div className="flex flex-wrap items-end gap-4">
                 <div><label className={label} htmlFor="sq-hdb">Database name</label><input id="sq-hdb" className={`${input} w-48 font-mono`} value={helper.database} onChange={(e) => setHelper((h) => ({ ...h, database: e.target.value }))} /></div>
                 <label className="inline-flex items-center gap-2"><input type="checkbox" checked={helper.sqlLogin} onChange={(e) => setHelper((h) => ({ ...h, sqlLogin: e.target.checked }))} /> Also make a SQL Server login <code>ilmforge</code> with a password</label>
@@ -205,7 +205,7 @@ function ConnectionForm({ status, onStarted, onCancel }) {
                   {helper.result.sqlPassword && (
                     <p className="mt-2">SQL Server login <b>{helper.result.sqlLogin}</b>, password <code className="bg-white px-1.5 py-0.5 rounded font-mono">{helper.result.sqlPassword}</code>
                       {' '}<button type="button" className="underline" onClick={() => desktop.copyText(helper.result.sqlPassword).then(() => toast.success('Copied'))}>Copy</button>
-                      {' '}— write it down now: IlmForge does not keep it.</p>
+                      {' '}— write it down now: Daffodils ERP does not keep it.</p>
                   )}
                   {helper.result.ok && <p className="mt-2">The form above is filled in. Press <b>Test the connection</b>, then <b>Start copying</b>.</p>}
                 </div>
@@ -281,11 +281,11 @@ export default function SqlServerCard() {
         </div>
       </div>
       <p className="text-xs text-slate-600 mb-4">
-        IlmForge works on this computer's own database. Give it a SQL Server database as well, and every record (students, fees, attendance, results, staff, everything) is copied there and kept up to date within about half a minute:
+        Daffodils ERP works on this computer's own database. Give it a SQL Server database as well, and every record (students, fees, attendance, results, staff, everything) is copied there and kept up to date within about half a minute:
         to look at with your own SQL queries (SQL Server Management Studio, Excel, Power BI), and as a second place the records are kept, to bring them back from if this computer's database is ever lost.
       </p>
 
-      {s?.available === false && <p className="text-xs text-red-700 bg-red-50 rounded-lg p-3 mb-3">{s.error?.message || 'This copy of IlmForge was built without SQL Server support.'}</p>}
+      {s?.available === false && <p className="text-xs text-red-700 bg-red-50 rounded-lg p-3 mb-3">{s.error?.message || 'This copy of Daffodils ERP was built without SQL Server support.'}</p>}
 
       {(!on || editing) ? (
         <ConnectionForm status={s} onStarted={() => { setEditing(false); refresh(); }} onCancel={editing ? () => setEditing(false) : null} />
@@ -306,7 +306,7 @@ export default function SqlServerCard() {
 
           {s.error && (
             <div className={`rounded-xl p-3 text-xs ${s.phase === 'needs-you' ? 'bg-red-50 text-red-800' : 'bg-amber-50 text-amber-900'}`} role="alert">
-              <p className="flex items-start gap-2"><AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" /><span>{s.error.message}{s.phase === 'waiting' ? ' IlmForge keeps working; the changes are kept and copied when SQL Server answers again.' : ''}</span></p>
+              <p className="flex items-start gap-2"><AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" /><span>{s.error.message}{s.phase === 'waiting' ? ' Daffodils ERP keeps working; the changes are kept and copied when SQL Server answers again.' : ''}</span></p>
               {s.phase === 'needs-you' && (
                 <div className="flex flex-wrap gap-2 mt-2">
                   <button type="button" className={danger} disabled={!!busy} onClick={() => act('replace', () => desktop.sqlServer.start({ saved: true }, { replace: true }), 'Copying this computer\'s records')}>
