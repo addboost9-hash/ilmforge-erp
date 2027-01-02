@@ -56,6 +56,79 @@ const pkInstant = (ymd, hhmm) => {
 };
 const ADMIN_ROLES = ['super_admin', 'admin', 'principal'];
 
+/* Marks made by a fingerprint machine, the USB reader, the face camera or a
+   card / barcode scan at the gate (markPass keeps them as "biometric",
+   "barcode" or "qr"; a punch also leaves a BiometricPunch row). */
+const DEVICE_METHODS = ['biometric', 'fingerprint', 'face', 'card', 'barcode', 'qr'];
+const timeOrNull = (v) => {
+  if (v === undefined || v === null || v === '') return null;
+  const t = new Date(v);
+  return Number.isNaN(t.getTime()) ? null : t;
+};
+
+/**
+ * A register save must not turn someone who scanned in into "absent": a
+ * register marked at 7:55 (and kept offline until 9:00) would otherwise
+ * overwrite Ali's 8:10 fingerprint and text his parents. Of the `wantAbsent`
+ * ids, returns those whose record for the day is present / late and came
+ * from a machine or has a punch that day: { id: { at, status } }.
+ *
+ * `override` (the teacher saw the notice and chose "mark absent anyway")
+ * lets the register win, but never over a punch made after `savedAt` (the
+ * time the register was marked): the teacher could not have known of it.
+ */
+async function scannedIn({ schoolId, personType, day, wantAbsent, priorOf, override, savedAt }) {
+  const ids = wantAbsent.filter((id) => ['present', 'late'].includes(priorOf(id)?.status));
+  if (!ids.length) return new Map();
+  const next = new Date(day.getTime() + 24 * 3600e3);
+  const punches = await prisma.biometricPunch.findMany({
+    where: { schoolId, personType, personId: { in: ids }, punchTime: { gte: day, lt: next } },
+    select: { personId: true, punchTime: true, direction: true },
+    orderBy: { punchTime: 'asc' },
+  });
+  const first = new Map();
+  for (const p of punches) {
+    const had = first.get(p.personId);
+    // The first arrival; a punch marked "out" only when there is no "in".
+    if (!had || (had.direction === 'out' && p.direction !== 'out')) first.set(p.personId, p);
+  }
+  const kept = new Map();
+  for (const id of ids) {
+    const prior = priorOf(id);
+    const punch = first.get(id);
+    const fromDevice = DEVICE_METHODS.includes(prior.method);
+    if (!punch && !fromDevice) continue;
+    const at = punch?.punchTime || (fromDevice ? prior.checkIn || prior.createdAt || null : null);
+    if (override) {
+      // Only a punch after the register was marked still wins.
+      const latest = punches.filter((p) => p.personId === id).pop()?.punchTime;
+      if (!(savedAt && latest && new Date(latest) > savedAt)) continue;
+    }
+    kept.set(id, { at, status: prior.status });
+  }
+  return kept;
+}
+
+/* The kept ones with their names: [{ studentId | staffId, name, at, time, status }]. */
+async function keptList(keptMap, kind) {
+  if (!keptMap.size) return [];
+  const rows = await prisma[kind].findMany({ where: { id: { in: [...keptMap.keys()] } }, select: { id: true, name: true } });
+  const nameOf = new Map(rows.map((r) => [r.id, r.name]));
+  return [...keptMap].map(([id, k]) => ({
+    [kind === 'staff' ? 'staffId' : 'studentId']: id,
+    name: nameOf.get(id) || (kind === 'staff' ? 'A staff member' : 'A student'),
+    at: k.at, time: pkClockOf(k.at), status: k.status,
+  }));
+}
+
+/* " Ali Raza scanned in at 08:10: kept present." for the save's message. */
+function keptText(kept, how) {
+  if (!kept.length) return '';
+  const one = (k) => `${k.name} ${how}${k.time ? ` at ${k.time}` : ''}: kept ${k.status}.`;
+  if (kept.length <= 3) return ` ${kept.map(one).join(' ')}`;
+  return ` ${kept.length} people ${how}, so they were not marked absent: ${kept.map((k) => k.name).join(', ')}.`;
+}
+
 // ---------------------------------------------------------------------------
 // EXISTING ENDPOINTS
 // ---------------------------------------------------------------------------
@@ -102,15 +175,22 @@ router.get('/', staffOnly, wrap(async (req, res) => {
 // phone numbers in ONE query instead of one-per-student.
 router.post('/save', wrap(async (req, res) => {
   const { schoolId, campusId } = req;
-  const { classId, sectionId, date, records, notifyAbsent = true } = req.body;
-  if (!classId || !records) return res.status(400).json({ success: false, message: 'classId and records required.' });
+  const { classId, sectionId, date, notifyAbsent = true } = req.body;
+  // `override: true`: the teacher chose "mark absent anyway" for someone who
+  // scanned in. `savedAt`: when the register was marked (a save kept offline
+  // and sent later), so a scan made after it is never overwritten.
+  const override = req.body.override === true;
+  const savedAt = timeOrNull(req.body.savedAt);
+  if (!classId || !req.body.records) return res.status(400).json({ success: false, message: 'classId and records required.' });
   if (!(await teacherCanAccessClass(req, classId))) {
     return res.status(403).json({ success: false, message: 'You are not assigned to this class.' });
   }
-  if (!Array.isArray(records) || !records.length) return res.status(400).json({ success: false, message: 'Nothing to save.' });
-  if (records.some((r) => !STATUSES.includes(r?.status))) return res.status(400).json({ success: false, message: `Status must be one of: ${STATUSES.join(', ')}.` });
-  const wrongIds = await badStudentIds(schoolId, classId, records.map((r) => r.studentId));
+  if (!Array.isArray(req.body.records) || !req.body.records.length) return res.status(400).json({ success: false, message: 'Nothing to save.' });
+  if (req.body.records.some((r) => !STATUSES.includes(r?.status))) return res.status(400).json({ success: false, message: `Status must be one of: ${STATUSES.join(', ')}.` });
+  const wrongIds = await badStudentIds(schoolId, classId, req.body.records.map((r) => r.studentId));
   if (wrongIds) return res.status(400).json({ success: false, message: wrongIds });
+  // Ids as numbers (a "7" sent as text missed its own record below).
+  const records = req.body.records.map((r) => ({ ...r, studentId: parseInt(r.studentId) }));
 
   const targetDate = date ? new Date(date) : new Date(); targetDate.setHours(0, 0, 0, 0);
   const school = await prisma.school.findUnique({ where: { id: schoolId } });
@@ -120,35 +200,50 @@ router.post('/save', wrap(async (req, res) => {
   // time the day's attendance is re-saved (e.g. fixing an unrelated typo).
   const existingRecords = await prisma.attendance.findMany({
     where: { studentId: { in: records.map(r => r.studentId) }, date: targetDate },
-    select: { studentId: true, status: true, notified: true },
+    select: { studentId: true, status: true, notified: true, method: true, createdAt: true },
   });
   const existingMap = new Map(existingRecords.map(r => [r.studentId, r]));
 
+  // Scanned in (fingerprint, face, card): kept present, and no absent SMS.
+  const keptMap = await scannedIn({
+    schoolId, personType: 'student', day: targetDate, override, savedAt,
+    wantAbsent: records.filter((r) => r.status === 'absent').map((r) => r.studentId),
+    priorOf: (id) => existingMap.get(id),
+  });
+  const kept = await keptList(keptMap, 'student');
+
   const absentIds = [];
-  const ops = records.map(record => {
+  const ops = [];
+  for (const record of records) {
+    if (keptMap.has(record.studentId)) continue;
     const prior = existingMap.get(record.studentId);
     const alreadyNotified = prior?.status === 'absent' && prior?.notified && record.status === 'absent';
     const shouldNotify = record.status === 'absent' && notifyAbsent && !alreadyNotified;
     if (shouldNotify) absentIds.push(record.studentId);
+    // Saved again unchanged: left as it is, so a mark from the fingerprint
+    // machine still says so (it used to become "manual" on every save).
+    if (prior && prior.status === record.status && !shouldNotify) continue;
 
-    return prisma.attendance.upsert({
+    ops.push(prisma.attendance.upsert({
       where: { studentId_date: { studentId: record.studentId, date: targetDate } },
-      update: {
-        status: record.status, markedBy: req.user.id, method: record.method || 'manual',
-        ...(shouldNotify ? { notified: true } : record.status !== 'absent' ? { notified: false } : {}),
-      },
+      update: prior && prior.status === record.status
+        ? { notified: true }
+        : {
+          status: record.status, markedBy: req.user.id, method: record.method || 'manual',
+          ...(shouldNotify ? { notified: true } : record.status !== 'absent' ? { notified: false } : {}),
+        },
       create: {
         schoolId, campusId: campusId || null, studentId: record.studentId,
         classId: parseInt(classId), sectionId: sectionId ? parseInt(sectionId) : null,
         date: targetDate, status: record.status, markedBy: req.user.id, method: record.method || 'manual',
         notified: shouldNotify,
       },
-    });
-  });
+    }));
+  }
 
   // Execute all upserts in a single transaction
-  await prisma.$transaction(ops);
-  const saved = records.length;
+  if (ops.length) await prisma.$transaction(ops);
+  const saved = records.length - kept.length;
 
   // Fetch all absent students' phone numbers in ONE query — only for those
   // that actually need a fresh notification this save.
@@ -174,7 +269,10 @@ router.post('/save', wrap(async (req, res) => {
     }
   }
 
-  res.json({ success: true, saved, notified, message: `${saved} records saved. ${notified} absent notifications sent.` });
+  res.json({
+    success: true, saved, notified, kept,
+    message: `${saved} records saved. ${notified} absent notifications sent.${keptText(kept, 'scanned in')}`,
+  });
 }));
 
 // POST /api/v1/attendance/staff — Save staff attendance records
@@ -222,6 +320,21 @@ router.post('/staff', staffOnly, wrap(async (req, res) => {
   const targetDate = date ? new Date(date) : new Date();
   targetDate.setHours(0, 0, 0, 0);
 
+  // Checked in on the fingerprint machine (or the gate scanner): a register
+  // saved as "absent" (perhaps hours ago, kept offline) does not undo it,
+  // unless the office chose "mark absent anyway" (override: true).
+  const staffIds = records.map((r) => parseInt(r.staffId));
+  const prior = new Map((await prisma.staffAttendance.findMany({
+    where: { schoolId, staffId: { in: staffIds }, date: targetDate },
+    select: { staffId: true, status: true, method: true, checkIn: true, createdAt: true },
+  })).map((r) => [r.staffId, r]));
+  const keptMap = await scannedIn({
+    schoolId, personType: 'staff', day: targetDate, override: req.body.override === true, savedAt: timeOrNull(req.body.savedAt),
+    wantAbsent: records.filter((r) => r.status === 'absent').map((r) => parseInt(r.staffId)),
+    priorOf: (id) => prior.get(id),
+  });
+  const kept = await keptList(keptMap, 'staff');
+
   // FIX: the StaffAttendance model has checkIn/checkOut columns, not
   // timeIn/timeOut — every upsert here previously threw a Prisma unknown-field
   // error on every record (silently swallowed by the per-record .catch and
@@ -229,6 +342,7 @@ router.post('/staff', staffOnly, wrap(async (req, res) => {
   // attendance never actually persisted despite the "saved" message.
   let saved = 0;
   for (const rec of records) {
+    if (keptMap.has(parseInt(rec.staffId))) continue;
     // Times typed are Pakistan times of that day. A time left out keeps the
     // one already recorded (a fingerprint check-in is not wiped by a save).
     const toDateTime = (t) => pkInstant(dayYmd, t);
@@ -255,7 +369,7 @@ router.post('/staff', staffOnly, wrap(async (req, res) => {
     saved++;
   }
 
-  res.json({ success: true, message: `${saved} staff attendance records saved.` });
+  res.json({ success: true, saved, kept, message: `${saved} staff attendance records saved.${keptText(kept, 'checked in')}` });
 }));
 
 // GET /api/v1/attendance/period
@@ -317,9 +431,20 @@ router.post('/period', staffOnly, wrap(async (req, res) => {
     return 'present';
   };
 
+  // As on the register: someone who scanned in is not made absent.
+  const finals = [...grouped].map(([studentId, statuses]) => [parseInt(studentId), reduceStatus(statuses)]);
+  const priorRows = new Map((await prisma.attendance.findMany({
+    where: { studentId: { in: finals.map(([id]) => id) }, date: targetDate },
+    select: { studentId: true, status: true, method: true, createdAt: true },
+  })).map((r) => [r.studentId, r]));
+  const keptMap = await scannedIn({
+    schoolId, personType: 'student', day: targetDate, override: req.body.override === true, savedAt: timeOrNull(req.body.savedAt),
+    wantAbsent: finals.filter(([, s]) => s === 'absent').map(([id]) => id), priorOf: (id) => priorRows.get(id),
+  });
+
   let saved = 0;
-  for (const [studentId, statuses] of grouped.entries()) {
-    const finalStatus = reduceStatus(statuses);
+  for (const [studentId, finalStatus] of finals) {
+    if (keptMap.has(studentId)) continue;
     await prisma.attendance.upsert({
       where: { studentId_date: { studentId: parseInt(studentId), date: targetDate } },
       update: { status: finalStatus, markedBy: req.user.id, method: 'manual' },
@@ -338,7 +463,8 @@ router.post('/period', staffOnly, wrap(async (req, res) => {
     saved++;
   }
 
-  res.json({ success: true, message: `${saved} period attendance records processed.` });
+  const kept = await keptList(keptMap, 'student');
+  res.json({ success: true, saved, kept, message: `${saved} period attendance records processed.${keptText(kept, 'scanned in')}` });
 }));
 
 // GET /api/v1/attendance/period/summary
@@ -1019,7 +1145,7 @@ router.get('/excel', staffOnly, wrap(async (req, res) => {
   });
 
   const wb = new ExcelJS.Workbook();
-  wb.creator = 'IlmForge';
+  wb.creator = 'Daffodils ERP';
   const ws = wb.addWorksheet('Attendance');
 
   // Build column definitions
@@ -1619,7 +1745,7 @@ router.get('/staff/excel', staffOnly, wrap(async (req, res) => {
   }));
 
   const wb = new ExcelJS.Workbook();
-  wb.creator = 'IlmForge';
+  wb.creator = 'Daffodils ERP';
   const ws = wb.addWorksheet('Staff Attendance');
   ws.columns = [
     { header: 'Name', key: 'name', width: 28 },

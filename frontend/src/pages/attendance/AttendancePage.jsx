@@ -3,15 +3,25 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import api from '../../api/client';
 import { postOrQueue } from '../../utils/offlineQueue';
-import { Save, CheckCircle, XCircle, RefreshCw, AlertTriangle } from 'lucide-react';
+import { confirmAction } from '../../components/ui/dialogs';
+import { Save, CheckCircle, XCircle, RefreshCw, AlertTriangle, Fingerprint } from 'lucide-react';
+
+/* Above this many parents to text, Save & Notify asks first ("All Absent"
+   pressed by mistake would text the whole class). */
+const ASK_ABOVE = 5;
 
 export default function AttendancePage() {
   const qc    = useQueryClient();
-  const today = new Date().toISOString().split('T')[0];
+  // Today in Pakistan (the UTC date was still yesterday before 5 am).
+  const today = new Date(Date.now() + 5 * 3600e3).toISOString().slice(0, 10);
   const [filters, setFilters] = useState({ classId:'', sectionId:'', date:today });
   const [attendance, setAttendance] = useState({});
   const [showOnboarding, setShowOnboarding] = useState(!localStorage.getItem('attendance_visited'));
   const [notifyBadge, setNotifyBadge] = useState('');
+  // A past date is a correction: parents are texted only when this is ticked.
+  const [notifyPast, setNotifyPast] = useState(false);
+  // Students the server kept present because they scanned in (fingerprint, face, card).
+  const [kept, setKept] = useState(null);
 
   const { data:classes } = useQuery({ queryKey:['classes'], queryFn:()=>api.get('/classes').then(r=>r.data.data) });
 
@@ -29,29 +39,88 @@ export default function AttendancePage() {
     }
   }, [data]);
 
+  // Another class or day: the last save's notice and the "text parents" tick go.
+  useEffect(() => { setKept(null); setNotifyPast(false); }, [filters.classId, filters.sectionId, filters.date]);
+
+  // The server's own count of parents texted (not the absents counted here).
+  const afterSave = (d) => {
+    if (d?.notified > 0) {
+      setNotifyBadge(`📱 ${d.notified} ${d.notified === 1 ? 'parent' : 'parents'} notified`);
+      setTimeout(() => setNotifyBadge(''), 5000);
+    }
+    qc.invalidateQueries({ queryKey: ['dashboard'] });
+    qc.invalidateQueries({ queryKey: ['attendance'] });
+  };
+
   const save = useMutation({
-    mutationFn: () => postOrQueue('/attendance/save', {
+    mutationFn: ({ records, notify }) => postOrQueue('/attendance/save', {
       classId: filters.classId,
       sectionId: filters.sectionId || null,
       date: filters.date,
-      records: Object.entries(attendance).map(([studentId, status]) => ({ studentId: parseInt(studentId), status })),
+      records,
+      notifyAbsent: notify,
     }, { label: `Class register, ${filters.date}` }),
-    onSuccess: (r) => {
+    onSuccess: (r, { records, notify, expected }) => {
       if (r?.queued) { toast(r.data.message, { icon: '📴', duration: 7000 }); return; }
-      const count = Object.keys(attendance).length;
-      const absentCount = Object.values(attendance).filter(v => v === 'absent').length;
-      toast.success(`Attendance saved for ${count} students!`);
-      if (absentCount > 0) {
-        setNotifyBadge(`📱 ${absentCount} parents notified`);
-        setTimeout(() => setNotifyBadge(''), 4000);
+      const d = r?.data || {};
+      toast.success(`Attendance saved for ${d.saved ?? records.length} students.`);
+      if (notify && expected > 0 && d.notified === 0 && !d.kept?.length) {
+        toast('No parent was texted: no phone number is saved for them, or they were texted already today.', { icon: 'ℹ️', duration: 6000 });
       }
-      qc.invalidateQueries({ queryKey: ['dashboard'] });
-      qc.invalidateQueries({ queryKey: ['attendance'] });
+      setKept(Array.isArray(d.kept) && d.kept.length ? { list: d.kept, notify } : null);
+      afterSave(d);
     },
     onError: err => toast.error(err.response?.data?.message || 'Failed to save attendance'),
   });
 
+  // "Mark absent anyway" for a student kept present. Sent now, not kept
+  // offline: it is a deliberate choice made while looking at the notice.
+  // Their parents are texted as the save would have (not for a correction
+  // unless ticked).
+  const overrideKept = useMutation({
+    mutationFn: (k) => api.post('/attendance/save', {
+      classId: filters.classId,
+      sectionId: filters.sectionId || null,
+      date: filters.date,
+      records: [{ studentId: k.studentId, status: 'absent' }],
+      notifyAbsent: !!kept?.notify,
+      override: true,
+    }).then((r) => r.data),
+    onSuccess: (d, k) => {
+      toast.success(`${k.name} marked absent.`);
+      setKept((prev) => {
+        const list = (prev?.list || []).filter((x) => x.studentId !== k.studentId);
+        return list.length ? { ...prev, list } : null;
+      });
+      afterSave(d);
+    },
+    onError: err => toast.error(err.response?.data?.message || 'It could not be saved. Check the connection and try again.'),
+  });
+
   const isPastDate = filters.date && filters.date < today;
+  const notifyNow = !isPastDate || notifyPast;
+
+  // Parents this save would text: absent now, and not already texted today.
+  const priorOf = new Map((data || []).map((s) => [s.id, s.attendance]));
+  const toText = Object.entries(attendance).filter(([id, st]) => {
+    const p = priorOf.get(parseInt(id));
+    return st === 'absent' && !(p?.status === 'absent' && p?.notified);
+  }).length;
+
+  const onSave = async () => {
+    const records = Object.entries(attendance).map(([studentId, status]) => ({ studentId: parseInt(studentId), status }));
+    if (notifyNow && toText > ASK_ABOVE) {
+      const ok = await confirmAction({
+        title: `Text ${toText} parents?`,
+        message: `${toText} students are marked absent. Saving sends each of their parents an absence SMS. Check the register first if that is not right.`,
+        confirmLabel: `Save and text ${toText} parents`,
+        cancelLabel: 'Go back',
+        danger: true,
+      });
+      if (!ok) return;
+    }
+    save.mutate({ records, notify: notifyNow, expected: notifyNow ? toText : 0 });
+  };
 
   const cls = (classes||[]).find(c => c.id === parseInt(filters.classId));
   const sections = cls?.sections || [];
@@ -128,14 +197,14 @@ export default function AttendancePage() {
             </div>
           )}
           <button aria-label="Refresh attendance list" className="btn btn-outline btn-sm" onClick={() => refetch()}><RefreshCw size={14}/></button>
-          <button className="btn btn-teal" onClick={() => save.mutate()} disabled={save.isPending || !filters.classId || total===0}>
+          <button className="btn btn-teal" onClick={onSave} disabled={save.isPending || !filters.classId || total===0}>
             <Save size={15}/>
             {save.isPending ? (
               <>
                 <span style={{display:'inline-block',animation:'spin 0.8s linear infinite'}}>⟳</span>
                 {' '}Saving...
               </>
-            ) : isPastDate ? 'Save Correction' : 'Save & Notify'}
+            ) : isPastDate ? (notifyPast ? 'Save Correction & Notify' : 'Save Correction') : 'Save & Notify'}
           </button>
         </div>
       </div>
@@ -160,6 +229,36 @@ export default function AttendancePage() {
             <div style={{fontSize:12, color:'#92400E', marginTop:2}}>
               You are modifying a past date. Changes will be saved as corrections and may override existing records for this date.
             </div>
+            <label style={{display:'flex', alignItems:'center', gap:6, fontSize:12.5, color:'#78350F', marginTop:6, cursor:'pointer', fontWeight:600}}>
+              <input type="checkbox" checked={notifyPast} onChange={(e) => setNotifyPast(e.target.checked)} />
+              Also text the parents of absent students (off for a correction)
+            </label>
+          </div>
+        </div>
+      )}
+
+      {/* Scanned in (fingerprint, face, card): the register did not mark them absent */}
+      {kept && (
+        <div className="alert alert-info" role="status" style={{marginBottom:14, borderRadius:10}}>
+          <Fingerprint size={20} style={{flexShrink:0, marginTop:1}} aria-hidden="true" />
+          <div style={{flex:1, minWidth:0}}>
+            <div style={{fontWeight:700}}>
+              {kept.list.length === 1 ? '1 student scanned in, so was not marked absent' : `${kept.list.length} students scanned in, so were not marked absent`}
+            </div>
+            <div style={{display:'grid', gap:4, margin:'6px 0'}}>
+              {kept.list.map((k) => (
+                <div key={k.studentId} style={{display:'flex', gap:8, alignItems:'center', flexWrap:'wrap'}}>
+                  <span>{k.name} scanned in{k.time ? ` at ${k.time}` : ''}: kept {k.status}.</span>
+                  <button type="button" className="btn btn-sm btn-outline" style={{padding:'2px 10px'}}
+                    disabled={overrideKept.isPending} onClick={() => overrideKept.mutate(k)}
+                    aria-label={`Mark ${k.name} absent anyway`}>
+                    <XCircle size={12}/> Mark absent anyway
+                  </button>
+                </div>
+              ))}
+            </div>
+            <div style={{fontSize:12}}>Their parents were not texted. Use &ldquo;Mark absent anyway&rdquo; only if one of them really is not in school.</div>
+            <button type="button" className="btn btn-sm btn-ghost" style={{marginTop:6}} onClick={() => setKept(null)}>OK</button>
           </div>
         </div>
       )}

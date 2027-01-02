@@ -5,7 +5,9 @@
  * registers are marked. Attendance saves are safe to send late and to send
  * twice (the server upserts one row per student per day and never re-texts a
  * parent it already told), so when there is no connection the save is kept on
- * this device and sent automatically once the connection is back.
+ * this device and sent automatically once the connection is back. It is sent
+ * with the time it was made (savedAt), and the server never lets it mark
+ * someone absent who scanned in on a fingerprint machine meanwhile.
  *
  * Only saves that are safe to repeat use this. Fee payments do not: a
  * payment must be confirmed by the server before a receipt exists.
@@ -14,6 +16,7 @@
  * user's sign-in, so a shared office computer never sends one teacher's
  * register under another's name.
  */
+import toast from 'react-hot-toast';
 import api from '../api/client';
 import { isDesktop, localServer } from './desktop';
 
@@ -89,6 +92,24 @@ export async function postOrQueue(url, body, { label } = {}) {
   }
 }
 
+/* Register saves are sent with the time they were made (savedAt): the
+   server then never lets a register marked at 7:55 undo a fingerprint scan
+   made at 8:10, even when the save only reaches it at 9:00. */
+const STAMPED = ['/attendance/save', '/attendance/staff', '/attendance/period'];
+const bodyToSend = (item) => (STAMPED.includes(item.url) && item.savedAt && item.body && !item.body.savedAt
+  ? { ...item.body, savedAt: item.savedAt }
+  : item.body);
+
+/* "Ali Raza scanned in at 08:10: kept present." for the people the server
+   did not mark absent because they scanned in after the register was marked. */
+function sayKept(item, data) {
+  const kept = Array.isArray(data?.kept) ? data.kept : [];
+  if (!kept.length) return;
+  const list = kept.slice(0, 4).map((k) => `${k.name}${k.time ? ` at ${k.time}` : ''}`).join(', ');
+  const more = kept.length > 4 ? ` and ${kept.length - 4} more` : '';
+  toast(`${item.label || 'A saved register'}: ${list}${more} scanned in, so ${kept.length === 1 ? 'was' : 'were'} not marked absent.`, { icon: '👆', duration: 10000 });
+}
+
 let flushing = null;
 
 /**
@@ -99,14 +120,18 @@ let flushing = null;
 export function flush() {
   if (flushing) return flushing;
   flushing = (async () => {
-    const result = { sent: 0, failed: [], remaining: 0 };
+    const result = { sent: 0, failed: [], remaining: 0, kept: [] };
     const uid = currentUserId();
     if (uid == null) return result;
     for (const item of read().filter((i) => i.userId === uid)) {
       try {
-        await api.post(item.url, item.body, { silent: true });
+        const res = await api.post(item.url, bodyToSend(item), { silent: true });
         write(read().filter((i) => i.id !== item.id));
         result.sent += 1;
+        if (Array.isArray(res?.data?.kept) && res.data.kept.length) {
+          result.kept.push(...res.data.kept);
+          sayKept(item, res.data);
+        }
       } catch (err) {
         if (isNetworkError(err)) break;
         write(read().filter((i) => i.id !== item.id));
