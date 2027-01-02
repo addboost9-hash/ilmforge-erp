@@ -475,7 +475,7 @@ describe('the update offered to a connector', () => {
     delete process.env.CONNECTOR_DOWNLOAD_URL;
     try {
       const dl = C.download();
-      expect(dl).toMatchObject({ version: '1.3.0', url: expect.stringMatching(/^https:\/\/.+\.exe$/) });
+      expect(dl).toMatchObject({ version: '1.4.0', url: expect.stringMatching(/^https:\/\/.+\.exe$/) });
       // The file and the page are the same release as the version.
       expect(dl.url).toContain(`/connector-v${dl.version}/`);
       expect(dl.page).toMatch(new RegExp(`/tag/connector-v${dl.version.replace(/\./g, '\\.')}$`));

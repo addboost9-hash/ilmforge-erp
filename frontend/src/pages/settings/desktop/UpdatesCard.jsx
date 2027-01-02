@@ -86,7 +86,7 @@ export default function UpdatesCard({ version, lastCheck }) {
         <button type="button" className={ghost} disabled={!!busy} onClick={fromFile}><Usb className="w-3.5 h-3.5" /> Install an update from a file…</button>
       </div>
       <p className="text-[11px] text-slate-500 mt-3">
-        No internet here? On any computer with internet download <span className="font-mono">IlmForge-Setup.exe</span> from <a href={DESKTOP_DOWNLOAD.releases} target="_blank" rel="noreferrer" className="underline">the Daffodils ERP releases page</a>, bring it on a USB drive, and use "Install an update from a file".
+        No internet here? On any computer with internet download <span className="font-mono">DaffodilsERP-Setup.exe</span> from <a href={DESKTOP_DOWNLOAD.releases} target="_blank" rel="noreferrer" className="underline">the Daffodils ERP releases page</a>, bring it on a USB drive, and use "Install an update from a file".
       </p>
     </section>
   );

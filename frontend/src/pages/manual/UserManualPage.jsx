@@ -911,7 +911,7 @@ const SECTIONS = [
           { n:2, text:"New computer: Save a copy to… on the old one; install and activate on the new one; choose Restore a desktop backup" },
           { n:3, text:"A licence for one computer does not work on another: ask Daffodils ERP for one for the new computer's ID" },
           { n:4, text:"Updating with internet: This Computer → Updates → Check for updates → Download and install (or Help → Check for updates…). Daffodils ERP also tells you once when a new version is out" },
-          { n:5, text:"Updating without internet: on any computer with internet download IlmForge-Setup.exe (online: Backup & Restore → Download Daffodils ERP Desktop), bring it on a USB drive → This Computer → Updates → Install an update from a file…" },
+          { n:5, text:"Updating without internet: on any computer with internet download DaffodilsERP-Setup.exe (online: Backup & Restore → Download Daffodils ERP Desktop), bring it on a USB drive → This Computer → Updates → Install an update from a file…" },
           { n:6, text:"Either way a backup is made first, Daffodils ERP closes while the new version installs, and every record stays; the database is brought up to date when it opens again" },
         ],
       },

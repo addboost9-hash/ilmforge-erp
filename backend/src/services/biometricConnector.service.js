@@ -312,9 +312,9 @@ async function hello(device, body = {}) {
  * release published with this server.
  */
 const RELEASE = {
-  version: '1.3.0',
-  url: 'https://github.com/addboost9-hash/ilmforge-erp/releases/download/connector-v1.3.0/IlmForgeBiometricConnectorSetup.exe',
-  page: 'https://github.com/addboost9-hash/ilmforge-erp/releases/tag/connector-v1.3.0',
+  version: '1.4.0',
+  url: 'https://github.com/addboost9-hash/ilmforge-erp/releases/download/connector-v1.4.0/DaffodilsBiometricConnectorSetup.exe',
+  page: 'https://github.com/addboost9-hash/ilmforge-erp/releases/tag/connector-v1.4.0',
 };
 function download() {
   const version = text(process.env.CONNECTOR_LATEST_VERSION, 20);
